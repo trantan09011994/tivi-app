@@ -2,35 +2,42 @@ import { isPictureInPictureSupported, VideoView } from 'expo-video';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, AppState, PanResponder, Pressable, ScrollView, ScrollViewInstance, StyleSheet, View } from 'react-native';
 import { EdgeInsets } from 'react-native-safe-area-context';
+import Svg, { Circle } from 'react-native-svg';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import { Channel, CHANNELS } from './channels';
 import { CINEMA } from './cinema';
-import { useEngine } from './engine';
+import { Ad, useEngine } from './engine';
+import { RecButton, RecChip } from './rec/ui';
 import { Icon, Logo, Press, tap, Text } from './ui';
 
-type Props = { e: ReturnType<typeof useEngine>; wide: boolean; insets: EdgeInsets; title?: string; onStep: (d: number) => void; onPick: (c: Channel) => void; onSources: () => void; onFull: () => void; cinema: boolean; setCinema: (v: boolean) => void };
+type Props = { e: ReturnType<typeof useEngine>; wide: boolean; insets: EdgeInsets; title?: string; onStep: (d: number) => void; onPick: (c: Channel) => void; onSources: () => void; onFull: () => void; onRec: () => void };
 
-export function Player({ e, wide, insets, title, onStep, onPick, onSources, onFull, cinema, setCinema }: Props) {
+export function Player({ e, wide, insets, title, onStep, onPick, onSources, onFull, onRec }: Props) {
   const [ui, setUi] = useState(false);
   const [poke, setPoke] = useState(0);
   const fade = useRef(new Animated.Value(0)).current;
   const dim = useRef(new Animated.Value(0)).current;
-  const page = useRef<WebView<object>>(null);
   const [whole, setWhole] = useState(false);
-  const [cover, setCover] = useState(false);
+  // Trang đài đã đầy khung thì điều khiển như kênh thường. Lúc có quảng cáo hoặc trang cần bấm thì nhường chạm cho trang.
+  const touch = !!e.web && (!e.cinema || !!e.ad);
   const views = useRef<(VideoView | null)[]>([]);
   const [canPip] = useState(() => isPictureInPictureSupported());
-  // Mở lại app hoặc đổi kênh thì đóng cửa sổ nhỏ, hình về lại trong app.
+  // Từ ngoài quay lại app hoặc đổi kênh thì đóng cửa sổ nhỏ, hình bay về khung trong app.
   const closePip = () => views.current.forEach((v) => void v?.stopPictureInPicture().catch(() => {}));
   useEffect(() => {
-    const sub = AppState.addEventListener('change', (s) => s === 'active' && closePip());
+    let out = false;
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'background') out = true;
+      if (s !== 'active' || !out) return;
+      out = false;
+      closePip();
+    });
     return () => sub.remove();
   }, []);
   useEffect(closePip, [e.front, !!e.web]);
   const strip = useRef<ScrollViewInstance>(null);
   const busy = e.phase === 'loading';
   const [slow, setSlow] = useState(false);
-  const [notice, setNotice] = useState(false);
 
   // Tự ẩn lớp điều khiển sau 4 giây không chạm.
   useEffect(() => {
@@ -51,20 +58,9 @@ export function Player({ e, wide, insets, title, onStep, onPick, onSources, onFu
     return () => clearTimeout(t);
   }, [busy]);
   useEffect(() => {
-    if (!e.web) return;
-    setNotice(true);
-    setWhole(false);
-    // Che lúc trang đang tải; quá 12 giây chưa có hình thì mở ra vì có thể trang đang cần người xem bấm.
-    setCover(true);
-    const t = setTimeout(() => {
-      setNotice(false);
-      setCover(false);
-    }, 12000);
-    return () => clearTimeout(t);
-  }, [e.web]);
-  useEffect(() => {
     if (wide && ui) strip.current?.scrollTo({ x: Math.max(0, CHANNELS.indexOf(e.ch) * 56 - 200), animated: true });
   }, [wide, ui, e.ch]);
+  useEffect(() => setWhole(false), [e.web]);
 
   const step = useRef(onStep);
   step.current = onStep;
@@ -82,10 +78,14 @@ export function Player({ e, wide, insets, title, onStep, onPick, onSources, onFu
     setPoke((n) => n + 1);
     f();
   };
+  const flip = (v: boolean) => {
+    e.js(e.web, `window.__xt&&window.__xt(${!v})`);
+    setWhole(v);
+  };
   const side = wide ? Math.max(insets.left, insets.right, 16) : 10;
   const q = e.sources[e.idx]?.q;
   const sizeBtn = (
-    <Press label={wide ? 'Thu nhỏ' : 'Toàn màn hình'} onPress={act(onFull)} style={e.web ? st.webBtn : st.sq}>
+    <Press label={wide ? 'Thu nhỏ' : 'Toàn màn hình'} onPress={act(onFull)} style={touch ? st.webBtn : st.sq}>
       <Icon name={wide ? 'small' : 'full'} size={20} />
     </Press>
   );
@@ -106,53 +106,32 @@ export function Player({ e, wide, insets, title, onStep, onPick, onSources, onFu
         </Animated.View>
       ))}
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { zIndex: 3, backgroundColor: '#000', opacity: dim }]} />
-      {!!e.web && (
-        <View style={[StyleSheet.absoluteFill, { zIndex: 4, backgroundColor: '#000', paddingHorizontal: wide ? side : 0 }]}>
+      {e.pages.map((p) => (
+        // Trang mới nạp trong suốt ở trên cùng, có hình mới hiện dần; người xem không thấy giao diện trang.
+        <Animated.View key={p.key} pointerEvents={p.key === e.web && touch ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, { zIndex: 4, backgroundColor: '#000', opacity: p.op }]}>
           <WebView
-            key={e.ch.id}
-            ref={page}
+            ref={(v: WebView<object> | null) => void (e.refs[p.key] = v)}
             injectedJavaScript={CINEMA}
             injectedJavaScriptForMainFrameOnly={false}
-            onMessage={(m: WebViewMessageEvent) => {
-              const on = m.nativeEvent.data === 'cinema';
-              setCinema(on);
-              if (!on) return;
-              setCover(false);
-              setNotice(false);
-            }}
-            scrollEnabled={!cinema}
+            onMessage={(m: WebViewMessageEvent) => e.pageSays(p.key, m.nativeEvent.data)}
+            scrollEnabled={!e.cinema}
             bounces={false}
             sharedCookiesEnabled
-            source={{ uri: e.web }}
+            source={{ uri: p.url }}
             style={{ flex: 1, backgroundColor: '#000' }}
             allowsInlineMediaPlayback
             mediaPlaybackRequiresUserAction={false}
             allowsFullscreenVideo
-            onError={e.webFailed}
-            onContentProcessDidTerminate={e.webFailed}
+            onError={() => e.webFailed(p.key)}
+            onContentProcessDidTerminate={() => e.webFailed(p.key)}
           />
-          {cover && (
-            <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#0a0c11', alignItems: 'center', justifyContent: 'center' }]}>
-              <Logo ch={e.ch} size={72} />
-            </View>
-          )}
-        </View>
-      )}
+        </Animated.View>
+      ))}
 
-      {e.web ? (
+      {touch ? (
         // Trang đài cần nhận chạm trực tiếp nên chỉ đặt các nút nhỏ ở góc.
         <View style={[st.webBar, { right: side, top: wide ? Math.max(insets.top, 10) : 8 }]}>
-          {(cinema || whole) && (
-            <Press
-              label={whole ? 'Chỉ hiện hình' : 'Hiện cả trang'}
-              onPress={() => {
-                page.current?.injectJavaScript(`window.__xt && window.__xt(${whole}); true;`);
-                setWhole(!whole);
-              }}
-              style={st.webPill}>
-              <Text style={st.pillT}>{whole ? 'Chỉ hiện hình' : 'Cả trang'}</Text>
-            </Press>
-          )}
+          {whole && <Press label="Chỉ hiện hình" onPress={() => flip(false)} style={st.webPill}><Text style={st.pillT}>Chỉ hiện hình</Text></Press>}
           {wide && <Press label="Kênh trước" onPress={() => onStep(-1)} style={st.webBtn}><Icon name="prev" size={20} /></Press>}
           {wide && <Press label="Kênh sau" onPress={() => onStep(1)} style={st.webBtn}><Icon name="next" size={20} /></Press>}
           <Press label="Chọn nguồn" onPress={onSources} style={st.webBtn}><Icon name="source" size={20} /></Press>
@@ -168,6 +147,7 @@ export function Player({ e, wide, insets, title, onStep, onPick, onSources, onFu
                 <Text style={{ fontSize: wide ? 20 : 16, fontWeight: '800' }} numberOfLines={1}>{e.ch.name}</Text>
                 {!!title && wide && <Text style={{ fontSize: 14, color: '#d4d9e3' }} numberOfLines={1}>{title}</Text>}
               </View>
+              {!!e.web && <Press label="Hiện cả trang" onPress={act(() => flip(true))} style={st.pill}><Text style={st.pillT}>Cả trang</Text></Press>}
               <Press label="Chọn nguồn" onPress={act(onSources)} style={st.pill}>
                 <Icon name="source" size={16} />
                 <Text style={st.pillT}>{q ? `Nguồn · ${q}` : 'Nguồn'}</Text>
@@ -189,7 +169,8 @@ export function Player({ e, wide, insets, title, onStep, onPick, onSources, onFu
               ) : (
                 <View style={{ flex: 1 }} pointerEvents="none" />
               )}
-              {canPip && (
+              <RecButton ch={e.ch} ask={act(onRec)} box={st.sq} />
+              {canPip && !e.web && (
                 <Press label="Cửa sổ nhỏ" onPress={act(() => void views.current[e.front]?.startPictureInPicture().catch(() => {}))} style={st.sq}><Icon name="pip" size={20} /></Press>
               )}
               <Press label={e.muted ? 'Bật tiếng' : 'Tắt tiếng'} onPress={act(e.toggleMute)} style={st.sq}><Icon name={e.muted ? 'mute' : 'sound'} size={20} /></Press>
@@ -199,11 +180,8 @@ export function Player({ e, wide, insets, title, onStep, onPick, onSources, onFu
         </View>
       )}
 
-      {!!e.web && notice && !busy && (
-        <View pointerEvents="none" style={[st.chipBox, { bottom: 12 }]}>
-          <View style={st.chip}><Text style={{ fontSize: 13, fontWeight: '600' }}>Đang mở trang của đài</Text></View>
-        </View>
-      )}
+      {e.ad && !busy && <AdChip ad={e.ad} style={{ left: side, bottom: wide ? Math.max(insets.bottom, 14) : 8 }} />}
+      {wide && <RecChip style={{ left: side, top: Math.max(insets.top, 10) + (ui && !touch ? 50 : 0) }} />}
       {busy && (
         <View pointerEvents="none" style={[st.chipBox, { bottom: wide ? 84 : 10 }]}>
           <View style={st.chip}>
@@ -222,7 +200,29 @@ export function Player({ e, wide, insets, title, onStep, onPick, onSources, onFu
   );
 }
 
+// Quảng cáo của đài vẫn chạy bình thường, chỉ thêm đồng hồ nhỏ: chờ được bỏ qua hoặc chờ hết.
+const R = 8;
+const LEN = 2 * Math.PI * R;
+function AdChip({ ad, style }: { ad: Ad; style: object }) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(v, { toValue: 1, duration: 260, useNativeDriver: true }).start();
+  }, []);
+  const part = ad.skip > 0 ? ad.skip / Math.max(1, ad.wait) : ad.skip === 0 ? 0 : ad.left / Math.max(1, ad.total);
+  const text = ad.skip > 0 ? `Quảng cáo · bỏ qua sau ${ad.skip}` : ad.skip === 0 ? 'Đang bỏ qua' : `Quảng cáo · còn ${Math.ceil(ad.left)} giây`;
+  return (
+    <Animated.View pointerEvents="none" style={[st.ad, style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}>
+      <Svg width={20} height={20} viewBox="0 0 20 20" style={{ transform: [{ rotate: '-90deg' }] }}>
+        <Circle cx={10} cy={10} r={R} stroke="rgba(255,255,255,0.22)" strokeWidth={2.5} fill="none" />
+        <Circle cx={10} cy={10} r={R} stroke="#ffd25a" strokeWidth={2.5} strokeLinecap="round" fill="none" strokeDasharray={LEN} strokeDashoffset={LEN * (1 - part)} />
+      </Svg>
+      <Text style={{ fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{text}</Text>
+    </Animated.View>
+  );
+}
+
 const st = StyleSheet.create({
+  ad: { position: 'absolute', zIndex: 7, flexDirection: 'row', alignItems: 'center', gap: 7, height: 30, paddingLeft: 6, paddingRight: 12, borderRadius: 15, backgroundColor: 'rgba(15,18,25,0.72)' },
   top: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   mid: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 70 },
   bottom: { flexDirection: 'row', alignItems: 'center', gap: 10 },

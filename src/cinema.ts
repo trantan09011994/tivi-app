@@ -5,7 +5,7 @@ export const CINEMA = `(function () {
   if (window.__xt) return;
   if (window.top !== window) {
     // Khung quảng cáo của Google: chỉ bấm "Bỏ qua" khi chính quảng cáo đã cho hiện nút (hết giờ chờ bắt buộc).
-    // Quảng cáo không cho bỏ qua thì chạy hết. Không bấm chỗ nào khác.
+    // Quảng cáo không cho bỏ qua thì chạy hết. Không bấm chỗ nào khác. Số giây chờ được báo về app để hiện chip.
     if (location.hostname !== 'imasdk.googleapis.com') return;
     window.__xt = true;
     var done = null;
@@ -13,19 +13,53 @@ export const CINEMA = `(function () {
       var b = document.querySelector('.videoAdUiSkipContainer .videoAdUiSkipButton');
       var c = b && getComputedStyle(b.closest('.videoAdUiSkipContainer'));
       var ready = !!b && !b.disabled && b.offsetWidth > 0 && c.visibility !== 'hidden' && +c.opacity > 0.5;
+      var n = document.querySelector('.videoAdUiPreSkipText');
+      var s = n && b ? parseInt((n.innerText.match(/\\d+/) || [])[0], 10) : NaN;
+      if (ready) s = 0;
+      window.top.postMessage({ xtSkip: isNaN(s) ? -1 : s }, '*');
       if (!ready) done = null;
       else if (done !== b) { done = b; b.click(); }
     }, 300);
     return;
   }
-  var on = true, box = null, told = false, page = location.href;
+  var on = true, box = null, told = false, page = location.href, quiet = true, skip = -1, skipAt = 0, ad = false, lost = 0, moving = null;
+  window.addEventListener('message', function (e) {
+    if (e.data && typeof e.data.xtSkip === 'number' && e.origin.indexOf('//imasdk.googleapis.com') > 0) { skip = e.data.xtSkip; skipAt = Date.now(); }
+  });
   var css = document.createElement('style');
   css.textContent =
     'html.xt,html.xt body{overflow:hidden!important;background:#000!important}' +
     'html.xt [data-xt="up"]{transform:none!important;filter:none!important;perspective:none!important;contain:none!important;will-change:auto!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important;overflow:visible!important;clip-path:none!important;z-index:2147483646!important}' +
     'html.xt [data-xt="box"]{position:fixed!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;min-height:0!important;margin:0!important;padding:0!important;transform:none!important;border-radius:0!important;background:#000!important;z-index:2147483647!important}' +
     'html.xt [data-xt="in"]{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important}' +
-    'html.xt [data-xt-v]{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:contain!important}';
+    'html.xt [data-xt-v]{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:contain!important}' +
+    // App có nút riêng nên ẩn thanh nút của trang cho khỏi chồng nhau; hình và quảng cáo giữ nguyên.
+    'html.xt .vjs-control-bar,html.xt .ima-controls-div,html.xt .vjs-big-play-button,html.xt .vjs-loading-spinner,html.xt .vjs-poster{opacity:0!important;pointer-events:none!important}';
+  function vids() {
+    var out = [].slice.call(document.querySelectorAll('video'));
+    [].forEach.call(document.querySelectorAll('iframe'), function (f) {
+      try { out = out.concat([].slice.call(f.contentDocument.querySelectorAll('video'))); } catch (e) {}
+    });
+    return out;
+  }
+  // Trang nạp ngầm thì im tiếng; app cho hiện hình mới bật tiếng.
+  window.__xtSound = function (v) { quiet = !v; vids().forEach(function (x) { x.muted = quiet; }); };
+  // Mở lại app: phát tiếp, đứng quá lâu thì nhảy tới hình trực tiếp.
+  window.__xtResume = function () {
+    vids().forEach(function (v) {
+      if (!v.paused || !v.currentTime || !v.offsetWidth) return;
+      try { if (v.duration === Infinity && v.seekable.length) v.currentTime = Math.max(v.currentTime, v.seekable.end(v.seekable.length - 1) - 6); } catch (e) {}
+      var p = v.play();
+      if (p && p.catch) p.catch(function () {});
+    });
+  };
+  // Quảng cáo đang chạy: báo số giây còn lại, tổng số giây và số giây chờ nút Bỏ qua (-1 là không có nút).
+  function advert() {
+    var v = vids().filter(function (x) { return !x.paused && x.duration > 0 && x.duration < 300 && x.offsetWidth > 120 && !/vjs-tech/.test(x.className); })[0];
+    if (v) say('ad:' + Math.max(0, v.duration - v.currentTime).toFixed(1) + ':' + v.duration.toFixed(1) + ':' + (Date.now() - skipAt < 1500 ? skip : -1));
+    else if (ad) say('ad:off');
+    ad = !!v;
+  }
   function say(t) { try { window.ReactNativeWebView.postMessage(t); } catch (e) {} }
   // Chủ máy đã tự xác nhận đủ 18 tuổi và nhờ app chọn sẵn câu trả lời này trên THVLi.
   function age() {
@@ -101,14 +135,34 @@ export const CINEMA = `(function () {
   }
   function tick() {
     if (!css.isConnected) (document.head || document.documentElement).appendChild(css);
+    if (box && box.tagName === 'IFRAME') {
+      try {
+        var d = box.contentDocument;
+        if (!d.getElementById('xt-css')) {
+          var s = d.createElement('style');
+          s.id = 'xt-css';
+          s.textContent = css.textContent;
+          d.head.appendChild(s);
+        }
+        d.documentElement.classList.toggle('xt', on);
+      } catch (e) {}
+    }
     if (location.href !== page) { page = location.href; clear(); }
     if (box && !(box.isConnected && (box.tagName === 'IFRAME' || box.querySelector('video')))) clear();
     age();
     channel();
     start();
     if (on && !box) { var v = pick(); if (v) open(v); }
-    var now = !!box;
-    if (now !== told) { told = now; say(now ? 'cinema' : 'page'); window.dispatchEvent(new Event('resize')); }
+    if (quiet) vids().forEach(function (x) { x.muted = true; });
+    advert();
+    // Chỉ báo đã lên hình khi hình trong khung đang chạy thật.
+    var run = null;
+    if (box) vids().forEach(function (x) { if (!x.paused && x.readyState >= 3 && x.currentTime > 0 && x.offsetWidth) run = x; });
+    var live = !!run && moving && moving[0] === run && run.currentTime !== moving[1];
+    moving = run ? [run, run.currentTime] : null;
+    if (box) lost = 0; else lost++;
+    if (!told && live) { told = true; say('cinema'); window.dispatchEvent(new Event('resize')); }
+    if (told && (!on || lost > 10)) { told = false; say('page'); }
   }
   window.__xt = function (v) { on = v; clear(); tick(); };
   setInterval(tick, 400);

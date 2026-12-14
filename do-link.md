@@ -110,3 +110,11 @@ Cách ít vướng hơn: app mở trang `vtvgo.vn/channel/...` trong WebView, d�
 - **An Giang 1**: VTVgo, channelId 231, HLS không DRM, 720p / 480p / 360p.
 - **An Giang 2, 3**: chỉ có trên `https://angiangtv.vn` (ô chọn kênh: TV = ATV1, TV3 = ATV2, TV2 = ATV3). Máy chủ `tv.angiangtv.vn` trả 403 khi gọi từ ngoài trang, nên app phát bằng trang của đài.
 - Lịch An Giang: `https://angiangtv.vn/lichphatsong.php?ngay=YYYY-MM-DD&kenh=TV|TV2|TV3`.
+
+## Đài địa phương (đo 14/12/2026, khoảng 19:10-19:50)
+
+- 33 kênh tỉnh, thành lấy từ VTVgo (cùng API ở trên), HLS không DRM, đa số 720p. Mã kênh nằm trong `src/channels.ts`.
+- Lai Châu, Lào Cai, Cao Bằng có máy chủ chỉ phát một mức hình: danh sách là các đoạn luôn, không có danh sách tổng.
+- Gia Lai chỉ có 480p. Cần Thơ 1 có một máy chủ trả 404, máy chủ còn lại chạy.
+- API lịch báo `TOO_MANY_CHANNELS` khi hỏi 45 kênh, 20 kênh thì được. App chia mỗi lần 20 kênh.
+- Chưa dò kênh thứ hai của các tỉnh (Cần Thơ 2, Đồng Tháp 2...).

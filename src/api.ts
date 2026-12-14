@@ -58,9 +58,11 @@ const host = (u: string) => u.split('/')[2] ?? '';
 async function master(url: string) {
   const r = await req(url, {}, 5000);
   const v = parseMaster(r.text, r.url);
+  // Vài đài tỉnh chỉ có một mức hình nên danh sách là các đoạn luôn.
+  if (!v.length && r.text.includes('#EXTINF')) v.push({ h: 0, bw: 0, url: r.url });
   if (!v.length) throw new Error('empty playlist');
   // Luồng có khoá DRM thì không đụng tới.
-  if (/METHOD=SAMPLE-AES|com\.apple\.streamingkeydelivery/.test(r.text)) throw new Error('drm');
+  if (/METHOD=(SAMPLE-AES|AES-128)|com\.apple\.streamingkeydelivery/.test(r.text)) throw new Error('drm');
   return { url: r.url, v };
 }
 
@@ -115,11 +117,21 @@ export function getSources(ch: Channel, fresh = false) {
 
 // Lấy sẵn link ở nền để đổi kênh nhanh, mỗi lúc 2 kênh để không giành mạng với kênh đang xem.
 export async function scan() {
-  const todo = CHANNELS.filter(hasStream);
+  // Đài địa phương nhiều, chỉ lấy link khi mở tới (xem `warm`).
+  const todo = CHANNELS.filter((c) => hasStream(c) && c.group !== 'DP');
   const run = async () => {
     for (let c = todo.shift(); c; c = todo.shift()) await getSources(c).catch(() => {});
   };
   await Promise.all([run(), run()]);
+}
+
+// Lấy sẵn link hai kênh kề bên để vuốt qua là lên ngay.
+export function warm(ch: Channel) {
+  const i = CHANNELS.indexOf(ch);
+  for (const d of [1, -1]) {
+    const c = CHANNELS[(i + d + CHANNELS.length) % CHANNELS.length];
+    if (hasStream(c)) getSources(c).catch(() => {});
+  }
 }
 
 // Ngày theo giờ Việt Nam (UTC+7), không phụ thuộc múi giờ của máy.
@@ -180,8 +192,12 @@ async function epgHtv(day: string) {
 
 async function epgVtvgo(day: string) {
   const list = CHANNELS.filter((c) => c.vtvgo);
-  const r = await req(`${API}/display/v21.0/epg?channelIDs=${list.map((c) => c.vtvgo).join(',')}&from=${day}&to=${day}`, {}, 12000);
-  const data = JSON.parse(r.text).data ?? {};
+  // Máy chủ chỉ nhận khoảng 20 kênh mỗi lần hỏi. Kênh VTV nằm ở nhóm đầu.
+  const parts = [0, 20, 40, 60].map((i) => list.slice(i, i + 20)).filter((x) => x.length);
+  const got = await Promise.allSettled(parts.map((x) => req(`${API}/display/v21.0/epg?channelIDs=${x.map((c) => c.vtvgo).join(',')}&from=${day}&to=${day}`, {}, 12000)));
+  const ok = got.flatMap((x) => (x.status === 'fulfilled' ? [JSON.parse(x.value.text).data ?? {}] : []));
+  if (!ok.length) throw new Error('epg');
+  const data = Object.assign({}, ...ok);
   const out: Record<string, Program[]> = {};
   for (const c of list) {
     out[c.id] = (data[c.vtvgo!] ?? [])

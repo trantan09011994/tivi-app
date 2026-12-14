@@ -1,5 +1,7 @@
-export type Channel = { id: string; group: 'VTV' | 'THVL' | 'HTV' | 'ATV'; n: number | string; name: string; vtvgo?: string; web: string; hd?: string; page?: string; htv?: number; thvl?: string; atv?: string; c: [string, string] };
-export const GROUPS = [['VTV', 'Đài Truyền hình Việt Nam'], ['THVL', 'Đài Vĩnh Long'], ['HTV', 'Đài TP.HCM (HTV)'], ['ATV', 'Đài An Giang']] as const;
+export type Area = 'Nam' | 'Trung' | 'Bắc';
+export const AREAS: Area[] = ['Nam', 'Trung', 'Bắc'];
+export type Channel = { id: string; group: 'VTV' | 'THVL' | 'HTV' | 'DP'; tag?: string; area?: Area; n: number | string; name: string; vtvgo?: string; web: string; hd?: string; page?: string; htv?: number; thvl?: string; atv?: string; c: [string, string] };
+export const GROUPS = [['VTV', 'Đài Truyền hình Việt Nam'], ['THVL', 'Đài Vĩnh Long'], ['HTV', 'Đài TP.HCM (HTV)'], ['DP', 'Đài Địa Phương']] as const;
 export const hasStream = (c: Channel) => !!(c.vtvgo || c.hd || c.page);
 export const hasEpg = (c: Channel) => !!(c.vtvgo || c.htv || c.thvl || c.atv);
 
@@ -11,7 +13,15 @@ const T = (n: number, c: [string, string], thvl?: string): Channel => ({ thvl, i
 const htvc = (slug: string) => `https://htvc.com.vn/xem-kenh-${slug}.html`;
 const H = (id: string, n: number | string, name: string, slug: string, c: [string, string], cdn?: string, more: Partial<Channel> = {}): Channel => ({ id, group: 'HTV', n, name, web: htvc(slug), page: cdn && htvc(slug), hd: cdn && `https://1011154949.vnns.net/CDN-FPT/${cdn}/playlist.m3u8`, c, ...more });
 // `atv` là mã kênh trên trang angiangtv.vn, dùng cho ô chọn kênh và lịch.
-const A = (n: number, atv: string, c: [string, string], vtvgo?: string): Channel => ({ id: `atv${n}`, group: 'ATV', n, name: `An Giang ${n}`, vtvgo, atv, web: `https://angiangtv.vn/#xt=${atv}`, c });
+const A = (n: number, atv: string, c: [string, string], vtvgo?: string): Channel => ({ id: `atv${n}`, group: 'DP', tag: 'ATV', area: 'Nam', n, name: `An Giang ${n}`, vtvgo, atv, web: `https://angiangtv.vn/#xt=${atv}`, c });
+
+// Đài tỉnh, thành có trên VTVgo, luồng miễn phí không khoá.
+const HUES: [string, string][] = [['#4fb3ff', '#1257b8'], ['#ffb13d', '#c2540c'], ['#5fd3c4', '#0c7c78'], ['#ff7aa8', '#b3225f'], ['#7ed957', '#23803a'], ['#c07bff', '#6427b8'], ['#ff8552', '#b8321a'], ['#8f9bff', '#3a3fc2']];
+const P = (area: Area, list: string): Channel[] =>
+  list.trim().split('\n').map((l) => {
+    const [vtvgo, slug, tag, name, short] = l.trim().split('|');
+    return { id: `dp${vtvgo}`, group: 'DP', area, tag, n: short ?? name, name, vtvgo, web: go(slug), c: HUES[[...slug].reduce((s, x) => s + x.charCodeAt(0), 0) % HUES.length] };
+  });
 
 export const CHANNELS: Channel[] = [
   // Địa chỉ nhúng công khai của vtv.vn, tự chuyển tới luồng 1080p.
@@ -45,5 +55,41 @@ export const CHANNELS: Channel[] = [
   A(1, 'TV', ['#5fd68a', '#14763c'], '231'),
   A(2, 'TV3', ['#ff7f6a', '#b3202d']),
   A(3, 'TV2', ['#5aa9ff', '#1d4fb0']),
+  ...P('Nam', `
+    133|truyen-hinh-dong-thap-1|THĐT|Đồng Tháp 1|Đồng Tháp
+    243|truyen-hinh-can-tho-1|THTPCT|Cần Thơ 1|Cần Thơ
+    218|truyen-hinh-ca-mau|CTV|Cà Mau
+    255|truyen-hinh-tay-ninh-1|TN|Tây Ninh 1|Tây Ninh
+    234|truyen-hinh-dong-nai-1|ĐN|Đồng Nai 1|Đồng Nai`),
+  ...P('Trung', `
+    175|truyen-hinh-da-nang-1|DRT|Đà Nẵng 1|Đà Nẵng
+    127|dai-ptth-tinh-thua-thien-hue|HUE|Huế
+    125|truyen-hinh-khanh-hoa|KTV|Khánh Hòa
+    224|truyen-hinh-lam-dong|LTV|Lâm Đồng
+    221|truyen-hinh-dak-lak|DRT|Đắk Lắk
+    223|truyen-hinh-gia-lai|GLTV|Gia Lai
+    145_nb|truyen-hinh-quang-ngai-1|PTQ|Quảng Ngãi 1|Quảng Ngãi
+    236|truyen-hinh-quang-tri|QRTV|Quảng Trị
+    333|truyen-hinh-ha-tinh|HTTV|Hà Tĩnh
+    121|truyen-hinh-nghe-an|NTV|Nghệ An
+    181|truyen-hinh-thanh-hoa|TTV|Thanh Hóa`),
+  ...P('Bắc', `
+    111|truyen-hinh-ha-noi-1|HÀ NỘI|Hà Nội 1|1
+    17|truyen-hinh-ha-noi-2|HÀ NỘI|Hà Nội 2|2
+    444|truyen-hinh-hai-phong|THP|Hải Phòng
+    119|truyen-hinh-quang-ninh-1|QTV|Quảng Ninh 1|1
+    120|truyen-hinh-quang-ninh-3|QTV|Quảng Ninh 3|3
+    219|truyen-hinh-bac-ninh|BTV|Bắc Ninh
+    185|truyen-hinh-hung-yen|HY|Hưng Yên
+    183|truyen-hinh-ninh-binh|NB|Ninh Bình
+    229|truyen-hinh-phu-tho|PTV|Phú Thọ
+    238|truyen-hinh-thai-nguyen|TN|Thái Nguyên
+    235|truyen-hinh-tuyen-quang|TTV|Tuyên Quang
+    321|truyen-hinh-lang-son-2|LSTV|Lạng Sơn
+    555|truyen-hinh-cao-bang|CRTV|Cao Bằng
+    247|truyen-hinh-lao-cai|THLC|Lào Cai
+    228|truyen-hinh-lai-chau|LTV|Lai Châu
+    230|truyen-hinh-dien-bien|ĐTV|Điện Biên
+    254|truyen-hinh-son-la|STV|Sơn La`),
 ];
 export const byId = (id: string) => CHANNELS.find((c) => c.id === id) ?? CHANNELS[0];
