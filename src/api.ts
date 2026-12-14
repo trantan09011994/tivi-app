@@ -87,10 +87,13 @@ async function fromPage(url: string) {
   return master(link.replace(/&amp;/g, '&'));
 }
 
+// Đo 14/12/2026: máy chủ chung của đài tỉnh hay ngừng vài giây, máy chủ lưu chiểu có lúc đứng hẳn. Có máy chủ khác thì dùng trước.
+const shaky = (u: string) => (/\/\/luuchieu/.test(u) ? 2 : /\/\/live-diaphuong/.test(u) ? 1 : 0);
+
 async function build(ch: Channel): Promise<Source[]> {
   const [hd, urls] = await Promise.all([
     ch.hd ? master(ch.hd).catch(() => (ch.page ? fromPage(ch.page).catch(() => null) : null)) : null,
-    ch.vtvgo ? vtvgo(ch.vtvgo).catch(() => [] as string[]) : ([] as string[]),
+    ch.vtvgo ? vtvgo(ch.vtvgo).then((u) => (ch.group === 'DP' ? [...u].sort((a, b) => shaky(a) - shaky(b)) : u)).catch(() => [] as string[]) : ([] as string[]),
   ]);
   const ok = (await Promise.all(urls.slice(0, 3).map((u) => master(u).catch(() => null)))).filter((x) => !!x);
   const out: Source[] = [];

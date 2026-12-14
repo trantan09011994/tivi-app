@@ -7,7 +7,7 @@ Build: GitHub Actions (.github/workflows/ios-ipa.yml) tạo XemTivi.ipa chưa k�
 
 - `src/rec/media.ts` tách hình và tiếng từ từng đoạn HLS rồi ghép thẳng vào MP4, không nén lại. `recorder.ts` là vòng tải, `store.ts` lo file và Thư viện ảnh.
 - Mỗi đoạn tải xong được ghi ngay xuống máy kèm một dòng sổ chỉ mục, nên app bị tắt ngang vẫn cứu được phần đã ghi ở lần mở sau.
-- `scripts/patch-video.js` sửa một dòng của expo-video để cửa sổ nhỏ bay về khung hình khi mở lại app. expo-video vì vậy được dịch từ mã nguồn.
+- `scripts/patch-native.js` sửa vài chỗ trong expo-video (cửa sổ nhỏ bay về khung hình) và expo-screen-orientation (không nháy ngang khi về dọc, ẩn thanh vuốt thoát khi xem ngang). Hai thư viện này vì vậy được dịch từ mã nguồn.
 
 ## Cài đặt (1.4)
 

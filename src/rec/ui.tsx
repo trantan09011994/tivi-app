@@ -44,26 +44,10 @@ export function RecButton({ ch, ask, box }: { ch: Channel; ask: () => void; box:
   );
 }
 
-// Đang ghi mà đổi kênh: hỏi trước.
-export function guard(next: Channel, go: () => void) {
-  const r = recNow();
-  if (!r || r.saving || r.ch.id === next.id) return go();
-  Alert.alert(`Đang ghi ${r.ch.name}`, `Chuyển sang ${next.name} thì bản ghi dừng và được lưu lại.`, [
-    { text: 'Ở lại', style: 'cancel' },
-    {
-      text: 'Dừng ghi và đổi',
-      onPress: () => {
-        stopRec();
-        go();
-      },
-    },
-  ]);
-}
-
 const state = (r: Rec) => (r.saving ? 'Đang lưu' : !r.stat.live ? 'Chờ mạng' : r.stat.seconds ? 'Đang ghi' : 'Bắt đầu ghi');
 
-// Thanh dưới khung hình khi cầm dọc.
-export function RecBar() {
+// Hàng riêng dưới khung hình khi cầm dọc, đẩy nội dung xuống chứ không đè lên. Chạm vào để xem kênh đang ghi.
+export function RecBar({ open }: { open: (c: Channel) => void }) {
   const r = useRec();
   const v = useRef(new Animated.Value(0)).current;
   const [last, setLast] = useState<Rec | null>(null);
@@ -79,24 +63,24 @@ export function RecBar() {
     <Animated.View style={{ height: v.interpolate({ inputRange: [0, 1], outputRange: [0, 46] }), opacity: v, overflow: 'hidden' }}>
       <View style={st.bar}>
         <Dot on={!x.saving && x.stat.live} />
-        <View style={{ flex: 1 }}>
+        <Press label={`Xem ${x.ch.name} đang ghi`} onPress={() => open(x.ch)} style={{ flex: 1 }}>
           <Text style={st.t} numberOfLines={1}>{state(x)} {x.ch.name} · {clock(x.stat.seconds)} · {size(x.stat.bytes)}</Text>
           <Text style={{ fontSize: 11, color: GREY }} numberOfLines={1}>{x.until ? `Tự dừng lúc ${hhmm(x.until)}` : 'Ghi đến khi bấm dừng'}</Text>
-        </View>
+        </Press>
         {!x.saving && <Press label="Dừng ghi ngay" onPress={askStop} style={st.btn}><Text style={{ fontSize: 13, fontWeight: '800' }}>Dừng</Text></Press>}
       </View>
     </Animated.View>
   );
 }
 
-// Xem ngang: chỉ một dòng nhỏ trong góc.
-export function RecChip({ style }: { style: object }) {
+// Xem ngang: một dòng nhỏ, chỉ hiện cùng các nút điều khiển.
+export function RecChip() {
   const r = useRec();
   if (!r) return null;
   return (
-    <View pointerEvents="none" style={[st.chip, style]}>
+    <View pointerEvents="none" style={st.chip}>
       <Dot on={!r.saving && r.stat.live} s={8} />
-      <Text style={{ fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{r.saving ? 'Đang lưu' : clock(r.stat.seconds)}</Text>
+      <Text style={{ fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{state(r)} {r.ch.name} · {clock(r.stat.seconds)} · {size(r.stat.bytes)}</Text>
     </View>
   );
 }
@@ -123,7 +107,10 @@ export function RecSheet({ ch, cur, server, close }: { ch: Channel; cur?: Progra
     <View style={{ gap: 8 }}>
       <Text style={{ fontSize: 17, fontWeight: '800' }}>Ghi {ch.name}</Text>
       {r ? (
-        <Text style={st.msg}>{r.saving ? 'Đang lưu bản ghi trước, chờ một chút.' : `Đang ghi ${r.ch.name}.`}</Text>
+        <>
+          <Text style={st.msg}>{r.saving ? 'Đang lưu bản ghi trước, chờ một chút.' : `Đang ghi ${r.ch.name}. Mỗi lúc ghi được một kênh, bạn vẫn xem kênh khác bình thường.`}</Text>
+          {!r.saving && <Choice a={`Dừng ghi ${r.ch.name}`} b="Lưu phần đã ghi vào Ảnh" onPress={() => { close(); stopRec(); }} />}
+        </>
       ) : free < 0.7 ? (
         <Text style={st.msg}>iPhone chỉ còn {free.toFixed(1)} GB trống, không đủ để ghi.</Text>
       ) : (
@@ -133,7 +120,7 @@ export function RecSheet({ ch, cur, server, close }: { ch: Channel; cur?: Progra
           <Text style={[st.note, free < prefs().low && { color: '#ffb13d' }]}>
             Còn trống {free.toFixed(1)} GB, mỗi giờ ghi tốn khoảng {prefs().rec === 480 ? '0,5 GB' : prefs().rec === 720 ? '1 GB' : '1 đến 1,8 GB'}.{free < prefs().low ? ' Chỗ trống ít, chỉ nên ghi ngắn.' : ''}
           </Text>
-          <Text style={st.note}>Để cuộc gọi không chen ngang: bật Chế độ máy bay rồi bật lại Wi-Fi. Khóa máy vẫn ghi nếu kênh còn phát tiếng. Bản ghi chỉ để xem riêng.</Text>
+          <Text style={st.note}>Để cuộc gọi không chen ngang: bật Chế độ máy bay rồi bật lại Wi-Fi. Khóa máy hoặc ra ngoài app vẫn ghi, miễn là còn một kênh thường đang phát. Bản ghi chỉ để xem riêng.</Text>
         </>
       )}
     </View>
@@ -147,7 +134,7 @@ const st = StyleSheet.create({
   bar: { height: 46, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(255,59,74,0.14)' },
   t: { fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
   btn: { height: 30, paddingHorizontal: 14, borderRadius: 15, justifyContent: 'center', backgroundColor: RED },
-  chip: { position: 'absolute', zIndex: 7, flexDirection: 'row', alignItems: 'center', gap: 6, height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: 'rgba(15,18,25,0.6)' },
+  chip: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: 'rgba(15,18,25,0.6)' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 14, backgroundColor: '#232a38' },
   msg: { color: GREY, paddingVertical: 12 },
   note: { fontSize: 12, lineHeight: 17, color: GREY },

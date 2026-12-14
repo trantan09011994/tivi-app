@@ -10,8 +10,10 @@ export const CINEMA = `(function () {
     window.__xt = true;
     var done = null;
     setInterval(function () {
-      var b = document.querySelector('.videoAdUiSkipContainer .videoAdUiSkipButton');
-      var c = b && getComputedStyle(b.closest('.videoAdUiSkipContainer'));
+      var b = document.querySelector('.videoAdUiSkipContainer .videoAdUiSkipButton') || [].filter.call(document.querySelectorAll('button,[role="button"]'), function (x) {
+        return /^\\s*(skip( ads?)?|b\u1ecf qua( qu\u1ea3ng c\u00e1o)?)\\s*$/i.test(x.innerText || x.getAttribute('aria-label') || '');
+      })[0];
+      var c = b && getComputedStyle(b.closest('.videoAdUiSkipContainer') || b);
       var ready = !!b && !b.disabled && b.offsetWidth > 0 && c.visibility !== 'hidden' && +c.opacity > 0.5;
       var n = document.querySelector('.videoAdUiPreSkipText');
       var s = n && b ? parseInt((n.innerText.match(/\\d+/) || [])[0], 10) : NaN;
@@ -19,7 +21,7 @@ export const CINEMA = `(function () {
       window.top.postMessage({ xtSkip: isNaN(s) ? -1 : s }, '*');
       if (!ready) done = null;
       else if (done !== b && !window.__xtNoSkip) { done = b; b.click(); }
-    }, 300);
+    }, 150);
     return;
   }
   var on = true, box = null, told = false, page = location.href, quiet = true, skip = -1, skipAt = 0, ad = false, lost = 0, moving = null;

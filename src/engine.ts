@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, AppState, Easing } from 'react-native';
 import type { WebView } from 'react-native-webview';
 import { chosen, getSources, Source } from './api';
-import { byId, Channel } from './channels';
+import { byId, Channel, hasStream } from './channels';
 
 export type Phase = 'loading' | 'ok' | 'dead';
 // Trang đài được nạp ngầm (op = 0) và chỉ hiện khi hình trong trang đã chạy thật.
@@ -44,10 +44,10 @@ export function useEngine(first: string) {
   const token = useRef(0);
   const fading = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastTune = useRef(0);
-  const r = useRef({ ch, front: 0, idx: 0, muted: false, web: 0, shown: false, pages: [] as Page[], key: 0, on: {} as Record<number, (ok: boolean) => void>, full: {} as Record<number, boolean>, phase: 'loading' as Phase, move: Date.now(), last: -1, revived: 0, good: {} as Record<string, { i: number; at: number }> }).current;
+  const r = useRef({ ch, front: 0, idx: 0, muted: false, web: 0, shown: false, pages: [] as Page[], key: 0, on: {} as Record<number, (ok: boolean) => void>, full: {} as Record<number, boolean>, phase: 'loading' as Phase, move: Date.now(), last: -1, revived: 0, good: {} as Record<string, { i: number; at: number }>, bad: {} as Record<string, number>, host: '' }).current;
   const phaseTo = (p: Phase) => setPhase((r.phase = p));
 
-  const probe = useCallback(async (url: string, tk: number) => {
+  const probe = useCallback(async (url: string, tk: number, wait: number) => {
     const slot = r.front === 0 ? 1 : 0;
     const p = players.current[slot];
     // Đang mờ chéo dở mà đổi tiếp: cho kênh đang hiện đứng hẳn rồi mới dùng lại trình phát ẩn.
@@ -61,9 +61,9 @@ export function useEngine(first: string) {
     if (r.shown && !r.web) op[r.front].setValue(1);
     op[slot].setValue(0);
     p.muted = true;
-    const end = Date.now() + 8000;
+    const end = Date.now() + wait;
     try {
-      await Promise.race([p.replaceAsync({ uri: url, contentType: 'hls' }), sleep(8000)]);
+      await Promise.race([p.replaceAsync({ uri: url, contentType: 'hls' }), sleep(wait)]);
       if (tk !== token.current) return -1;
       p.play();
       const t0 = Date.now();
@@ -195,7 +195,7 @@ export function useEngine(first: string) {
     });
   }, []);
 
-  const tune = useCallback(async (next: Channel, opt: { pick?: number; skip?: number; fresh?: boolean } = {}): Promise<void> => {
+  const tune = useCallback(async (next: Channel, opt: { pick?: number; skip?: number; fresh?: boolean; page?: boolean } = {}): Promise<void> => {
     const tk = ++token.current;
     const changed = next.id !== r.ch.id;
     const rapid = Date.now() - lastTune.current < 500;
@@ -221,17 +221,22 @@ export function useEngine(first: string) {
     const good = r.good[next.id];
     const from = opt.pick ?? (opt.skip != null ? opt.skip + 1 : good && Date.now() - good.at < 30 * 60e3 ? good.i : 0);
     const order: number[] = [];
-    if (opt.pick === n || !n) order.push(n);
+    if (opt.page || !n) order.push(n);
     else {
       for (let k = 0; k < n; k++) order.push((from + k) % n);
+      // Nguồn vừa đứng hình trong 10 phút qua thì để sau cùng, khỏi nhảy qua nhảy lại giữa hai nguồn hỏng.
+      const bad = (i: number) => +(opt.pick !== i && Date.now() - (r.bad[next.id + list[i].host] ?? 0) < 600e3);
+      order.sort((x, y) => bad(x) - bad(y));
       order.push(n);
     }
     for (const i of order) {
       setTrying(i);
       const s = list[i];
       if (s.kind === 'web') {
-        // Mọi luồng đều trượt bằng link cũ: xin link mới thử thêm một vòng rồi mới mở trang đài.
-        if (n && opt.pick !== n && !opt.fresh) return tune(next, { fresh: true, pick: 0 });
+        // Mọi luồng đều trượt bằng link cũ: xin link mới thử thêm một vòng.
+        if (n && !opt.page && !opt.fresh) return tune(next, { fresh: true, pick: 0 });
+        // Kênh có luồng thẳng thì không tự nhảy sang trang đài; người xem vẫn chọn được trong bảng nguồn.
+        if (hasStream(next) && !opt.page) return fail(Math.max(0, i - 1));
         const ok = await openPage(next, s.url, tk);
         if (tk !== token.current) return;
         r.idx = i;
@@ -239,11 +244,12 @@ export function useEngine(first: string) {
         if (ok) return phaseTo('ok');
         return fail(i);
       }
-      const slot = await probe(chosen(s).url, tk);
+      const slot = await probe(chosen(s).url, tk, next.group === 'DP' ? 14e3 : 8000);
       if (tk !== token.current) return;
       setHealth((h) => ({ ...h, [i]: slot >= 0 }));
       if (slot < 0) continue;
       r.good[next.id] = { i, at: Date.now() };
+      r.host = s.host;
       r.idx = i;
       setIdx(i);
       show(slot, tk);
@@ -257,7 +263,7 @@ export function useEngine(first: string) {
     setHealth((h) => ({ ...h, [i]: false }));
     if (!r.web) fadeAudio(r.front, null);
     phaseTo('dead');
-    setRetryIn(30);
+    setRetryIn(hasStream(r.ch) ? 12 : 30);
   };
   const webFailed = useCallback((key: number) => {
     if (r.on[key]) return r.on[key](false);
@@ -311,8 +317,10 @@ export function useEngine(first: string) {
         return;
       }
       const still = Date.now() - r.move;
-      if (p.status === 'error' || still > 4000) {
+      // Máy chủ đài tỉnh hay ra đoạn mới trễ vài giây: chờ thêm cho nó tự chạy tiếp, khỏi nạp đi nạp lại.
+      if (p.status === 'error' || still > (r.ch.group === 'DP' ? 12e3 : 4000)) {
         setHealth((h) => ({ ...h, [r.idx]: false }));
+        r.bad[r.ch.id + r.host] = Date.now();
         tune(r.ch, { skip: r.idx, fresh: true });
       } else if (still > 1500) p.play();
     }, 500);

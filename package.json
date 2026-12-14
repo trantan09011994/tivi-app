@@ -26,14 +26,15 @@
   "scripts": {
     "start": "expo start",
     "ios": "expo start --ios",
-    "postinstall": "node scripts/patch-video.js"
+    "postinstall": "node scripts/patch-native.js"
   },
   "private": true,
   "expo": {
     "autolinking": {
       "ios": {
         "buildFromSource": [
-          "expo-video"
+          "expo-video",
+          "expo-screen-orientation"
         ]
       }
     }

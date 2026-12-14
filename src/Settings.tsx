@@ -134,6 +134,7 @@ function Main({ close, bottom, onSort, onView }: { close: () => void; bottom: nu
         <Box title="Ghi chương trình">
           <Pick label="Chất lượng ghi" k="rec" items={[[0, 'Cao nhất'], [720, '720p'], [480, '480p']]} note="Mức thấp cho file nhẹ hơn. Đài chỉ có một mức hình thì ghi theo mức đó." />
           <Pick label="Khi bấm nút Ghi" k="end" items={[['hoi', 'Hỏi tôi'], ['het', 'Hết chương trình'], ['dung', 'Đến khi dừng']]} />
+          <Note>Đang ghi vẫn đổi sang xem kênh khác được. Khóa máy hoặc ra ngoài app thì iPhone chỉ cho ghi tiếp khi còn một kênh thường đang phát; đang xem kênh trang đài (THVL2-5, An Giang 2, 3) mà ra ngoài thì bản ghi tạm ngưng.</Note>
           <Pick label="Cảnh báo khi còn trống dưới" k="low" items={[[1, '1 GB'], [2, '2 GB'], [5, '5 GB']]} note={`iPhone đang trống ${free.toFixed(1)} GB. Còn dưới 0,5 GB thì bản ghi tự dừng và lưu lại.`} />
           <View style={{ gap: 8 }}>
             <Text style={st.label}>Album trong Ảnh</Text>

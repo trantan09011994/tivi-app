@@ -1,9 +1,9 @@
 import * as Haptics from 'expo-haptics';
-import { LinearGradient } from 'expo-linear-gradient';
 import { ReactNode } from 'react';
-import { Pressable, StyleProp, StyleSheet, Text as RNText, TextProps, ViewStyle } from 'react-native';
+import { Image, Pressable, StyleProp, Text as RNText, TextProps, View, ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Channel } from './channels';
+import { LOGOS } from './logos';
 
 // Bố cục tính theo cỡ chữ chuẩn, không cho cỡ chữ hệ thống làm tràn.
 export const Text = (props: TextProps) => <RNText maxFontSizeMultiplier={1} {...props} style={[{ color: '#f3f5f9' }, props.style]} />;
@@ -41,13 +41,17 @@ export const Press = ({ onPress, style, children, label }: { onPress: () => void
   </Pressable>
 );
 
+// Mọi đài cùng một khung: nền tối, bo góc, logo nằm giữa. Đài chưa có logo thì ghi chữ trong đúng khung đó.
 export const Logo = ({ ch, size }: { ch: Channel; size: number }) => {
-  const k = String(ch.n).length === 1 || typeof ch.n === 'number' ? 0.48 : 0.21;
+  const w = size * 1.39;
+  const img = LOGOS[ch.id];
   return (
-  <LinearGradient colors={ch.c} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: size, height: size, borderRadius: size * 0.26, alignItems: 'center', justifyContent: 'center' }}>
-    <Text style={[st.txt, { fontSize: size * 0.19, lineHeight: size * 0.23 }]}>{ch.tag ?? (ch.name.startsWith('HTVC') ? 'HTVC' : ch.group)}</Text>
-    <Text style={[st.txt, { fontSize: size * k, lineHeight: size * (k + 0.04), textAlign: 'center' }]} numberOfLines={2}>{ch.n}</Text>
-  </LinearGradient>
+    <View style={{ width: w, height: size, borderRadius: size * 0.24, alignItems: 'center', justifyContent: 'center', backgroundColor: '#2a3140' }}>
+      {img ? (
+        <Image source={img} style={{ width: w, height: size }} resizeMode="contain" fadeDuration={0} />
+      ) : (
+        <Text style={{ paddingHorizontal: 3, fontSize: size * 0.3, fontWeight: '800', textAlign: 'center' }} numberOfLines={2} adjustsFontSizeToFit>{ch.name}</Text>
+      )}
+    </View>
   );
 };
-const st = StyleSheet.create({ txt: { color: '#fff', fontWeight: '800' } });

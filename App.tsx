@@ -11,7 +11,7 @@ import { Day, Glow, Grid, Info, Pages, Schedule, Sheet, Tabs } from './src/Panel
 import { Player } from './src/Player';
 import { beside, prefs } from './src/prefs';
 import { freeGB, recNow, recover, startRec } from './src/rec/store';
-import { guard, RecBar } from './src/rec/ui';
+import { RecBar } from './src/rec/ui';
 import { Settings } from './src/Settings';
 import { Press, Text } from './src/ui';
 
@@ -108,16 +108,14 @@ function Root() {
   const at = useRef(e);
   at.current = e;
   const pick = useCallback((c: Channel) => {
-    if (c.id !== at.current.ch.id) guard(c, () => void at.current.tune(c));
+    if (c.id !== at.current.ch.id) void at.current.tune(c);
   }, []);
-  // Ghi từ lịch chiếu: mở kênh đó rồi ghi tới hết chương trình.
+  // Ghi từ lịch chiếu: ghi tới hết chương trình, kênh đang xem giữ nguyên.
   const ask = useRef(() => {});
   const recRow = useCallback((c: Channel, p: Program) => {
     if (c.id === at.current.ch.id) return ask.current();
-    guard(c, () => {
-      void at.current.tune(c);
-      startRec(c, p.title, p.to, '');
-    });
+    if (recNow() || freeGB() < prefs().low) return setSheet('ghi');
+    startRec(c, p.title, p.to, '');
   }, []);
   const step = (d: number) => pick(beside(e.ch, d));
   const full = async () => {
@@ -145,11 +143,11 @@ function Root() {
       <StatusBar style="light" hidden={wide} />
       {!wide && <Glow color={e.ch.c[0]} />}
       <View key="player" style={{ marginTop: wide ? 0 : insets.top, height: boxH, width: W, backgroundColor: '#000', overflow: 'hidden' }}>
-        <Player e={e} wide={wide} insets={insets} title={cur?.title} onStep={step} onPick={pick} onSources={() => setSheet('nguon')} onFull={full} onRec={record} />
+        <Player e={e} wide={wide} insets={insets} title={cur?.title} onStep={step} onSources={() => setSheet('nguon')} onFull={full} onRec={record} />
       </View>
       {/* Xem ngang thì chỉ ẩn phần dưới, xoay về dọc là có ngay, giữ nguyên chỗ đang cuộn. */}
       <View style={wide ? { display: 'none' } : { flex: 1, overflow: 'hidden' }}>
-        <RecBar />
+        <RecBar open={pick} />
         <Info ch={e.ch} cur={cur} next={next} now={now} onRec={record} />
         <Tabs tab={tab} setTab={setTab} W={P} onGear={() => setGear(true)} />
         <Pages tab={tab} W={P}>

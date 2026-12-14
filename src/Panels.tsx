@@ -44,7 +44,7 @@ export function Info({ ch, cur, next, now, onRec }: { ch: Channel; cur?: Program
   return (
     <View style={{ paddingHorizontal: 16, paddingTop: 12, gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Logo ch={ch} size={50} />
+        <Logo ch={ch} size={46} />
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: 13, fontWeight: '700', color: GREY }}>{ch.name}</Text>
           <Text style={{ fontSize: 17, fontWeight: '800' }} numberOfLines={1}>{cur?.title ?? (hasStream(ch) ? 'Đang phát trực tiếp' : 'Xem trên trang của đài')}</Text>
@@ -123,10 +123,10 @@ export const Grid = memo(function Grid({ W, bottom, active, onAir, pick }: GridP
               const on = c.id === active.id;
               return (
                 <Press key={c.id} label={c.name} onPress={() => pick(c)} style={[st.cell, { width: w }, on && { borderColor: c.c[0], backgroundColor: '#1d222d' }]}>
-                  <Logo ch={c} size={37} />
+                  <Logo ch={c} size={W < 400 ? 28 : 32} />
                   <View style={{ flex: 1, gap: 1 }}>
                     {/* Logo đã ghi HTV/HTVC nên kênh có tên riêng chỉ cần phần tên. */}
-                    <Text style={{ fontSize: 12.5, fontWeight: '800' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{c.tag && c.tag !== 'ATV' ? c.name : typeof c.n === 'string' ? c.n : c.name.split(' B ')[0]}</Text>
+                    <Text style={{ fontSize: c.name.length > 8 ? 10.8 : 12.5, fontWeight: '800' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{c.tag && c.tag !== 'ATV' ? c.name : typeof c.n === 'string' ? c.n : c.name.split(' B ')[0]}</Text>
                     <Text style={{ fontSize: 10.5, color: GREY }} numberOfLines={1}>{onAir(c).cur?.title ?? 'Trực tiếp'}</Text>
                   </View>
                 </Press>
@@ -163,7 +163,7 @@ export const Schedule = memo(function Schedule({ epg, load, active, now, bottom,
       <View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.chips}>
           {all.map((c) => (
-            <Press key={c.id} onPress={() => setCh(c)} style={[st.chip, c.id === ch.id && { backgroundColor: c.c[1] }]}><Text style={st.chipT}>{c.name}</Text></Press>
+            <Press key={c.id} onPress={() => setCh(c)} style={[st.chip, { flexDirection: 'row', gap: 7, paddingLeft: 5 }, c.id === ch.id && { backgroundColor: c.c[1] }]}><Logo ch={c} size={24} /><Text style={st.chipT}>{c.name}</Text></Press>
           ))}
         </ScrollView>
         <View style={[st.chips, { flexDirection: 'row', paddingTop: 8 }]}>
@@ -217,7 +217,7 @@ export function Sheet({ open, close, e, cur, wide, bottom }: SheetProps) {
           const h = e.health[i];
           const pick = () => {
             close();
-            if (!on) e.tune(e.ch, { pick: i });
+            if (!on) e.tune(e.ch, { pick: i, page: s.kind === 'web' });
           };
           return (
             <Press key={i} onPress={pick} style={[st.src, on && { backgroundColor: '#2c3444' }]}>
@@ -246,7 +246,7 @@ const st = StyleSheet.create({
   gear: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
   thumb: { position: 'absolute', left: 3, top: 3, bottom: 3, borderRadius: 11, backgroundColor: 'rgba(255,255,255,0.18)' },
   h: { fontSize: 14, fontWeight: '700', color: GREY, marginTop: 12, marginBottom: 6 },
-  cell: { flexDirection: 'row', alignItems: 'center', gap: 7, padding: 5, borderRadius: 13, borderWidth: 1.5, borderColor: 'transparent', backgroundColor: '#151922' },
+  cell: { flexDirection: 'row', alignItems: 'center', gap: 6, padding: 4, borderRadius: 13, borderWidth: 1.5, borderColor: 'transparent', backgroundColor: '#151922' },
   q: { alignSelf: 'flex-start', fontSize: 11, fontWeight: '700', color: '#cfd6e2', backgroundColor: 'rgba(255,255,255,0.1)', paddingHorizontal: 6, paddingVertical: 1, borderRadius: 5, overflow: 'hidden' },
   chips: { paddingHorizontal: 16, paddingTop: 12, gap: 8 },
   chip: { height: 34, paddingHorizontal: 13, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: '#181d27' },
