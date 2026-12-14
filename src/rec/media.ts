@@ -428,9 +428,10 @@ export class Timeline {
   private aEntry = '';
   private size = '';
   seconds = 0;
+  skipped = 0; // số giây luồng tự nhảy cóc ở đoạn vừa thêm
 
   // Trả null nếu đoạn chưa dùng được, ném 'split' nếu phải sang file mới.
-  add(s: Segment, gap: boolean, at: number): { line: Line; data: Uint8Array } | null {
+  add(s: Segment, gap: boolean, at: number): { line: Line; data: Uint8Array } | 'dup' | null {
     if (!s.v || !s.a) return null;
     const rate = rateOf(s.a.entry);
     if (this.started && (dims(s.v.entry) !== this.size || aacInfo(s.a.entry) !== this.aEntry)) throw new Error('split');
@@ -440,7 +441,14 @@ export class Timeline {
     let ad = s.a.data;
     const end = Math.max(this.vEnd, (this.aNext * HZ) / rate);
     const jump = this.started ? Math.abs(vs[0].t - this.off - this.vEnd) : 0;
-    if (!this.started || gap || jump > HZ / 2) {
+    const ahead = (vs[0].t - this.off - this.vEnd) / HZ;
+    this.skipped = this.started && !gap && ahead > 0.5 && ahead < 120 ? ahead : 0;
+    // Máy chủ phát lại đoạn đã ghi (giờ nằm trọn trong một phút vừa rồi): bỏ, không ghi hai lần.
+    const tail = vs[vs.length - 1].t - this.off;
+    if (this.started && jump > HZ / 2 && tail < this.vEnd && tail > this.vEnd - 60 * HZ) return 'dup';
+    // Đồng hồ tiếng tự nhảy riêng thì cũng phải căn lại từ đầu phần mới.
+    const skew = this.started ? Math.abs(as[0].t - this.off - (this.aNext * HZ) / rate) : 0;
+    if (!this.started || gap || jump > HZ / 2 || skew > 2 * HZ) {
       // Bắt đầu phần mới: phải từ khung khoá, bỏ tiếng đi trước hình.
       const k = vs.findIndex((x) => x.key);
       if (k < 0) return null;

@@ -30,6 +30,17 @@ const abs = (u: string, base: string) => {
   return `${root}/${dir.join('/')}`;
 };
 
+// File fMP4 trọn vẹn thì các hộp nối nhau khít tới byte cuối.
+function whole(b: Uint8Array) {
+  let i = 0;
+  while (i + 8 <= b.length) {
+    const n = ((b[i] << 24) | (b[i + 1] << 16) | (b[i + 2] << 8) | b[i + 3]) >>> 0;
+    if (n < 8) return n === 0 || n === 1;
+    i += n;
+  }
+  return i === b.length;
+}
+
 type Media = { n: number; url: string; dur: number; disc: boolean; map: string };
 function playlist(text: string, base: string): { list: Media[]; ended: boolean; target: number } {
   if (!text.startsWith('#EXTM3U')) throw new Error('not a playlist');
@@ -67,6 +78,7 @@ export class Recorder {
   private host = '';
   private last = -1;
   private gap = true;
+  private seen: string[] = []; // địa chỉ các đoạn vừa ghi
   private moved = Date.now();
 
   constructor(private io: Io, private meta: Meta, private changed: (s: Stat) => void) {
@@ -128,7 +140,11 @@ export class Recorder {
     let err: unknown;
     for (let i = 0; i < 4; i++) {
       try {
-        return await this.io.bytes(m.url);
+        const b = await this.io.bytes(m.url);
+        // Tải dở hoặc máy chủ trả trang báo lỗi: coi như chưa tải được, thử lại.
+        const ts = !m.map && !/\.(m4s|mp4)/.test(m.url);
+        if (b.length < 188 || (ts && (b.length % 188 !== 0 || b[0] !== 0x47)) || (!ts && !whole(b))) throw new Error('cut');
+        return b;
       } catch (e) {
         err = e;
         await sleep(300 * (i + 1));
@@ -148,6 +164,7 @@ export class Recorder {
     return readFragment(b, init);
   }
 
+  // Trả về false khi đoạn không dùng được.
   private write(s: Segment) {
     let r: ReturnType<Timeline['add']>;
     try {
@@ -159,24 +176,37 @@ export class Recorder {
       this.files = this.begin();
       r = this.line.add(s, true, this.size);
     }
-    if (!r) return;
+    if (r === 'dup') return true;
+    if (!r) return false;
     this.gap = false;
+    this.stat.lost += this.line.skipped;
     // Hình nằm trên đĩa xong mới ghi sổ: app bị tắt lúc nào thì sổ cũng chỉ trỏ tới phần đã có.
     this.files.append(r.data);
     this.files.note(JSON.stringify(r.line));
     this.size += r.data.length;
     this.stat.bytes += r.data.length;
     this.stat.seconds = this.before + this.line.seconds;
+    return true;
   }
 
   private async round() {
     const [pv, pa] = await Promise.all([this.io.text(this.v), this.a ? this.io.text(this.a) : null]);
     const v = playlist(pv.text, pv.url);
     const a = pa && playlist(pa.text, pa.url);
+    // Đài khởi động lại, đánh số đoạn từ đầu: theo số mới.
+    if (this.last > v.list[v.list.length - 1]?.n + 20) {
+      this.last = v.list[0].n - 1;
+      this.gap = true;
+      this.ts.reset();
+    }
     let news = v.list.filter((m) => m.n > this.last);
     // Bắt đầu từ đoạn mới nhất, không lấy lùi về trước lúc bấm ghi.
     if (this.last < 0) news = news.slice(-1);
     for (const m of news) {
+      if (this.seen.includes(m.url)) {
+        this.last = m.n;
+        continue;
+      }
       if (this.last >= 0 && m.n > this.last + 1) {
         this.stat.lost += (m.n - this.last - 1) * m.dur;
         this.gap = true;
@@ -191,7 +221,12 @@ export class Recorder {
         if (m.disc) {
           this.gap = true;
         }
-        this.write(sa ? { v: sv.v, a: sa.a } : sv);
+        const ok = this.write(sa ? { v: sv.v, a: sa.a } : sv);
+        if (!ok && this.stat.seconds) {
+          this.stat.lost += m.dur;
+          this.gap = true;
+        }
+        this.seen = [...this.seen.slice(-40), m.url];
       } catch (e) {
         if (/hevc|encrypted|codec|space|disk/i.test(String(e))) throw e;
         this.stat.lost += m.dur;
