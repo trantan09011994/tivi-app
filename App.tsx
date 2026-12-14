@@ -1,8 +1,7 @@
-import * as Orientation from 'expo-screen-orientation';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { Component, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, useWindowDimensions, View } from 'react-native';
+import { Alert, Animated, AppState, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getEpg, Program, scan, vnDay, warm } from './src/api';
 import { Channel } from './src/channels';
@@ -10,10 +9,11 @@ import { useEngine } from './src/engine';
 import { Day, Glow, Grid, Info, Pages, Schedule, Sheet, Tabs } from './src/Panels';
 import { Player } from './src/Player';
 import { beside, prefs } from './src/prefs';
-import { freeGB, recNow, recover, startRec } from './src/rec/store';
-import { RecBar } from './src/rec/ui';
+import { freeGB, recNow, recover, startRec, useRecCh } from './src/rec/store';
+import { FrameRow, RecBar, ROW2 } from './src/rec/ui';
 import { Settings } from './src/Settings';
-import { Press, Text } from './src/ui';
+import { followDevice, turn } from './src/turn';
+import { Icon, Press, Text } from './src/ui';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 const bg = { flex: 1, backgroundColor: '#0a0c11', overflow: 'hidden' } as const;
@@ -55,7 +55,14 @@ function Root() {
   const insets = useSafeAreaInsets();
   const wide = W > H;
   const P = Math.min(W, H);
-  const e = useEngine('vtv1');
+  // Hai bộ phát. Bình thường chỉ một bộ chạy; xem 2 kênh thì mỗi khung một bộ, `main` là bộ đang có tiếng.
+  const E = [useEngine('vtv1'), useEngine('vtv1', true)];
+  const [main, setMain] = useState(0);
+  const [top, setTop] = useState(0); // bộ nằm khung trên
+  const [two, setTwo] = useState<'' | 'chon' | 'mo'>(''); // đang mời chọn kênh thứ hai / đã mở hai khung
+  const e = E[main];
+  const o = E[1 - main];
+  const recCh = useRecCh();
   const [tab, setTab] = useState(0);
   const [epg, setEpg] = useState<Record<string, Day>>({});
   const [now, setNow] = useState(Date.now());
@@ -74,7 +81,7 @@ function Root() {
   }, []);
   useEffect(() => {
     SplashScreen.hideAsync().catch(() => {});
-    Orientation.unlockAsync().catch(() => {});
+    const still = followDevice();
     loadDay(vnDay());
     // Để kênh đầu tiên lên hình trước rồi mới lấy sẵn link các kênh còn lại.
     const t = setTimeout(() => {
@@ -96,6 +103,7 @@ function Root() {
       clearInterval(clock);
       clearInterval(day);
       sub.remove();
+      still();
     };
   }, []);
 
@@ -105,58 +113,147 @@ function Root() {
     const i = list.findIndex((p) => p.from <= now && now < p.to);
     return { cur: list[i], next: i >= 0 ? list[i + 1] : list.find((p) => p.from > now) };
   }, [today, now]);
-  const at = useRef(e);
-  at.current = e;
+  // Mọi thao tác đọc trạng thái mới nhất ở đây nên các hàm bên dưới không đổi, danh sách khỏi vẽ lại.
+  const live = { e, o, E, main, top, two, wide, cur: undefined as Program | undefined };
+  const at = useRef(live);
+  at.current = live;
+  const focus = useCallback((i: number) => {
+    const { E, main } = at.current;
+    if (i === main) return;
+    E[main].setQuiet(true);
+    E[i].setQuiet(false);
+    setMain(i);
+  }, []);
+  // Mở khung dưới với một kênh, khung trên giữ nguyên.
+  const second = useCallback((c: Channel) => {
+    const { o, main } = at.current;
+    setTop(main);
+    setTwo('mo');
+    void o.tune(c);
+  }, []);
   const pick = useCallback((c: Channel) => {
-    if (c.id !== at.current.ch.id) void at.current.tune(c);
+    const { e, o, main, two } = at.current;
+    if (two === 'chon') {
+      const rec = recNow();
+      if (c.id === e.ch.id) return Alert.alert(`${c.name} đang ở khung trên`, 'Chọn một kênh khác cho khung dưới.');
+      // Đang xem chính kênh đang ghi: kênh ghi xuống khung dưới, kênh vừa chọn lên khung trên.
+      if (rec && rec.ch.id === e.ch.id) {
+        second(e.ch);
+        return void e.tune(c);
+      }
+      return second(c);
+    }
+    if (two === 'mo' && c.id === o.ch.id) return focus(1 - main);
+    if (c.id !== e.ch.id) void e.tune(c);
+  }, []);
+  const shut = useCallback((i: number) => {
+    const { E, main, two } = at.current;
+    if (two === 'mo') {
+      if (i === main) {
+        E[1 - i].setQuiet(false);
+        setMain(1 - i);
+      }
+      E[i].setQuiet(true);
+      E[i].stop();
+      setTop(1 - i);
+    }
+    setTwo('');
+  }, []);
+  // Nút "Xem 2 kênh": đang ghi kênh khác thì mở luôn kênh đó ở khung dưới, không thì mời chọn.
+  const openTwo = useCallback(() => {
+    const rec = recNow();
+    const { e, two } = at.current;
+    if (two) return;
+    if (rec && rec.ch.id !== e.ch.id) return second(rec.ch);
+    setTop(at.current.main);
+    setTab(0);
+    setGear(false);
+    setTwo('chon');
   }, []);
   // Ghi từ lịch chiếu: ghi tới hết chương trình, kênh đang xem giữ nguyên.
   const ask = useRef(() => {});
   const recRow = useCallback((c: Channel, p: Program) => {
-    if (c.id === at.current.ch.id) return ask.current();
+    if (c.id === at.current.e.ch.id) return ask.current();
     if (recNow() || freeGB() < prefs().low) return setSheet('ghi');
     startRec(c, p.title, p.to, '');
   }, []);
-  const step = (d: number) => pick(beside(e.ch, d));
-  const full = async () => {
-    try {
-      if (!wide) return await Orientation.lockAsync(Orientation.OrientationLock.LANDSCAPE);
-      await Orientation.lockAsync(Orientation.OrientationLock.PORTRAIT_UP);
-      // Mở khoá lại để lần sau xoay máy vẫn tự toàn màn hình.
-      setTimeout(() => void Orientation.unlockAsync().catch(() => {}), 2500);
-    } catch {}
-  };
+  // Vuốt trên khung nào thì đổi kênh khung đó, bỏ qua kênh đang ở khung kia.
+  const step = useCallback((i: number, d: number) => {
+    const { E, two } = at.current;
+    const c = beside(E[i].ch, d);
+    void E[i].tune(two === 'mo' && c.id === E[1 - i].ch.id ? beside(c, d) : c);
+  }, []);
+  const full = useCallback(() => void turn(!at.current.wide), []);
 
   const { cur, next } = onAir(e.ch);
+  at.current.cur = cur;
   // Theo cách ghi đã chọn trong Cài đặt; sắp hết chỗ hoặc kênh không có lịch thì vẫn mở bảng hỏi.
-  const record = () => {
+  const record = useCallback(() => {
+    const { e, cur } = at.current;
     const how = prefs().end;
     if (recNow() || how === 'hoi' || freeGB() < prefs().low || (how === 'het' && !cur)) return setSheet('ghi');
     startRec(e.ch, cur?.title ?? '', how === 'het' ? cur!.to : null, e.sources[e.idx]?.host ?? '');
-  };
+  }, []);
   ask.current = record;
-  // Trang của đài chưa lên hình thì cần khung cao hơn 16:9 để bấm được.
-  const boxH = wide ? H : e.web && !e.cinema ? Math.round(H * 0.56) : Math.round((W * 9) / 16);
+  const sources = useCallback(() => setSheet('nguon'), []);
+  const gearOn = useCallback(() => setGear(true), []);
+  const gearOff = useCallback(() => setGear(false), []);
+  const onView = useCallback(() => at.current.E.forEach((x) => x.phase !== 'off' && !x.web && void x.tune(x.ch, { pick: x.idx })), []);
+  const dual = two === 'mo';
+  const split = !!two && !wide;
+  const V = Math.round((P * 9) / 16);
+  // Trang THVLi có lúc hỏi tuổi, đăng nhập nên cần khung cao hơn 16:9 để bấm. Đài địa phương thì khung luôn giữ nguyên cỡ.
+  const boxH = wide ? H : !two && e.web && !e.cinema && e.ch.group !== 'DP' ? Math.round(H * 0.56) : V;
+  const tall = V + ROW2;
+  const open = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(open, { toValue: two ? 1 : 0, duration: 280, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+  }, [!!two]);
+  // Đóng khung trên thì khung dưới trượt lên.
+  const slide = useRef([new Animated.Value(0), new Animated.Value(1)]).current;
+  useEffect(() => {
+    slide.forEach((v, i) => Animated.timing(v, { toValue: i === top ? 0 : 1, duration: two ? 0 : 280, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start());
+  }, [top]);
+  const name = (c: Channel) => onAir(c).cur?.title ?? 'Trực tiếp';
 
   return (
     <View style={bg}>
       <StatusBar style="light" hidden={wide} />
       {!wide && <Glow color={e.ch.c[0]} />}
-      <View key="player" style={{ marginTop: wide ? 0 : insets.top, height: boxH, width: W, backgroundColor: '#000', overflow: 'hidden' }}>
-        <Player e={e} wide={wide} insets={insets} title={cur?.title} onStep={step} onSources={() => setSheet('nguon')} onFull={full} onRec={record} />
-      </View>
+      <Animated.View key="player" style={{ marginTop: wide ? 0 : insets.top, height: wide ? H : open.interpolate({ inputRange: [0, 1], outputRange: [boxH, tall * 2] }), width: W, backgroundColor: '#000', overflow: 'hidden' }}>
+        {E.map((x, i) => (
+          // Xem ngang chỉ còn khung có tiếng; khung kia vẫn giữ sẵn bên ngoài, về dọc là có ngay.
+          <Animated.View key={i} pointerEvents={i === main || dual ? 'auto' : 'none'} style={[frame, { height: split ? tall : boxH, zIndex: i === main ? 2 : 1, opacity: i === main || (dual && !wide) ? 1 : 0 }, !wide && { transform: [{ translateY: slide[i].interpolate({ inputRange: [0, 1], outputRange: [0, tall] }) }] }]}>
+            <View style={{ height: split ? V : boxH, overflow: 'hidden' }}>
+              <Player e={x} wide={wide} insets={insets} title={i === main ? cur?.title : undefined} focus={i === main} dual={!!two} onFocus={() => focus(i)} onTwo={openTwo} onStep={(d) => step(i, d)} onSources={sources} onFull={full} onRec={record} />
+            </View>
+            {split && (i === main || dual) && <FrameRow ch={x.ch} title={name(x.ch)} sound={i === main && !x.muted} onSound={() => (i === main ? x.toggleMute() : focus(i))} onClose={() => shut(i)} />}
+          </Animated.View>
+        ))}
+        {two === 'chon' && !wide && (
+          <View style={[frame, { top: tall, height: V, zIndex: 3, alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#11151d' }]}>
+            <Icon name="two" size={30} />
+            <Text style={{ fontSize: 16, fontWeight: '800' }}>Chọn kênh cho khung dưới</Text>
+            <Text style={{ fontSize: 13, color: '#aeb6c4' }}>Chạm một kênh trong danh sách bên dưới</Text>
+            <Press label="Thôi xem 2 kênh" onPress={() => shut(1 - main)} style={{ marginTop: 4, height: 32, paddingHorizontal: 16, borderRadius: 16, justifyContent: 'center', backgroundColor: '#2c3444' }}><Text style={{ fontSize: 13, fontWeight: '700' }}>Thôi</Text></Press>
+          </View>
+        )}
+      </Animated.View>
       {/* Xem ngang thì chỉ ẩn phần dưới, xoay về dọc là có ngay, giữ nguyên chỗ đang cuộn. */}
       <View style={wide ? { display: 'none' } : { flex: 1, overflow: 'hidden' }}>
-        <RecBar open={pick} />
-        <Info ch={e.ch} cur={cur} next={next} now={now} onRec={record} />
-        <Tabs tab={tab} setTab={setTab} W={P} onGear={() => setGear(true)} />
+        <RecBar open={pick} two={two || recCh === e.ch.id ? undefined : openTwo} hide={two ? [e.ch.id, ...(dual ? [o.ch.id] : [])] : NONE} />
+        {/* Hai khung đã có hàng tên riêng, nhường chỗ cho danh sách kênh. */}
+        {!two && <Info ch={e.ch} cur={cur} next={next} now={now} onRec={record} />}
+        <Tabs tab={tab} setTab={setTab} W={P} onGear={gearOn} />
         <Pages tab={tab} W={P}>
-          <Grid W={P} bottom={insets.bottom} active={e.ch} onAir={onAir} pick={pick} />
-          <Schedule epg={epg} load={loadDay} active={e.ch} now={now} bottom={insets.bottom} onRec={recRow} />
+          <Grid W={P} bottom={insets.bottom} active={e.ch} other={dual ? o.ch : undefined} show={!wide && !gear && tab === 0} onAir={onAir} pick={pick} />
+          <Schedule epg={epg} load={loadDay} active={e.ch} now={now} bottom={insets.bottom} show={!wide && !gear && tab === 1} onRec={recRow} />
         </Pages>
-        <Settings open={gear} close={() => setGear(false)} W={P} bottom={insets.bottom} onView={() => void (!e.web && e.tune(e.ch, { pick: e.idx }))} />
+        <Settings open={gear} close={gearOff} W={P} bottom={insets.bottom} onView={onView} />
       </View>
       <Sheet open={sheet} close={() => setSheet(null)} e={e} cur={cur} wide={wide} bottom={insets.bottom} />
     </View>
   );
 }
+const NONE: string[] = [];
+const { frame } = StyleSheet.create({ frame: { position: 'absolute', left: 0, right: 0, top: 0 } });

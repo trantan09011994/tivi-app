@@ -1,12 +1,40 @@
 import * as Haptics from 'expo-haptics';
-import { ReactNode } from 'react';
-import { Image, Pressable, StyleProp, Text as RNText, TextProps, View, ViewStyle } from 'react-native';
+import { memo, ReactNode, useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Image, Pressable, StyleProp, Text as RNText, TextProps, View, ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Channel } from './channels';
 import { LOGOS } from './logos';
 
 // Bố cục tính theo cỡ chữ chuẩn, không cho cỡ chữ hệ thống làm tràn.
 export const Text = (props: TextProps) => <RNText maxFontSizeMultiplier={1} {...props} style={[{ color: '#f3f5f9' }, props.style]} />;
+// Chữ vừa chỗ thì đứng yên. Dài quá thì nghỉ một nhịp, trượt chậm tới cuối, nghỉ, rồi trượt về.
+// `on` = false (khuất màn hình) thì dừng cho máy nhẹ.
+export const Marquee = memo(function Marquee({ text, style, on = true }: { text: string; style: TextProps['style']; on?: boolean }) {
+  const [box, setBox] = useState(0);
+  const [len, setLen] = useState(0);
+  const x = useRef(new Animated.Value(0)).current;
+  const over = box && len > box + 1 ? Math.ceil(len - box) : 0;
+  useEffect(() => {
+    x.setValue(0);
+    if (!over || !on) return;
+    const ms = Math.max(900, (over / 24) * 1000);
+    const go = (toValue: number) => Animated.timing(x, { toValue, duration: ms, easing: Easing.inOut(Easing.sin), useNativeDriver: true });
+    const a = Animated.loop(Animated.sequence([Animated.delay(1800), go(-over), Animated.delay(1500), go(0)]));
+    // Lệch nhịp nhau một chút, cả lưới không trượt đồng loạt.
+    const t = setTimeout(() => a.start(), (text.length % 7) * 260);
+    return () => {
+      clearTimeout(t);
+      a.stop();
+    };
+  }, [over, on, text]);
+  return (
+    <View style={{ overflow: 'hidden', alignSelf: 'stretch' }} onLayout={(e) => setBox(e.nativeEvent.layout.width)}>
+      <Animated.View style={{ flexDirection: 'row', width: 3000, transform: [{ translateX: x }] }}>
+        <Text style={style} numberOfLines={1} onLayout={(e) => setLen(e.nativeEvent.layout.width)}>{text}</Text>
+      </Animated.View>
+    </View>
+  );
+});
 export const tap = () => void Haptics.selectionAsync().catch(() => {});
 
 const ICONS = {
@@ -16,6 +44,8 @@ const ICONS = {
   mute: 'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4zM16 9.5l5 5M21 9.5l-5 5',
   full: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
   small: 'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5',
+  two: 'M4 4h16v7H4zM4 13.5h16v7H4z',
+  close: 'M6 6l12 12M18 6L6 18',
   pip: 'M21 10V6a1 1 0 00-1-1H4a1 1 0 00-1 1v12a1 1 0 001 1h6M13 13.5h8V19h-8z',
   source: 'M4 7h16M4 12h16M4 17h10',
   grip: 'M5 9h14M5 15h14',
@@ -42,7 +72,7 @@ export const Press = ({ onPress, style, children, label }: { onPress: () => void
 );
 
 // Mọi đài cùng một khung: nền tối, bo góc, logo nằm giữa. Đài chưa có logo thì ghi chữ trong đúng khung đó.
-export const Logo = ({ ch, size }: { ch: Channel; size: number }) => {
+export const Logo = memo(function Logo({ ch, size }: { ch: Channel; size: number }) {
   const w = size * 1.39;
   const img = LOGOS[ch.id];
   return (
@@ -54,4 +84,4 @@ export const Logo = ({ ch, size }: { ch: Channel; size: number }) => {
       )}
     </View>
   );
-};
+});

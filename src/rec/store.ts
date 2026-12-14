@@ -27,6 +27,7 @@ const listen = (f: () => void) => {
 };
 export const recNow = () => now;
 export const useRec = () => useSyncExternalStore(listen, recNow);
+export const useRecCh = () => useSyncExternalStore(listen, () => now?.ch.id); // chỉ đổi khi bắt đầu hoặc dừng ghi
 export const canRecord = hasStream;
 export const freeGB = () => Paths.availableDiskSpace / GB;
 

@@ -1,13 +1,13 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { memo, ReactNode, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Linking, Pressable, ScrollView, ScrollViewInstance, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Linking, NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, ScrollViewInstance, StyleSheet, View } from 'react-native';
 import { chosen, hhmm, Program, vnDay } from './api';
 import { Area, AREAS, Channel, GROUPS, hasEpg, hasStream } from './channels';
 import { useEngine } from './engine';
 import { useChannels, usePrefs } from './prefs';
 import { canRecord } from './rec/store';
 import { RecButton, RecSheet } from './rec/ui';
-import { Icon, Logo, Press, Text } from './ui';
+import { Icon, Logo, Marquee, Press, Text } from './ui';
 
 export type Day = Record<string, Program[]> | 'lỗi';
 const DAYS = ['Hôm qua', 'Hôm nay', 'Ngày mai'];
@@ -39,7 +39,7 @@ export function Glow({ color }: { color: string }) {
   );
 }
 
-export function Info({ ch, cur, next, now, onRec }: { ch: Channel; cur?: Program; next?: Program; now: number; onRec: () => void }) {
+export const Info = memo(function Info({ ch, cur, next, now, onRec }: { ch: Channel; cur?: Program; next?: Program; now: number; onRec: () => void }) {
   const pct = cur ? Math.min(100, Math.max(0, ((now - cur.from) / (cur.to - cur.from)) * 100)) : 0;
   return (
     <View style={{ paddingHorizontal: 16, paddingTop: 12, gap: 8 }}>
@@ -47,7 +47,7 @@ export function Info({ ch, cur, next, now, onRec }: { ch: Channel; cur?: Program
         <Logo ch={ch} size={46} />
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: 13, fontWeight: '700', color: GREY }}>{ch.name}</Text>
-          <Text style={{ fontSize: 17, fontWeight: '800' }} numberOfLines={1}>{cur?.title ?? (hasStream(ch) ? 'Đang phát trực tiếp' : 'Xem trên trang của đài')}</Text>
+          <Marquee text={cur?.title ?? (hasStream(ch) ? 'Đang phát trực tiếp' : 'Xem trên trang của đài')} style={{ fontSize: 17, fontWeight: '800' }} />
         </View>
         {ch.group === 'VTV' && (
           // Link chính thức của TV360: có cài app thì iPhone mở app, không thì mở trang web.
@@ -64,12 +64,12 @@ export function Info({ ch, cur, next, now, onRec }: { ch: Channel; cur?: Program
           <Text style={st.time}>{hhmm(cur.to)}</Text>
         </View>
       )}
-      {next && <Text style={{ fontSize: 13, color: GREY }} numberOfLines={1}>Tiếp theo {hhmm(next.from)} · {next.title}</Text>}
+      {next && <Marquee text={`Tiếp theo ${hhmm(next.from)} · ${next.title}`} style={{ fontSize: 13, color: GREY }} />}
     </View>
   );
-}
+});
 
-export function Tabs({ tab, setTab, W, onGear }: { tab: number; setTab: (n: number) => void; W: number; onGear: () => void }) {
+export const Tabs = memo(function Tabs({ tab, setTab, W, onGear }: { tab: number; setTab: (n: number) => void; W: number; onGear: () => void }) {
   const v = useSlide(tab);
   const w = (W - 32 - 6 - 50) / 2;
   return (
@@ -85,7 +85,7 @@ export function Tabs({ tab, setTab, W, onGear }: { tab: number; setTab: (n: numb
     <Press label="Cài đặt" onPress={onGear} style={st.gear}><Icon name="gear" size={21} /></Press>
     </View>
   );
-}
+});
 
 export function Pages({ tab, W, children }: { tab: number; W: number; children: ReactNode[] }) {
   const v = useSlide(tab);
@@ -98,53 +98,92 @@ export function Pages({ tab, W, children }: { tab: number; W: number; children: 
   );
 }
 
-type GridProps = { W: number; bottom: number; active: Channel; onAir: (c: Channel) => { cur?: Program }; pick: (c: Channel) => void };
-export const Grid = memo(function Grid({ W, bottom, active, onAir, pick }: GridProps) {
-  const w = Math.floor((W - 24 - 14) / 3);
+// Chỉ phần đang nằm trên màn hình mới chạy chữ.
+function useWindow() {
+  const [at, setAt] = useState(0);
+  const onScroll = useRef((e: NativeSyntheticEvent<NativeScrollEvent>) => setAt(Math.round(e.nativeEvent.contentOffset.y / 160) * 160)).current;
+  return { seen: (y: number) => y > at - 140 && y < at + 760, props: { onScroll, scrollEventThrottle: 120 } };
+}
+
+// Mỗi ô tự nhớ: đổi kênh hay sang chương trình mới thì chỉ ô liên quan vẽ lại.
+type CellProps = { c: Channel; w: number; logo: number; on: boolean; other: boolean; title: string; live: boolean; pick: (c: Channel) => void };
+const Cell = memo(function Cell({ c, w, logo, on, other, title, live, pick }: CellProps) {
+  return (
+    <Press label={c.name} onPress={() => pick(c)} style={[st.cell, { width: w }, (on || other) && { borderColor: on ? c.c[0] : '#5b6474', backgroundColor: '#1d222d' }]}>
+      <Logo ch={c} size={logo} />
+      <View style={{ flex: 1, gap: 2 }}>
+        {/* Logo đã ghi HTV/HTVC nên kênh có tên riêng chỉ cần phần tên. */}
+        <Text style={{ fontSize: c.name.length > 9 ? 11.5 : 12.5, fontWeight: '800' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{c.tag && c.tag !== 'ATV' ? c.name : typeof c.n === 'string' ? c.n : c.name.split(' B ')[0]}</Text>
+        <Marquee text={title} on={live} style={st.prog} />
+      </View>
+    </Press>
+  );
+});
+
+const CELL = 52; // cao một hàng kể cả khe
+type GridProps = { W: number; bottom: number; active: Channel; other?: Channel; show: boolean; onAir: (c: Channel) => { cur?: Program }; pick: (c: Channel) => void };
+export const Grid = memo(function Grid({ W, bottom, active, other, show, onAir, pick }: GridProps) {
+  const w = Math.floor((W - 16 - 10) / 3);
   const [area, setArea] = useState<Area | null>(null);
   const all = useChannels();
   const { groups } = usePrefs();
+  const win = useWindow();
+  let y = 0;
   return (
-    <ScrollView contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: bottom + 24 }}>
-      {groups.filter((g) => all.some((c) => c.group === g)).map((g) => (
-        <View key={g}>
-          <Text style={st.h}>{GROUPS.find((x) => x[0] === g)![1]}</Text>
-          {g === 'DP' && (
-            <View style={{ flexDirection: 'row', gap: 7, marginBottom: 8 }}>
-              {[null, ...AREAS].map((a) => (
-                <Press key={a ?? 'all'} label={a ? `Miền ${a}` : 'Tất cả các miền'} onPress={() => setArea(a)} style={[st.chip, { flex: 1, height: 30, paddingHorizontal: 0 }, area === a && { backgroundColor: '#3a4252' }]}>
-                  <Text style={st.chipT}>{a ? `Miền ${a}` : 'Tất cả'}</Text>
-                </Press>
+    <ScrollView {...win.props} contentContainerStyle={{ paddingHorizontal: 8, paddingBottom: bottom + 24 }}>
+      {groups.filter((g) => all.some((c) => c.group === g)).map((g) => {
+        const list = all.filter((c) => c.group === g && (g !== 'DP' || !area || c.area === area));
+        const top = y + (g === 'DP' ? 73 : 35);
+        y = top + Math.ceil(list.length / 3) * CELL;
+        return (
+          <View key={g}>
+            <Text style={st.h}>{GROUPS.find((x) => x[0] === g)![1]}</Text>
+            {g === 'DP' && (
+              <View style={{ flexDirection: 'row', gap: 7, marginBottom: 8, marginHorizontal: 4 }}>
+                {[null, ...AREAS].map((a) => (
+                  <Press key={a ?? 'all'} label={a ? `Miền ${a}` : 'Tất cả các miền'} onPress={() => setArea(a)} style={[st.chip, { flex: 1, height: 30, paddingHorizontal: 0 }, area === a && { backgroundColor: '#3a4252' }]}>
+                    <Text style={st.chipT}>{a ? `Miền ${a}` : 'Tất cả'}</Text>
+                  </Press>
+                ))}
+              </View>
+            )}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5 }}>
+              {list.map((c, i) => (
+                <Cell key={c.id} c={c} w={w} logo={W < 400 ? 29 : 33} on={c.id === active.id} other={c.id === other?.id} title={onAir(c).cur?.title ?? 'Trực tiếp'} live={show && win.seen(top + Math.floor(i / 3) * CELL)} pick={pick} />
               ))}
             </View>
-          )}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
-            {all.filter((c) => c.group === g && (g !== 'DP' || !area || c.area === area)).map((c) => {
-              const on = c.id === active.id;
-              return (
-                <Press key={c.id} label={c.name} onPress={() => pick(c)} style={[st.cell, { width: w }, on && { borderColor: c.c[0], backgroundColor: '#1d222d' }]}>
-                  <Logo ch={c} size={W < 400 ? 28 : 32} />
-                  <View style={{ flex: 1, gap: 1 }}>
-                    {/* Logo đã ghi HTV/HTVC nên kênh có tên riêng chỉ cần phần tên. */}
-                    <Text style={{ fontSize: c.name.length > 8 ? 10.8 : 12.5, fontWeight: '800' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{c.tag && c.tag !== 'ATV' ? c.name : typeof c.n === 'string' ? c.n : c.name.split(' B ')[0]}</Text>
-                    <Text style={{ fontSize: 10.5, color: GREY }} numberOfLines={1}>{onAir(c).cur?.title ?? 'Trực tiếp'}</Text>
-                  </View>
-                </Press>
-              );
-            })}
           </View>
-        </View>
-      ))}
+        );
+      })}
     </ScrollView>
   );
 });
 
+const Chip = memo(function Chip({ c, on, set }: { c: Channel; on: boolean; set: (c: Channel) => void }) {
+  return <Press onPress={() => set(c)} style={[st.chip, { flexDirection: 'row', gap: 7, paddingLeft: 5 }, on && { backgroundColor: c.c[1] }]}><Logo ch={c} size={24} /><Text style={st.chipT}>{c.name}</Text></Press>;
+});
+type RowProps = { p: Program; ch: Channel; on: boolean; past: boolean; live: boolean; onRec: (c: Channel, p: Program) => void };
+const Row = memo(function Row({ p, ch, on, past, live, onRec }: RowProps) {
+  return (
+    <View style={[st.row, on && { backgroundColor: `${ch.c[1]}66` }, past && { opacity: 0.45 }]}>
+      <Text style={{ width: 48, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{hhmm(p.from)}</Text>
+      <View style={{ flex: 1 }}>
+        <Marquee text={p.title} on={live} style={{ fontSize: 15, fontWeight: '600' }} />
+        {!!p.sub && <Marquee text={p.sub} on={live} style={{ fontSize: 12, color: GREY }} />}
+      </View>
+      {on && <View style={st.live}><Text style={{ fontSize: 10, fontWeight: '800' }}>ĐANG CHIẾU</Text></View>}
+      {on && canRecord(ch) && <RecButton ch={ch} ask={() => onRec(ch, p)} box={{ padding: 4 }} />}
+    </View>
+  );
+});
+
 const ROW = 58;
-export const Schedule = memo(function Schedule({ epg, load, active, now, bottom, onRec }: { onRec: (c: Channel, p: Program) => void; epg: Record<string, Day>; load: (d: string) => void; active: Channel; now: number; bottom: number }) {
+export const Schedule = memo(function Schedule({ epg, load, active, now, bottom, show, onRec }: { show: boolean; onRec: (c: Channel, p: Program) => void; epg: Record<string, Day>; load: (d: string) => void; active: Channel; now: number; bottom: number }) {
   const all = useChannels();
   const [ch, setCh] = useState(active);
   const [off, setOff] = useState(0);
   const ref = useRef<ScrollViewInstance>(null);
+  const win = useWindow();
   const day = vnDay(off);
   const data = epg[day];
   const list = data && data !== 'lỗi' ? data[ch.id] ?? [] : [];
@@ -162,9 +201,7 @@ export const Schedule = memo(function Schedule({ epg, load, active, now, bottom,
     <View style={{ flex: 1 }}>
       <View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.chips}>
-          {all.map((c) => (
-            <Press key={c.id} onPress={() => setCh(c)} style={[st.chip, { flexDirection: 'row', gap: 7, paddingLeft: 5 }, c.id === ch.id && { backgroundColor: c.c[1] }]}><Logo ch={c} size={24} /><Text style={st.chipT}>{c.name}</Text></Press>
-          ))}
+          {all.map((c) => <Chip key={c.id} c={c} on={c.id === ch.id} set={setCh} />)}
         </ScrollView>
         <View style={[st.chips, { flexDirection: 'row', paddingTop: 8 }]}>
           {DAYS.map((d, i) => (
@@ -172,24 +209,14 @@ export const Schedule = memo(function Schedule({ epg, load, active, now, bottom,
           ))}
         </View>
       </View>
-      <ScrollView ref={ref} style={{ marginTop: 10 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: bottom + 24 }}>
+      <ScrollView ref={ref} {...win.props} style={{ marginTop: 10 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: bottom + 24 }}>
         {!list.length && (
           <View style={{ alignItems: 'center', gap: 12, paddingTop: 30 }}>
             <Text style={{ color: GREY, fontSize: 14 }}>{note}</Text>
             {data === 'lỗi' && hasEpg(ch) && <Press onPress={() => load(day)} style={st.btn}><Text style={{ fontWeight: '700' }}>Tải lại</Text></Press>}
           </View>
         )}
-        {list.map((p, i) => (
-          <View key={i} style={[st.row, i === cur && { backgroundColor: `${ch.c[1]}66` }, p.to <= now && { opacity: 0.45 }]}>
-            <Text style={{ width: 48, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{hhmm(p.from)}</Text>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 15, fontWeight: '600' }} numberOfLines={1}>{p.title}</Text>
-              {!!p.sub && <Text style={{ fontSize: 12, color: GREY }} numberOfLines={1}>{p.sub}</Text>}
-            </View>
-            {i === cur && <View style={st.live}><Text style={{ fontSize: 10, fontWeight: '800' }}>ĐANG CHIẾU</Text></View>}
-            {i === cur && canRecord(ch) && <RecButton ch={ch} ask={() => onRec(ch, p)} box={{ padding: 4 }} />}
-          </View>
-        ))}
+        {list.map((p, i) => <Row key={i} p={p} ch={ch} on={i === cur} past={p.to <= now} live={show && win.seen(i * ROW)} onRec={onRec} />)}
       </ScrollView>
     </View>
   );
@@ -245,8 +272,9 @@ const st = StyleSheet.create({
   tabs: { flexDirection: 'row', flex: 1, height: 42, padding: 3, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.08)' },
   gear: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
   thumb: { position: 'absolute', left: 3, top: 3, bottom: 3, borderRadius: 11, backgroundColor: 'rgba(255,255,255,0.18)' },
-  h: { fontSize: 14, fontWeight: '700', color: GREY, marginTop: 12, marginBottom: 6 },
-  cell: { flexDirection: 'row', alignItems: 'center', gap: 6, padding: 4, borderRadius: 13, borderWidth: 1.5, borderColor: 'transparent', backgroundColor: '#151922' },
+  prog: { fontSize: 10.5, color: GREY },
+  h: { marginLeft: 6, fontSize: 14, fontWeight: '700', color: GREY, marginTop: 12, marginBottom: 6 },
+  cell: { flexDirection: 'row', alignItems: 'center', gap: 7, height: CELL - 5, paddingHorizontal: 5, borderRadius: 13, borderWidth: 1.5, borderColor: 'transparent', backgroundColor: '#151922' },
   q: { alignSelf: 'flex-start', fontSize: 11, fontWeight: '700', color: '#cfd6e2', backgroundColor: 'rgba(255,255,255,0.1)', paddingHorizontal: 6, paddingVertical: 1, borderRadius: 5, overflow: 'hidden' },
   chips: { paddingHorizontal: 16, paddingTop: 12, gap: 8 },
   chip: { height: 34, paddingHorizontal: 13, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: '#181d27' },

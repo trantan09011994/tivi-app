@@ -12,9 +12,10 @@ export type Prefs = {
   rec: 0 | 720 | 480; // chất lượng ghi, 0 là mức cao nhất của đài
   end: 'hoi' | 'het' | 'dung'; // bấm Ghi thì hỏi, ghi hết chương trình, hay ghi đến khi bấm dừng
   album: string;
+  turn: boolean; // xoay máy thì màn hình xoay theo
   low: 1 | 2 | 5; // còn ít hơn bấy nhiêu GB thì cảnh báo
 };
-const BASE: Prefs = { groups: GROUPS.map((g) => g[0]), order: [], hidden: [], view: 0, skip: true, rec: 0, end: 'hoi', album: 'Xem Tivi', low: 2 };
+const BASE: Prefs = { groups: GROUPS.map((g) => g[0]), order: [], hidden: [], view: 0, skip: true, rec: 0, end: 'hoi', album: 'Xem Tivi', turn: true, low: 2 };
 const KEY = 'cai-dat';
 const LOCAL = CHANNELS.filter((c) => c.group === 'DP');
 

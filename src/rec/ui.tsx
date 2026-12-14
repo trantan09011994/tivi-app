@@ -3,8 +3,8 @@ import { Alert, Animated, Easing, StyleSheet, View } from 'react-native';
 import { hhmm, Program } from '../api';
 import { Channel } from '../channels';
 import { prefs } from '../prefs';
-import { Press, Text } from '../ui';
-import { canRecord, freeGB, Rec, recNow, startRec, stopRec, useRec } from './store';
+import { Icon, Marquee, Press, Text } from '../ui';
+import { canRecord, freeGB, Rec, recNow, startRec, stopRec, useRec, useRecCh } from './store';
 
 const RED = '#ff3b4a';
 const GREY = '#aeb6c4';
@@ -34,8 +34,7 @@ const askStop = () => {
 
 // Nút tròn chấm đỏ; đang ghi thì thành ô vuông để dừng.
 export function RecButton({ ch, ask, box }: { ch: Channel; ask: () => void; box: object }) {
-  const r = useRec();
-  const mine = r?.ch.id === ch.id;
+  const mine = useRecCh() === ch.id;
   const ok = canRecord(ch);
   return (
     <Press label={mine ? 'Dừng ghi' : 'Ghi chương trình'} onPress={mine ? askStop : ok ? ask : noRec} style={[box, !ok && { opacity: 0.4 }]}>
@@ -47,8 +46,10 @@ export function RecButton({ ch, ask, box }: { ch: Channel; ask: () => void; box:
 const state = (r: Rec) => (r.saving ? 'Đang lưu' : !r.stat.live ? 'Chờ mạng' : r.stat.seconds ? 'Đang ghi' : 'Bắt đầu ghi');
 
 // Hàng riêng dưới khung hình khi cầm dọc, đẩy nội dung xuống chứ không đè lên. Chạm vào để xem kênh đang ghi.
-export function RecBar({ open }: { open: (c: Channel) => void }) {
-  const r = useRec();
+// Kênh đang ghi đã có khung riêng (xem 2 kênh) thì hàng này nhường cho hàng tên dưới khung đó.
+export function RecBar({ open, two, hide }: { open: (c: Channel) => void; two?: () => void; hide: string[] }) {
+  const all = useRec();
+  const r = all && hide.includes(all.ch.id) ? null : all;
   const v = useRef(new Animated.Value(0)).current;
   const [last, setLast] = useState<Rec | null>(null);
   useEffect(() => {
@@ -67,9 +68,32 @@ export function RecBar({ open }: { open: (c: Channel) => void }) {
           <Text style={st.t} numberOfLines={1}>{state(x)} {x.ch.name} · {clock(x.stat.seconds)} · {size(x.stat.bytes)}</Text>
           <Text style={{ fontSize: 11, color: GREY }} numberOfLines={1}>{x.until ? `Tự dừng lúc ${hhmm(x.until)}` : 'Ghi đến khi bấm dừng'}</Text>
         </Press>
+        {two && !x.saving && <Press label="Xem 2 kênh cùng kênh đang ghi" onPress={two} style={st.two}><Icon name="two" size={17} /></Press>}
         {!x.saving && <Press label="Dừng ghi ngay" onPress={askStop} style={st.btn}><Text style={{ fontSize: 13, fontWeight: '800' }}>Dừng</Text></Press>}
       </View>
     </Animated.View>
+  );
+}
+
+// Hàng dưới mỗi khung khi xem 2 kênh: loa, tên, chương trình, đang ghi, đóng.
+export const ROW2 = 34;
+export function FrameRow({ ch, title, sound, onSound, onClose }: { ch: Channel; title: string; sound: boolean; onSound: () => void; onClose: () => void }) {
+  const r = useRec();
+  const mine = r?.ch.id === ch.id ? r : null;
+  return (
+    <View style={[st.row2, sound && { backgroundColor: 'rgba(94,234,212,0.13)' }]}>
+      <Press label={sound ? `${ch.name} đang có tiếng` : `Nghe tiếng ${ch.name}`} onPress={onSound} style={st.ear}><View style={{ opacity: sound ? 1 : 0.45 }}><Icon name={sound ? 'sound' : 'mute'} size={17} /></View></Press>
+      <Text style={{ fontSize: 13, fontWeight: '800' }}>{ch.name}</Text>
+      <View style={{ flex: 1 }}><Marquee text={title} style={{ fontSize: 12, color: GREY }} /></View>
+      {mine && (
+        <Press label="Dừng ghi ngay" onPress={askStop} style={st.rec2}>
+          <Dot on={!mine.saving && mine.stat.live} s={8} />
+          <Text style={{ fontSize: 12, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{mine.saving ? 'Đang lưu' : mine.stat.live ? `Ghi ${clock(mine.stat.seconds)}` : 'Chờ mạng'}</Text>
+          {!mine.saving && <View style={st.stop} />}
+        </Press>
+      )}
+      <Press label={`Đóng khung ${ch.name}`} onPress={onClose} style={st.ear}><Icon name="close" size={16} /></Press>
+    </View>
   );
 }
 
@@ -134,6 +158,10 @@ const st = StyleSheet.create({
   bar: { height: 46, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(255,59,74,0.14)' },
   t: { fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
   btn: { height: 30, paddingHorizontal: 14, borderRadius: 15, justifyContent: 'center', backgroundColor: RED },
+  two: { width: 38, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)' },
+  row2: { height: ROW2, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#12161f' },
+  ear: { width: 32, height: 30, alignItems: 'center', justifyContent: 'center' },
+  rec2: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: 'rgba(255,59,74,0.22)' },
   chip: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: 'rgba(15,18,25,0.6)' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 14, backgroundColor: '#232a38' },
   msg: { color: GREY, paddingVertical: 12 },

@@ -17,14 +17,14 @@ patch('expo-video', 'OrientationAVPlayerViewController.swift', [
   ['    } else {\n      completionHandler(false)\n    }', '    } else {\n      completionHandler(playerViewController.view.window != nil)\n    }'],
 ]);
 
-// Xoay: màn hình đang đứng đúng hướng được phép thì chỉ báo luật mới, không bắt iOS xoay lại.
-// Bản gốc mỗi lần mở khóa đều đòi xoay, máy đang khóa dọc sẽ nháy sang ngang rồi mới về dọc.
+// Xoay: app luôn khóa rõ một hướng (xem src/turn.ts). Đang đứng đúng hướng thì không bắt iOS xoay lại,
+// và bỏ cách ép hướng cũ của iOS 15 vốn để lại hướng ngang giả trong máy.
 patch('expo-screen-orientation', 'ScreenOrientationRegistry.swift', [
   [
     '      let windowScene = SceneGeometry.windowScene(for: self.rootViewController?.view)\n',
     `      let actual = SceneGeometry.interfaceOrientation(for: self.rootViewController?.view)
+      self.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
       if actual != .unknown && orientationMask.contains(actual) {
-        self.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
         if self.currentScreenOrientation != actual {
           self.screenOrientationDidChange(actual)
         }
@@ -34,6 +34,32 @@ patch('expo-screen-orientation', 'ScreenOrientationRegistry.swift', [
       let windowScene = SceneGeometry.windowScene(for: self.rootViewController?.view)
 `,
   ],
+  [
+    `      self.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+      UIDevice.current.setValue(newOrientation.rawValue, forKey: "orientation")
+      UIViewController.attemptRotationToDeviceOrientation()
+`,
+    '      // xt: không ép hướng kiểu iOS 15\n',
+  ],
+]);
+// Báo cho app khi người dùng xoay máy thật. Đang bật khóa dọc thì iOS không gửi tin này nên app đứng yên.
+// Ra ngoài app vẫn giữ hướng đã khóa, bản gốc thả ra làm màn hình xoay lung tung lúc quay lại.
+patch('expo-screen-orientation', 'ScreenOrientationModule.swift', [
+  ['    Events(ScreenOrientationModule.didUpdateDimensionsEvent)\n', '    Events(ScreenOrientationModule.didUpdateDimensionsEvent, "xtTurn")\n'],
+  [
+    '    OnCreate {\n      screenOrientationRegistry.registerController(self)\n',
+    `    OnCreate {
+      screenOrientationRegistry.registerController(self)
+      NotificationCenter.default.addObserver(forName: UIDevice.orientationDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+        let held = UIDevice.current.orientation
+        if held == .portrait || held.isLandscape {
+          self?.sendEvent("xtTurn", ["wide": held.isLandscape])
+        }
+      }
+`,
+  ],
+  ['    OnAppEntersForeground {\n      screenOrientationRegistry.registerController(self)\n', '    OnAppEntersForeground {\n      // xt: vẫn đang đăng ký\n'],
+  ['    OnAppEntersBackground {\n      screenOrientationRegistry.unregisterController(self)\n    }\n', '    OnAppEntersBackground {\n      // xt: giữ nguyên khóa hướng\n    }\n'],
 ]);
 
 // Thanh vuốt thoát ở cạnh dưới: xem ngang thì để iOS tự ẩn, cầm dọc thì hiện như thường.

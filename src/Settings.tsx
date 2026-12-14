@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useRef, useState } from 'react';
+import { memo, ReactNode, useEffect, useRef, useState } from 'react';
 import { Alert, Animated, Easing, ScrollView, ScrollViewInstance, StyleSheet, ViewInstance, TextInput, View } from 'react-native';
 import app from '../app.json';
 import { COMMIT } from './build';
@@ -13,7 +13,8 @@ const ROW = 52;
 const size = (b: number) => (b < 1e9 ? `${Math.round(b / 1e6)} MB` : `${(b / 1e9).toFixed(1)} GB`);
 
 // Trang trượt vào từ bên phải, vẫn thấy kênh đang phát ở trên.
-export function Settings({ open, close, W, bottom, onView }: { open: boolean; close: () => void; W: number; bottom: number; onView: () => void }) {
+export const Settings = memo(Panel);
+function Panel({ open, close, W, bottom, onView }: { open: boolean; close: () => void; W: number; bottom: number; onView: () => void }) {
   const v = useRef(new Animated.Value(0)).current;
   const [alive, setAlive] = useState(false);
   const [sort, setSort] = useState(false);
@@ -151,6 +152,7 @@ function Main({ close, bottom, onSort, onView }: { close: () => void; bottom: nu
 
         <Box title="Xem">
           <Pick label="Chất lượng khi xem" k="view" items={[[0, 'Tự động'], [1080, '1080p'], [720, '720p']]} note="Tự động đổi mức theo mạng. Chọn 1080p mà mạng yếu thì hình có thể dừng. Đài không có mức đã chọn thì lấy mức gần nhất; VTV1 1080p luôn tự động." after={onView} />
+          <Pick label="Xoay theo máy" k="turn" items={[[true, 'Bật'], [false, 'Tắt']]} note="Tắt thì chỉ xoay khi bấm nút trên hình. iPhone đang khóa dọc thì app cũng không tự xoay." />
           <Pick label="Tự bấm Bỏ qua quảng cáo" k="skip" items={[[true, 'Bật'], [false, 'Tắt']]} note="Chỉ bấm khi quảng cáo của đài đã cho bỏ qua. Áp dụng từ lần mở kênh sau." />
         </Box>
 

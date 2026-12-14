@@ -1,3 +1,25 @@
+// Chạy trước mọi mã của trang, ở cả khung con: iPhone tự bung video ra toàn màn hình nếu thẻ video
+// thiếu playsinline hoặc trang gọi lệnh toàn màn hình. App có nút toàn màn hình riêng.
+export const INLINE = `(function () {
+  if (window.__xtIn) return;
+  window.__xtIn = true;
+  function mark(v) {
+    if (!v.hasAttribute('playsinline')) v.setAttribute('playsinline', '');
+    if (!v.hasAttribute('webkit-playsinline')) v.setAttribute('webkit-playsinline', '');
+    v.playsInline = true;
+  }
+  var none = function () { return Promise.resolve(); };
+  var V = HTMLVideoElement.prototype, M = HTMLMediaElement.prototype, play = M.play, make = Document.prototype.createElement;
+  ['webkitEnterFullscreen', 'webkitEnterFullScreen'].forEach(function (k) { try { V[k] = function () {}; } catch (e) {} });
+  ['requestFullscreen', 'webkitRequestFullscreen', 'webkitRequestFullScreen'].forEach(function (k) { try { if (k in Element.prototype) Element.prototype[k] = none; } catch (e) {} });
+  M.play = function () { if (this.tagName === 'VIDEO') mark(this); return play.apply(this, arguments); };
+  Document.prototype.createElement = function () { var e = make.apply(this, arguments); if (e.tagName === 'VIDEO') mark(e); return e; };
+  function scan(n) { if (n.tagName === 'VIDEO') mark(n); else if (n.querySelectorAll) [].forEach.call(n.querySelectorAll('video'), mark); }
+  new MutationObserver(function (l) { l.forEach(function (m) { [].forEach.call(m.addedNodes, scan); }); }).observe(document, { childList: true, subtree: true });
+  scan(document);
+})();
+true;`;
+
 // Chạy trong trang xem của đài: phóng khung phát của chính trang cho đầy khung hình của app,
 // giống nút toàn màn hình của trang. Không xoá gì trong trang; quảng cáo trong khung phát vẫn chạy.
 // Trang chưa có hình (hỏi độ tuổi, đăng nhập...) thì để nguyên cho người xem thao tác.
@@ -155,7 +177,11 @@ export const CINEMA = `(function () {
     channel();
     start();
     if (on && !box) { var v = pick(); if (v) open(v); }
-    if (quiet) vids().forEach(function (x) { x.muted = true; });
+    vids().forEach(function (x) {
+      if (quiet) x.muted = true;
+      if (!x.hasAttribute('playsinline')) { x.setAttribute('playsinline', ''); x.setAttribute('webkit-playsinline', ''); x.playsInline = true; }
+      if (x.webkitDisplayingFullscreen && x.webkitExitFullscreen) x.webkitExitFullscreen();
+    });
     advert();
     // Chỉ báo đã lên hình khi hình trong khung đang chạy thật.
     var run = null;

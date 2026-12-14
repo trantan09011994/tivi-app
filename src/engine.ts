@@ -5,13 +5,30 @@ import type { WebView } from 'react-native-webview';
 import { chosen, getSources, Source } from './api';
 import { byId, Channel, hasStream } from './channels';
 
-export type Phase = 'loading' | 'ok' | 'dead';
+export type Phase = 'off' | 'loading' | 'ok' | 'dead';
 // Trang đài được nạp ngầm (op = 0) và chỉ hiện khi hình trong trang đã chạy thật.
 export type Page = { key: number; ch: Channel; url: string; op: Animated.Value };
 export type Ad = { left: number; total: number; skip: number; wait: number };
+// Đồng hồ quảng cáo đổi liên tục nên để riêng, chỉ con chip vẽ lại chứ không phải cả app.
+export class AdClock {
+  now: Ad | null = null;
+  subs = new Set<() => void>();
+  set(a: Ad | null) {
+    this.now = a;
+    this.subs.forEach((f) => f());
+  }
+  listen = (f: () => void) => {
+    this.subs.add(f);
+    return () => void this.subs.delete(f);
+  };
+  get = () => this.now;
+}
 const PAGE_WAIT = 15e3;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const FADE = 380;
+// Lúc xem 2 kênh mà khung có tiếng bị khựng: khung kia xuống mức nhẹ một lúc, nhường mạng.
+let weakAt = 0;
+const cap = (h: number) => (h ? { width: Math.round((h * 16) / 9), height: h } : null);
 const setup = (p: VideoPlayer) => {
   p.muted = true;
   p.keepScreenOnWhilePlaying = true;
@@ -19,7 +36,8 @@ const setup = (p: VideoPlayer) => {
 };
 
 // Hai trình phát: kênh/nguồn mới nạp ở trình phát đang ẩn, có hình rồi mới mờ chéo sang.
-export function useEngine(first: string) {
+// App có hai bộ như vậy cho chế độ xem 2 kênh; bộ không có tiếng (quiet) tự im và nghỉ khi ra ngoài app.
+export function useEngine(first: string, idle = false) {
   const a = useVideoPlayer(null, setup);
   const b = useVideoPlayer(null, setup);
   const players = useRef([a, b]);
@@ -28,11 +46,17 @@ export function useEngine(first: string) {
 
   const [ch, setCh] = useState<Channel>(() => byId(first));
   const [front, setFront] = useState(0);
-  const [phase, setPhase] = useState<Phase>('loading');
+  const [phase, setPhase] = useState<Phase>(idle ? 'off' : 'loading');
   const [pages, setPages] = useState<Page[]>([]);
   const [web, setWeb] = useState(0); // khoá của trang đang hiện, 0 là đang xem luồng thẳng
   const [cinema, setCinema] = useState(false); // hình của trang đã đầy khung
-  const [ad, setAd] = useState<Ad | null>(null);
+  const [ad, setAdOn] = useState(false); // đang có quảng cáo
+  const adClock = useRef<AdClock>(null as unknown as AdClock);
+  adClock.current ??= new AdClock();
+  const setAd = (a: Ad | null) => {
+    adClock.current.set(a);
+    setAdOn(!!a);
+  };
   const refs = useRef<Record<number, WebView<object> | null>>({}).current;
   const [sources, setSources] = useState<Source[]>([]);
   const [idx, setIdx] = useState(0);
@@ -44,8 +68,9 @@ export function useEngine(first: string) {
   const token = useRef(0);
   const fading = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastTune = useRef(0);
-  const r = useRef({ ch, front: 0, idx: 0, muted: false, web: 0, shown: false, pages: [] as Page[], key: 0, on: {} as Record<number, (ok: boolean) => void>, full: {} as Record<number, boolean>, phase: 'loading' as Phase, move: Date.now(), last: -1, revived: 0, good: {} as Record<string, { i: number; at: number }>, bad: {} as Record<string, number>, host: '' }).current;
+  const r = useRef({ ch, front: 0, idx: 0, muted: false, web: 0, shown: false, pages: [] as Page[], key: 0, on: {} as Record<number, (ok: boolean) => void>, full: {} as Record<number, boolean>, phase: (idle ? 'off' : 'loading') as Phase, quiet: idle, cap: 0, move: Date.now(), last: -1, revived: 0, good: {} as Record<string, { i: number; at: number }>, bad: {} as Record<string, number>, host: '' }).current;
   const phaseTo = (p: Phase) => setPhase((r.phase = p));
+  const mute = () => r.muted || r.quiet;
 
   const probe = useCallback(async (url: string, tk: number, wait: number) => {
     const slot = r.front === 0 ? 1 : 0;
@@ -54,8 +79,10 @@ export function useEngine(first: string) {
     if (fading.current) {
       clearInterval(fading.current);
       fading.current = null;
-      if (!r.web) players.current[r.front].volume = 1;
-      else players.current[r.front].muted = true;
+      if (!r.web) {
+        players.current[r.front].volume = 1;
+        players.current[r.front].muted = mute();
+      } else players.current[r.front].muted = true;
     }
     op[r.front].stopAnimation();
     if (r.shown && !r.web) op[r.front].setValue(1);
@@ -92,7 +119,7 @@ export function useEngine(first: string) {
     const v0 = pa && !pa.muted ? pa.volume : 0;
     if (pb) {
       pb.volume = 0;
-      pb.muted = r.muted;
+      pb.muted = mute();
     }
     const t0 = Date.now();
     const step = () => {
@@ -119,7 +146,7 @@ export function useEngine(first: string) {
   const openPage = useCallback(async (next: Channel, url: string, tk: number) => {
     const page: Page = { key: ++r.key, ch: next, url, op: new Animated.Value(0) };
     keep([...r.pages.filter((p) => p.key === r.web), page]);
-    const ok = await Promise.race([new Promise<boolean>((res) => (r.on[page.key] = res)), sleep(PAGE_WAIT).then(() => true)]);
+    const ok = await Promise.race([new Promise<boolean>((res) => (r.on[page.key] = res)), sleep(next.group === 'DP' ? 2 * PAGE_WAIT : PAGE_WAIT).then(() => true)]);
     delete r.on[page.key];
     if (tk !== token.current) return false;
     if (!ok) {
@@ -135,7 +162,7 @@ export function useEngine(first: string) {
     setCinema(!!r.full[page.key]);
     if (was) js(was, 'window.__xtSound&&__xtSound(false)');
     else fadeAudio(old, null);
-    js(page.key, `window.__xtSound&&__xtSound(${!r.muted})`);
+    js(page.key, `window.__xtSound&&__xtSound(${!mute()})`);
     Animated.timing(page.op, { toValue: 1, duration: FADE, easing: Easing.out(Easing.quad), useNativeDriver: true }).start(() => {
       if (r.web !== page.key) return;
       keep(r.pages.filter((p) => p.key >= page.key));
@@ -155,11 +182,12 @@ export function useEngine(first: string) {
       if (m === 'cinema') r.on[key]?.(true);
       if (key === r.web) {
         setCinema(m === 'cinema');
-        js(key, `window.__xtSound&&__xtSound(${!r.muted})`);
+        js(key, `window.__xtSound&&__xtSound(${!mute()})`);
       }
     } else if (key === r.web && m.startsWith('ad:')) {
       const [left, total, skip] = m.slice(3).split(':').map(Number);
-      setAd((a) => (m === 'ad:off' ? null : { left, total, skip, wait: Math.max(skip, a && a.total === total ? a.wait : 0) }));
+      const a = adClock.current.now;
+      setAd(m === 'ad:off' ? null : { left, total, skip, wait: Math.max(skip, a && a.total === total ? a.wait : 0) });
     }
   }, []);
 
@@ -197,6 +225,7 @@ export function useEngine(first: string) {
 
   const tune = useCallback(async (next: Channel, opt: { pick?: number; skip?: number; fresh?: boolean; page?: boolean } = {}): Promise<void> => {
     const tk = ++token.current;
+    const asleep = r.phase === 'off';
     const changed = next.id !== r.ch.id;
     const rapid = Date.now() - lastTune.current < 500;
     lastTune.current = Date.now();
@@ -204,7 +233,7 @@ export function useEngine(first: string) {
     setCh(next);
     setRetryIn(0);
     phaseTo('loading');
-    if (changed) {
+    if (changed || asleep) {
       setSources([]);
       setHealth({});
       setTrying(0);
@@ -300,7 +329,7 @@ export function useEngine(first: string) {
       if (r.phase !== 'ok' || r.web || AppState.currentState !== 'active') {
         r.move = Date.now();
         // Người xem tự tạm dừng thì trạng thái vẫn là readyToPlay, không đụng tới.
-        const bad = r.phase === 'ok' && !r.web && AppState.currentState === 'background' && players.current[r.front].status !== 'readyToPlay';
+        const bad = r.phase === 'ok' && !r.web && AppState.currentState === 'background' && !r.quiet && players.current[r.front].status !== 'readyToPlay';
         if (!bad) stuck = Date.now();
         else if (Date.now() - stuck > 10e3) {
           stuck = Date.now();
@@ -310,6 +339,11 @@ export function useEngine(first: string) {
       }
       stuck = Date.now();
       const p = players.current[r.front];
+      const want = r.quiet ? (Date.now() - weakAt < 120e3 ? 480 : 720) : 0;
+      if (want !== r.cap) {
+        r.cap = want;
+        players.current.forEach((x) => (x.maxResolution = cap(want)));
+      }
       const now = p.currentTime;
       if (now !== r.last) {
         r.last = now;
@@ -322,13 +356,16 @@ export function useEngine(first: string) {
         setHealth((h) => ({ ...h, [r.idx]: false }));
         r.bad[r.ch.id + r.host] = Date.now();
         tune(r.ch, { skip: r.idx, fresh: true });
-      } else if (still > 1500) p.play();
+      } else if (still > 1500) {
+        if (!r.quiet) weakAt = Date.now();
+        p.play();
+      }
     }, 500);
     let left = 0;
     let pos = 0;
     const sub = AppState.addEventListener('change', (s) => {
       if (s === 'background') {
-        left = Date.now();
+        left = r.phase === 'off' ? 0 : Date.now();
         pos = players.current[r.front].currentTime;
         r.revived = 0;
       }
@@ -349,17 +386,53 @@ export function useEngine(first: string) {
     };
   }, []);
 
+  // Xem 2 kênh: chỉ một khung có tiếng, khung kia im và không chạy ngầm khi ra ngoài app.
+  const setQuiet = useCallback((q: boolean) => {
+    if (!q) {
+      r.muted = false;
+      setMuted(false);
+    }
+    if (r.quiet === q) return;
+    r.quiet = q;
+    players.current.forEach((p) => (p.staysActiveInBackground = !q));
+    if (r.phase === 'off') return;
+    if (r.web) js(r.web, `window.__xtSound&&__xtSound(${!mute()})`);
+    else if (r.shown) fadeAudio(q ? r.front : null, q ? null : r.front);
+  }, []);
+  // Đóng khung: dừng hẳn để không tốn mạng.
+  const stop = useCallback(() => {
+    ++token.current;
+    if (fading.current) clearInterval(fading.current);
+    fading.current = null;
+    phaseTo('off');
+    setRetryIn(0);
+    r.web = 0;
+    r.shown = false;
+    setWeb(0);
+    setCinema(false);
+    setAd(null);
+    keep([]);
+    players.current.forEach((p, i) => {
+      op[i].stopAnimation();
+      op[i].setValue(0);
+      p.muted = true;
+      p.pause();
+      p.replaceAsync(null).catch(() => {});
+    });
+  }, []);
+
   useEffect(() => {
-    tune(r.ch);
+    players.current.forEach((p) => (p.staysActiveInBackground = !r.quiet));
+    if (!idle) tune(r.ch);
     return () => void ++token.current;
   }, []);
 
   const toggleMute = useCallback(() => {
     r.muted = !r.muted;
     setMuted(r.muted);
-    if (r.web) js(r.web, `window.__xtSound&&__xtSound(${!r.muted})`);
-    else players.current[r.front].muted = r.muted;
+    if (r.web) js(r.web, `window.__xtSound&&__xtSound(${!mute()})`);
+    else players.current[r.front].muted = mute();
   }, []);
 
-  return { players: [a, b], op, ch, front, phase, web, pages, cinema, ad, refs, pageSays, js, sources, idx, trying, health, muted, retryIn, tune, webFailed, toggleMute };
+  return { players: [a, b], op, ch, front, phase, web, pages, cinema, ad, adClock: adClock.current, refs, pageSays, js, sources, idx, trying, health, muted, retryIn, tune, webFailed, toggleMute, setQuiet, stop };
 }

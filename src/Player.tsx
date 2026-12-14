@@ -1,19 +1,19 @@
 import { isPictureInPictureSupported, VideoView } from 'expo-video';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Animated, Easing, AppState, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 import { EdgeInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import { chosen } from './api';
-import { CINEMA } from './cinema';
-import { Ad, useEngine } from './engine';
+import { CINEMA, INLINE } from './cinema';
+import { AdClock, useEngine } from './engine';
 import { usePrefs } from './prefs';
 import { RecButton, RecChip } from './rec/ui';
 import { Icon, Press, tap, Text } from './ui';
 
-type Props = { e: ReturnType<typeof useEngine>; wide: boolean; insets: EdgeInsets; title?: string; onStep: (d: number) => void; onSources: () => void; onFull: () => void; onRec: () => void };
+type Props = { e: ReturnType<typeof useEngine>; wide: boolean; insets: EdgeInsets; title?: string; onStep: (d: number) => void; onSources: () => void; onFull: () => void; onRec: () => void; focus: boolean; dual: boolean; onFocus: () => void; onTwo: () => void };
 
-export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRec }: Props) {
+export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRec, focus, dual, onFocus, onTwo }: Props) {
   const { skip } = usePrefs();
   const [ui, setUi] = useState(false);
   const [poke, setPoke] = useState(0);
@@ -21,7 +21,7 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
   const dim = useRef(new Animated.Value(0)).current;
   const [whole, setWhole] = useState(false);
   // Trang đài đã đầy khung thì điều khiển như kênh thường. Lúc có quảng cáo hoặc trang cần bấm thì nhường chạm cho trang.
-  const touch = !!e.web && (!e.cinema || !!e.ad);
+  const touch = focus && !!e.web && (!e.cinema || e.ad);
   const views = useRef<(VideoView | null)[]>([]);
   const [canPip] = useState(() => isPictureInPictureSupported());
   // Từ ngoài quay lại app hoặc đổi kênh thì đóng cửa sổ nhỏ, hình bay về khung trong app.
@@ -36,7 +36,10 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
     });
     return () => sub.remove();
   }, []);
-  useEffect(closePip, [e.front, !!e.web]);
+  useEffect(closePip, [e.front, !!e.web, focus]);
+  useEffect(() => {
+    if (!focus) setUi(false);
+  }, [focus]);
   const busy = e.phase === 'loading';
   const [slow, setSlow] = useState(false);
 
@@ -99,7 +102,7 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
             nativeControls={false}
             contentFit="contain"
             allowsPictureInPicture={canPip}
-            startsPictureInPictureAutomatically={canPip && e.front === i && !e.web}
+            startsPictureInPictureAutomatically={canPip && focus && e.front === i && !e.web}
           />
         </Animated.View>
       ))}
@@ -111,6 +114,8 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
             ref={(v: WebView<object> | null) => void (e.refs[p.key] = v)}
             injectedJavaScript={skip ? CINEMA : `window.__xtNoSkip=true;${CINEMA}`}
             injectedJavaScriptForMainFrameOnly={false}
+            injectedJavaScriptBeforeContentLoaded={INLINE}
+            injectedJavaScriptBeforeContentLoadedForMainFrameOnly={false}
             onMessage={(m: WebViewMessageEvent) => e.pageSays(p.key, m.nativeEvent.data)}
             scrollEnabled={!e.cinema}
             bounces={false}
@@ -119,7 +124,6 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
             style={{ flex: 1, backgroundColor: '#000' }}
             allowsInlineMediaPlayback
             mediaPlaybackRequiresUserAction={false}
-            allowsFullscreenVideo
             onError={() => e.webFailed(p.key)}
             onContentProcessDidTerminate={() => e.webFailed(p.key)}
           />
@@ -133,11 +137,12 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
           {wide && <Press label="Kênh trước" onPress={() => onStep(-1)} style={st.webBtn}><Icon name="prev" size={20} /></Press>}
           {wide && <Press label="Kênh sau" onPress={() => onStep(1)} style={st.webBtn}><Icon name="next" size={20} /></Press>}
           <Press label="Chọn nguồn" onPress={onSources} style={st.webBtn}><Icon name="source" size={20} /></Press>
+          {!wide && !dual && <Press label="Xem 2 kênh" onPress={onTwo} style={st.webBtn}><Icon name="two" size={18} /></Press>}
           {sizeBtn}
         </View>
       ) : (
         <View style={[StyleSheet.absoluteFill, { zIndex: 5 }]} {...pan.panHandlers}>
-          <Pressable accessibilityLabel="Hiện hoặc ẩn điều khiển" style={StyleSheet.absoluteFill} onPress={() => setUi(!ui)} />
+          <Pressable accessibilityLabel={focus ? 'Hiện hoặc ẩn điều khiển' : `Chuyển tiếng sang ${e.ch.name}`} style={StyleSheet.absoluteFill} onPress={() => (focus ? setUi(!ui) : (tap(), onFocus()))} />
           <Animated.View pointerEvents={ui ? 'box-none' : 'none'} style={[StyleSheet.absoluteFill, { opacity: fade }]}>
             <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.42)' }]} />
             <View pointerEvents="box-none" style={[st.top, { paddingHorizontal: side, paddingTop: wide ? Math.max(insets.top, 12) : 8 }]}>
@@ -159,6 +164,7 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
             <View pointerEvents="box-none" style={[st.bottom, { paddingHorizontal: side, paddingBottom: wide ? Math.max(insets.bottom, 10) : 8 }]}>
               <View style={{ flex: 1 }} pointerEvents="none" />
               <RecButton ch={e.ch} ask={act(onRec)} box={st.sq} />
+              {!wide && !dual && <Press label="Xem 2 kênh" onPress={act(onTwo)} style={st.sq}><Icon name="two" size={20} /></Press>}
               {canPip && !e.web && (
                 <Press label="Cửa sổ nhỏ" onPress={act(() => void views.current[e.front]?.startPictureInPicture().catch(() => {}))} style={st.sq}><Icon name="pip" size={20} /></Press>
               )}
@@ -169,7 +175,7 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
         </View>
       )}
 
-      {e.ad && !busy && <AdChip ad={e.ad} auto={skip} style={{ left: side, bottom: wide ? Math.max(insets.bottom, 14) : 8 }} />}
+      {e.ad && !busy && <AdChip clock={e.adClock} auto={skip} style={{ left: side, bottom: wide ? Math.max(insets.bottom, 14) : 8 }} />}
       {busy && (
         <View pointerEvents="none" style={[st.chipBox, { bottom: wide ? Math.max(insets.bottom, 14) : 10 }]}>
           <View style={st.chip}>
@@ -177,6 +183,8 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
           </View>
         </View>
       )}
+      {/* Viền mảnh cho biết khung nào đang có tiếng. */}
+      {dual && !wide && focus && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { zIndex: 9, borderWidth: 1.5, borderColor: '#5eead4' }]} />}
       {e.phase === 'dead' && (
         <View style={st.dead}>
           <Text style={{ fontSize: 17, fontWeight: '800' }}>{e.ch.name} đang không xem được</Text>
@@ -191,11 +199,13 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
 // Quảng cáo của đài vẫn chạy bình thường, chỉ thêm đồng hồ nhỏ: chờ được bỏ qua hoặc chờ hết.
 const R = 8;
 const LEN = 2 * Math.PI * R;
-function AdChip({ ad, auto, style }: { ad: Ad; auto: boolean; style: object }) {
+function AdChip({ clock, auto, style }: { clock: AdClock; auto: boolean; style: object }) {
+  const ad = useSyncExternalStore(clock.listen, clock.get);
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     Animated.timing(v, { toValue: 1, duration: 260, useNativeDriver: true }).start();
   }, []);
+  if (!ad) return null;
   const part = ad.skip > 0 ? ad.skip / Math.max(1, ad.wait) : ad.skip === 0 ? 0 : ad.left / Math.max(1, ad.total);
   const text = ad.skip > 0 ? `Quảng cáo · bỏ qua sau ${ad.skip}` : ad.skip === 0 ? (auto ? 'Đang bỏ qua' : 'Bấm Bỏ qua trên hình') : `Quảng cáo · còn ${Math.ceil(ad.left)} giây`;
   return (
