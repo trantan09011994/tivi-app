@@ -23,6 +23,9 @@ const P = (area: Area, list: string): Channel[] =>
     return { id: `dp${vtvgo}`, group: 'DP', area, tag, n: short ?? name, name, vtvgo, web: go(slug), c: HUES[[...slug].reduce((s, x) => s + x.charCodeAt(0), 0) % HUES.length] };
   });
 
+// Kênh thứ hai, thứ ba chỉ có luồng công khai trên trang của chính đài.
+const S = (id: string, area: Area, tag: string, name: string, short: string, web: string, hd: string, c: [string, string]): Channel => ({ id, group: 'DP', area, tag, n: short, name, web, hd, c });
+
 export const CHANNELS: Channel[] = [
   // Địa chỉ nhúng công khai của vtv.vn, tự chuyển tới luồng 1080p.
   V(1, '1', ['#ff5a4d', '#b3121d'], 'https://ovp.sohatv.vn/embed?v=JnTu3cwriGGFMFAv'),
@@ -55,14 +58,19 @@ export const CHANNELS: Channel[] = [
   A(1, 'TV', ['#5fd68a', '#14763c'], '231'),
   A(2, 'TV3', ['#ff7f6a', '#b3202d']),
   A(3, 'TV2', ['#5aa9ff', '#1d4fb0']),
+  ...P('Nam', '133|truyen-hinh-dong-thap-1|THĐT|Đồng Tháp 1|Đồng Tháp 1'),
+  S('thdt2', 'Nam', 'THĐT', 'Đồng Tháp 2', 'Miền Tây', 'https://thdt.vn/truyen-hinh', 'https://618b88f69e53b.streamlock.net/THDT2/thdttv2/playlist.m3u8', ['#7ed957', '#23803a']),
+  ...P('Nam', '243|truyen-hinh-can-tho-1|THTPCT|Cần Thơ 1|Cần Thơ 1'),
+  S('ct2', 'Nam', 'THTPCT', 'Cần Thơ 2', 'Cần Thơ 2', 'https://canthotv.vn/can-tho-2/', 'https://live.canthotv.vn/cs2/live.stream/playlist.m3u8', ['#ff8552', '#b8321a']),
+  S('ct3', 'Nam', 'THTPCT', 'Cần Thơ 3', 'Cần Thơ 3', 'https://canthotv.vn/can-tho-3/', 'https://live.canthotv.vn/cs3/tv/playlist.m3u8', ['#ff7aa8', '#b3225f']),
   ...P('Nam', `
-    133|truyen-hinh-dong-thap-1|THĐT|Đồng Tháp 1|Đồng Tháp
-    243|truyen-hinh-can-tho-1|THTPCT|Cần Thơ 1|Cần Thơ
     218|truyen-hinh-ca-mau|CTV|Cà Mau
     255|truyen-hinh-tay-ninh-1|TN|Tây Ninh 1|Tây Ninh
-    234|truyen-hinh-dong-nai-1|ĐN|Đồng Nai 1|Đồng Nai`),
+    234|truyen-hinh-dong-nai-1|ĐN|Đồng Nai 1|Đồng Nai 1`),
+  S('dn2', 'Nam', 'ĐN', 'Đồng Nai 2', 'Đồng Nai 2', 'https://baodongnai.com.vn/', 'https://cdn-hls.mediatech.vn/hls/raventiger-1578/dongnai/tv2live/source.m3u8', ['#5aa9ff', '#1d4fb0']),
+  ...P('Trung', '175|truyen-hinh-da-nang-1|DNRT|Đà Nẵng 1|Đà Nẵng 1'),
+  S('dnrt2', 'Trung', 'DNRT', 'Đà Nẵng 2', 'Đà Nẵng 2', 'https://danangtv.vn/', 'https://live.mediatech.vn/live/2859145290d0d7947ef88b6240123b62474/playlist.m3u8', ['#ffb13d', '#c2540c']),
   ...P('Trung', `
-    175|truyen-hinh-da-nang-1|DRT|Đà Nẵng 1|Đà Nẵng
     127|dai-ptth-tinh-thua-thien-hue|HUE|Huế
     125|truyen-hinh-khanh-hoa|KTV|Khánh Hòa
     224|truyen-hinh-lam-dong|LTV|Lâm Đồng

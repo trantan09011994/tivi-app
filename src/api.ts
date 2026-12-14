@@ -1,8 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Channel, CHANNELS, hasStream } from './channels';
+import { beside, prefs } from './prefs';
 
 const API = 'https://api.vtvdigital.org';
-export type Source = { kind: 'hls' | 'web'; url: string; q: string; host: string };
+export type Source = { kind: 'hls' | 'web'; url: string; q: string; host: string; v?: Variant[] };
 export type Program = { title: string; sub: string; from: number; to: number };
 
 async function req(url: string, init: RequestInit = {}, ms = 7000) {
@@ -28,7 +29,7 @@ const deviceId = () =>
     return id;
   })());
 
-export type Variant = { h: number; bw: number; url: string };
+export type Variant = { h: number; bw: number; url: string; split?: boolean };
 export function parseMaster(text: string, base: string): Variant[] {
   const out: Variant[] = [];
   const lines = text.split(/\r?\n/);
@@ -36,7 +37,7 @@ export function parseMaster(text: string, base: string): Variant[] {
     if (!l.startsWith('#EXT-X-STREAM-INF')) return;
     const uri = lines.slice(i + 1).find((x) => x.trim() && !x.startsWith('#'));
     const h = +(l.match(/RESOLUTION=\d+x(\d+)/)?.[1] ?? 0);
-    if (uri) out.push({ h, bw: +(l.match(/[:,]BANDWIDTH=(\d+)/)?.[1] ?? 0), url: join(base, uri.trim()) });
+    if (uri) out.push({ h, bw: +(l.match(/[:,]BANDWIDTH=(\d+)/)?.[1] ?? 0), url: join(base, uri.trim()), split: /[:,]AUDIO=/.test(l) });
   });
   return out.sort((a, b) => b.h - a.h || b.bw - a.bw);
 }
@@ -93,14 +94,21 @@ async function build(ch: Channel): Promise<Source[]> {
   ]);
   const ok = (await Promise.all(urls.slice(0, 3).map((u) => master(u).catch(() => null)))).filter((x) => !!x);
   const out: Source[] = [];
-  const add = (url: string, h: number) => out.push({ kind: 'hls', url, q: h ? `${h}p` : 'Tự động', host: host(url) });
-  if (hd) add(hd.url, hd.v[0].h);
-  if (ok[0]) add(ok[0].url, ok[0].v[0].h);
-  if (out.length < 2 && ok[1]) add(ok[1].url, ok[1].v[0].h);
+  const add = (url: string, h: number, v?: Variant[]) => out.push({ kind: 'hls', url, q: h ? `${h}p` : 'Tự động', host: host(url), v });
+  if (hd) add(hd.url, hd.v[0].h, hd.v);
+  if (ok[0]) add(ok[0].url, ok[0].v[0].h, ok[0].v);
+  if (out.length < 2 && ok[1]) add(ok[1].url, ok[1].v[0].h, ok[1].v);
   // Nguồn nhẹ để dành cho mạng yếu, ưu tiên máy chủ khác nguồn chính.
   const low = [...ok].reverse().map((m) => m.v.find((x) => x.h > 0 && x.h <= 480)).find((x) => !!x);
   if (low) add(low.url, low.h);
   return [...out.slice(0, 3), { kind: 'web', url: ch.web, q: 'Trang đài', host: host(ch.web) }];
+}
+
+// Mức hình người xem chọn trong Cài đặt. Luồng để tiếng riêng thì phải dùng danh sách đầy đủ mới có tiếng.
+export function chosen(s: Source): { url: string; q: string } {
+  const max = prefs().view;
+  const v = max && s.v?.some((x) => x.h) ? s.v.find((x) => x.h <= max) ?? s.v[s.v.length - 1] : null;
+  return v && !v.split ? { url: v.url, q: `${v.h}p` } : s;
 }
 
 const cache = new Map<string, { at: number; p: Promise<Source[]> }>();
@@ -127,9 +135,8 @@ export async function scan() {
 
 // Lấy sẵn link hai kênh kề bên để vuốt qua là lên ngay.
 export function warm(ch: Channel) {
-  const i = CHANNELS.indexOf(ch);
   for (const d of [1, -1]) {
-    const c = CHANNELS[(i + d + CHANNELS.length) % CHANNELS.length];
+    const c = beside(ch, d);
     if (hasStream(c)) getSources(c).catch(() => {});
   }
 }

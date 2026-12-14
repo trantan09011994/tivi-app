@@ -1,12 +1,13 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { memo, ReactNode, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Linking, Pressable, ScrollView, ScrollViewInstance, StyleSheet, View } from 'react-native';
-import { hhmm, Program, vnDay } from './api';
-import { Area, AREAS, Channel, CHANNELS, GROUPS, hasEpg, hasStream } from './channels';
+import { chosen, hhmm, Program, vnDay } from './api';
+import { Area, AREAS, Channel, GROUPS, hasEpg, hasStream } from './channels';
 import { useEngine } from './engine';
+import { useChannels, usePrefs } from './prefs';
 import { canRecord } from './rec/store';
 import { RecButton, RecSheet } from './rec/ui';
-import { Logo, Press, Text } from './ui';
+import { Icon, Logo, Press, Text } from './ui';
 
 export type Day = Record<string, Program[]> | 'lỗi';
 const DAYS = ['Hôm qua', 'Hôm nay', 'Ngày mai'];
@@ -68,10 +69,11 @@ export function Info({ ch, cur, next, now, onRec }: { ch: Channel; cur?: Program
   );
 }
 
-export function Tabs({ tab, setTab, W }: { tab: number; setTab: (n: number) => void; W: number }) {
+export function Tabs({ tab, setTab, W, onGear }: { tab: number; setTab: (n: number) => void; W: number; onGear: () => void }) {
   const v = useSlide(tab);
-  const w = (W - 32 - 6) / 2;
+  const w = (W - 32 - 6 - 50) / 2;
   return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 16, marginTop: 12 }}>
     <View style={st.tabs}>
       <Animated.View style={[st.thumb, { width: w, transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [0, w] }) }] }]} />
       {['Kênh', 'Lịch chiếu'].map((t, i) => (
@@ -79,6 +81,8 @@ export function Tabs({ tab, setTab, W }: { tab: number; setTab: (n: number) => v
           <Text style={{ fontSize: 15, fontWeight: '700', color: tab === i ? '#fff' : '#9aa3b2' }}>{t}</Text>
         </Press>
       ))}
+    </View>
+    <Press label="Cài đặt" onPress={onGear} style={st.gear}><Icon name="gear" size={21} /></Press>
     </View>
   );
 }
@@ -98,11 +102,13 @@ type GridProps = { W: number; bottom: number; active: Channel; onAir: (c: Channe
 export const Grid = memo(function Grid({ W, bottom, active, onAir, pick }: GridProps) {
   const w = Math.floor((W - 24 - 14) / 3);
   const [area, setArea] = useState<Area | null>(null);
+  const all = useChannels();
+  const { groups } = usePrefs();
   return (
     <ScrollView contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: bottom + 24 }}>
-      {GROUPS.map(([g, name]) => (
+      {groups.filter((g) => all.some((c) => c.group === g)).map((g) => (
         <View key={g}>
-          <Text style={st.h}>{name}</Text>
+          <Text style={st.h}>{GROUPS.find((x) => x[0] === g)![1]}</Text>
           {g === 'DP' && (
             <View style={{ flexDirection: 'row', gap: 7, marginBottom: 8 }}>
               {[null, ...AREAS].map((a) => (
@@ -113,14 +119,14 @@ export const Grid = memo(function Grid({ W, bottom, active, onAir, pick }: GridP
             </View>
           )}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
-            {CHANNELS.filter((c) => c.group === g && (g !== 'DP' || !area || c.area === area)).map((c) => {
+            {all.filter((c) => c.group === g && (g !== 'DP' || !area || c.area === area)).map((c) => {
               const on = c.id === active.id;
               return (
                 <Press key={c.id} label={c.name} onPress={() => pick(c)} style={[st.cell, { width: w }, on && { borderColor: c.c[0], backgroundColor: '#1d222d' }]}>
                   <Logo ch={c} size={37} />
                   <View style={{ flex: 1, gap: 1 }}>
                     {/* Logo đã ghi HTV/HTVC nên kênh có tên riêng chỉ cần phần tên. */}
-                    <Text style={{ fontSize: 12.5, fontWeight: '800' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{c.tag && c.tag !== 'ATV' ? c.name : typeof c.n === 'string' ? c.n : c.name.split(' B ')[0]}</Text>
+                    <Text style={{ fontSize: 12.5, fontWeight: '800' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{c.tag && c.tag !== 'ATV' ? c.name : typeof c.n === 'string' ? c.n : c.name.split(' B ')[0]}</Text>
                     <Text style={{ fontSize: 10.5, color: GREY }} numberOfLines={1}>{onAir(c).cur?.title ?? 'Trực tiếp'}</Text>
                   </View>
                 </Press>
@@ -135,6 +141,7 @@ export const Grid = memo(function Grid({ W, bottom, active, onAir, pick }: GridP
 
 const ROW = 58;
 export const Schedule = memo(function Schedule({ epg, load, active, now, bottom, onRec }: { onRec: (c: Channel, p: Program) => void; epg: Record<string, Day>; load: (d: string) => void; active: Channel; now: number; bottom: number }) {
+  const all = useChannels();
   const [ch, setCh] = useState(active);
   const [off, setOff] = useState(0);
   const ref = useRef<ScrollViewInstance>(null);
@@ -155,7 +162,7 @@ export const Schedule = memo(function Schedule({ epg, load, active, now, bottom,
     <View style={{ flex: 1 }}>
       <View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.chips}>
-          {CHANNELS.map((c) => (
+          {all.map((c) => (
             <Press key={c.id} onPress={() => setCh(c)} style={[st.chip, c.id === ch.id && { backgroundColor: c.c[1] }]}><Text style={st.chipT}>{c.name}</Text></Press>
           ))}
         </ScrollView>
@@ -219,7 +226,7 @@ export function Sheet({ open, close, e, cur, wide, bottom }: SheetProps) {
                 <Text style={{ fontSize: 15, fontWeight: '700' }}>Nguồn {i + 1}{on ? ' · đang xem' : ''}</Text>
                 <Text style={{ fontSize: 12, color: GREY }} numberOfLines={1}>{s.host}</Text>
               </View>
-              <Text style={[st.q, { alignSelf: 'center' }]}>{s.q}</Text>
+              <Text style={[st.q, { alignSelf: 'center' }]}>{chosen(s).q}</Text>
             </Press>
           );
         })}
@@ -235,7 +242,8 @@ const st = StyleSheet.create({
   rec: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
   time: { fontSize: 12, color: GREY, fontVariant: ['tabular-nums'] },
   bar: { flex: 1, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.16)' },
-  tabs: { flexDirection: 'row', height: 42, padding: 3, marginHorizontal: 16, marginTop: 12, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.08)' },
+  tabs: { flexDirection: 'row', flex: 1, height: 42, padding: 3, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.08)' },
+  gear: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
   thumb: { position: 'absolute', left: 3, top: 3, bottom: 3, borderRadius: 11, backgroundColor: 'rgba(255,255,255,0.18)' },
   h: { fontSize: 14, fontWeight: '700', color: GREY, marginTop: 12, marginBottom: 6 },
   cell: { flexDirection: 'row', alignItems: 'center', gap: 7, padding: 5, borderRadius: 13, borderWidth: 1.5, borderColor: 'transparent', backgroundColor: '#151922' },

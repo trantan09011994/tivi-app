@@ -18,7 +18,7 @@ export const CINEMA = `(function () {
       if (ready) s = 0;
       window.top.postMessage({ xtSkip: isNaN(s) ? -1 : s }, '*');
       if (!ready) done = null;
-      else if (done !== b) { done = b; b.click(); }
+      else if (done !== b && !window.__xtNoSkip) { done = b; b.click(); }
     }, 300);
     return;
   }

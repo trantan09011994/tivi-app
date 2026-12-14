@@ -27,6 +27,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: sed -i '' "s/'[^']*'/'${GITHUB_SHA:0:7}'/" src/build.ts
       - name: Generate the native project
         run: npx expo prebuild --platform ios
         env:

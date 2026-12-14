@@ -5,12 +5,14 @@ import { Component, ReactNode, useCallback, useEffect, useRef, useState } from '
 import { AppState, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getEpg, Program, scan, vnDay, warm } from './src/api';
-import { Channel, CHANNELS } from './src/channels';
+import { Channel } from './src/channels';
 import { useEngine } from './src/engine';
 import { Day, Glow, Grid, Info, Pages, Schedule, Sheet, Tabs } from './src/Panels';
 import { Player } from './src/Player';
-import { recover, startRec } from './src/rec/store';
+import { beside, prefs } from './src/prefs';
+import { freeGB, recNow, recover, startRec } from './src/rec/store';
 import { guard, RecBar } from './src/rec/ui';
+import { Settings } from './src/Settings';
 import { Press, Text } from './src/ui';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -57,6 +59,7 @@ function Root() {
   const [tab, setTab] = useState(0);
   const [epg, setEpg] = useState<Record<string, Day>>({});
   const [now, setNow] = useState(Date.now());
+  const [gear, setGear] = useState(false);
   const [sheet, setSheet] = useState<'nguon' | 'ghi' | null>(null);
   // Đổi kênh xong rồi mới lấy sẵn link hai kênh kề bên.
   useEffect(() => {
@@ -108,14 +111,15 @@ function Root() {
     if (c.id !== at.current.ch.id) guard(c, () => void at.current.tune(c));
   }, []);
   // Ghi từ lịch chiếu: mở kênh đó rồi ghi tới hết chương trình.
+  const ask = useRef(() => {});
   const recRow = useCallback((c: Channel, p: Program) => {
-    if (c.id === at.current.ch.id) return setSheet('ghi');
+    if (c.id === at.current.ch.id) return ask.current();
     guard(c, () => {
       void at.current.tune(c);
       startRec(c, p.title, p.to, '');
     });
   }, []);
-  const step = (d: number) => pick(CHANNELS[(CHANNELS.indexOf(e.ch) + d + CHANNELS.length) % CHANNELS.length]);
+  const step = (d: number) => pick(beside(e.ch, d));
   const full = async () => {
     try {
       if (!wide) return await Orientation.lockAsync(Orientation.OrientationLock.LANDSCAPE);
@@ -126,6 +130,13 @@ function Root() {
   };
 
   const { cur, next } = onAir(e.ch);
+  // Theo cách ghi đã chọn trong Cài đặt; sắp hết chỗ hoặc kênh không có lịch thì vẫn mở bảng hỏi.
+  const record = () => {
+    const how = prefs().end;
+    if (recNow() || how === 'hoi' || freeGB() < prefs().low || (how === 'het' && !cur)) return setSheet('ghi');
+    startRec(e.ch, cur?.title ?? '', how === 'het' ? cur!.to : null, e.sources[e.idx]?.host ?? '');
+  };
+  ask.current = record;
   // Trang của đài chưa lên hình thì cần khung cao hơn 16:9 để bấm được.
   const boxH = wide ? H : e.web && !e.cinema ? Math.round(H * 0.56) : Math.round((W * 9) / 16);
 
@@ -134,17 +145,18 @@ function Root() {
       <StatusBar style="light" hidden={wide} />
       {!wide && <Glow color={e.ch.c[0]} />}
       <View key="player" style={{ marginTop: wide ? 0 : insets.top, height: boxH, width: W, backgroundColor: '#000', overflow: 'hidden' }}>
-        <Player e={e} wide={wide} insets={insets} title={cur?.title} onStep={step} onPick={pick} onSources={() => setSheet('nguon')} onFull={full} onRec={() => setSheet('ghi')} />
+        <Player e={e} wide={wide} insets={insets} title={cur?.title} onStep={step} onPick={pick} onSources={() => setSheet('nguon')} onFull={full} onRec={record} />
       </View>
       {/* Xem ngang thì chỉ ẩn phần dưới, xoay về dọc là có ngay, giữ nguyên chỗ đang cuộn. */}
-      <View style={wide ? { display: 'none' } : { flex: 1 }}>
+      <View style={wide ? { display: 'none' } : { flex: 1, overflow: 'hidden' }}>
         <RecBar />
-        <Info ch={e.ch} cur={cur} next={next} now={now} onRec={() => setSheet('ghi')} />
-        <Tabs tab={tab} setTab={setTab} W={P} />
+        <Info ch={e.ch} cur={cur} next={next} now={now} onRec={record} />
+        <Tabs tab={tab} setTab={setTab} W={P} onGear={() => setGear(true)} />
         <Pages tab={tab} W={P}>
           <Grid W={P} bottom={insets.bottom} active={e.ch} onAir={onAir} pick={pick} />
           <Schedule epg={epg} load={loadDay} active={e.ch} now={now} bottom={insets.bottom} onRec={recRow} />
         </Pages>
+        <Settings open={gear} close={() => setGear(false)} W={P} bottom={insets.bottom} onView={() => void (!e.web && e.tune(e.ch, { pick: e.idx }))} />
       </View>
       <Sheet open={sheet} close={() => setSheet(null)} e={e} cur={cur} wide={wide} bottom={insets.bottom} />
     </View>

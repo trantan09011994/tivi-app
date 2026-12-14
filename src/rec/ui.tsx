@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, Animated, Easing, StyleSheet, View } from 'react-native';
 import { hhmm, Program } from '../api';
 import { Channel } from '../channels';
+import { prefs } from '../prefs';
 import { Press, Text } from '../ui';
 import { canRecord, freeGB, Rec, recNow, startRec, stopRec, useRec } from './store';
 
@@ -129,8 +130,8 @@ export function RecSheet({ ch, cur, server, close }: { ch: Channel; cur?: Progra
         <>
           {cur && <Choice a="Ghi hết chương trình này" b={`${cur.title} · đến ${hhmm(cur.to)}`} onPress={() => go(cur.to)} />}
           <Choice a="Ghi đến khi bấm dừng" b="Tự dừng nếu máy sắp hết chỗ" onPress={() => go(null)} />
-          <Text style={[st.note, free < 2 && { color: '#ffb13d' }]}>
-            Còn trống {free.toFixed(1)} GB, mỗi giờ ghi tốn khoảng 1 đến 1,5 GB.{free < 2 ? ' Chỗ trống ít, chỉ nên ghi ngắn.' : ''}
+          <Text style={[st.note, free < prefs().low && { color: '#ffb13d' }]}>
+            Còn trống {free.toFixed(1)} GB, mỗi giờ ghi tốn khoảng {prefs().rec === 480 ? '0,5 GB' : prefs().rec === 720 ? '1 GB' : '1 đến 1,8 GB'}.{free < prefs().low ? ' Chỗ trống ít, chỉ nên ghi ngắn.' : ''}
           </Text>
           <Text style={st.note}>Để cuộc gọi không chen ngang: bật Chế độ máy bay rồi bật lại Wi-Fi. Khóa máy vẫn ghi nếu kênh còn phát tiếng. Bản ghi chỉ để xem riêng.</Text>
         </>

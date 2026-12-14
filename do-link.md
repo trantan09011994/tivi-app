@@ -118,3 +118,21 @@ Cách ít vướng hơn: app mở trang `vtvgo.vn/channel/...` trong WebView, d�
 - Gia Lai chỉ có 480p. Cần Thơ 1 có một máy chủ trả 404, máy chủ còn lại chạy.
 - API lịch báo `TOO_MANY_CHANNELS` khi hỏi 45 kênh, 20 kênh thì được. App chia mỗi lần 20 kênh.
 - Chưa dò kênh thứ hai của các tỉnh (Cần Thơ 2, Đồng Tháp 2...).
+
+## Kênh thứ hai, thứ ba của đài địa phương (đo 14/12/2026, khoảng 20:15-20:45)
+
+Cả 34 tỉnh, thành đều đã có ít nhất một kênh trong app. Phần dưới là các kênh phụ, lấy luồng ghi sẵn trong trang công khai của đài, xác nhận bằng logo trên hình.
+
+| Kênh | Trang của đài | Kết quả |
+|---|---|---|
+| Đồng Tháp 2 (Miền Tây) | thdt.vn/truyen-hinh | Có trong app |
+| Cần Thơ 2, Cần Thơ 3 | canthotv.vn/can-tho-2, can-tho-3 | Có trong app |
+| Đồng Nai 2 | baodongnai.com.vn | Có trong app |
+| Đà Nẵng 2 | danangtv.vn | Có trong app |
+| Hà Tĩnh 2 | baohatinh.vn/tv | Luồng trả 404 |
+| Gia Lai 2 | gialaitv.vn | Trang không có luồng kênh 2 |
+| Tây Ninh 2 | baotayninh.vn | Trang chỉ có kênh 1 |
+| Quảng Ngãi, Hưng Yên, Bắc Ninh, Ninh Bình: luồng thứ hai | trang của đài | Là phát thanh hoặc màn hình chờ, không phải kênh truyền hình |
+| Bắc Ninh (luồng có chữ ký trong địa chỉ) | bacninhtv.vn | Không dùng, đã có kênh trên VTVgo |
+
+Không tìm được trang xem công khai cho kênh phụ của các đài còn lại.

@@ -1,0 +1,263 @@
+import { ReactNode, useEffect, useRef, useState } from 'react';
+import { Alert, Animated, Easing, ScrollView, ScrollViewInstance, StyleSheet, ViewInstance, TextInput, View } from 'react-native';
+import app from '../app.json';
+import { COMMIT } from './build';
+import { byId, CHANNELS, GROUPS } from './channels';
+import { DragList, Scroller } from './DragList';
+import { Prefs, resetOrder, setPrefs, usePrefs } from './prefs';
+import { clearTemp, freeGB, savePending, tempInfo, useRec } from './rec/store';
+import { Icon, Logo, Press, Text } from './ui';
+
+const GREY = '#aeb6c4';
+const ROW = 52;
+const size = (b: number) => (b < 1e9 ? `${Math.round(b / 1e6)} MB` : `${(b / 1e9).toFixed(1)} GB`);
+
+// Trang trượt vào từ bên phải, vẫn thấy kênh đang phát ở trên.
+export function Settings({ open, close, W, bottom, onView }: { open: boolean; close: () => void; W: number; bottom: number; onView: () => void }) {
+  const v = useRef(new Animated.Value(0)).current;
+  const [alive, setAlive] = useState(false);
+  const [sort, setSort] = useState(false);
+  useEffect(() => {
+    if (open) setAlive(true);
+    else go(v, 0, () => setAlive(false));
+  }, [open]);
+  useEffect(() => {
+    if (alive) go(v, 1);
+  }, [alive]);
+  if (!alive) return null;
+  const x = v.interpolate({ inputRange: [0, 1], outputRange: [W, 0] });
+  return (
+    <Animated.View pointerEvents={open ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, { zIndex: 10, backgroundColor: '#0a0c11', transform: [{ translateX: x }] }]}>
+      <Main close={close} bottom={bottom} onSort={() => setSort(true)} onView={onView} />
+      <Slide open={sort} W={W}>
+        <Sort close={() => setSort(false)} bottom={bottom} />
+      </Slide>
+    </Animated.View>
+  );
+}
+
+const go = (v: Animated.Value, toValue: number, end?: () => void) => Animated.timing(v, { toValue, duration: 300, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(({ finished }) => finished && end?.());
+
+function Slide({ open, W, children }: { open: boolean; W: number; children: ReactNode }) {
+  const v = useRef(new Animated.Value(0)).current;
+  const [alive, setAlive] = useState(false);
+  useEffect(() => {
+    if (open) setAlive(true);
+    else go(v, 0, () => setAlive(false));
+  }, [open]);
+  useEffect(() => {
+    if (alive) go(v, 1);
+  }, [alive]);
+  if (!alive) return null;
+  return <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#0a0c11', transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [W, 0] }) }] }]}>{children}</Animated.View>;
+}
+
+const Head = ({ title, back, close }: { title: string; back: string; close: () => void }) => (
+  <View style={st.head}>
+    <Press label={back} onPress={close} style={st.back}><Icon name="prev" size={20} /></Press>
+    <Text style={{ flex: 1, fontSize: 18, fontWeight: '800' }} numberOfLines={1}>{title}</Text>
+  </View>
+);
+const Box = ({ title, children }: { title: string; children: ReactNode }) => (
+  <View>
+    <Text style={st.h}>{title}</Text>
+    <View style={st.box}>{children}</View>
+  </View>
+);
+const Note = ({ children }: { children: ReactNode }) => <Text style={st.note}>{children}</Text>;
+
+// Hàng nút chọn một trong vài mức.
+function Pick<K extends keyof Prefs>({ label, k, items, note, after }: { label: string; k: K; items: [Prefs[K], string][]; note?: string; after?: () => void }) {
+  const p = usePrefs();
+  return (
+    <View style={{ gap: 8 }}>
+      <Text style={st.label}>{label}</Text>
+      <View style={st.seg}>
+        {items.map(([v, t]) => (
+          <Press
+            key={t}
+            label={`${label}: ${t}`}
+            onPress={() => {
+              if (p[k] === v) return;
+              setPrefs({ [k]: v } as Partial<Prefs>);
+              after?.();
+            }}
+            style={[st.opt, p[k] === v && { backgroundColor: '#4a5468' }]}>
+            <Text style={{ fontSize: 13, fontWeight: '700', color: p[k] === v ? '#fff' : GREY }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{t}</Text>
+          </Press>
+        ))}
+      </View>
+      {!!note && <Note>{note}</Note>}
+    </View>
+  );
+}
+
+function Main({ close, bottom, onSort, onView }: { close: () => void; bottom: number; onSort: () => void; onView: () => void }) {
+  const p = usePrefs();
+  const rec = useRec();
+  const [temp, setTemp] = useState(tempInfo);
+  const [album, setAlbum] = useState(p.album);
+  const free = freeGB();
+  useEffect(() => setTemp(tempInfo()), [!rec]);
+  const saveAlbum = () => {
+    const a = album.trim() || 'Xem Tivi';
+    setAlbum(a);
+    setPrefs({ album: a });
+  };
+  const clean = () => {
+    const wipe = () => {
+      clearTemp();
+      setTemp(tempInfo());
+    };
+    if (!temp.pending) return Alert.alert('Xóa file tạm?', `Giải phóng ${size(temp.bytes)}. Bản ghi đã vào Ảnh không bị ảnh hưởng.`, [{ text: 'Thôi', style: 'cancel' }, { text: 'Xóa', style: 'destructive', onPress: wipe }]);
+    Alert.alert('Còn bản ghi chưa lưu', `Có ${temp.pending} bản ghi chưa vào được Ảnh. Xóa là mất luôn, không lấy lại được.`, [
+      { text: 'Thôi', style: 'cancel' },
+      { text: 'Lưu vào Ảnh', onPress: () => void savePending().then(() => setTemp(tempInfo())) },
+      { text: 'Xóa hết', style: 'destructive', onPress: wipe },
+    ]);
+  };
+  const gone = p.hidden.length;
+  return (
+    <View style={{ flex: 1 }}>
+      <Head title="Cài đặt" back="Đóng cài đặt" close={close} />
+      <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: bottom + 24 }}>
+        <Box title="Kênh">
+          <Press label="Sắp xếp và xóa đài" onPress={onSort} style={st.line}>
+            <View style={{ flex: 1 }}>
+              <Text style={st.label}>Sắp xếp và xóa đài</Text>
+              <Text style={st.note} numberOfLines={1}>{gone ? `Đã xóa ${gone} đài địa phương` : 'Kéo để đổi chỗ, xóa đài địa phương không xem'}</Text>
+            </View>
+            <Icon name="next" size={18} />
+          </Press>
+        </Box>
+
+        <Box title="Ghi chương trình">
+          <Pick label="Chất lượng ghi" k="rec" items={[[0, 'Cao nhất'], [720, '720p'], [480, '480p']]} note="Mức thấp cho file nhẹ hơn. Đài chỉ có một mức hình thì ghi theo mức đó." />
+          <Pick label="Khi bấm nút Ghi" k="end" items={[['hoi', 'Hỏi tôi'], ['het', 'Hết chương trình'], ['dung', 'Đến khi dừng']]} />
+          <Pick label="Cảnh báo khi còn trống dưới" k="low" items={[[1, '1 GB'], [2, '2 GB'], [5, '5 GB']]} note={`iPhone đang trống ${free.toFixed(1)} GB. Còn dưới 0,5 GB thì bản ghi tự dừng và lưu lại.`} />
+          <View style={{ gap: 8 }}>
+            <Text style={st.label}>Album trong Ảnh</Text>
+            <TextInput accessibilityLabel="Tên album" value={album} onChangeText={setAlbum} onEndEditing={saveAlbum} onBlur={saveAlbum} maxLength={40} maxFontSizeMultiplier={1} returnKeyType="done" placeholder="Xem Tivi" placeholderTextColor="#6b7486" style={st.input} />
+          </View>
+          <View style={[st.line, { paddingVertical: 0 }]}>
+            <View style={{ flex: 1 }}>
+              <Text style={st.label}>File tạm {size(temp.bytes)}</Text>
+              <Text style={st.note} numberOfLines={2}>{rec ? 'Đang ghi nên chưa xóa được.' : temp.pending ? `${temp.pending} bản ghi chờ lưu vào Ảnh` : temp.bytes ? 'Phần ghi dở của lần trước' : 'Không có gì cần xóa'}</Text>
+            </View>
+            {!rec && temp.bytes > 0 && <Press label="Xóa file tạm" onPress={clean} style={st.btn}><Text style={{ fontSize: 13, fontWeight: '700' }}>Xóa</Text></Press>}
+          </View>
+        </Box>
+
+        <Box title="Xem">
+          <Pick label="Chất lượng khi xem" k="view" items={[[0, 'Tự động'], [1080, '1080p'], [720, '720p']]} note="Tự động đổi mức theo mạng. Chọn 1080p mà mạng yếu thì hình có thể dừng. Đài không có mức đã chọn thì lấy mức gần nhất; VTV1 1080p luôn tự động." after={onView} />
+          <Pick label="Tự bấm Bỏ qua quảng cáo" k="skip" items={[[true, 'Bật'], [false, 'Tắt']]} note="Chỉ bấm khi quảng cáo của đài đã cho bỏ qua. Áp dụng từ lần mở kênh sau." />
+        </Box>
+
+        <Box title="Thông tin">
+          <View style={st.line}><Text style={[st.label, { flex: 1 }]}>Phiên bản</Text><Text style={{ fontSize: 14, color: GREY }}>{app.expo.version} ({COMMIT})</Text></View>
+          <Note>{CHANNELS.length} kênh, lấy từ luồng miễn phí và trang chính thức của các đài. Nội dung và quảng cáo thuộc về đài phát. Bản ghi chỉ để xem riêng.</Note>
+        </Box>
+      </ScrollView>
+    </View>
+  );
+}
+
+function Sort({ close, bottom }: { close: () => void; bottom: number }) {
+  const p = usePrefs();
+  const [lock, setLock] = useState(false);
+  const ref = useRef<ScrollViewInstance>(null);
+  const frame = useRef<ViewInstance>(null);
+  const scroller = useRef<Scroller>({ ref, y: 0, top: 0, height: 600, max: 0, lock: setLock });
+  const s = scroller.current;
+  const full = useRef(0);
+  const measure = () => {
+    s.max = Math.max(0, full.current - s.height);
+  };
+  const shown = p.order.filter((id) => !p.hidden.includes(id));
+  return (
+    <View style={{ flex: 1 }}>
+      <Head title="Sắp xếp và xóa đài" back="Về cài đặt" close={close} />
+      <View
+        ref={frame}
+        style={{ flex: 1 }}
+        onLayout={(e) => {
+          s.height = e.nativeEvent.layout.height;
+          measure();
+          frame.current?.measureInWindow((_x, y) => void (s.top = y));
+        }}>
+        <ScrollView
+          ref={ref}
+          scrollEnabled={!lock}
+          scrollEventThrottle={16}
+          onScroll={(e) => void (!lock && (s.y = e.nativeEvent.contentOffset.y))}
+          onContentSizeChange={(_w, h) => {
+            full.current = h;
+            measure();
+          }}
+          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: bottom + 24 }}>
+          <Text style={st.h}>Thứ tự nhóm</Text>
+          <View style={st.list}>
+            <DragList ids={p.groups} h={ROW} scroller={scroller} onChange={(groups) => setPrefs({ groups })} name={(g) => GROUPS.find((x) => x[0] === g)![1]} row={(g) => <Text style={[st.label, { paddingLeft: 14 }]} numberOfLines={1}>{GROUPS.find((x) => x[0] === g)![1]}</Text>} />
+          </View>
+          <Text style={st.h}>Đài địa phương ({shown.length})</Text>
+          <View style={st.list}>
+            <DragList
+              ids={shown}
+              h={ROW}
+              scroller={scroller}
+              name={(id) => byId(id).name}
+              onChange={(next) => setPrefs({ order: [...next, ...p.order.filter((id) => p.hidden.includes(id))] })}
+              row={(id) => {
+                const c = byId(id);
+                return (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 11, paddingLeft: 10 }}>
+                    <Press label={`Xóa ${c.name}`} onPress={() => setPrefs({ hidden: [...p.hidden, id] })} style={[st.round, { backgroundColor: '#e5263a' }]}><View style={st.minus} /></Press>
+                    <Logo ch={c} size={34} />
+                    <Text style={[st.label, { flex: 1 }]} numberOfLines={1}>{c.name}</Text>
+                  </View>
+                );
+              }}
+            />
+          </View>
+          {!!p.hidden.length && (
+            <>
+              <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
+                <Text style={[st.h, { flex: 1 }]}>Đã xóa ({p.hidden.length})</Text>
+                <Press label="Khôi phục tất cả" onPress={() => setPrefs({ hidden: [] })} style={[st.btn, { marginBottom: 6 }]}><Text style={{ fontSize: 13, fontWeight: '700' }}>Khôi phục tất cả</Text></Press>
+              </View>
+              <View style={st.list}>
+                {p.hidden.map((id) => (
+                  <View key={id} style={{ height: ROW, flexDirection: 'row', alignItems: 'center', gap: 11, paddingLeft: 10 }}>
+                    <Press label={`Thêm lại ${byId(id).name}`} onPress={() => setPrefs({ hidden: p.hidden.filter((x) => x !== id) })} style={[st.round, { backgroundColor: '#23a45a' }]}>
+                      <View style={st.minus} /><View style={[st.minus, { position: 'absolute', transform: [{ rotate: '90deg' }] }]} />
+                    </Press>
+                    <View style={{ opacity: 0.5 }}><Logo ch={byId(id)} size={34} /></View>
+                    <Text style={[st.label, { flex: 1, color: GREY }]} numberOfLines={1}>{byId(id).name}</Text>
+                  </View>
+                ))}
+              </View>
+            </>
+          )}
+          <Press label="Về thứ tự gốc" onPress={resetOrder} style={[st.btn, { alignSelf: 'center', marginTop: 18 }]}><Text style={{ fontSize: 13, fontWeight: '700' }}>Về thứ tự gốc</Text></Press>
+        </ScrollView>
+      </View>
+    </View>
+  );
+}
+
+const st = StyleSheet.create({
+  head: { height: 56, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  back: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.1)' },
+  h: { fontSize: 14, fontWeight: '700', color: GREY, marginTop: 14, marginBottom: 7 },
+  box: { padding: 14, gap: 18, borderRadius: 18, backgroundColor: '#151922' },
+  list: { borderRadius: 18, backgroundColor: '#151922', overflow: 'hidden' },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  label: { fontSize: 15, fontWeight: '700' },
+  note: { fontSize: 12, lineHeight: 17, color: GREY },
+  seg: { flexDirection: 'row', gap: 3, padding: 3, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.07)' },
+  opt: { flex: 1, height: 34, paddingHorizontal: 4, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  input: { height: 42, paddingHorizontal: 12, borderRadius: 12, fontSize: 15, color: '#f3f5f9', backgroundColor: 'rgba(255,255,255,0.07)' },
+  btn: { height: 32, paddingHorizontal: 14, borderRadius: 16, justifyContent: 'center', backgroundColor: '#2c3444' },
+  round: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  minus: { width: 11, height: 2.5, borderRadius: 1, backgroundColor: '#fff' },
+});

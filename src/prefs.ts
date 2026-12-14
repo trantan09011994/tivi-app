@@ -1,0 +1,67 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useSyncExternalStore } from 'react';
+import { Channel, CHANNELS, GROUPS } from './channels';
+
+// Lựa chọn của người xem, nhớ lại giữa các lần mở app.
+export type Prefs = {
+  groups: string[]; // thứ tự các nhóm đài
+  order: string[]; // thứ tự đài địa phương
+  hidden: string[]; // đài địa phương đã xóa khỏi danh sách
+  view: 0 | 1080 | 720; // chất lượng khi xem, 0 là tự động
+  skip: boolean; // tự bấm nút Bỏ qua của quảng cáo
+  rec: 0 | 720 | 480; // chất lượng ghi, 0 là mức cao nhất của đài
+  end: 'hoi' | 'het' | 'dung'; // bấm Ghi thì hỏi, ghi hết chương trình, hay ghi đến khi bấm dừng
+  album: string;
+  low: 1 | 2 | 5; // còn ít hơn bấy nhiêu GB thì cảnh báo
+};
+const BASE: Prefs = { groups: GROUPS.map((g) => g[0]), order: [], hidden: [], view: 0, skip: true, rec: 0, end: 'hoi', album: 'Xem Tivi', low: 2 };
+const KEY = 'cai-dat';
+const LOCAL = CHANNELS.filter((c) => c.group === 'DP');
+
+// Đài mới thêm ở bản sau chưa có trong thứ tự đã lưu: chèn ngay sau đài đứng trước nó trong danh sách gốc.
+function merge(saved: string[], all: string[]) {
+  const out = saved.filter((x, i) => all.includes(x) && saved.indexOf(x) === i);
+  all.forEach((x, i) => {
+    if (!out.includes(x)) out.splice(i ? out.indexOf(all[i - 1]) + 1 : 0, 0, x);
+  });
+  return out;
+}
+
+let now = BASE;
+let list = CHANNELS;
+const subs = new Set<() => void>();
+function apply(p: Prefs) {
+  now = { ...p, groups: merge(p.groups, BASE.groups), order: merge(p.order, LOCAL.map((c) => c.id)) };
+  const local = now.order.filter((id) => !now.hidden.includes(id)).map((id) => LOCAL.find((c) => c.id === id)!);
+  list = now.groups.flatMap((g) => (g === 'DP' ? local : CHANNELS.filter((c) => c.group === g)));
+  subs.forEach((f) => f());
+}
+apply(BASE);
+const listen = (f: () => void) => {
+  subs.add(f);
+  return () => void subs.delete(f);
+};
+
+const ready = AsyncStorage.getItem(KEY)
+  .then((s) => {
+    if (!s) return;
+    const old = JSON.parse(s);
+    const ok = Object.fromEntries(Object.entries(BASE).filter(([k, v]) => typeof old[k] === typeof v && Array.isArray(old[k]) === Array.isArray(v)).map(([k]) => [k, old[k]]));
+    apply({ ...BASE, ...ok });
+  })
+  .catch(() => {});
+
+export const prefs = () => now;
+export const channels = () => list;
+export const usePrefs = () => useSyncExternalStore(listen, prefs);
+export const useChannels = () => useSyncExternalStore(listen, channels);
+export function setPrefs(p: Partial<Prefs>) {
+  apply({ ...now, ...p });
+  void ready.then(() => AsyncStorage.setItem(KEY, JSON.stringify(now))).catch(() => {});
+}
+export const resetOrder = () => setPrefs({ groups: BASE.groups, order: [] });
+// Kênh đứng cạnh; kênh đang xem đã bị xóa khỏi danh sách thì lấy từ đầu.
+export const beside = (c: Channel, d: number) => {
+  const i = list.indexOf(c);
+  return i < 0 ? list[0] : list[(i + d + list.length) % list.length];
+};

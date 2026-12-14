@@ -2,7 +2,7 @@ import { useVideoPlayer, VideoPlayer } from 'expo-video';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, AppState, Easing } from 'react-native';
 import type { WebView } from 'react-native-webview';
-import { getSources, Source } from './api';
+import { chosen, getSources, Source } from './api';
 import { byId, Channel } from './channels';
 
 export type Phase = 'loading' | 'ok' | 'dead';
@@ -239,7 +239,7 @@ export function useEngine(first: string) {
         if (ok) return phaseTo('ok');
         return fail(i);
       }
-      const slot = await probe(s.url, tk);
+      const slot = await probe(chosen(s).url, tk);
       if (tk !== token.current) return;
       setHealth((h) => ({ ...h, [i]: slot >= 0 }));
       if (slot < 0) continue;
@@ -283,7 +283,7 @@ export function useEngine(first: string) {
     const list = (await getSources(r.ch, true).catch(() => [] as Source[])).filter((s) => s.kind === 'hls');
     if (tk !== token.current || AppState.currentState === 'active' || !list.length) return;
     const i = r.revived++ % list.length;
-    await p.replaceAsync({ uri: list[i].url, contentType: 'hls' }).catch(() => {});
+    await p.replaceAsync({ uri: chosen(list[i]).url, contentType: 'hls' }).catch(() => {});
     if (tk === token.current) p.play();
   }, []);
 

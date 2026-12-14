@@ -6,9 +6,9 @@ import { useSyncExternalStore } from 'react';
 import { Alert, Linking } from 'react-native';
 import { getSources } from '../api';
 import { Channel, hasStream } from '../channels';
+import { prefs } from '../prefs';
 import { finish, Recorder, Stat } from './recorder';
 
-const ALBUM = 'Xem Tivi';
 const GB = 1e9;
 const FLOOR = 0.5 * GB; // còn ít hơn mức này thì tự dừng để máy không bị đầy
 const TAIL = 60e3; // đài hay chiếu trễ một chút so với lịch
@@ -92,6 +92,7 @@ function close(book: File) {
 
 // Đưa mọi bản đã chốt vào Thư viện ảnh. Chưa có quyền hoặc lỗi thì file vẫn nằm yên trong app.
 async function toPhotos() {
+  const name = prefs().album;
   const list = files(ready()).filter((f) => nameOf(f).endsWith('.mp4'));
   if (!list.length) return { saved: 0, left: 0, denied: false };
   let full = (await Photos.requestPermissionsAsync(false)).granted;
@@ -102,8 +103,8 @@ async function toPhotos() {
       if (full) {
         const a = await Photos.createAssetAsync(f.uri);
         // Đã vào thư viện; xếp vào album là bước phụ, lỗi cũng không sao.
-        const album = await Photos.getAlbumAsync(ALBUM).catch(() => null);
-        await (album ? Photos.addAssetsToAlbumAsync([a], album, false) : Photos.createAlbumAsync(ALBUM, a, false)).catch(() => {});
+        const album = await Photos.getAlbumAsync(name).catch(() => null);
+        await (album ? Photos.addAssetsToAlbumAsync([a], album, false) : Photos.createAlbumAsync(name, a, false)).catch(() => {});
       } else await Photos.saveToLibraryAsync(f.uri);
       f.delete();
       saved++;
@@ -115,7 +116,7 @@ async function toPhotos() {
 const long = (s: number) => (s < 60 ? `${Math.round(s)} giây` : s < 3600 ? `${Math.round(s / 60)} phút` : `${Math.floor(s / 3600)} giờ ${Math.floor((s % 3600) / 60)} phút`);
 async function report(head: string, lines: string[]) {
   const r = await toPhotos().catch(() => ({ saved: 0, left: 1, denied: false }));
-  if (r.saved) lines.push(`Đã lưu vào Thư viện ảnh, album ${ALBUM}.`);
+  if (r.saved) lines.push(`Đã lưu vào Thư viện ảnh, album ${prefs().album}.`);
   if (r.denied) {
     lines.push('App chưa được phép lưu vào Ảnh. Bản ghi vẫn giữ trong app, bật quyền rồi mở lại app là tự lưu.');
     return Alert.alert(head, lines.join('\n'), [{ text: 'Để sau', style: 'cancel' }, { text: 'Mở Cài đặt', onPress: () => void Linking.openSettings() }]);
@@ -165,7 +166,7 @@ export function startRec(ch: Channel, title: string, programEnd: number | null, 
       if (full || Paths.availableDiskSpace > FLOOR) return;
       full = true;
       rec.stop();
-    });
+    }, prefs().rec);
   } catch {
     set(null);
     return Alert.alert('Chưa ghi được', 'Không tạo được file ghi trong máy.');
@@ -209,6 +210,25 @@ export function stopRec() {
   if (!job || !now || now.saving) return;
   set({ ...now, saving: true });
   job.rec.stop();
+}
+
+// File tạm của bộ ghi; `pending` là số bản đã ghi xong mà chưa vào được Ảnh.
+export function tempInfo() {
+  const a = files(tmp());
+  const b = files(ready());
+  return { bytes: [...a, ...b].reduce((n, f) => n + (f.size ?? 0), 0), pending: b.length + a.filter((f) => nameOf(f).endsWith('.txt')).length };
+}
+export function clearTemp() {
+  if (!job) for (const f of [...files(tmp()), ...files(ready())]) f.delete();
+}
+export async function savePending() {
+  if (job) return;
+  for (const b of files(tmp()).filter((f) => nameOf(f).endsWith('.txt'))) {
+    try {
+      close(b);
+    } catch {}
+  }
+  await report('Lưu bản ghi', []);
 }
 
 // Mở app: cứu bản ghi dở của lần trước (app bị tắt ngang) và lưu nốt bản chưa vào được Ảnh.

@@ -81,7 +81,7 @@ export class Recorder {
   private seen: string[] = []; // địa chỉ các đoạn vừa ghi
   private moved = Date.now();
 
-  constructor(private io: Io, private meta: Meta, private changed: (s: Stat) => void) {
+  constructor(private io: Io, private meta: Meta, private changed: (s: Stat) => void, private max = 0) {
     this.files = this.begin();
   }
 
@@ -112,7 +112,8 @@ export class Recorder {
           .map((l, i) => (l.startsWith('#EXT-X-STREAM-INF') ? { h: +(l.match(/RESOLUTION=\d+x(\d+)/)?.[1] ?? 0), bw: +(l.match(/[:,]BANDWIDTH=(\d+)/)?.[1] ?? 0), url: abs(rows.slice(i + 1).find((x) => x.trim() && x[0] !== '#')!.trim(), m.url), g: l.match(/AUDIO="([^"]+)"/)?.[1] } : null))
           .filter((x) => !!x)
           .sort((x, y) => y.h - x.h || y.bw - x.bw);
-        const v = vs[0];
+        // Mức cao nhất không vượt mức đã chọn; đài chỉ có mức cao hơn thì lấy mức thấp nhất.
+        const v = this.max ? vs.find((x) => x.h && x.h <= this.max) ?? vs[vs.length - 1] : vs[0];
         const au = v?.g && rows.find((l) => l.startsWith('#EXT-X-MEDIA') && l.includes('TYPE=AUDIO') && l.includes(`GROUP-ID="${v.g}"`))?.match(/URI="([^"]+)"/)?.[1];
         const vu = v?.url ?? m.url;
         const p = playlist((await this.io.text(vu)).text, vu);

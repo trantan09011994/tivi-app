@@ -4,15 +4,19 @@ import { Animated, Easing, AppState, PanResponder, Pressable, ScrollView, Scroll
 import { EdgeInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
-import { Channel, CHANNELS } from './channels';
+import { chosen } from './api';
+import { Channel } from './channels';
 import { CINEMA } from './cinema';
 import { Ad, useEngine } from './engine';
+import { useChannels, usePrefs } from './prefs';
 import { RecButton, RecChip } from './rec/ui';
 import { Icon, Logo, Press, tap, Text } from './ui';
 
 type Props = { e: ReturnType<typeof useEngine>; wide: boolean; insets: EdgeInsets; title?: string; onStep: (d: number) => void; onPick: (c: Channel) => void; onSources: () => void; onFull: () => void; onRec: () => void };
 
 export function Player({ e, wide, insets, title, onStep, onPick, onSources, onFull, onRec }: Props) {
+  const list = useChannels();
+  const { skip } = usePrefs();
   const [ui, setUi] = useState(false);
   const [poke, setPoke] = useState(0);
   const fade = useRef(new Animated.Value(0)).current;
@@ -58,7 +62,7 @@ export function Player({ e, wide, insets, title, onStep, onPick, onSources, onFu
     return () => clearTimeout(t);
   }, [busy]);
   useEffect(() => {
-    if (wide && ui) strip.current?.scrollTo({ x: Math.max(0, CHANNELS.indexOf(e.ch) * 56 - 200), animated: true });
+    if (wide && ui) strip.current?.scrollTo({ x: Math.max(0, list.indexOf(e.ch) * 56 - 200), animated: true });
   }, [wide, ui, e.ch]);
   useEffect(() => setWhole(false), [e.web]);
 
@@ -83,7 +87,7 @@ export function Player({ e, wide, insets, title, onStep, onPick, onSources, onFu
     setWhole(v);
   };
   const side = wide ? Math.max(insets.left, insets.right, 16) : 10;
-  const q = e.sources[e.idx]?.q;
+  const q = e.sources[e.idx] && chosen(e.sources[e.idx]).q;
   const sizeBtn = (
     <Press label={wide ? 'Thu nhỏ' : 'Toàn màn hình'} onPress={act(onFull)} style={touch ? st.webBtn : st.sq}>
       <Icon name={wide ? 'small' : 'full'} size={20} />
@@ -111,7 +115,7 @@ export function Player({ e, wide, insets, title, onStep, onPick, onSources, onFu
         <Animated.View key={p.key} pointerEvents={p.key === e.web && touch ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, { zIndex: 4, backgroundColor: '#000', opacity: p.op }]}>
           <WebView
             ref={(v: WebView<object> | null) => void (e.refs[p.key] = v)}
-            injectedJavaScript={CINEMA}
+            injectedJavaScript={skip ? CINEMA : `window.__xtNoSkip=true;${CINEMA}`}
             injectedJavaScriptForMainFrameOnly={false}
             onMessage={(m: WebViewMessageEvent) => e.pageSays(p.key, m.nativeEvent.data)}
             scrollEnabled={!e.cinema}
@@ -160,7 +164,7 @@ export function Player({ e, wide, insets, title, onStep, onPick, onSources, onFu
             <View pointerEvents="box-none" style={[st.bottom, { paddingHorizontal: side, paddingBottom: wide ? Math.max(insets.bottom, 10) : 8 }]}>
               {wide ? (
                 <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 8, alignItems: 'center' }} onScrollBeginDrag={() => setPoke((n) => n + 1)}>
-                  {CHANNELS.map((c) => (
+                  {list.map((c) => (
                     <Press key={c.id} label={c.name} onPress={act(() => onPick(c))} style={[st.mini, c.id === e.ch.id && { borderColor: '#fff' }]}>
                       <Logo ch={c} size={40} />
                     </Press>
@@ -180,7 +184,7 @@ export function Player({ e, wide, insets, title, onStep, onPick, onSources, onFu
         </View>
       )}
 
-      {e.ad && !busy && <AdChip ad={e.ad} style={{ left: side, bottom: wide ? Math.max(insets.bottom, 14) : 8 }} />}
+      {e.ad && !busy && <AdChip ad={e.ad} auto={skip} style={{ left: side, bottom: wide ? Math.max(insets.bottom, 14) : 8 }} />}
       {wide && <RecChip style={{ left: side, top: Math.max(insets.top, 10) + (ui && !touch ? 50 : 0) }} />}
       {busy && (
         <View pointerEvents="none" style={[st.chipBox, { bottom: wide ? 84 : 10 }]}>
@@ -203,13 +207,13 @@ export function Player({ e, wide, insets, title, onStep, onPick, onSources, onFu
 // Quảng cáo của đài vẫn chạy bình thường, chỉ thêm đồng hồ nhỏ: chờ được bỏ qua hoặc chờ hết.
 const R = 8;
 const LEN = 2 * Math.PI * R;
-function AdChip({ ad, style }: { ad: Ad; style: object }) {
+function AdChip({ ad, auto, style }: { ad: Ad; auto: boolean; style: object }) {
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     Animated.timing(v, { toValue: 1, duration: 260, useNativeDriver: true }).start();
   }, []);
   const part = ad.skip > 0 ? ad.skip / Math.max(1, ad.wait) : ad.skip === 0 ? 0 : ad.left / Math.max(1, ad.total);
-  const text = ad.skip > 0 ? `Quảng cáo · bỏ qua sau ${ad.skip}` : ad.skip === 0 ? 'Đang bỏ qua' : `Quảng cáo · còn ${Math.ceil(ad.left)} giây`;
+  const text = ad.skip > 0 ? `Quảng cáo · bỏ qua sau ${ad.skip}` : ad.skip === 0 ? (auto ? 'Đang bỏ qua' : 'Bấm Bỏ qua trên hình') : `Quảng cáo · còn ${Math.ceil(ad.left)} giây`;
   return (
     <Animated.View pointerEvents="none" style={[st.ad, style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}>
       <Svg width={20} height={20} viewBox="0 0 20 20" style={{ transform: [{ rotate: '-90deg' }] }}>
