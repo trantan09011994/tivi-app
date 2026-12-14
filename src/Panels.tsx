@@ -2,7 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Linking, Pressable, ScrollView, ScrollViewInstance, StyleSheet, View } from 'react-native';
 import { hhmm, Program, vnDay } from './api';
-import { Channel, CHANNELS } from './channels';
+import { Channel, CHANNELS, GROUPS, hasEpg, hasStream } from './channels';
 import { useEngine } from './engine';
 import { Logo, Press, Text } from './ui';
 
@@ -44,7 +44,7 @@ export function Info({ ch, cur, next, now }: { ch: Channel; cur?: Program; next?
         <Logo ch={ch} size={50} />
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: 13, fontWeight: '700', color: GREY }}>{ch.name}</Text>
-          <Text style={{ fontSize: 17, fontWeight: '800' }} numberOfLines={1}>{cur?.title ?? (ch.vtvgo ? 'Đang phát trực tiếp' : 'Xem trên trang THVLi')}</Text>
+          <Text style={{ fontSize: 17, fontWeight: '800' }} numberOfLines={1}>{cur?.title ?? (hasStream(ch) ? 'Đang phát trực tiếp' : 'Xem trên trang của đài')}</Text>
         </View>
         {ch.group === 'VTV' && (
           // Link chính thức của TV360: có cài app thì iPhone mở app, không thì mở trang web.
@@ -96,19 +96,19 @@ export function Grid({ W, bottom, active, quality, onAir, pick }: GridProps) {
   const w = (W - 32 - 10) / 2;
   return (
     <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: bottom + 24 }}>
-      {([['VTV', 'Đài Truyền hình Việt Nam'], ['THVL', 'Đài Vĩnh Long']] as const).map(([g, name]) => (
+      {GROUPS.map(([g, name]) => (
         <View key={g}>
           <Text style={st.h}>{name}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
             {CHANNELS.filter((c) => c.group === g).map((c) => {
               const on = c.id === active.id;
-              const q = c.vtvgo ? quality[c.id] : 'Trang đài';
+              const q = hasStream(c) ? quality[c.id] : 'Trang đài';
               return (
                 <Press key={c.id} label={c.name} onPress={() => pick(c)} style={[st.cell, { width: w }, on && { borderColor: c.c[0], backgroundColor: '#1d222d' }]}>
                   <Logo ch={c} size={46} />
                   <View style={{ flex: 1, gap: 2 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                      <Text style={{ fontSize: 15, fontWeight: '800' }}>{c.name}</Text>
+                      <Text style={{ fontSize: 15, fontWeight: '800', flexShrink: 1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{c.name}</Text>
                       {on && <View style={st.dot} />}
                     </View>
                     <Text style={{ fontSize: 12, color: GREY }} numberOfLines={1}>{onAir(c).cur?.title ?? 'Trực tiếp'}</Text>
@@ -141,7 +141,7 @@ export function Schedule({ epg, load, active, now, bottom }: { epg: Record<strin
     const t = setTimeout(() => ref.current?.scrollTo({ y: Math.max(0, (cur - 1) * ROW), animated: false }), 50);
     return () => clearTimeout(t);
   }, [ch, day, list.length]);
-  const note = !ch.vtvgo ? 'App chưa lấy được lịch của kênh này.' : !data ? 'Đang tải lịch…' : data === 'lỗi' ? 'Chưa tải được lịch.' : 'Đài chưa đăng lịch ngày này.';
+  const note = !hasEpg(ch) ? 'App chưa lấy được lịch của kênh này.' : !data ? 'Đang tải lịch…' : data === 'lỗi' ? 'Chưa tải được lịch.' : 'Đài chưa đăng lịch ngày này.';
   return (
     <View style={{ flex: 1 }}>
       <View>
@@ -160,7 +160,7 @@ export function Schedule({ epg, load, active, now, bottom }: { epg: Record<strin
         {!list.length && (
           <View style={{ alignItems: 'center', gap: 12, paddingTop: 30 }}>
             <Text style={{ color: GREY, fontSize: 14 }}>{note}</Text>
-            {data === 'lỗi' && ch.vtvgo && <Press onPress={() => load(day)} style={st.btn}><Text style={{ fontWeight: '700' }}>Tải lại</Text></Press>}
+            {data === 'lỗi' && hasEpg(ch) && <Press onPress={() => load(day)} style={st.btn}><Text style={{ fontWeight: '700' }}>Tải lại</Text></Press>}
           </View>
         )}
         {list.map((p, i) => (

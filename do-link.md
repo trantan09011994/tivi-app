@@ -52,8 +52,36 @@ Token và header:
 
 ## Nguồn phụ: vtv.vn
 
-- `https://vtv.vn/truyen-hinh-truc-tuyen/vtv1.htm`: VTV1 miễn phí tới **1080p** (3,6 Mbps; 720p 2,6; 480p 2,0; 360p 0,7), không mã hóa, hạn URL khoảng 1,5 giờ. URL được trình phát nhúng của trang lấy, chưa tìm cách lấy ngoài trang.
+- `https://vtv.vn/truyen-hinh-truc-tuyen/vtv1.htm`: VTV1 miễn phí tới **1080p** (3,6 Mbps; 720p 2,6; 480p 2,0; 360p 0,7), không mã hóa, hạn URL khoảng 1,5 giờ. Địa chỉ nhúng `https://ovp.sohatv.vn/embed?v=JnTu3cwriGGFMFAv` tự chuyển (302) tới luồng khi nơi gọi là app; trình duyệt thì nhận trang web.
 - Trang VTV2, 3, 4, 5, 7, VTV Cần Thơ, vtv8.vtv.vn, vtv9.vtv.vn: không thấy luồng nào trong khoảng 14 giây sau khi mở.
+
+## HTV và HTVC (đo 14/12/2026, khoảng 17:00)
+
+Nguồn: trang xem chính thức `https://htvc.com.vn/xem-kenh-<slug>.html`, xem được không cần đăng nhập. Trang ghi sẵn địa chỉ luồng trong ô `link-live`, dạng `https://1011154949.vnns.net/CDN-FPT/<mã>/playlist.m3u8`.
+
+| Kênh | Mã luồng | Mức cao nhất |
+|---|---|---|
+| HTV1 | HTV1-SD-ABR | 720p |
+| HTV2 | HTV2-HD-ABR | 720p |
+| HTV3 | HTV3-SD-ABR | 720p |
+| HTV4 | HTV4-SD-ABR | 720p |
+| HTV5 B Channel | HTV5-HD-ABR | 1080p |
+| HTV7 | HTV7-HD-1080p | 1080p |
+| HTV9 | HTV9-HD-ABR (thêm VTVgo id 10068, 720p) | 1080p |
+| HTV Thể thao | HTV-THETHAO-HD-1080p | 1080p |
+| HTVC Gia đình | HTVC-GIADINH-HD-ABR | 1080p |
+| HTVC Phim | HTVC-PHIM-HD-ABR | 1080p |
+| HTVC Phụ nữ | HTVC-PHUNU-HD-ABR | 1080p |
+| HTVC Du lịch, HTVC Thuần Việt | không có luồng mở | mở trang đài |
+
+- 11 kênh đầu: không mã hóa, tải playlist và segment đều 200 khi không gửi mã, không Referer.
+- Trình phát của trang có gắn thêm mã `XSignKey`, xin bằng tài khoản viết sẵn trong mã trang. App **không dùng** tài khoản đó. Nếu sau này máy chủ bắt buộc có mã, app chuyển sang mở trang đài.
+- HTVC Du lịch, HTVC Thuần Việt và trang HTVm (`htvm.htv.com.vn`) lấy luồng qua API của MyTV có chữ ký `x-api-sign`. Không giả chữ ký, nên không phát thẳng.
+- Lịch: `https://htv.vn/ajax/programchannel.api?id=<id>&date=YYYY-MM-DD`, công khai, giờ VN. HTV7 = 2221, HTV9 = 2223, HTV4 = 22214. Chưa thấy lịch công khai của các kênh HTV khác.
+
+## THVL2-THVL5
+
+Trang từng kênh trên THVLi có dạng `https://www.thvli.vn/live/thvl2-hd` (suy từ địa chỉ `thvl1-hd` trong mã trang, chưa mở được để kiểm chứng). Trang hỏi độ tuổi trước, chưa trả lời nên chưa dò luồng.
 
 ## Lịch phát sóng (EPG)
 

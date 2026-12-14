@@ -16,6 +16,8 @@ export function Player({ e, wide, insets, title, onStep, onPick, onSources, onFu
   const dim = useRef(new Animated.Value(0)).current;
   const strip = useRef<ScrollViewInstance>(null);
   const busy = e.phase === 'loading';
+  const [slow, setSlow] = useState(false);
+  const [notice, setNotice] = useState(false);
 
   // Tự ẩn lớp điều khiển sau 4 giây không chạm.
   useEffect(() => {
@@ -27,8 +29,20 @@ export function Player({ e, wide, insets, title, onStep, onPick, onSources, onFu
     Animated.timing(fade, { toValue: ui ? 1 : 0, duration: 200, useNativeDriver: true }).start();
   }, [ui]);
   useEffect(() => {
-    Animated.timing(dim, { toValue: busy ? 0.5 : 0, duration: 250, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+    Animated.timing(dim, { toValue: slow ? 0.5 : 0, duration: 250, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+  }, [slow]);
+  // Đổi kênh nhanh thì không làm tối hình cũ, chỉ tối khi phải chờ lâu.
+  useEffect(() => {
+    if (!busy) return setSlow(false);
+    const t = setTimeout(() => setSlow(true), 1500);
+    return () => clearTimeout(t);
   }, [busy]);
+  useEffect(() => {
+    if (!e.web) return;
+    setNotice(true);
+    const t = setTimeout(() => setNotice(false), 4000);
+    return () => clearTimeout(t);
+  }, [e.web]);
   useEffect(() => {
     if (wide && ui) strip.current?.scrollTo({ x: Math.max(0, CHANNELS.indexOf(e.ch) * 66 - 200), animated: true });
   }, [wide, ui, e.ch]);
@@ -126,6 +140,11 @@ export function Player({ e, wide, insets, title, onStep, onPick, onSources, onFu
         </View>
       )}
 
+      {!!e.web && notice && !busy && (
+        <View pointerEvents="none" style={[st.chipBox, { top: wide ? 14 : 8 }]}>
+          <View style={st.chip}><Text style={{ fontSize: 13, fontWeight: '600' }}>Đang mở trang của đài</Text></View>
+        </View>
+      )}
       {busy && (
         <View pointerEvents="none" style={[st.chipBox, { bottom: wide ? 84 : 10 }]}>
           <View style={st.chip}>

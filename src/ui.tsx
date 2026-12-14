@@ -38,10 +38,13 @@ export const Press = ({ onPress, style, children, label }: { onPress: () => void
   </Pressable>
 );
 
-export const Logo = ({ ch, size }: { ch: Channel; size: number }) => (
+export const Logo = ({ ch, size }: { ch: Channel; size: number }) => {
+  const k = typeof ch.n === 'number' ? 0.48 : 0.22;
+  return (
   <LinearGradient colors={ch.c} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: size, height: size, borderRadius: size * 0.26, alignItems: 'center', justifyContent: 'center' }}>
-    <Text style={[st.txt, { fontSize: size * 0.19, lineHeight: size * 0.23 }]}>{ch.group}</Text>
-    <Text style={[st.txt, { fontSize: size * 0.48, lineHeight: size * 0.52 }]}>{ch.n}</Text>
+    <Text style={[st.txt, { fontSize: size * 0.19, lineHeight: size * 0.23 }]}>{ch.name.startsWith('HTVC') ? 'HTVC' : ch.group}</Text>
+    <Text style={[st.txt, { fontSize: size * k, lineHeight: size * (k + 0.04), textAlign: 'center' }]} numberOfLines={2}>{ch.n}</Text>
   </LinearGradient>
-);
+  );
+};
 const st = StyleSheet.create({ txt: { color: '#fff', fontWeight: '800' } });

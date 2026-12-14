@@ -1,4 +1,3 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useVideoPlayer, VideoPlayer } from 'expo-video';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, AppState, Easing } from 'react-native';
@@ -7,6 +6,7 @@ import { byId, Channel } from './channels';
 
 export type Phase = 'loading' | 'ok' | 'dead';
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const FADE = 380;
 const setup = (p: VideoPlayer) => {
   p.muted = true;
   p.keepScreenOnWhilePlaying = true;
@@ -32,12 +32,22 @@ export function useEngine(first: string) {
   const [retryIn, setRetryIn] = useState(0);
 
   const token = useRef(0);
-  const r = useRef({ ch, front: 0, idx: 0, muted: false, web: false, phase: 'loading' as Phase, move: Date.now(), last: -1, good: {} as Record<string, { i: number; at: number }> }).current;
+  const fading = useRef<ReturnType<typeof setInterval> | null>(null);
+  const lastTune = useRef(0);
+  const r = useRef({ ch, front: 0, idx: 0, muted: false, web: false, shown: false, phase: 'loading' as Phase, move: Date.now(), last: -1, good: {} as Record<string, { i: number; at: number }> }).current;
   const phaseTo = (p: Phase) => setPhase((r.phase = p));
 
   const probe = useCallback(async (url: string, tk: number) => {
     const slot = r.front === 0 ? 1 : 0;
     const p = players.current[slot];
+    // Đang mờ chéo dở mà đổi tiếp: cho kênh đang hiện đứng hẳn rồi mới dùng lại trình phát ẩn.
+    if (fading.current) {
+      clearInterval(fading.current);
+      fading.current = null;
+      if (!r.web) players.current[r.front].volume = 1;
+    }
+    op[r.front].stopAnimation();
+    if (r.shown) op[r.front].setValue(1);
     op[slot].setValue(0);
     p.muted = true;
     const end = Date.now() + 8000;
@@ -63,19 +73,44 @@ export function useEngine(first: string) {
     return -1;
   }, []);
 
+  // Tiếng kênh cũ nhỏ dần trong lúc tiếng kênh mới lớn dần, không có khoảng lặng.
+  const fadeAudio = useCallback((from: number | null, to: number | null) => {
+    if (fading.current) clearInterval(fading.current);
+    const pa = from == null ? null : players.current[from];
+    const pb = to == null ? null : players.current[to];
+    const v0 = pa && !pa.muted ? pa.volume : 0;
+    if (pb) {
+      pb.volume = 0;
+      pb.muted = r.muted;
+    }
+    const t0 = Date.now();
+    const step = () => {
+      const k = Math.min(1, (Date.now() - t0) / FADE);
+      if (pb) pb.volume = Math.sin((k * Math.PI) / 2);
+      if (pa) pa.volume = v0 * Math.cos((k * Math.PI) / 2);
+      if (k < 1) return;
+      if (pa) pa.muted = true;
+      if (fading.current) clearInterval(fading.current);
+      fading.current = null;
+    };
+    fading.current = setInterval(step, 30);
+    step();
+  }, []);
+
   const show = useCallback((slot: number, tk: number) => {
     const old = r.front;
     r.front = slot;
+    r.shown = true;
     r.web = false;
     r.move = Date.now();
     r.last = -1;
     setFront(slot);
-    players.current[old].muted = true;
-    players.current[slot].muted = r.muted;
-    Animated.timing(op[slot], { toValue: 1, duration: 350, easing: Easing.out(Easing.quad), useNativeDriver: true }).start(() => {
+    fadeAudio(old, slot);
+    Animated.timing(op[slot], { toValue: 1, duration: FADE, easing: Easing.out(Easing.quad), useNativeDriver: true }).start(() => {
       if (tk !== token.current) return;
       setWeb(null);
       op[old].setValue(0);
+      players.current[old].muted = true;
       players.current[old].pause();
       players.current[old].replaceAsync(null).catch(() => {});
     });
@@ -84,6 +119,8 @@ export function useEngine(first: string) {
   const tune = useCallback(async (next: Channel, opt: { pick?: number; skip?: number; fresh?: boolean } = {}): Promise<void> => {
     const tk = ++token.current;
     const changed = next.id !== r.ch.id;
+    const rapid = Date.now() - lastTune.current < 500;
+    lastTune.current = Date.now();
     r.ch = next;
     setCh(next);
     setRetryIn(0);
@@ -92,8 +129,11 @@ export function useEngine(first: string) {
       setSources([]);
       setHealth({});
       setTrying(0);
-      players.current[r.front].muted = true;
-      AsyncStorage.setItem('last', next.id).catch(() => {});
+    }
+    // Bấm đổi kênh liên tục: chờ người xem dừng tay rồi mới nạp, khỏi nạp thừa.
+    if (rapid) {
+      await sleep(220);
+      if (tk !== token.current) return;
     }
     const list = await getSources(next, opt.fresh).catch((): Source[] => [{ kind: 'web', url: next.web, q: 'Trang đài', host: '' }]);
     if (tk !== token.current) return;
@@ -114,8 +154,8 @@ export function useEngine(first: string) {
         // Mọi luồng đều trượt bằng link cũ: xin link mới thử thêm một vòng rồi mới mở trang đài.
         if (n && opt.pick !== n && !opt.fresh) return tune(next, { fresh: true, pick: 0 });
         const old = players.current[r.front];
-        old.muted = true;
-        old.pause();
+        fadeAudio(r.front, null);
+        setTimeout(() => r.web && old.pause(), FADE + 60);
         r.web = true;
         r.idx = i;
         setIdx(i);

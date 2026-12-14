@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Channel, CHANNELS } from './channels';
+import { Channel, CHANNELS, hasStream } from './channels';
 
 const API = 'https://api.vtvdigital.org';
 export type Source = { kind: 'hls' | 'web'; url: string; q: string; host: string };
@@ -76,9 +76,17 @@ async function vtvgo(id: string): Promise<string[]> {
     .flatMap((s: any) => (s.sources ?? []).map((x: any) => x.url as string));
 }
 
+// Luồng ghi sẵn trong trang xem công khai của HTV; trang đổi địa chỉ thì app đổi theo.
+async function fromPage(url: string) {
+  const r = await req(url, {}, 5000);
+  const link = r.text.match(/id="link-live"[^>]*value="(https:[^"]+\.m3u8[^"]*)"/)?.[1];
+  if (!link) throw new Error('no link');
+  return master(link.replace(/&amp;/g, '&'));
+}
+
 async function build(ch: Channel): Promise<Source[]> {
   const [hd, urls] = await Promise.all([
-    ch.hd ? master(ch.hd).catch(() => null) : null,
+    ch.hd ? master(ch.hd).catch(() => (ch.page ? fromPage(ch.page).catch(() => null) : null)) : null,
     ch.vtvgo ? vtvgo(ch.vtvgo).catch(() => [] as string[]) : ([] as string[]),
   ]);
   const ok = (await Promise.all(urls.slice(0, 3).map((u) => master(u).catch(() => null)))).filter((x) => !!x);
@@ -86,7 +94,7 @@ async function build(ch: Channel): Promise<Source[]> {
   const add = (url: string, h: number) => out.push({ kind: 'hls', url, q: h ? `${h}p` : 'Tự động', host: host(url) });
   if (hd) add(hd.url, hd.v[0].h);
   if (ok[0]) add(ok[0].url, ok[0].v[0].h);
-  if (!hd && ok[1]) add(ok[1].url, ok[1].v[0].h);
+  if (out.length < 2 && ok[1]) add(ok[1].url, ok[1].v[0].h);
   // Nguồn nhẹ để dành cho mạng yếu, ưu tiên máy chủ khác nguồn chính.
   const low = [...ok].reverse().map((m) => m.v.find((x) => x.h > 0 && x.h <= 480)).find((x) => !!x);
   if (low) add(low.url, low.h);
@@ -101,13 +109,13 @@ export function getSources(ch: Channel, fresh = false) {
   const p = build(ch);
   cache.set(ch.id, { at: Date.now(), p });
   // Có luồng mà lần này không lấy được link thì không nhớ lại kết quả.
-  p.then((s) => ch.vtvgo && s.length === 1 && cache.get(ch.id)?.p === p && cache.delete(ch.id)).catch(() => {});
+  p.then((s) => hasStream(ch) && s.length === 1 && cache.get(ch.id)?.p === p && cache.delete(ch.id)).catch(() => {});
   return p;
 }
 
 // Dò nền, mỗi lúc 2 kênh để không giành mạng với kênh đang xem.
 export async function scan(onFound: (id: string, q: string) => void) {
-  const todo = CHANNELS.filter((c) => c.vtvgo);
+  const todo = CHANNELS.filter(hasStream);
   const run = async () => {
     for (let c = todo.shift(); c; c = todo.shift()) {
       const s = await getSources(c).catch(() => [] as Source[]);
@@ -122,6 +130,28 @@ export const vnDay = (offset = 0) => new Date(Date.now() + 7 * 3600e3 + offset *
 export const hhmm = (t: number) => new Date(t + 7 * 3600e3).toISOString().slice(11, 16);
 
 export async function getEpg(day: string): Promise<Record<string, Program[]>> {
+  const [a, b] = await Promise.allSettled([epgVtvgo(day), epgHtv(day)]);
+  if (a.status === 'rejected' && b.status === 'rejected') throw a.reason;
+  return { ...(a.status === 'fulfilled' ? a.value : {}), ...(b.status === 'fulfilled' ? b.value : {}) };
+}
+
+// Lịch của HTV chỉ có giờ bắt đầu (giờ VN); giờ kết thúc là lúc chương trình sau lên.
+async function epgHtv(day: string) {
+  const out: Record<string, Program[]> = {};
+  const end = Date.parse(`${day}T24:00:00+07:00`);
+  await Promise.all(CHANNELS.filter((c) => c.htv && !c.vtvgo).map(async (c) => {
+    const r = await req(`https://htv.vn/ajax/programchannel.api?id=${c.htv}&date=${day}`, {}, 8000).catch(() => null);
+    if (!r) return;
+    const rows = (JSON.parse(r.text).data ?? [])
+      .map((p: any) => ({ title: String(p.Title ?? '').trim(), sub: String(p.Description ?? '').trim(), from: Date.parse(`${p.ScheduleTime}+07:00`) }))
+      .filter((p: Program) => p.title && p.from)
+      .sort((x: Program, y: Program) => x.from - y.from);
+    out[c.id] = rows.map((p: Program, i: number) => ({ ...p, to: rows[i + 1]?.from ?? Math.max(end, p.from + 60e3) }));
+  }));
+  return out;
+}
+
+async function epgVtvgo(day: string) {
   const list = CHANNELS.filter((c) => c.vtvgo);
   const r = await req(`${API}/display/v21.0/epg?channelIDs=${list.map((c) => c.vtvgo).join(',')}&from=${day}&to=${day}`, {}, 12000);
   const data = JSON.parse(r.text).data ?? {};

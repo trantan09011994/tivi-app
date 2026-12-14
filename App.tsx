@@ -12,7 +12,7 @@ import { Player } from './src/Player';
 import { Press, Text } from './src/ui';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
-const bg = { flex: 1, backgroundColor: '#0a0c11' } as const;
+const bg = { flex: 1, backgroundColor: '#0a0c11', overflow: 'hidden' } as const;
 
 export default function App() {
   return (
