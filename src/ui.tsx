@@ -1,0 +1,47 @@
+import * as Haptics from 'expo-haptics';
+import { LinearGradient } from 'expo-linear-gradient';
+import { ReactNode } from 'react';
+import { Pressable, StyleProp, StyleSheet, Text as RNText, TextProps, ViewStyle } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+import { Channel } from './channels';
+
+// Bố cục tính theo cỡ chữ chuẩn, không cho cỡ chữ hệ thống làm tràn.
+export const Text = (props: TextProps) => <RNText maxFontSizeMultiplier={1} {...props} style={[{ color: '#f3f5f9' }, props.style]} />;
+export const tap = () => void Haptics.selectionAsync().catch(() => {});
+
+const ICONS = {
+  prev: 'M15 5l-7 7 7 7',
+  next: 'M9 5l7 7-7 7',
+  sound: 'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4zM15.5 9a4 4 0 010 6M18 6.5a8 8 0 010 11',
+  mute: 'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4zM16 9.5l5 5M21 9.5l-5 5',
+  full: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
+  small: 'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5',
+  source: 'M4 7h16M4 12h16M4 17h10',
+};
+export const Icon = ({ name, size = 24 }: { name: keyof typeof ICONS; size?: number }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Path d={ICONS[name]} stroke="#fff" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+  </Svg>
+);
+
+export const Press = ({ onPress, style, children, label }: { onPress: () => void; style?: StyleProp<ViewStyle>; children: ReactNode; label?: string }) => (
+  <Pressable
+    accessibilityRole="button"
+    accessibilityLabel={label}
+    hitSlop={6}
+    onPress={() => {
+      tap();
+      onPress();
+    }}
+    style={({ pressed }) => [style, pressed && { opacity: 0.65, transform: [{ scale: 0.97 }] }]}>
+    {children}
+  </Pressable>
+);
+
+export const Logo = ({ ch, size }: { ch: Channel; size: number }) => (
+  <LinearGradient colors={ch.c} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: size, height: size, borderRadius: size * 0.26, alignItems: 'center', justifyContent: 'center' }}>
+    <Text style={[st.txt, { fontSize: size * 0.19, lineHeight: size * 0.23 }]}>{ch.group}</Text>
+    <Text style={[st.txt, { fontSize: size * 0.48, lineHeight: size * 0.52 }]}>{ch.n}</Text>
+  </LinearGradient>
+);
+const st = StyleSheet.create({ txt: { color: '#fff', fontWeight: '800' } });

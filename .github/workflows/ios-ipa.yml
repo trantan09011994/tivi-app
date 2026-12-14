@@ -1,0 +1,70 @@
+# Tạo file .ipa chưa ký để cài bằng AltStore / SideStore.
+name: iOS IPA
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: write # để lưu kết quả vào nhánh ipa
+
+concurrency:
+  group: ios-ipa
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Generate the native project
+        run: npx expo prebuild --platform ios
+        env:
+          CI: '1'
+      - name: Build (Release, unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/XemTivi.xcworkspace -scheme XemTivi \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY= build | tee build.log | grep -E '^(===|\*\*)|error:' || { tail -80 build.log; exit 1; }
+      - name: Package the IPA
+        run: |
+          APP=build/Build/Products/Release-iphoneos/XemTivi.app
+          test -s "$APP/main.jsbundle"
+          mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qry XemTivi.ipa Payload
+          ls -lh XemTivi.ipa
+      - uses: actions/upload-artifact@v7
+        with:
+          name: XemTivi-ipa
+          path: XemTivi.ipa
+          if-no-files-found: error
+      # Lưu file .ipa (hoặc log khi lỗi) vào nhánh `ipa` để tải về bằng git.
+      - name: Publish the result to the ipa branch
+        if: ${{ !cancelled() }}
+        env:
+          STATUS: ${{ job.status }}
+        run: |
+          mkdir out
+          cp XemTivi.ipa out/ 2>/dev/null || true
+          tail -3000 build.log > out/build.log 2>/dev/null || true
+          echo "$STATUS $GITHUB_SHA" > out/status.txt
+          cd out
+          git init -q -b ipa
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add -A
+          git commit -qm "Build $GITHUB_SHA: $STATUS"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ipa

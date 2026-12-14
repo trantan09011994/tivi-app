@@ -1,0 +1,137 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Channel, CHANNELS } from './channels';
+
+const API = 'https://api.vtvdigital.org';
+export type Source = { kind: 'hls' | 'web'; url: string; q: string; host: string };
+export type Program = { title: string; sub: string; from: number; to: number };
+
+async function req(url: string, init: RequestInit = {}, ms = 7000) {
+  const ac = new AbortController();
+  const t = setTimeout(() => ac.abort(), ms);
+  try {
+    const r = await fetch(url, { ...init, signal: ac.signal });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return { text: await r.text(), url: r.url || url };
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+// Mã ngẫu nhiên của riêng app, trang VTVgo cũng tự sinh một mã như vậy.
+let device: Promise<string> | null = null;
+const deviceId = () =>
+  (device ??= (async () => {
+    const old = await AsyncStorage.getItem('device').catch(() => null);
+    if (old) return old;
+    const id = 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => Math.floor(Math.random() * 16).toString(16));
+    AsyncStorage.setItem('device', id).catch(() => {});
+    return id;
+  })());
+
+export type Variant = { h: number; bw: number; url: string };
+export function parseMaster(text: string, base: string): Variant[] {
+  const out: Variant[] = [];
+  const lines = text.split(/\r?\n/);
+  lines.forEach((l, i) => {
+    if (!l.startsWith('#EXT-X-STREAM-INF')) return;
+    const uri = lines.slice(i + 1).find((x) => x.trim() && !x.startsWith('#'));
+    const h = +(l.match(/RESOLUTION=\d+x(\d+)/)?.[1] ?? 0);
+    if (uri) out.push({ h, bw: +(l.match(/[:,]BANDWIDTH=(\d+)/)?.[1] ?? 0), url: join(base, uri.trim()) });
+  });
+  return out.sort((a, b) => b.h - a.h || b.bw - a.bw);
+}
+
+export function join(base: string, rel: string) {
+  if (/^https?:/.test(rel)) return rel;
+  const m = base.split('?')[0].match(/^(https?:\/\/[^/]+)(\/.*)?$/)!;
+  if (rel.startsWith('/')) return m[1] + rel;
+  const path = (m[2] ?? '/').split('/').slice(0, -1);
+  for (const s of rel.split('/')) {
+    if (s === '..') path.length > 1 && path.pop();
+    else if (s !== '.') path.push(s);
+  }
+  return m[1] + path.join('/');
+}
+
+const host = (u: string) => u.split('/')[2] ?? '';
+
+async function master(url: string) {
+  const r = await req(url, {}, 5000);
+  const v = parseMaster(r.text, r.url);
+  if (!v.length) throw new Error('empty playlist');
+  // Luồng có khoá DRM thì không đụng tới.
+  if (/METHOD=SAMPLE-AES|com\.apple\.streamingkeydelivery/.test(r.text)) throw new Error('drm');
+  return { url: r.url, v };
+}
+
+async function vtvgo(id: string): Promise<string[]> {
+  const body = JSON.stringify({ channelId: id, platform: 'webPC', appVersion: '20261210', deviceId: await deviceId() });
+  const r = await req(`${API}/live-channel/v21.0/playback/source`, { method: 'POST', headers: { 'content-type': 'application/json' }, body });
+  const modes: any[] = JSON.parse(r.text).data?.sourceModes ?? [];
+  // Chỉ lấy luồng miễn phí, không DRM.
+  return modes
+    .filter((m) => !m.isVip)
+    .flatMap((m) => m.multiSource ?? [])
+    .filter((s: any) => s.drmTypeID === 'none' && s.manifestType === 'hls')
+    .flatMap((s: any) => (s.sources ?? []).map((x: any) => x.url as string));
+}
+
+async function build(ch: Channel): Promise<Source[]> {
+  const [hd, urls] = await Promise.all([
+    ch.hd ? master(ch.hd).catch(() => null) : null,
+    ch.vtvgo ? vtvgo(ch.vtvgo).catch(() => [] as string[]) : ([] as string[]),
+  ]);
+  const ok = (await Promise.all(urls.slice(0, 3).map((u) => master(u).catch(() => null)))).filter((x) => !!x);
+  const out: Source[] = [];
+  const add = (url: string, h: number) => out.push({ kind: 'hls', url, q: h ? `${h}p` : 'Tự động', host: host(url) });
+  if (hd) add(hd.url, hd.v[0].h);
+  if (ok[0]) add(ok[0].url, ok[0].v[0].h);
+  if (!hd && ok[1]) add(ok[1].url, ok[1].v[0].h);
+  // Nguồn nhẹ để dành cho mạng yếu, ưu tiên máy chủ khác nguồn chính.
+  const low = [...ok].reverse().map((m) => m.v.find((x) => x.h > 0 && x.h <= 480)).find((x) => !!x);
+  if (low) add(low.url, low.h);
+  return [...out.slice(0, 3), { kind: 'web', url: ch.web, q: 'Trang đài', host: host(ch.web) }];
+}
+
+const cache = new Map<string, { at: number; p: Promise<Source[]> }>();
+// Link ngắn hạn nhất khoảng 1,5 giờ: quá 45 phút thì xin link mới.
+export function getSources(ch: Channel, fresh = false) {
+  const c = cache.get(ch.id);
+  if (c && !fresh && Date.now() - c.at < 45 * 60e3) return c.p;
+  const p = build(ch);
+  cache.set(ch.id, { at: Date.now(), p });
+  // Có luồng mà lần này không lấy được link thì không nhớ lại kết quả.
+  p.then((s) => ch.vtvgo && s.length === 1 && cache.get(ch.id)?.p === p && cache.delete(ch.id)).catch(() => {});
+  return p;
+}
+
+// Dò nền, mỗi lúc 2 kênh để không giành mạng với kênh đang xem.
+export async function scan(onFound: (id: string, q: string) => void) {
+  const todo = CHANNELS.filter((c) => c.vtvgo);
+  const run = async () => {
+    for (let c = todo.shift(); c; c = todo.shift()) {
+      const s = await getSources(c).catch(() => [] as Source[]);
+      if (s[0]?.kind === 'hls') onFound(c.id, s[0].q);
+    }
+  };
+  await Promise.all([run(), run()]);
+}
+
+// Ngày theo giờ Việt Nam (UTC+7), không phụ thuộc múi giờ của máy.
+export const vnDay = (offset = 0) => new Date(Date.now() + 7 * 3600e3 + offset * 864e5).toISOString().slice(0, 10);
+export const hhmm = (t: number) => new Date(t + 7 * 3600e3).toISOString().slice(11, 16);
+
+export async function getEpg(day: string): Promise<Record<string, Program[]>> {
+  const list = CHANNELS.filter((c) => c.vtvgo);
+  const r = await req(`${API}/display/v21.0/epg?channelIDs=${list.map((c) => c.vtvgo).join(',')}&from=${day}&to=${day}`, {}, 12000);
+  const data = JSON.parse(r.text).data ?? {};
+  const out: Record<string, Program[]> = {};
+  for (const c of list) {
+    out[c.id] = (data[c.vtvgo!] ?? [])
+      .flatMap((d: any) => d.programs ?? [])
+      .map((p: any) => ({ title: String(p.title ?? '').trim(), sub: String(p.description ?? '').trim(), from: Date.parse(p.startTime), to: Date.parse(p.endTime) }))
+      .filter((p: Program) => p.title && p.from && p.to)
+      .sort((a: Program, b: Program) => a.from - b.from);
+  }
+  return out;
+}
