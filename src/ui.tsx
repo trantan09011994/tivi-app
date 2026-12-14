@@ -16,6 +16,7 @@ const ICONS = {
   mute: 'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4zM16 9.5l5 5M21 9.5l-5 5',
   full: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
   small: 'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5',
+  pip: 'M21 10V6a1 1 0 00-1-1H4a1 1 0 00-1 1v12a1 1 0 001 1h6M13 13.5h8V19h-8z',
   source: 'M4 7h16M4 12h16M4 17h10',
 };
 export const Icon = ({ name, size = 24 }: { name: keyof typeof ICONS; size?: number }) => (

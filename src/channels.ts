@@ -1,15 +1,17 @@
-export type Channel = { id: string; group: 'VTV' | 'THVL' | 'HTV'; n: number | string; name: string; vtvgo?: string; web: string; hd?: string; page?: string; htv?: number; c: [string, string] };
-export const GROUPS = [['VTV', 'Đài Truyền hình Việt Nam'], ['THVL', 'Đài Vĩnh Long'], ['HTV', 'Đài TP.HCM (HTV)']] as const;
+export type Channel = { id: string; group: 'VTV' | 'THVL' | 'HTV' | 'ATV'; n: number | string; name: string; vtvgo?: string; web: string; hd?: string; page?: string; htv?: number; thvl?: string; atv?: string; c: [string, string] };
+export const GROUPS = [['VTV', 'Đài Truyền hình Việt Nam'], ['THVL', 'Đài Vĩnh Long'], ['HTV', 'Đài TP.HCM (HTV)'], ['ATV', 'Đài An Giang']] as const;
 export const hasStream = (c: Channel) => !!(c.vtvgo || c.hd || c.page);
-export const hasEpg = (c: Channel) => !!(c.vtvgo || c.htv);
+export const hasEpg = (c: Channel) => !!(c.vtvgo || c.htv || c.thvl || c.atv);
 
 const go = (slug: string) => `https://vtvgo.vn/channel/${slug}`;
 const V = (n: number, vtvgo: string, c: [string, string], hd?: string): Channel => ({ id: `vtv${n}`, group: 'VTV', n, name: `VTV${n}`, vtvgo, web: go(`vtv${n}`), hd, c });
-// THVL2-5: đài chỉ phát trên THVLi, mở trang chính thức để người xem tự trả lời câu hỏi độ tuổi.
-const T = (n: number, c: [string, string]): Channel => ({ id: `thvl${n}`, group: 'THVL', n, name: `THVL${n}`, web: `https://www.thvli.vn/live/thvl${n}-hd`, c });
+// THVL2-5: đài khoá luồng bằng khoá riêng (drm.thvli.vn) nên phát bằng trình phát trên trang THVLi. `thvl` là mã kênh để lấy lịch.
+const T = (n: number, c: [string, string], thvl?: string): Channel => ({ thvl, id: `thvl${n}`, group: 'THVL', n, name: `THVL${n}`, web: `https://www.thvli.vn/live/thvl${n}-hd`, c });
 // HTV: trang xem công khai htvc.com.vn ghi sẵn địa chỉ luồng trong trang; `cdn` là địa chỉ đó, dùng khi không đọc được trang.
 const htvc = (slug: string) => `https://htvc.com.vn/xem-kenh-${slug}.html`;
 const H = (id: string, n: number | string, name: string, slug: string, c: [string, string], cdn?: string, more: Partial<Channel> = {}): Channel => ({ id, group: 'HTV', n, name, web: htvc(slug), page: cdn && htvc(slug), hd: cdn && `https://1011154949.vnns.net/CDN-FPT/${cdn}/playlist.m3u8`, c, ...more });
+// `atv` là mã kênh trên trang angiangtv.vn, dùng cho ô chọn kênh và lịch.
+const A = (n: number, atv: string, c: [string, string], vtvgo?: string): Channel => ({ id: `atv${n}`, group: 'ATV', n, name: `An Giang ${n}`, vtvgo, atv, web: `https://angiangtv.vn/#xt=${atv}`, c });
 
 export const CHANNELS: Channel[] = [
   // Địa chỉ nhúng công khai của vtv.vn, tự chuyển tới luồng 1080p.
@@ -24,10 +26,10 @@ export const CHANNELS: Channel[] = [
   V(9, '39', ['#ff7aa8', '#b3225f']),
   V(10, '6', ['#8f9bff', '#3a3fc2']),
   { ...T(1, ['#ff8552', '#b8321a']), vtvgo: '10009', web: go('truyen-hinh-vinh-long-1') },
-  T(2, ['#4ddba0', '#0f7f5a']),
-  T(3, ['#5aa9ff', '#2446b5']),
-  T(4, ['#f58cf0', '#8e2a9c']),
-  T(5, ['#ffc65a', '#a8620c']),
+  T(2, ['#4ddba0', '#0f7f5a'], 'bc60bddb-99ac-416e-be26-eb4d0852f5cc'),
+  T(3, ['#5aa9ff', '#2446b5'], 'f2ad2726-d315-4612-b78d-746721788fc8'),
+  T(4, ['#f58cf0', '#8e2a9c'], '442692d6-c296-4835-b060-72c4cd235bd2'),
+  T(5, ['#ffc65a', '#a8620c'], '5c9cd592-478d-4c76-b515-82ff0724065e'),
   H('htv7', 7, 'HTV7', 'htv7-hd-256', ['#ff6b5e', '#b01a2c'], 'HTV7-HD-1080p', { htv: 2221 }),
   H('htv9', 9, 'HTV9', 'htv9-hd-2667', ['#4aa8ff', '#1450b0'], 'HTV9-HD-ABR', { htv: 2223, vtvgo: '10068' }),
   H('htv1', 1, 'HTV1', 'htv1-2631', ['#5fd68a', '#14763c'], 'HTV1-SD-ABR'),
@@ -39,8 +41,9 @@ export const CHANNELS: Channel[] = [
   H('htvcgd', 'Gia đình', 'HTVC Gia đình', 'htvc-gia-dinh-full-hd-1080-2394', ['#ff8fb0', '#b32a62'], 'HTVC-GIADINH-HD-ABR'),
   H('htvcphim', 'Phim', 'HTVC Phim', 'htvc-phim-hd-2399', ['#8f9bff', '#3438b5'], 'HTVC-PHIM-HD-ABR'),
   H('htvcpn', 'Phụ nữ', 'HTVC Phụ nữ', 'htvc-phu-nu-full-hd-1080-2393', ['#f58cf0', '#8e2a9c'], 'HTVC-PHUNU-HD-ABR'),
-  // Hai kênh này cần mã ký riêng của đài nên chỉ mở trang chính thức.
-  H('htvcdl', 'Du lịch', 'HTVC Du lịch', 'htvc-du-lich-va-cuoc-song-full-hd-1080-2328', ['#4ddba0', '#0f7f5a']),
-  H('htvctv', 'Thuần Việt', 'HTVC Thuần Việt', 'htvc-thuan-viet-2396', ['#ffb13d', '#b5540c']),
+  // An Giang 1 có trên VTVgo. An Giang 2 và 3 máy chủ của đài chỉ cho phát từ trang angiangtv.vn.
+  A(1, 'TV', ['#5fd68a', '#14763c'], '231'),
+  A(2, 'TV3', ['#ff7f6a', '#b3202d']),
+  A(3, 'TV2', ['#5aa9ff', '#1d4fb0']),
 ];
 export const byId = (id: string) => CHANNELS.find((c) => c.id === id) ?? CHANNELS[0];

@@ -113,14 +113,11 @@ export function getSources(ch: Channel, fresh = false) {
   return p;
 }
 
-// Dò nền, mỗi lúc 2 kênh để không giành mạng với kênh đang xem.
-export async function scan(onFound: (id: string, q: string) => void) {
+// Lấy sẵn link ở nền để đổi kênh nhanh, mỗi lúc 2 kênh để không giành mạng với kênh đang xem.
+export async function scan() {
   const todo = CHANNELS.filter(hasStream);
   const run = async () => {
-    for (let c = todo.shift(); c; c = todo.shift()) {
-      const s = await getSources(c).catch(() => [] as Source[]);
-      if (s[0]?.kind === 'hls') onFound(c.id, s[0].q);
-    }
+    for (let c = todo.shift(); c; c = todo.shift()) await getSources(c).catch(() => {});
   };
   await Promise.all([run(), run()]);
 }
@@ -130,9 +127,39 @@ export const vnDay = (offset = 0) => new Date(Date.now() + 7 * 3600e3 + offset *
 export const hhmm = (t: number) => new Date(t + 7 * 3600e3).toISOString().slice(11, 16);
 
 export async function getEpg(day: string): Promise<Record<string, Program[]>> {
-  const [a, b] = await Promise.allSettled([epgVtvgo(day), epgHtv(day)]);
-  if (a.status === 'rejected' && b.status === 'rejected') throw a.reason;
-  return { ...(a.status === 'fulfilled' ? a.value : {}), ...(b.status === 'fulfilled' ? b.value : {}) };
+  const all = await Promise.allSettled([epgVtvgo(day), epgHtv(day), epgThvl(day), epgAtv(day)]);
+  const ok = all.flatMap((x) => (x.status === 'fulfilled' ? [x.value] : []));
+  if (all[0].status === 'rejected' && !ok.some((x) => Object.keys(x).length)) throw all[0].reason;
+  return Object.assign({}, ...ok);
+}
+
+// Lịch công khai của THVLi, giờ tính bằng giây.
+async function epgThvl(day: string) {
+  const out: Record<string, Program[]> = {};
+  await Promise.all(CHANNELS.filter((c) => c.thvl && !c.vtvgo).map(async (c) => {
+    const r = await req(`https://api.thvli.vn/backend/cm/epg/?channel_id=${c.thvl}&schedule_date=${day}&platform=web`, {}, 8000).catch(() => null);
+    if (!r) return;
+    out[c.id] = (JSON.parse(r.text).items ?? [])
+      .map((p: any) => ({ title: String(p.title ?? '').trim(), sub: '', from: p.start_at * 1e3, to: p.end_at * 1e3 }))
+      .filter((p: Program) => p.title && p.from && p.to > p.from)
+      .sort((x: Program, y: Program) => x.from - y.from);
+  }));
+  return out;
+}
+
+// Lịch trên trang angiangtv.vn; vài dòng của trang thiếu giờ thì bỏ dòng đó.
+async function epgAtv(day: string) {
+  const out: Record<string, Program[]> = {};
+  const end = Date.parse(`${day}T24:00:00+07:00`);
+  await Promise.all(CHANNELS.filter((c) => c.atv && !c.vtvgo).map(async (c) => {
+    const r = await req(`https://angiangtv.vn/lichphatsong.php?ngay=${day}&kenh=${c.atv}`, {}, 8000).catch(() => null);
+    if (!r) return;
+    const rows = [...r.text.matchAll(/<li start='(\d+)'[^>]*><span class='title'>([^<]+)/g)]
+      .map((m) => ({ title: m[2].replace(/&amp;/g, '&').trim(), sub: '', from: +m[1] * 1e3 }))
+      .sort((x, y) => x.from - y.from);
+    out[c.id] = rows.map((p, i) => ({ ...p, to: rows[i + 1]?.from ?? Math.max(end, p.from + 60e3) }));
+  }));
+  return out;
 }
 
 // Lịch của HTV chỉ có giờ bắt đầu (giờ VN); giờ kết thúc là lúc chương trình sau lên.

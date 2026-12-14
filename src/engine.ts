@@ -10,6 +10,7 @@ const FADE = 380;
 const setup = (p: VideoPlayer) => {
   p.muted = true;
   p.keepScreenOnWhilePlaying = true;
+  p.staysActiveInBackground = true; // nghe tiếp khi khoá máy, xem tiếp bằng cửa sổ nhỏ
 };
 
 // Hai trình phát: kênh/nguồn mới nạp ở trình phát đang ẩn, có hình rồi mới mờ chéo sang.
@@ -34,7 +35,7 @@ export function useEngine(first: string) {
   const token = useRef(0);
   const fading = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastTune = useRef(0);
-  const r = useRef({ ch, front: 0, idx: 0, muted: false, web: false, shown: false, phase: 'loading' as Phase, move: Date.now(), last: -1, good: {} as Record<string, { i: number; at: number }> }).current;
+  const r = useRef({ ch, front: 0, idx: 0, muted: false, web: false, shown: false, phase: 'loading' as Phase, move: Date.now(), last: -1, revived: 0, good: {} as Record<string, { i: number; at: number }> }).current;
   const phaseTo = (p: Phase) => setPhase((r.phase = p));
 
   const probe = useCallback(async (url: string, tk: number) => {
@@ -192,13 +193,33 @@ export function useEngine(first: string) {
     return () => clearTimeout(t);
   }, [phase, retryIn]);
 
+  // App ở nền mà đứt luồng: nạp link mới ngay trong trình phát đang chạy để không mất cửa sổ nhỏ.
+  const revive = useCallback(async () => {
+    const tk = token.current;
+    const p = players.current[r.front];
+    const list = (await getSources(r.ch, true).catch(() => [] as Source[])).filter((s) => s.kind === 'hls');
+    if (tk !== token.current || AppState.currentState === 'active' || !list.length) return;
+    const i = r.revived++ % list.length;
+    await p.replaceAsync({ uri: list[i].url, contentType: 'hls' }).catch(() => {});
+    if (tk === token.current) p.play();
+  }, []);
+
   // Canh đứng hình.
   useEffect(() => {
+    let stuck = Date.now();
     const t = setInterval(() => {
       if (r.phase !== 'ok' || r.web || AppState.currentState !== 'active') {
         r.move = Date.now();
+        // Người xem tự tạm dừng thì trạng thái vẫn là readyToPlay, không đụng tới.
+        const bad = r.phase === 'ok' && !r.web && AppState.currentState === 'background' && players.current[r.front].status !== 'readyToPlay';
+        if (!bad) stuck = Date.now();
+        else if (Date.now() - stuck > 10e3) {
+          stuck = Date.now();
+          revive();
+        }
         return;
       }
+      stuck = Date.now();
       const p = players.current[r.front];
       const now = p.currentTime;
       if (now !== r.last) {
@@ -213,14 +234,21 @@ export function useEngine(first: string) {
       } else if (still > 1500) p.play();
     }, 500);
     let left = 0;
+    let pos = 0;
     const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'background') left = Date.now();
+      if (s === 'background') {
+        left = Date.now();
+        pos = players.current[r.front].currentTime;
+        r.revived = 0;
+      }
       if (s === 'active' && left) {
         const away = Date.now() - left;
         left = 0;
         r.move = Date.now();
         if (r.web) return;
-        if (away > 20e3 || r.phase !== 'ok') tune(r.ch, { fresh: away > 30 * 60e3 });
+        // Suốt lúc ở nền vẫn phát đều thì để yên, không nạp lại.
+        const ran = r.revived > 0 || players.current[r.front].currentTime - pos > (away / 1e3) * 0.6;
+        if (r.phase !== 'ok' || (away > 20e3 && !ran)) tune(r.ch, { fresh: away > 30 * 60e3 });
         else players.current[r.front].play();
       }
     });

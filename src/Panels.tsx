@@ -91,28 +91,24 @@ export function Pages({ tab, W, children }: { tab: number; W: number; children: 
   );
 }
 
-type GridProps = { W: number; bottom: number; active: Channel; quality: Record<string, string>; onAir: (c: Channel) => { cur?: Program }; pick: (c: Channel) => void };
-export function Grid({ W, bottom, active, quality, onAir, pick }: GridProps) {
-  const w = (W - 32 - 10) / 2;
+type GridProps = { W: number; bottom: number; active: Channel; onAir: (c: Channel) => { cur?: Program }; pick: (c: Channel) => void };
+export function Grid({ W, bottom, active, onAir, pick }: GridProps) {
+  const w = Math.floor((W - 24 - 14) / 3);
   return (
-    <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: bottom + 24 }}>
+    <ScrollView contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: bottom + 24 }}>
       {GROUPS.map(([g, name]) => (
         <View key={g}>
           <Text style={st.h}>{name}</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
             {CHANNELS.filter((c) => c.group === g).map((c) => {
               const on = c.id === active.id;
-              const q = hasStream(c) ? quality[c.id] : 'Trang đài';
               return (
                 <Press key={c.id} label={c.name} onPress={() => pick(c)} style={[st.cell, { width: w }, on && { borderColor: c.c[0], backgroundColor: '#1d222d' }]}>
-                  <Logo ch={c} size={46} />
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                      <Text style={{ fontSize: 15, fontWeight: '800', flexShrink: 1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{c.name}</Text>
-                      {on && <View style={st.dot} />}
-                    </View>
-                    <Text style={{ fontSize: 12, color: GREY }} numberOfLines={1}>{onAir(c).cur?.title ?? 'Trực tiếp'}</Text>
-                    {!!q && <Text style={st.q}>{q}</Text>}
+                  <Logo ch={c} size={37} />
+                  <View style={{ flex: 1, gap: 1 }}>
+                    {/* Logo đã ghi HTV/HTVC nên kênh có tên riêng chỉ cần phần tên. */}
+                    <Text style={{ fontSize: 12.5, fontWeight: '800' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{typeof c.n === 'string' ? c.n : c.name.split(' B ')[0]}</Text>
+                    <Text style={{ fontSize: 10.5, color: GREY }} numberOfLines={1}>{onAir(c).cur?.title ?? 'Trực tiếp'}</Text>
                   </View>
                 </Press>
               );
@@ -219,9 +215,8 @@ const st = StyleSheet.create({
   bar: { flex: 1, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.16)' },
   tabs: { flexDirection: 'row', height: 42, padding: 3, marginHorizontal: 16, marginTop: 12, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.08)' },
   thumb: { position: 'absolute', left: 3, top: 3, bottom: 3, borderRadius: 11, backgroundColor: 'rgba(255,255,255,0.18)' },
-  h: { fontSize: 14, fontWeight: '700', color: GREY, marginTop: 16, marginBottom: 8 },
-  cell: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 9, borderRadius: 16, borderWidth: 1.5, borderColor: 'transparent', backgroundColor: '#151922' },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#ff3b4a' },
+  h: { fontSize: 14, fontWeight: '700', color: GREY, marginTop: 12, marginBottom: 6 },
+  cell: { flexDirection: 'row', alignItems: 'center', gap: 7, padding: 5, borderRadius: 13, borderWidth: 1.5, borderColor: 'transparent', backgroundColor: '#151922' },
   q: { alignSelf: 'flex-start', fontSize: 11, fontWeight: '700', color: '#cfd6e2', backgroundColor: 'rgba(255,255,255,0.1)', paddingHorizontal: 6, paddingVertical: 1, borderRadius: 5, overflow: 'hidden' },
   chips: { paddingHorizontal: 16, paddingTop: 12, gap: 8 },
   chip: { height: 34, paddingHorizontal: 13, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: '#181d27' },

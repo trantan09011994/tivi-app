@@ -1,19 +1,32 @@
-import { VideoView } from 'expo-video';
+import { isPictureInPictureSupported, VideoView } from 'expo-video';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, PanResponder, Pressable, ScrollView, ScrollViewInstance, StyleSheet, View } from 'react-native';
+import { Animated, Easing, AppState, PanResponder, Pressable, ScrollView, ScrollViewInstance, StyleSheet, View } from 'react-native';
 import { EdgeInsets } from 'react-native-safe-area-context';
-import { WebView } from 'react-native-webview';
+import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import { Channel, CHANNELS } from './channels';
+import { CINEMA } from './cinema';
 import { useEngine } from './engine';
 import { Icon, Logo, Press, tap, Text } from './ui';
 
-type Props = { e: ReturnType<typeof useEngine>; wide: boolean; insets: EdgeInsets; title?: string; onStep: (d: number) => void; onPick: (c: Channel) => void; onSources: () => void; onFull: () => void };
+type Props = { e: ReturnType<typeof useEngine>; wide: boolean; insets: EdgeInsets; title?: string; onStep: (d: number) => void; onPick: (c: Channel) => void; onSources: () => void; onFull: () => void; cinema: boolean; setCinema: (v: boolean) => void };
 
-export function Player({ e, wide, insets, title, onStep, onPick, onSources, onFull }: Props) {
+export function Player({ e, wide, insets, title, onStep, onPick, onSources, onFull, cinema, setCinema }: Props) {
   const [ui, setUi] = useState(false);
   const [poke, setPoke] = useState(0);
   const fade = useRef(new Animated.Value(0)).current;
   const dim = useRef(new Animated.Value(0)).current;
+  const page = useRef<WebView<object>>(null);
+  const [whole, setWhole] = useState(false);
+  const [cover, setCover] = useState(false);
+  const views = useRef<(VideoView | null)[]>([]);
+  const [canPip] = useState(() => isPictureInPictureSupported());
+  // Mở lại app hoặc đổi kênh thì đóng cửa sổ nhỏ, hình về lại trong app.
+  const closePip = () => views.current.forEach((v) => void v?.stopPictureInPicture().catch(() => {}));
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && closePip());
+    return () => sub.remove();
+  }, []);
+  useEffect(closePip, [e.front, !!e.web]);
   const strip = useRef<ScrollViewInstance>(null);
   const busy = e.phase === 'loading';
   const [slow, setSlow] = useState(false);
@@ -40,11 +53,17 @@ export function Player({ e, wide, insets, title, onStep, onPick, onSources, onFu
   useEffect(() => {
     if (!e.web) return;
     setNotice(true);
-    const t = setTimeout(() => setNotice(false), 4000);
+    setWhole(false);
+    // Che lúc trang đang tải; quá 12 giây chưa có hình thì mở ra vì có thể trang đang cần người xem bấm.
+    setCover(true);
+    const t = setTimeout(() => {
+      setNotice(false);
+      setCover(false);
+    }, 12000);
     return () => clearTimeout(t);
   }, [e.web]);
   useEffect(() => {
-    if (wide && ui) strip.current?.scrollTo({ x: Math.max(0, CHANNELS.indexOf(e.ch) * 66 - 200), animated: true });
+    if (wide && ui) strip.current?.scrollTo({ x: Math.max(0, CHANNELS.indexOf(e.ch) * 56 - 200), animated: true });
   }, [wide, ui, e.ch]);
 
   const step = useRef(onStep);
@@ -66,7 +85,7 @@ export function Player({ e, wide, insets, title, onStep, onPick, onSources, onFu
   const side = wide ? Math.max(insets.left, insets.right, 16) : 10;
   const q = e.sources[e.idx]?.q;
   const sizeBtn = (
-    <Press label={wide ? 'Thu nhỏ' : 'Toàn màn hình'} onPress={act(onFull)} style={st.sq}>
+    <Press label={wide ? 'Thu nhỏ' : 'Toàn màn hình'} onPress={act(onFull)} style={e.web ? st.webBtn : st.sq}>
       <Icon name={wide ? 'small' : 'full'} size={20} />
     </Press>
   );
@@ -75,7 +94,15 @@ export function Player({ e, wide, insets, title, onStep, onPick, onSources, onFu
     <View style={StyleSheet.absoluteFill}>
       {e.players.map((p, i) => (
         <Animated.View key={i} pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: e.op[i], zIndex: e.front === i ? 2 : 1 }]}>
-          <VideoView player={p} style={StyleSheet.absoluteFill} nativeControls={false} contentFit="contain" allowsPictureInPicture={false} />
+          <VideoView
+            ref={(v) => void (views.current[i] = v)}
+            player={p}
+            style={StyleSheet.absoluteFill}
+            nativeControls={false}
+            contentFit="contain"
+            allowsPictureInPicture={canPip}
+            startsPictureInPictureAutomatically={canPip && e.front === i && !e.web}
+          />
         </Animated.View>
       ))}
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { zIndex: 3, backgroundColor: '#000', opacity: dim }]} />
@@ -83,6 +110,19 @@ export function Player({ e, wide, insets, title, onStep, onPick, onSources, onFu
         <View style={[StyleSheet.absoluteFill, { zIndex: 4, backgroundColor: '#000', paddingHorizontal: wide ? side : 0 }]}>
           <WebView
             key={e.ch.id}
+            ref={page}
+            injectedJavaScript={CINEMA}
+            injectedJavaScriptForMainFrameOnly={false}
+            onMessage={(m: WebViewMessageEvent) => {
+              const on = m.nativeEvent.data === 'cinema';
+              setCinema(on);
+              if (!on) return;
+              setCover(false);
+              setNotice(false);
+            }}
+            scrollEnabled={!cinema}
+            bounces={false}
+            sharedCookiesEnabled
             source={{ uri: e.web }}
             style={{ flex: 1, backgroundColor: '#000' }}
             allowsInlineMediaPlayback
@@ -91,15 +131,31 @@ export function Player({ e, wide, insets, title, onStep, onPick, onSources, onFu
             onError={e.webFailed}
             onContentProcessDidTerminate={e.webFailed}
           />
+          {cover && (
+            <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#0a0c11', alignItems: 'center', justifyContent: 'center' }]}>
+              <Logo ch={e.ch} size={72} />
+            </View>
+          )}
         </View>
       )}
 
       {e.web ? (
         // Trang đài cần nhận chạm trực tiếp nên chỉ đặt các nút nhỏ ở góc.
-        <View style={[st.webBar, { right: side, bottom: wide ? Math.max(insets.bottom, 8) : 8 }]}>
-          {wide && <Press label="Kênh trước" onPress={() => onStep(-1)} style={st.sq}><Icon name="prev" size={20} /></Press>}
-          {wide && <Press label="Kênh sau" onPress={() => onStep(1)} style={st.sq}><Icon name="next" size={20} /></Press>}
-          <Press label="Chọn nguồn" onPress={onSources} style={st.sq}><Icon name="source" size={20} /></Press>
+        <View style={[st.webBar, { right: side, top: wide ? Math.max(insets.top, 10) : 8 }]}>
+          {(cinema || whole) && (
+            <Press
+              label={whole ? 'Chỉ hiện hình' : 'Hiện cả trang'}
+              onPress={() => {
+                page.current?.injectJavaScript(`window.__xt && window.__xt(${whole}); true;`);
+                setWhole(!whole);
+              }}
+              style={st.webPill}>
+              <Text style={st.pillT}>{whole ? 'Chỉ hiện hình' : 'Cả trang'}</Text>
+            </Press>
+          )}
+          {wide && <Press label="Kênh trước" onPress={() => onStep(-1)} style={st.webBtn}><Icon name="prev" size={20} /></Press>}
+          {wide && <Press label="Kênh sau" onPress={() => onStep(1)} style={st.webBtn}><Icon name="next" size={20} /></Press>}
+          <Press label="Chọn nguồn" onPress={onSources} style={st.webBtn}><Icon name="source" size={20} /></Press>
           {sizeBtn}
         </View>
       ) : (
@@ -123,15 +179,18 @@ export function Player({ e, wide, insets, title, onStep, onPick, onSources, onFu
             </View>
             <View pointerEvents="box-none" style={[st.bottom, { paddingHorizontal: side, paddingBottom: wide ? Math.max(insets.bottom, 10) : 8 }]}>
               {wide ? (
-                <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 10 }} onScrollBeginDrag={() => setPoke((n) => n + 1)}>
+                <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 8, alignItems: 'center' }} onScrollBeginDrag={() => setPoke((n) => n + 1)}>
                   {CHANNELS.map((c) => (
                     <Press key={c.id} label={c.name} onPress={act(() => onPick(c))} style={[st.mini, c.id === e.ch.id && { borderColor: '#fff' }]}>
-                      <Logo ch={c} size={48} />
+                      <Logo ch={c} size={40} />
                     </Press>
                   ))}
                 </ScrollView>
               ) : (
                 <View style={{ flex: 1 }} pointerEvents="none" />
+              )}
+              {canPip && (
+                <Press label="Cửa sổ nhỏ" onPress={act(() => void views.current[e.front]?.startPictureInPicture().catch(() => {}))} style={st.sq}><Icon name="pip" size={20} /></Press>
               )}
               <Press label={e.muted ? 'Bật tiếng' : 'Tắt tiếng'} onPress={act(e.toggleMute)} style={st.sq}><Icon name={e.muted ? 'mute' : 'sound'} size={20} /></Press>
               {sizeBtn}
@@ -141,7 +200,7 @@ export function Player({ e, wide, insets, title, onStep, onPick, onSources, onFu
       )}
 
       {!!e.web && notice && !busy && (
-        <View pointerEvents="none" style={[st.chipBox, { top: wide ? 14 : 8 }]}>
+        <View pointerEvents="none" style={[st.chipBox, { bottom: 12 }]}>
           <View style={st.chip}><Text style={{ fontSize: 13, fontWeight: '600' }}>Đang mở trang của đài</Text></View>
         </View>
       )}
@@ -171,7 +230,9 @@ const st = StyleSheet.create({
   sq: { width: 42, height: 42, borderRadius: 13, backgroundColor: 'rgba(70,78,94,0.85)', alignItems: 'center', justifyContent: 'center' },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: 'rgba(50,56,68,0.92)' },
   pillT: { fontSize: 13, fontWeight: '700' },
-  mini: { borderWidth: 2, borderColor: 'transparent', borderRadius: 16, padding: 2 },
+  mini: { borderWidth: 2, borderColor: 'transparent', borderRadius: 14, padding: 2 },
+  webBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(40,46,58,0.6)', alignItems: 'center', justifyContent: 'center' },
+  webPill: { height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: 'rgba(40,46,58,0.6)', justifyContent: 'center' },
   webBar: { position: 'absolute', zIndex: 6, flexDirection: 'row', gap: 8 },
   chipBox: { position: 'absolute', left: 0, right: 0, alignItems: 'center', zIndex: 7 },
   chip: { paddingHorizontal: 14, height: 32, borderRadius: 16, justifyContent: 'center', backgroundColor: 'rgba(20,24,32,0.9)' },

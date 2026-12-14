@@ -6,7 +6,7 @@
 
 - **VTV1-VTV10: có đủ** trên VTVgo, miễn phí, không đăng nhập, HLS (.m3u8) không DRM, không mã hóa, H.264 + AAC. Đây là định dạng AVPlayer hỗ trợ; chưa phát thử trên iPhone thật.
 - **THVL1: có** trên VTVgo, dưới tên "Truyền hình Vĩnh Long 1".
-- **THVL2-THVL5: chưa có kết quả.** VTVgo không liệt kê. Trang THVLi hỏi độ tuổi trước khi vào, chưa trả lời nên chưa thấy luồng nào.
+- **THVL2-THVL5: chỉ phát bằng trang THVLi** (xem mục "THVL2-5 và An Giang"). VTVgo không liệt kê.
 - **Điều khoản VTVgo là điểm vướng** (xem mục cuối).
 
 ## Bảng kênh (VTVgo)
@@ -26,7 +26,7 @@ Trang: `https://vtvgo.vn/channel/<slug>`. Mọi kênh dưới đây: xem đượ
 | VTV9 | 39 | vtv9 | 720p / 480p / 360p |
 | VTV10 | 6 | vtv10 | 720p / 480p / 360p |
 | Vĩnh Long 1 (THVL1) | 10009 | truyen-hinh-vinh-long-1 | 720p / 480p / 360p |
-| THVL2-THVL5 | - | - | chưa có kết quả |
+| THVL2-THVL5 | - | - | không có trên VTVgo |
 
 Bitrate trên máy chủ `vtvgolive-vtv02`: 720p 1,8 Mbps; 480p 1,0 Mbps; 360p 0,7 Mbps. Vĩnh Long 1 (`vtvgolive-ssaimh`): 2,1 / 1,2 / 0,86 Mbps. Với VTV1-VTV10, mức 1080p trên VTVgo là gói trả phí (`isVip: 1`), không đụng tới.
 
@@ -101,3 +101,12 @@ GET https://api.vtvdigital.org/display/v21.0/epg?channelIDs=1,2,3,4,5,13,27,36,3
 3. Điều khoản nói VTVgo có thể giới hạn vùng theo bản quyền. Chỉ đo từ trong nước.
 
 Cách ít vướng hơn: app mở trang `vtvgo.vn/channel/...` trong WebView, dùng trình phát và quảng cáo của chính VTVgo.
+
+## THVL2-5 và An Giang (đo 14/12/2026, khoảng 18:25-18:40)
+
+- **THVL2-5**: trang `https://www.thvli.vn/live/thvlN-hd`, miễn phí, không đăng nhập, tới 1080p. Luồng bị mã hoá AES-128, khoá lấy từ `drm.thvli.vn` kèm chữ ký do trang tự sinh. App không lấy luồng này ra ngoài, mà phát bằng trình phát của trang và phóng khung phát cho đầy màn hình.
+- Quảng cáo đầu của THVLi chạy bằng Google IMA. App để chạy bình thường, chỉ bấm "Bỏ qua" khi quảng cáo đã hiện nút đó.
+- Lịch THVL2-5: `https://api.thvli.vn/backend/cm/epg/?channel_id=<id>&schedule_date=YYYY-MM-DD&platform=web`.
+- **An Giang 1**: VTVgo, channelId 231, HLS không DRM, 720p / 480p / 360p.
+- **An Giang 2, 3**: chỉ có trên `https://angiangtv.vn` (ô chọn kênh: TV = ATV1, TV3 = ATV2, TV2 = ATV3). Máy chủ `tv.angiangtv.vn` trả 403 khi gọi từ ngoài trang, nên app phát bằng trang của đài.
+- Lịch An Giang: `https://angiangtv.vn/lichphatsong.php?ngay=YYYY-MM-DD&kenh=TV|TV2|TV3`.

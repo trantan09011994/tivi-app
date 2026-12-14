@@ -52,10 +52,11 @@ function Root() {
   const wide = W > H;
   const e = useEngine('vtv1');
   const [tab, setTab] = useState(0);
-  const [quality, setQuality] = useState<Record<string, string>>({});
   const [epg, setEpg] = useState<Record<string, Day>>({});
   const [now, setNow] = useState(Date.now());
   const [sheet, setSheet] = useState(false);
+  const [cinema, setCinema] = useState(false);
+  useEffect(() => setCinema(false), [e.web, e.ch]);
 
   const loadDay = useCallback((day: string) => {
     getEpg(day)
@@ -66,8 +67,8 @@ function Root() {
     SplashScreen.hideAsync().catch(() => {});
     Orientation.unlockAsync().catch(() => {});
     loadDay(vnDay());
-    // Để kênh đầu tiên lên hình trước rồi mới dò các kênh còn lại.
-    const t = setTimeout(() => void scan((id, q) => setQuality((x) => ({ ...x, [id]: q }))), 2500);
+    // Để kênh đầu tiên lên hình trước rồi mới lấy sẵn link các kênh còn lại.
+    const t = setTimeout(() => void scan(), 2500);
     const clock = setInterval(() => setNow(Date.now()), 20e3);
     const day = setInterval(() => void (AppState.currentState === 'active' && loadDay(vnDay())), 30 * 60e3);
     const sub = AppState.addEventListener('change', (s) => {
@@ -103,22 +104,22 @@ function Root() {
   };
 
   const { cur, next } = onAir(e.ch);
-  // Trang web của đài cần khung cao hơn 16:9 để bấm được.
-  const boxH = wide ? H : e.web ? Math.round(H * 0.56) : Math.round((W * 9) / 16);
+  // Trang của đài chưa lên hình thì cần khung cao hơn 16:9 để bấm được.
+  const boxH = wide ? H : e.web && !cinema ? Math.round(H * 0.56) : Math.round((W * 9) / 16);
 
   return (
     <View style={bg}>
       <StatusBar style="light" hidden={wide} />
       {!wide && <Glow color={e.ch.c[0]} />}
       <View key="player" style={{ marginTop: wide ? 0 : insets.top, height: boxH, width: W, backgroundColor: '#000', overflow: 'hidden' }}>
-        <Player e={e} wide={wide} insets={insets} title={cur?.title} onStep={step} onPick={pick} onSources={() => setSheet(true)} onFull={full} />
+        <Player e={e} wide={wide} insets={insets} title={cur?.title} onStep={step} onPick={pick} onSources={() => setSheet(true)} onFull={full} cinema={cinema} setCinema={setCinema} />
       </View>
       {!wide && (
         <View style={{ flex: 1 }}>
           <Info ch={e.ch} cur={cur} next={next} now={now} />
           <Tabs tab={tab} setTab={setTab} W={W} />
           <Pages tab={tab} W={W}>
-            <Grid W={W} bottom={insets.bottom} active={e.ch} quality={quality} onAir={onAir} pick={pick} />
+            <Grid W={W} bottom={insets.bottom} active={e.ch} onAir={onAir} pick={pick} />
             <Schedule epg={epg} load={loadDay} active={e.ch} now={now} bottom={insets.bottom} />
           </Pages>
         </View>
