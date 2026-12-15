@@ -6,7 +6,7 @@ import { Channel } from './channels';
 import { LOGOS } from './logos';
 
 // Bố cục tính theo cỡ chữ chuẩn, không cho cỡ chữ hệ thống làm tràn.
-export const Text = (props: TextProps) => <RNText maxFontSizeMultiplier={1} {...props} style={[{ color: '#f3f5f9' }, props.style]} />;
+export const Text = (props: TextProps) => <RNText maxFontSizeMultiplier={1} {...props} style={[{ color: '#eceef0' }, props.style]} />;
 // Chữ vừa chỗ thì đứng yên. Dài quá thì nghỉ một nhịp, trượt chậm tới cuối, nghỉ, rồi trượt về.
 // `on` = false (khuất màn hình) thì dừng cho máy nhẹ.
 export const Marquee = memo(function Marquee({ text, style, on = true }: { text: string; style: TextProps['style']; on?: boolean }) {
@@ -49,14 +49,26 @@ const ICONS = {
   small: 'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5',
   two: 'M4 4h16v7H4zM4 13.5h16v7H4z',
   close: 'M6 6l12 12M18 6L6 18',
+  swap: 'M7 7h11l-3-3M17 17H6l3 3',
+  hd: 'M3 6h18v12H3zM7 9.5v5M7 12h3M10 9.5v5M13.5 9.5v5h1.5a2.5 2.5 0 000-5z',
+  skip: 'M5 6l8 6-8 6zM14 6l6 6-6 6',
+  turn: 'M4 12a8 8 0 0113.7-5.7L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 01-13.7 5.7L4 15.5M4 20v-4.5h4.5',
+  rec: 'M12 4a8 8 0 100 16 8 8 0 000-16zM12 9a3 3 0 100 6 3 3 0 000-6z',
+  clock: 'M12 4a8 8 0 100 16 8 8 0 000-16zM12 8v4.5l3 2',
+  disk: 'M4 15h16v4H4zM5 15l2.5-9h9L19 15M16.5 17h.01',
+  photo: 'M4 6h16v12H4zM4 15l4.5-4.5L13 15l2.5-2.5L20 17M15.5 9.5h.01',
+  link: 'M10 14a4 4 0 005.6 0l3-3a4 4 0 00-5.6-5.6l-1 1M14 10a4 4 0 00-5.6 0l-3 3a4 4 0 005.6 5.6l1-1',
+  trash: 'M5 7h14M9.5 7V4.5h5V7M7 7l1 13h8l1-13M10.5 11v5M13.5 11v5',
+  info: 'M12 4a8 8 0 100 16 8 8 0 000-16zM12 11v5M12 8h.01',
+  file: 'M7 3.5h7l4 4v13H7zM14 3.5v4h4',
   pip: 'M21 10V6a1 1 0 00-1-1H4a1 1 0 00-1 1v12a1 1 0 001 1h6M13 13.5h8V19h-8z',
   source: 'M4 7h16M4 12h16M4 17h10',
   grip: 'M5 9h14M5 15h14',
   gear: 'M9.9 5.3L10.4 2.5L13.6 2.5L14.1 5.3L15.3 5.8L17.5 4.2L19.8 6.5L18.2 8.7L18.7 9.9L21.5 10.4L21.5 13.6L18.7 14.1L18.2 15.3L19.8 17.5L17.5 19.8L15.3 18.2L14.1 18.7L13.6 21.5L10.4 21.5L9.9 18.7L8.7 18.2L6.5 19.8L4.2 17.5L5.8 15.3L5.3 14.1L2.5 13.6L2.5 10.4L5.3 9.9L5.8 8.7L4.2 6.5L6.5 4.2L8.7 5.8zM12 9a3 3 0 100 6 3 3 0 000-6z',
 };
-export const Icon = ({ name, size = 24 }: { name: keyof typeof ICONS; size?: number }) => (
+export const Icon = ({ name, size = 24, color = '#fff' }: { name: keyof typeof ICONS; size?: number; color?: string }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24">
-    <Path d={ICONS[name]} stroke="#fff" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    <Path d={ICONS[name]} stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
   </Svg>
 );
 
@@ -79,7 +91,7 @@ export const Logo = memo(function Logo({ ch, size }: { ch: Channel; size: number
   const w = size * 1.39;
   const img = LOGOS[ch.id];
   return (
-    <View style={{ width: w, height: size, borderRadius: size * 0.24, alignItems: 'center', justifyContent: 'center', backgroundColor: '#2a3140' }}>
+    <View style={{ width: w, height: size, borderRadius: size * 0.24, alignItems: 'center', justifyContent: 'center', backgroundColor: '#1c1d1f' }}>
       {img ? (
         <Image source={img} style={{ width: w, height: size }} resizeMode="contain" fadeDuration={0} />
       ) : (

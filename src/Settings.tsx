@@ -1,5 +1,5 @@
 import { memo, ReactNode, useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Easing, ScrollView, ScrollViewInstance, StyleSheet, ViewInstance, TextInput, View } from 'react-native';
+import { Alert, Animated, Easing, ScrollView, ScrollViewInstance, StyleSheet, Switch, ViewInstance, TextInput, View } from 'react-native';
 import app from '../app.json';
 import { COMMIT } from './build';
 import { byId, Channel, CHANNELS, GROUPS } from './channels';
@@ -10,7 +10,7 @@ import { Prefs, resetOrder, setPrefs, useChannels, usePrefs } from './prefs';
 import { clearTemp, freeGB, savePending, tempInfo, useRec } from './rec/store';
 import { Icon, Logo, Press, Text } from './ui';
 
-const GREY = '#aeb6c4';
+const GREY = '#8a8f94';
 const ROW = 52;
 const size = (b: number) => (b < 1e9 ? `${Math.round(b / 1e6)} MB` : `${(b / 1e9).toFixed(1)} GB`);
 
@@ -31,7 +31,7 @@ function Panel({ open, close, W, bottom, onView }: { open: boolean; close: () =>
   if (!alive) return null;
   const x = v.interpolate({ inputRange: [0, 1], outputRange: [W, 0] });
   return (
-    <Animated.View pointerEvents={open ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, { zIndex: 10, backgroundColor: '#0a0c11', transform: [{ translateX: x }] }]}>
+    <Animated.View pointerEvents={open ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, { zIndex: 10, backgroundColor: '#000', transform: [{ translateX: x }] }]}>
       <Main close={close} bottom={bottom} onSort={() => setSort(true)} onLinks={() => setLinks(true)} onView={onView} />
       <Slide open={sort} W={W}>
         <Sort close={() => setSort(false)} bottom={bottom} />
@@ -56,7 +56,7 @@ function Slide({ open, W, children }: { open: boolean; W: number; children: Reac
     if (alive) go(v, 1);
   }, [alive]);
   if (!alive) return null;
-  return <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#0a0c11', transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [W, 0] }) }] }]}>{children}</Animated.View>;
+  return <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#000', transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [W, 0] }) }] }]}>{children}</Animated.View>;
 }
 
 const Head = ({ title, back, close }: { title: string; back: string; close: () => void }) => (
@@ -65,43 +65,73 @@ const Head = ({ title, back, close }: { title: string; back: string; close: () =
     <Text style={{ flex: 1, fontSize: 18, fontWeight: '800' }} numberOfLines={1}>{title}</Text>
   </View>
 );
-const Box = ({ title, children }: { title: string; children: ReactNode }) => (
-  <View>
-    <Text style={st.h}>{title}</Text>
-    <View style={st.box}>{children}</View>
-  </View>
-);
 const Note = ({ children }: { children: ReactNode }) => <Text style={st.note}>{children}</Text>;
 
-// Hàng nút chọn một trong vài mức.
-function Pick<K extends keyof Prefs>({ label, k, items, note, after }: { label: string; k: K; items: [Prefs[K], string][]; note?: string; after?: () => void }) {
-  const p = usePrefs();
+// Kiểu Cài đặt của iPhone: nhóm có tiêu đề nhỏ, mỗi dòng một ô biểu tượng màu dịu, chữ ngắn một dòng.
+const Group = ({ title, children }: { title: string; children: ReactNode[] | ReactNode }) => {
+  const rows = (Array.isArray(children) ? children : [children]).filter(Boolean);
   return (
-    <View style={{ gap: 8 }}>
-      <Text style={st.label}>{label}</Text>
-      <View style={st.seg}>
-        {items.map(([v, t]) => (
-          <Press
-            key={t}
-            label={`${label}: ${t}`}
-            onPress={() => {
-              if (p[k] === v) return;
-              setPrefs({ [k]: v } as Partial<Prefs>);
-              after?.();
-            }}
-            style={[st.opt, p[k] === v && { backgroundColor: '#4a5468' }]}>
-            <Text style={{ fontSize: 13, fontWeight: '700', color: p[k] === v ? '#fff' : GREY }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{t}</Text>
-          </Press>
+    <View style={{ marginBottom: 18 }}>
+      <Text style={st.gh}>{title}</Text>
+      <View style={st.list}>
+        {rows.map((r, i) => (
+          <View key={i}>
+            {i > 0 && <View style={st.sep} />}
+            {r}
+          </View>
         ))}
       </View>
-      {!!note && <Note>{note}</Note>}
+    </View>
+  );
+};
+type IconName = Parameters<typeof Icon>[0]['name'];
+function Row({ icon, tint, title, sub, right, onPress, label }: { icon: IconName; tint: string; title: string; sub?: string; right?: ReactNode; onPress?: () => void; label?: string }) {
+  const body = (
+    <View style={st.row}>
+      <View style={[st.ic, { backgroundColor: tint }]}><Icon name={icon} size={17} /></View>
+      <View style={{ flex: 1 }}>
+        <Text style={st.t} numberOfLines={1}>{title}</Text>
+        {!!sub && <Text style={st.sub} numberOfLines={1}>{sub}</Text>}
+      </View>
+      {right}
+      {!!onPress && <Icon name="next" size={15} color={GREY} />}
+    </View>
+  );
+  return onPress ? <Press label={label ?? title} onPress={onPress}>{body}</Press> : body;
+}
+// Nút chia đoạn nằm cuối dòng.
+function Seg<K extends keyof Prefs>({ label, k, items, after }: { label: string; k: K; items: [Prefs[K], string][]; after?: () => void }) {
+  const p = usePrefs();
+  return (
+    <View style={st.seg}>
+      {items.map(([v, t]) => (
+        <Press
+          key={t}
+          label={`${label}: ${t}`}
+          onPress={() => {
+            if (p[k] === v) return;
+            setPrefs({ [k]: v } as Partial<Prefs>);
+            after?.();
+          }}
+          style={[st.opt, p[k] === v && { backgroundColor: '#2a2c2f' }]}>
+          <Text style={{ fontSize: 12.5, fontWeight: '600', color: p[k] === v ? '#eceef0' : GREY }} numberOfLines={1}>{t}</Text>
+        </Press>
+      ))}
     </View>
   );
 }
+function Toggle({ label, k }: { label: string; k: 'skip' | 'turn' }) {
+  const p = usePrefs();
+  return <Switch accessibilityLabel={label} value={p[k]} onValueChange={(v) => setPrefs({ [k]: v } as Partial<Prefs>)} trackColor={{ true: '#6cc49b', false: '#3a3c40' }} thumbColor="#fff" ios_backgroundColor="#3a3c40" />;
+}
+const hm = (t: number) => { const d = new Date(t); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+// Màu ô biểu tượng: dịu, không chói trên nền đen.
+const TINT = { blue: '#3d6ea8', amber: '#a87a2f', violet: '#6a5aa8', red: '#a8463f', teal: '#2f8291', green: '#3f8a63', grey: '#4a4d52' };
 
 function Main({ close, bottom, onSort, onLinks, onView }: { close: () => void; bottom: number; onSort: () => void; onLinks: () => void; onView: () => void }) {
   const chk = useCheck();
-  const bad = Object.values(chk.marks).filter((m) => m === 'loi').length;
+  const marks = Object.values(chk.marks);
+  const good = marks.filter((m) => m === 'ok' || m === 'sua').length;
   const p = usePrefs();
   const rec = useRec();
   const [temp, setTemp] = useState(tempInfo);
@@ -144,71 +174,45 @@ function Main({ close, bottom, onSort, onLinks, onView }: { close: () => void; b
       },
     ]);
   };
+  const linkSub = chk.run ? `Đang dò ${chk.done}/${marks.length}` : chk.at ? `${hm(chk.at)} · ${good}/${marks.length} tốt` : 'Dò mọi kênh, tự sửa link lỗi';
   return (
     <View style={{ flex: 1 }}>
       <Head title="Cài đặt" back="Đóng cài đặt" close={close} />
-      <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: bottom + 24 }}>
-        <Box title="Kênh">
-          <Press label="Sắp xếp và xóa đài" onPress={onSort} style={st.line}>
-            <View style={{ flex: 1 }}>
-              <Text style={st.label}>Sắp xếp và xóa đài</Text>
-              <Text style={st.note} numberOfLines={1}>{gone ? `Đã xóa ${gone} đài địa phương` : 'Kéo để đổi chỗ, xóa đài địa phương không xem'}</Text>
-            </View>
-            <Icon name="next" size={18} />
-          </Press>
-          <Press label="Kiểm tra và sửa link" onPress={onLinks} style={st.line}>
-            <View style={{ flex: 1 }}>
-              <Text style={st.label}>Kiểm tra và sửa link</Text>
-              <Text style={st.note} numberOfLines={1}>{chk.run ? `Đang dò ${chk.done}/${Object.keys(chk.marks).length} kênh` : chk.at ? (bad ? `Lần dò trước: ${bad} kênh chưa xem được` : 'Lần dò trước: mọi kênh đều tốt') : 'Một nút dò mọi kênh, kênh lỗi tự tìm link mới'}</Text>
-            </View>
-            <Icon name="next" size={18} />
-          </Press>
-        </Box>
+      <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: bottom + 24 }}>
+        <Group title="Phát">
+          <Row icon="hd" tint={TINT.blue} title="Xem" right={<Seg label="Chất lượng khi xem" k="view" items={[[0, 'Tự động'], [1080, '1080p'], [720, '720p']]} after={onView} />} />
+          <Row icon="skip" tint={TINT.amber} title="Tự bỏ qua quảng cáo" right={<Toggle label="Tự bấm Bỏ qua quảng cáo" k="skip" />} />
+          <Row icon="turn" tint={TINT.violet} title="Xoay theo máy" right={<Toggle label="Xoay theo máy" k="turn" />} />
+        </Group>
 
-        <Box title="Ghi chương trình">
-          <Pick label="Chất lượng ghi" k="rec" items={[[0, 'Cao nhất'], [720, '720p'], [480, '480p']]} note="Mức thấp cho file nhẹ hơn. Đài chỉ có một mức hình thì ghi theo mức đó." />
-          <Pick label="Khi bấm nút Ghi" k="end" items={[['hoi', 'Hỏi tôi'], ['het', 'Hết chương trình'], ['dung', 'Đến khi dừng']]} />
-          <Note>Đang ghi vẫn đổi sang xem kênh khác được. Khóa máy hoặc ra ngoài app thì iPhone chỉ cho ghi tiếp khi còn một kênh thường đang phát; đang xem kênh trang đài (THVL2-5, An Giang 2, 3) mà ra ngoài thì bản ghi tạm ngưng.</Note>
-          <Pick label="Cảnh báo khi còn trống dưới" k="low" items={[[1, '1 GB'], [2, '2 GB'], [5, '5 GB']]} note={`iPhone đang trống ${free.toFixed(1)} GB. Còn dưới 0,5 GB thì bản ghi tự dừng và lưu lại.`} />
-          <View style={{ gap: 8 }}>
-            <Text style={st.label}>Album trong Ảnh</Text>
-            <TextInput accessibilityLabel="Tên album" value={album} onChangeText={setAlbum} onEndEditing={saveAlbum} onBlur={saveAlbum} maxLength={40} maxFontSizeMultiplier={1} returnKeyType="done" placeholder="Xem Tivi" placeholderTextColor="#6b7486" style={st.input} />
-          </View>
-          <View style={[st.line, { paddingVertical: 0 }]}>
-            <View style={{ flex: 1 }}>
-              <Text style={st.label}>File tạm {size(temp.bytes)}</Text>
-              <Text style={st.note} numberOfLines={2}>{rec ? 'Đang ghi nên chưa xóa được.' : temp.pending ? `${temp.pending} bản ghi chờ lưu vào Ảnh` : temp.bytes ? 'Phần ghi dở của lần trước' : 'Không có gì cần xóa'}</Text>
-            </View>
-            {!rec && temp.bytes > 0 && <Press label="Xóa file tạm" onPress={clean} style={st.btn}><Text style={{ fontSize: 13, fontWeight: '700' }}>Xóa</Text></Press>}
-          </View>
-        </Box>
+        <Group title="Ghi">
+          <Row icon="rec" tint={TINT.red} title="Chất lượng" right={<Seg label="Chất lượng ghi" k="rec" items={[[0, 'Gốc'], [720, '720p'], [480, '480p']]} />} />
+          <Row icon="photo" tint={TINT.teal} title="Album lưu" right={<TextInput accessibilityLabel="Tên album" value={album} onChangeText={setAlbum} onEndEditing={saveAlbum} onBlur={saveAlbum} maxLength={40} maxFontSizeMultiplier={1} returnKeyType="done" placeholder="Xem Tivi" placeholderTextColor="#6a6f74" style={st.input} />} />
+          <Row icon="disk" tint={TINT.grey} title="Báo khi còn trống" sub={`Máy trống ${free.toFixed(1)} GB`} right={<Seg label="Cảnh báo khi còn trống dưới" k="low" items={[[1, '1 GB'], [2, '2 GB'], [5, '5 GB']]} />} />
+        </Group>
 
-        <Box title="Xem">
-          <Pick label="Chất lượng khi xem" k="view" items={[[0, 'Tự động'], [1080, '1080p'], [720, '720p']]} note="Tự động đổi mức theo mạng. Chọn 1080p mà mạng yếu thì hình có thể dừng. Đài không có mức đã chọn thì lấy mức gần nhất; VTV1 1080p luôn tự động." after={onView} />
-          <Pick label="Xoay theo máy" k="turn" items={[[true, 'Bật'], [false, 'Tắt']]} note="Tắt thì chỉ xoay khi bấm nút trên hình. iPhone đang khóa dọc thì app cũng không tự xoay." />
-          <Pick label="Tự bấm Bỏ qua quảng cáo" k="skip" items={[[true, 'Bật'], [false, 'Tắt']]} note="Chỉ bấm khi quảng cáo của đài đã cho bỏ qua. Áp dụng từ lần mở kênh sau." />
-        </Box>
+        <Group title="Kênh">
+          <Row icon="grip" tint={TINT.green} title="Đài địa phương" sub={`Sắp xếp, ẩn${gone ? ` · ${gone} đang ẩn` : ''}`} label="Sắp xếp và xóa đài" onPress={onSort} />
+          <Row icon="link" tint={TINT.green} title="Sửa link" sub={linkSub} label="Kiểm tra và sửa link" onPress={onLinks} />
+        </Group>
 
-        <Box title="Bộ nhớ">
-          <View style={[st.line, { paddingVertical: 0 }]}>
-            <View style={{ flex: 1 }}>
-              <Text style={st.label}>Dọn rác {size(trash)}</Text>
-              <Text style={st.note} numberOfLines={3}>{swept ? `Vừa dọn xong, giải phóng ${size(swept)}.` : 'Bộ nhớ đệm của trang đài, hình và dữ liệu tải tạm, file ghi thừa. Không xóa cài đặt, bản ghi chờ lưu và lựa chọn đủ 18 tuổi.'}</Text>
-            </View>
-            <Press label="Dọn rác" onPress={tidy} style={st.btn}><Text style={{ fontSize: 13, fontWeight: '700' }}>Dọn</Text></Press>
-          </View>
-        </Box>
+        <Group title="Bộ nhớ">
+          <Row icon="trash" tint={TINT.grey} title="Dọn rác" sub={swept ? `Vừa giải phóng ${size(swept)}` : undefined} right={<Press label="Dọn rác" onPress={tidy} style={st.btn}><Text style={st.btnT}>{size(trash)}</Text></Press>} />
+          {temp.bytes > 0 && (
+            <Row icon="file" tint={TINT.grey} title="File ghi tạm" sub={rec ? 'Đang ghi nên chưa xóa được' : temp.pending ? `${temp.pending} bản ghi chờ lưu vào Ảnh` : 'Phần ghi dở lần trước'} right={!rec && <Press label="Xóa file tạm" onPress={clean} style={st.btn}><Text style={st.btnT}>{size(temp.bytes)}</Text></Press>} />
+          )}
+        </Group>
 
-        <Box title="Thông tin">
-          <View style={st.line}><Text style={[st.label, { flex: 1 }]}>Phiên bản</Text><Text style={{ fontSize: 14, color: GREY }}>{app.expo.version} ({COMMIT})</Text></View>
-          <Note>{CHANNELS.length} kênh, lấy từ luồng miễn phí và trang chính thức của các đài. Nội dung và quảng cáo thuộc về đài phát. Bản ghi chỉ để xem riêng.</Note>
-        </Box>
+        <Group title="Thông tin">
+          <Row icon="info" tint={TINT.grey} title="Phiên bản" right={<Text style={{ fontSize: 14, color: GREY }}>{app.expo.version} ({COMMIT})</Text>} />
+        </Group>
+        <Text style={[st.note, { textAlign: 'center' }]}>{CHANNELS.length} kênh từ luồng miễn phí và trang chính thức của các đài. Bản ghi chỉ để xem riêng.</Text>
       </ScrollView>
     </View>
   );
 }
 
-const MARK: Record<Mark, [string, string]> = { cho: ['Chờ', '#6b7486'], do: ['Đang dò…', '#ffd34f'], ok: ['Tốt', '#5fd68a'], sua: ['Đã sửa', '#5eead4'], loi: ['Chưa xem được', '#ff6b5e'] };
+const MARK: Record<Mark, [string, string]> = { cho: ['Chờ', '#6a6f74'], do: ['Đang dò…', '#d9b25f'], ok: ['Tốt', '#6cc49b'], sua: ['Đã sửa', '#6cc49b'], loi: ['Chưa xem được', '#e5534b'] };
 
 // Một nút: dò mọi kênh đang hiện trong danh sách, kênh lỗi tự tìm link mới.
 function Links({ close, bottom }: { close: () => void; bottom: number }) {
@@ -231,7 +235,7 @@ function Links({ close, bottom }: { close: () => void; bottom: number }) {
               <Icon name={c.run ? 'source' : 'check'} size={18} />
               <Text style={{ fontSize: 15, fontWeight: '800' }}>{c.run ? `Đang dò ${c.done}/${n}` : c.at ? 'Kiểm tra lại' : 'Kiểm tra và sửa tất cả'}</Text>
             </Press>
-            {c.run && <Press label="Dừng kiểm tra" onPress={stopCheck} style={[st.big, { width: 84, backgroundColor: '#3a4252' }]}><Text style={{ fontSize: 15, fontWeight: '800' }}>Dừng</Text></Press>}
+            {c.run && <Press label="Dừng kiểm tra" onPress={stopCheck} style={[st.big, { width: 84, backgroundColor: '#26282b' }]}><Text style={{ fontSize: 15, fontWeight: '800' }}>Dừng</Text></Press>}
           </View>
           {n > 0 && (
             <View style={{ gap: 8 }}>
@@ -310,7 +314,7 @@ function Sort({ close, bottom }: { close: () => void; bottom: number }) {
                 const c = byId(id);
                 return (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 11, paddingLeft: 10 }}>
-                    <Press label={`Xóa ${c.name}`} onPress={() => setPrefs({ hidden: [...p.hidden, id] })} style={[st.round, { backgroundColor: '#e5263a' }]}><View style={st.minus} /></Press>
+                    <Press label={`Xóa ${c.name}`} onPress={() => setPrefs({ hidden: [...p.hidden, id] })} style={[st.round, { backgroundColor: '#e5534b' }]}><View style={st.minus} /></Press>
                     <Logo ch={c} size={34} />
                     <Text style={[st.label, { flex: 1 }]} numberOfLines={1}>{c.name}</Text>
                   </View>
@@ -348,18 +352,25 @@ const st = StyleSheet.create({
   head: { height: 56, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
   back: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.1)' },
   h: { fontSize: 14, fontWeight: '700', color: GREY, marginTop: 14, marginBottom: 7 },
-  box: { padding: 14, gap: 18, borderRadius: 18, backgroundColor: '#151922' },
-  list: { borderRadius: 18, backgroundColor: '#151922', overflow: 'hidden' },
+  box: { padding: 14, gap: 18, borderRadius: 18, backgroundColor: '#121314' },
+  list: { borderRadius: 14, backgroundColor: '#121314', overflow: 'hidden' },
+  gh: { fontSize: 12.5, fontWeight: '600', color: GREY, marginLeft: 12, marginBottom: 6, marginTop: 4 },
+  row: { minHeight: 50, paddingHorizontal: 14, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  sep: { height: StyleSheet.hairlineWidth, marginLeft: 56, backgroundColor: '#26282b' },
+  ic: { width: 30, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  t: { fontSize: 15 },
+  sub: { fontSize: 12, color: GREY, marginTop: 1 },
+  btnT: { fontSize: 13, fontWeight: '600' },
   line: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   label: { fontSize: 15, fontWeight: '700' },
   note: { fontSize: 12, lineHeight: 17, color: GREY },
-  seg: { flexDirection: 'row', gap: 3, padding: 3, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.07)' },
-  opt: { flex: 1, height: 34, paddingHorizontal: 4, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
-  input: { height: 42, paddingHorizontal: 12, borderRadius: 12, fontSize: 15, color: '#f3f5f9', backgroundColor: 'rgba(255,255,255,0.07)' },
-  btn: { height: 32, paddingHorizontal: 14, borderRadius: 16, justifyContent: 'center', backgroundColor: '#2c3444' },
+  seg: { flexDirection: 'row', padding: 2, borderRadius: 9, backgroundColor: '#000' },
+  opt: { height: 30, paddingHorizontal: 8, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
+  input: { minWidth: 110, maxWidth: 170, height: 34, textAlign: 'right', fontSize: 14, color: GREY },
+  btn: { height: 32, paddingHorizontal: 14, borderRadius: 16, justifyContent: 'center', backgroundColor: '#1c1d1f' },
   round: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  big: { height: 46, borderRadius: 14, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: '#2f6fe0' },
+  big: { height: 46, borderRadius: 14, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: '#2d5c48' },
   bar: { height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden' },
-  fill: { height: 6, borderRadius: 3, backgroundColor: '#5eead4' },
+  fill: { height: 6, borderRadius: 3, backgroundColor: '#6cc49b' },
   minus: { width: 11, height: 2.5, borderRadius: 1, backgroundColor: '#fff' },
 });

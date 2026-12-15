@@ -168,7 +168,7 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
             <View pointerEvents="box-none" style={[st.top, { paddingHorizontal: side, paddingTop: wide ? Math.max(insets.top, 12) : 8 }]}>
               <View style={{ flex: 1 }} pointerEvents="none">
                 <Text style={{ fontSize: wide ? 20 : 16, fontWeight: '800' }} numberOfLines={1}>{e.ch.name}</Text>
-                {!!title && wide && <Text style={{ fontSize: 14, color: '#d4d9e3' }} numberOfLines={1}>{title}</Text>}
+                {!!title && wide && <Text style={{ fontSize: 14, color: '#c8ccd0' }} numberOfLines={1}>{title}</Text>}
                 {wide && <View style={{ marginTop: 6 }}><RecChip /></View>}
               </View>
               {!!e.web && <Press label="Hiện cả trang" onPress={act(() => flip(true))} style={st.pill}><Text style={st.pillT}>Cả trang</Text></Press>}
@@ -214,7 +214,7 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
         </View>
       )}
       {/* Viền mảnh cho biết khung nào sẽ đổi khi chọn kênh trong danh sách. */}
-      {dual && !wide && aim && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { zIndex: 9, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.85)' }]} />}
+      {dual && !wide && aim && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { zIndex: 9, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.2)' }]} />}
       {e.phase === 'dead' && (
         <View style={st.dead}>
           <Text style={{ fontSize: 17, fontWeight: '800' }}>{e.ch.name} đang không xem được</Text>
@@ -255,13 +255,13 @@ const st = StyleSheet.create({
   mid: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 70 },
   bottom: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   round: { width: 50, height: 50, borderRadius: 25, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
-  sq: { width: 42, height: 42, borderRadius: 13, backgroundColor: 'rgba(70,78,94,0.85)', alignItems: 'center', justifyContent: 'center' },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: 'rgba(50,56,68,0.92)' },
+  sq: { width: 42, height: 42, borderRadius: 13, backgroundColor: 'rgba(40,42,46,0.85)', alignItems: 'center', justifyContent: 'center' },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: 'rgba(34,56,68,0.92)' },
   pillT: { fontSize: 13, fontWeight: '700' },
-  webBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(40,46,58,0.6)', alignItems: 'center', justifyContent: 'center' },
-  webPill: { height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: 'rgba(40,46,58,0.6)', justifyContent: 'center' },
+  webBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(30,32,35,0.6)', alignItems: 'center', justifyContent: 'center' },
+  webPill: { height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: 'rgba(30,32,35,0.6)', justifyContent: 'center' },
   webBar: { position: 'absolute', zIndex: 6, flexDirection: 'row', gap: 8 },
   chipBox: { position: 'absolute', left: 0, right: 0, alignItems: 'center', zIndex: 7 },
-  chip: { paddingHorizontal: 14, height: 32, borderRadius: 16, justifyContent: 'center', backgroundColor: 'rgba(20,24,32,0.9)' },
+  chip: { paddingHorizontal: 14, height: 32, borderRadius: 16, justifyContent: 'center', backgroundColor: 'rgba(18,19,20,0.92)' },
   dead: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 8, backgroundColor: 'rgba(0,0,0,0.78)', alignItems: 'center', justifyContent: 'center', gap: 6, padding: 20 },
 });

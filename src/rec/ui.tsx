@@ -1,13 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Easing, StyleSheet, View } from 'react-native';
+import { ReactNode, useEffect, useRef, useState } from 'react';
+import { Alert, Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 import { hhmm, Program } from '../api';
 import { Channel } from '../channels';
 import { prefs } from '../prefs';
-import { Icon, Marquee, Press, Text } from '../ui';
+import { Icon, Logo, Marquee, Press, tap, Text } from '../ui';
 import { canRecord, freeGB, Rec, recNow, startRec, stopRec, useRec, useRecCh } from './store';
 
-const RED = '#ff3b4a';
-const GREY = '#aeb6c4';
+const RED = '#e5534b';
+const GREY = '#8a8f94';
+const DIM = 'rgba(255,255,255,0.5)';
 const clock = (s: number) => {
   const p = (n: number) => String(Math.floor(n)).padStart(2, '0');
   return s >= 3600 ? `${Math.floor(s / 3600)}:${p((s % 3600) / 60)}:${p(s % 60)}` : `${p(s / 60)}:${p(s % 60)}`;
@@ -82,12 +83,13 @@ export function FrameRow({ ch, title, sound, aim, onAim, onSound, onClose }: { c
   const r = useRec();
   const mine = r?.ch.id === ch.id ? r : null;
   return (
-    <View style={[st.row2, sound && { backgroundColor: 'rgba(94,234,212,0.13)' }]}>
-      <Press label={sound ? `${ch.name} đang có tiếng` : `Nghe tiếng ${ch.name}`} onPress={onSound} style={st.ear}><View style={{ opacity: sound ? 1 : 0.45 }}><Icon name={sound ? 'sound' : 'mute'} size={23} /></View></Press>
-      <Press label={aim ? `Chọn kênh trong danh sách sẽ đổi ở khung ${ch.name}` : `Đổi kênh ở khung ${ch.name}`} onPress={onAim} style={st.name}>
-        <Text style={{ fontSize: 13, fontWeight: '800' }}>{ch.name}</Text>
-        <View style={{ flex: 1 }}><Marquee text={title} style={{ fontSize: 12, color: GREY }} /></View>
-        <View style={[st.aim, aim && st.aimOn]}><Text style={{ fontSize: 13, fontWeight: '800', color: aim ? '#0a0c11' : '#d4d9e3' }}>Đổi kênh</Text></View>
+    <View style={[st.row2, { opacity: 0.8 }]}>
+      <Press label={`Chọn kênh ${ch.name} để đổi`} onPress={onAim} style={st.name}>
+        <Logo ch={ch} size={24} />
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontSize: 14, fontWeight: '700' }} numberOfLines={1}>{ch.name}</Text>
+          <Marquee text={title} style={{ fontSize: 12, color: GREY }} />
+        </View>
       </Press>
       {mine && (
         <Press label="Dừng ghi ngay" onPress={askStop} style={st.rec2}>
@@ -96,8 +98,29 @@ export function FrameRow({ ch, title, sound, aim, onAim, onSound, onClose }: { c
           {!mine.saving && <View style={st.stop} />}
         </Press>
       )}
-      <Press label={`Đóng khung ${ch.name}`} onPress={onClose} style={st.ear}><Icon name="close" size={21} /></Press>
+      {/* Loa và Đổi kênh: đang chọn thì biểu tượng trắng trên nền tròn mờ; không chọn thì trắng mờ, không nền. */}
+      <Btn label={sound ? `${ch.name} đang có tiếng` : `Nghe tiếng ${ch.name}`} on={sound} onPress={onSound}><Icon name={sound ? 'sound' : 'mute'} size={20} color={sound ? '#fff' : DIM} /></Btn>
+      <Btn label={aim ? `Chọn kênh trong danh sách sẽ đổi ở khung ${ch.name}` : `Đổi kênh ở khung ${ch.name}`} on={aim} onPress={onAim}><Icon name="swap" size={20} color={aim ? '#fff' : DIM} /></Btn>
+      <Btn label={`Đóng khung ${ch.name}`} on={false} onPress={onClose}><Icon name="close" size={20} color={DIM} /></Btn>
     </View>
+  );
+}
+
+// Nút dưới khung: chạm thì nhún nhẹ và rung rất nhẹ; vòng nền 36 hiện hay ẩn mờ dần khi đổi trạng thái chọn.
+function Btn({ label, on, onPress, children }: { label: string; on: boolean; onPress: () => void; children: ReactNode }) {
+  const k = useRef(new Animated.Value(1)).current;
+  const o = useRef(new Animated.Value(on ? 1 : 0)).current;
+  useEffect(() => {
+    Animated.timing(o, { toValue: on ? 1 : 0, duration: 200, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+  }, [on]);
+  const to = (v: number) => Animated.spring(k, { toValue: v, speed: 40, bounciness: v === 1 ? 8 : 0, useNativeDriver: true }).start();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={2} style={st.ear} onPressIn={() => to(0.9)} onPressOut={() => to(1)} onPress={() => { tap(); onPress(); }}>
+      <Animated.View style={{ transform: [{ scale: k }] }}>
+        <Animated.View style={[st.dot, st.on, { position: 'absolute', opacity: o }]} />
+        <View style={st.dot}>{children}</View>
+      </Animated.View>
+    </Pressable>
   );
 }
 
@@ -113,8 +136,8 @@ export function RecChip() {
   );
 }
 
-const Choice = ({ a, b, onPress }: { a: string; b: string; onPress: () => void }) => (
-  <Press label={a} onPress={onPress} style={st.row}>
+const Choice = ({ a, b, onPress, off }: { a: string; b: string; onPress: () => void; off?: boolean }) => (
+  <Press label={a} onPress={onPress} style={[st.row, off && { opacity: 0.4 }]}>
     <View style={st.ring}><View style={st.disc} /></View>
     <View style={{ flex: 1 }}>
       <Text style={{ fontSize: 15, fontWeight: '700' }}>{a}</Text>
@@ -143,34 +166,36 @@ export function RecSheet({ ch, cur, server, close }: { ch: Channel; cur?: Progra
         <Text style={st.msg}>iPhone chỉ còn {free.toFixed(1)} GB trống, không đủ để ghi.</Text>
       ) : (
         <>
-          {cur && <Choice a="Ghi hết chương trình này" b={`${cur.title} · đến ${hhmm(cur.to)}`} onPress={() => go(cur.to)} />}
+          <Choice a="Ghi hết chương trình này" b={cur ? `${cur.title} · đến ${hhmm(cur.to)}` : 'Kênh này chưa có lịch'} off={!cur} onPress={() => cur && go(cur.to)} />
           <Choice a="Ghi đến khi bấm dừng" b="Tự dừng nếu máy sắp hết chỗ" onPress={() => go(null)} />
           <Text style={[st.note, free < prefs().low && { color: '#ffb13d' }]}>
             Còn trống {free.toFixed(1)} GB, mỗi giờ ghi tốn khoảng {prefs().rec === 480 ? '0,5 GB' : prefs().rec === 720 ? '1 GB' : '1 đến 1,8 GB'}.{free < prefs().low ? ' Chỗ trống ít, chỉ nên ghi ngắn.' : ''}
           </Text>
-          <Text style={st.note}>Để cuộc gọi không chen ngang: bật Chế độ máy bay rồi bật lại Wi-Fi. Khóa máy hoặc ra ngoài app vẫn ghi, miễn là còn một kênh thường đang phát. Bản ghi chỉ để xem riêng.</Text>
+          <Text style={st.note}>Khóa máy hay ra ngoài app vẫn ghi khi còn một kênh thường đang phát. Bản ghi chỉ để xem riêng.</Text>
         </>
       )}
+      <Press label="Hủy" onPress={close} style={st.cancel}><Text style={{ fontSize: 15, fontWeight: '600', color: GREY }}>Hủy</Text></Press>
     </View>
   );
 }
 
 const st = StyleSheet.create({
+  cancel: { height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#121314', marginTop: 2 },
   ring: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   disc: { width: 12, height: 12, borderRadius: 6, backgroundColor: RED },
   stop: { width: 9, height: 9, borderRadius: 2, backgroundColor: RED },
-  bar: { height: 46, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(255,59,74,0.14)' },
+  bar: { height: 46, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(229,83,75,0.12)' },
   t: { fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
   btn: { height: 30, paddingHorizontal: 14, borderRadius: 15, justifyContent: 'center', backgroundColor: RED },
   two: { width: 38, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)' },
-  row2: { height: ROW2, paddingHorizontal: 2, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#12161f' },
+  row2: { height: ROW2, paddingHorizontal: 2, flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: '#121314' },
   ear: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center' },
-  name: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, height: 46 },
-  aim: { height: 34, paddingHorizontal: 12, borderRadius: 17, justifyContent: 'center', borderWidth: 1, borderColor: '#3a4252' },
-  aimOn: { backgroundColor: '#fff', borderColor: '#fff' },
-  rec2: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: 'rgba(255,59,74,0.22)' },
-  chip: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: 'rgba(15,18,25,0.6)' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 14, backgroundColor: '#232a38' },
+  name: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, height: 46, paddingLeft: 8 },
+  dot: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  on: { backgroundColor: 'rgba(255,255,255,0.09)' },
+  rec2: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: 'rgba(229,83,75,0.2)' },
+  chip: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.6)' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 14, backgroundColor: '#1c1d1f' },
   msg: { color: GREY, paddingVertical: 12 },
   note: { fontSize: 12, lineHeight: 17, color: GREY },
 });

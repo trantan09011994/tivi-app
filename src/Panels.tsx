@@ -11,7 +11,7 @@ import { Icon, Logo, Marquee, Press, tap, Text, thud } from './ui';
 
 export type Day = Record<string, Program[]> | 'lỗi';
 const DAYS = ['Hôm qua', 'Hôm nay', 'Ngày mai'];
-const GREY = '#aeb6c4';
+const GREY = '#8a8f94';
 
 const useSlide = (to: number, ms = 280) => {
   const v = useRef(new Animated.Value(to)).current;
@@ -124,7 +124,8 @@ const Cell = memo(function Cell({ c, w, logo, on, other, title, live, pick, hold
         if (!can) return;
         // Chạm nhanh thì thanh không hiện: chỉ chạy khi đã giữ quá 0,3 giây.
         clearTimeout(t.current);
-        t.current = setTimeout(() => Animated.timing(v, { toValue: 1, duration: HOLD - 150, easing: Easing.linear, useNativeDriver: false }).start(), 150);
+        // Bắt đầu giữ: rung rất nhẹ một cái; đủ 0,6 giây mở 2 kênh thì rung rõ hơn.
+        t.current = setTimeout(() => (tap(), Animated.timing(v, { toValue: 1, duration: HOLD - 150, easing: Easing.linear, useNativeDriver: false }).start()), 150);
       }}
       onPressOut={() => {
         clearTimeout(t.current);
@@ -136,7 +137,7 @@ const Cell = memo(function Cell({ c, w, logo, on, other, title, live, pick, hold
         pick(c);
       }}
       onLongPress={can ? () => (thud(), hold!(c)) : undefined}
-      style={({ pressed }) => [st.cell, { width: w }, (on || other) && { borderColor: on ? c.c[0] : '#5b6474', backgroundColor: '#1d222d' }, pressed && { opacity: 0.8 }]}>
+      style={({ pressed }) => [st.cell, { width: w }, (on || other) && { borderColor: on ? c.c[0] : '#4a4d52', backgroundColor: '#1c1d1f' }, pressed && { opacity: 0.8 }]}>
       {can && <Animated.View pointerEvents="none" style={[st.hold, { backgroundColor: c.c[0], width: v.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />}
       <Logo ch={c} size={logo} />
       <View style={{ flex: 1, gap: 2 }}>
@@ -170,7 +171,7 @@ export const Grid = memo(function Grid({ W, bottom, active, other, show, onAir, 
             {g === 'DP' && (
               <View style={{ flexDirection: 'row', gap: 7, marginBottom: 8, marginHorizontal: 4 }}>
                 {[null, ...AREAS].map((a) => (
-                  <Press key={a ?? 'all'} label={a ? `Miền ${a}` : 'Tất cả các miền'} onPress={() => setArea(a)} style={[st.chip, { flex: 1, height: 30, paddingHorizontal: 0 }, area === a && { backgroundColor: '#3a4252' }]}>
+                  <Press key={a ?? 'all'} label={a ? `Miền ${a}` : 'Tất cả các miền'} onPress={() => setArea(a)} style={[st.chip, { flex: 1, height: 30, paddingHorizontal: 0 }, area === a && { backgroundColor: '#26282b' }]}>
                     <Text style={st.chipT}>{a ? `Miền ${a}` : 'Tất cả'}</Text>
                   </Press>
                 ))}
@@ -234,7 +235,7 @@ export const Schedule = memo(function Schedule({ epg, load, active, now, bottom,
         </ScrollView>
         <View style={[st.chips, { flexDirection: 'row', paddingTop: 8 }]}>
           {DAYS.map((d, i) => (
-            <Press key={d} onPress={() => setOff(i - 1)} style={[st.chip, { flex: 1 }, off === i - 1 && { backgroundColor: '#3a4252' }]}><Text style={st.chipT}>{d}</Text></Press>
+            <Press key={d} onPress={() => setOff(i - 1)} style={[st.chip, { flex: 1 }, off === i - 1 && { backgroundColor: '#26282b' }]}><Text style={st.chipT}>{d}</Text></Press>
           ))}
         </View>
       </View>
@@ -258,7 +259,7 @@ export function Sheet({ open, close, e, cur, wide, bottom }: SheetProps) {
   useEffect(() => {
     if (open) setKind(open);
   }, [open]);
-  const v = useSlide(open ? 1 : 0, 260);
+  const v = useSlide(open ? 1 : 0, 250);
   return (
     <View pointerEvents={open ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, { zIndex: 20, justifyContent: 'flex-end', alignItems: 'center' }]}>
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.55)', opacity: v }]}>
@@ -276,8 +277,8 @@ export function Sheet({ open, close, e, cur, wide, bottom }: SheetProps) {
             if (!on) e.tune(e.ch, { pick: i, page: s.kind === 'web' });
           };
           return (
-            <Press key={i} onPress={pick} style={[st.src, on && { backgroundColor: '#2c3444' }]}>
-              <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: on || h ? '#41d67c' : h === false ? '#ff4d5a' : '#5b6474' }} />
+            <Press key={i} onPress={pick} style={[st.src, on && { backgroundColor: '#1c1d1f' }]}>
+              <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: on || h ? '#41d67c' : h === false ? '#ff4d5a' : '#4a4d52' }} />
               <View style={{ flex: 1 }}>
                 <Text style={{ fontSize: 15, fontWeight: '700' }}>Nguồn {i + 1}{on ? ' · đang xem' : ''}</Text>
                 <Text style={{ fontSize: 12, color: GREY }} numberOfLines={1}>{s.host}</Text>
@@ -295,7 +296,7 @@ const st = StyleSheet.create({
   tip: { fontSize: 12, color: '#7d8698', textAlign: 'center', marginTop: 8, marginBottom: -2 },
   hold: { position: 'absolute', left: 0, bottom: 0, height: 3, opacity: 0.9 },
   glow: { position: 'absolute', left: 0, right: 0, top: 0 },
-  btn: { paddingHorizontal: 18, height: 42, borderRadius: 21, backgroundColor: '#2c3444', alignItems: 'center', justifyContent: 'center' },
+  btn: { paddingHorizontal: 18, height: 42, borderRadius: 21, backgroundColor: '#1c1d1f', alignItems: 'center', justifyContent: 'center' },
   tv360: { paddingHorizontal: 10, height: 30, borderRadius: 15, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
   rec: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
   time: { fontSize: 12, color: GREY, fontVariant: ['tabular-nums'] },
@@ -305,13 +306,13 @@ const st = StyleSheet.create({
   thumb: { position: 'absolute', left: 3, top: 3, bottom: 3, borderRadius: 11, backgroundColor: 'rgba(255,255,255,0.18)' },
   prog: { fontSize: 10.5, color: GREY },
   h: { marginLeft: 6, fontSize: 14, fontWeight: '700', color: GREY, marginTop: 12, marginBottom: 6 },
-  cell: { flexDirection: 'row', alignItems: 'center', gap: 7, height: CELL - 5, paddingHorizontal: 5, borderRadius: 13, borderWidth: 1.5, borderColor: 'transparent', backgroundColor: '#151922' },
-  q: { alignSelf: 'flex-start', fontSize: 11, fontWeight: '700', color: '#cfd6e2', backgroundColor: 'rgba(255,255,255,0.1)', paddingHorizontal: 6, paddingVertical: 1, borderRadius: 5, overflow: 'hidden' },
+  cell: { flexDirection: 'row', alignItems: 'center', gap: 7, height: CELL - 5, paddingHorizontal: 5, borderRadius: 13, borderWidth: 1.5, borderColor: 'transparent', backgroundColor: '#121314' },
+  q: { alignSelf: 'flex-start', fontSize: 11, fontWeight: '700', color: '#c8ccd0', backgroundColor: 'rgba(255,255,255,0.1)', paddingHorizontal: 6, paddingVertical: 1, borderRadius: 5, overflow: 'hidden' },
   chips: { paddingHorizontal: 16, paddingTop: 12, gap: 8 },
-  chip: { height: 34, paddingHorizontal: 13, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: '#181d27' },
+  chip: { height: 34, paddingHorizontal: 13, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: '#121314' },
   chipT: { fontSize: 13, fontWeight: '700' },
   row: { height: ROW - 4, marginBottom: 4, paddingHorizontal: 10, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  live: { paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6, backgroundColor: '#e5263a' },
-  sheet: { padding: 16, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: '#171c26' },
+  live: { paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6, backgroundColor: '#e5534b' },
+  sheet: { padding: 16, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: '#000', borderTopWidth: StyleSheet.hairlineWidth, borderColor: '#26282b' },
   src: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 14 },
 });

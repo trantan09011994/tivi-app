@@ -10,9 +10,15 @@ export const INLINE = `(function () {
   }
   var none = function () { return Promise.resolve(); };
   var V = HTMLVideoElement.prototype, M = HTMLMediaElement.prototype, play = M.play, make = Document.prototype.createElement;
+  // Trang không tự bật toàn màn hình được; bản gốc giữ lại cho nút "Trình phát iPhone" người xem tự chạm.
+  window.__xtEnter = V.webkitEnterFullscreen;
   ['webkitEnterFullscreen', 'webkitEnterFullScreen'].forEach(function (k) { try { V[k] = function () {}; } catch (e) {} });
+  // Khung trên cùng: video im cho tới khi app bật tiếng cho khung này (tránh tiếng lọt sang khung đang nghe lúc trang mới nạp).
+  var top = window.top === window;
+  function hush(v) { if (top && !window.__xtLoud && !v.muted) v.muted = true; }
+  if (top) ['play', 'volumechange', 'loadeddata'].forEach(function (n) { document.addEventListener(n, function (e) { if (e.target && e.target.tagName === 'VIDEO') hush(e.target); }, true); });
   ['requestFullscreen', 'webkitRequestFullscreen', 'webkitRequestFullScreen'].forEach(function (k) { try { if (k in Element.prototype) Element.prototype[k] = none; } catch (e) {} });
-  M.play = function () { if (this.tagName === 'VIDEO') mark(this); return play.apply(this, arguments); };
+  M.play = function () { if (this.tagName === 'VIDEO') { mark(this); hush(this); } return play.apply(this, arguments); };
   Document.prototype.createElement = function () { var e = make.apply(this, arguments); if (e.tagName === 'VIDEO') mark(e); return e; };
   function scan(n) { if (n.tagName === 'VIDEO') mark(n); else if (n.querySelectorAll) [].forEach.call(n.querySelectorAll('video'), mark); }
   new MutationObserver(function (l) { l.forEach(function (m) { [].forEach.call(m.addedNodes, scan); }); }).observe(document, { childList: true, subtree: true });
@@ -69,7 +75,7 @@ export const CINEMA = `(function () {
     return out;
   }
   // Trang nạp ngầm thì im tiếng; app cho hiện hình mới bật tiếng.
-  window.__xtSound = function (v) { quiet = !v; vids().forEach(function (x) { x.muted = quiet; }); };
+  window.__xtSound = function (v) { quiet = !v; window.__xtLoud = !!v; vids().forEach(function (x) { x.muted = quiet; }); };
   // Mở lại app: phát tiếp mọi video đang dừng của trang (iPhone dừng video trong trang khi app ra nền),
   // đứng quá lâu thì nhảy tới hình trực tiếp.
   window.__xtResume = function () {
@@ -100,7 +106,7 @@ export const CINEMA = `(function () {
     b.id = id;
     b.setAttribute('role', 'button');
     b.setAttribute('aria-label', label);
-    b.style.cssText = 'position:fixed;z-index:2147483647;width:42px;height:42px;border-radius:13px;background:rgba(70,78,94,.85);display:none;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent';
+    b.style.cssText = 'position:fixed;z-index:2147483647;width:42px;height:42px;border-radius:13px;background:rgba(40,42,46,.85);display:none;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent';
     b.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + svg + '</svg>';
     b.addEventListener('click', function (ev) {
       ev.preventDefault();
@@ -119,10 +125,10 @@ export const CINEMA = `(function () {
     setTimeout(function () { say(v.webkitPresentationMode === 'picture-in-picture' || v.ownerDocument.pictureInPictureElement === v ? 'pip:ok' : 'pip:wait'); }, 900);
   }
   function fullNow(v) {
-    if (!v.webkitEnterFullscreen) return pipNow(v);
+    if (!(window.__xtEnter || v.webkitEnterFullscreen)) return pipNow(v);
     fullOn = true;
     v.addEventListener('webkitendfullscreen', function end() { v.removeEventListener('webkitendfullscreen', end); fullOn = false; setTimeout(function () { if (v.paused) v.play().catch(function () {}); }, 300); });
-    v.webkitEnterFullscreen();
+    (window.__xtEnter || v.webkitEnterFullscreen).call(v);
     say('pip:full');
   }
   window.__xtUi = function (on, left, bottom) {
@@ -302,13 +308,21 @@ export const CINEMA = `(function () {
     if (h !== halted) { halted = h; say(h ? 'run:0' : 'run:1'); }
   }
   window.__xt = function (v) { on = v; clear(); tick(); };
-  setInterval(tick, 400);
-  // Lúc có quảng cáo thì canh nút Bỏ qua dày hơn để bấm ngay khi vừa hết giờ chờ.
-  setInterval(function () {
+  // Nhịp canh trang: 0,4 giây lúc mới mở hoặc có quảng cáo, ổn định rồi thì 1 giây cho máy nhẹ.
+  var born = Date.now();
+  (function loop() { tick(); setTimeout(loop, ad || halted || Date.now() - born < 15000 || !box ? 400 : 1000); })();
+  // Nút Bỏ qua: theo dõi thay đổi trong trang lúc có quảng cáo, nút vừa hiện là bấm (gộp mỗi khung hình một lần).
+  var queued = false;
+  function look() {
+    queued = false;
     if (!ad || window.__xtNoSkip) return;
     var b = skipBtn();
     if (b && b !== skipDone) { skipDone = b; skip = 0; skipAt = Date.now(); press(b); }
-  }, 120);
-  tick();
+  }
+  try {
+    new MutationObserver(function () { if (ad && !queued) { queued = true; requestAnimationFrame(look); } })
+      .observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'disabled', 'hidden'] });
+  } catch (e) {}
+  setInterval(function () { if (ad) look(); }, 250);
 })();
 true;`;

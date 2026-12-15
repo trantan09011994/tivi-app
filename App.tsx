@@ -17,7 +17,7 @@ import { followDevice, turn } from './src/turn';
 import { Icon, Press, Text } from './src/ui';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
-const bg = { flex: 1, backgroundColor: '#0a0c11', overflow: 'hidden' } as const;
+const bg = { flex: 1, backgroundColor: '#000', overflow: 'hidden' } as const;
 
 export default function App() {
   return (
@@ -43,7 +43,7 @@ class Guard extends Component<{ children: ReactNode }, { bad: boolean }> {
     return (
       <View style={[bg, { justifyContent: 'center', alignItems: 'center', gap: 16 }]}>
         <Text style={{ fontSize: 18, fontWeight: '700' }}>App gặp lỗi</Text>
-        <Press onPress={() => this.setState({ bad: false })} style={{ padding: 14, borderRadius: 20, backgroundColor: '#2c3444' }}>
+        <Press onPress={() => this.setState({ bad: false })} style={{ padding: 14, borderRadius: 20, backgroundColor: '#1c1d1f' }}>
           <Text style={{ fontWeight: '700' }}>Mở lại</Text>
         </Press>
       </View>
@@ -209,13 +209,8 @@ function Root() {
 
   const { cur, next } = onAir(e.ch);
   at.current.cur = cur;
-  // Theo cách ghi đã chọn trong Cài đặt; sắp hết chỗ hoặc kênh không có lịch thì vẫn mở bảng hỏi.
-  const record = useCallback(() => {
-    const { e, cur } = at.current;
-    const how = prefs().end;
-    if (recNow() || how === 'hoi' || freeGB() < prefs().low || (how === 'het' && !cur)) return setSheet('ghi');
-    startRec(e.ch, cur?.title ?? '', how === 'het' ? cur!.to : null, e.sources[e.idx]?.host ?? '');
-  }, []);
+  // Bấm Ghi lúc nào cũng hỏi: ghi hết chương trình hay ghi đến khi dừng.
+  const record = useCallback(() => setSheet('ghi'), []);
   ask.current = record;
   const sources = useCallback(() => setSheet('nguon'), []);
   const gearOn = useCallback(() => setGear(true), []);
@@ -255,8 +250,8 @@ function Root() {
           <View style={[frame, { top: tall, height: V, zIndex: 3, alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#11151d' }]}>
             <Icon name="two" size={30} />
             <Text style={{ fontSize: 16, fontWeight: '800' }}>Chọn kênh cho khung dưới</Text>
-            <Text style={{ fontSize: 13, color: '#aeb6c4' }}>Chạm một kênh trong danh sách bên dưới</Text>
-            <Press label="Thôi xem 2 kênh" onPress={() => shut(1 - main)} style={{ marginTop: 4, height: 32, paddingHorizontal: 16, borderRadius: 16, justifyContent: 'center', backgroundColor: '#2c3444' }}><Text style={{ fontSize: 13, fontWeight: '700' }}>Thôi</Text></Press>
+            <Text style={{ fontSize: 13, color: '#8a8f94' }}>Chạm một kênh trong danh sách bên dưới</Text>
+            <Press label="Thôi xem 2 kênh" onPress={() => shut(1 - main)} style={{ marginTop: 4, height: 32, paddingHorizontal: 16, borderRadius: 16, justifyContent: 'center', backgroundColor: '#1c1d1f' }}><Text style={{ fontSize: 13, fontWeight: '700' }}>Thôi</Text></Press>
           </View>
         )}
       </Animated.View>

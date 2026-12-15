@@ -86,7 +86,7 @@ export function DragList({ ids, h, row, name, onChange, scroller }: Props) {
   return (
     <View style={{ height: ids.length * h }}>
       {ids.map((id) => (
-        <Animated.View key={id} style={{ position: 'absolute', left: 0, right: 0, height: h, flexDirection: 'row', alignItems: 'center', borderRadius: 12, zIndex: held === id ? 2 : 1, backgroundColor: held === id ? '#2c3444' : 'transparent', transform: [{ translateY: ys[id] }] }}>
+        <Animated.View key={id} style={{ position: 'absolute', left: 0, right: 0, height: h, flexDirection: 'row', alignItems: 'center', borderRadius: 12, zIndex: held === id ? 2 : 1, backgroundColor: held === id ? '#1c1d1f' : 'transparent', transform: [{ translateY: ys[id] }] }}>
           <View style={{ flex: 1 }}>{row(id)}</View>
           <View accessibilityLabel={`Kéo ${name(id)}`} {...pan(id)} style={{ width: 52, height: h, alignItems: 'center', justifyContent: 'center', opacity: 0.7 }}>
             <Icon name="grip" size={20} />
