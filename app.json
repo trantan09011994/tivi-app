@@ -2,16 +2,18 @@
   "expo": {
     "name": "XemTivi",
     "slug": "xem-tivi",
-    "version": "1.9.0",
+    "version": "2.0.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#0a0c11",
-    "platforms": ["ios"],
+    "backgroundColor": "#000000",
+    "platforms": [
+      "ios"
+    ],
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.trantan.xemtivi",
-      "buildNumber": "10",
+      "buildNumber": "11",
       "infoPlist": {
         "CFBundleDisplayName": "Xem Tivi",
         "ITSAppUsesNonExemptEncryption": false,
@@ -19,10 +21,31 @@
       }
     },
     "plugins": [
-      ["expo-splash-screen", {"backgroundColor": "#0a0c11", "image": "./assets/splash-icon.png", "imageWidth": 160}],
-      ["expo-video", {"supportsBackgroundPlayback": true, "supportsPictureInPicture": true}],
-      ["expo-media-library", {"photosPermission": "Xem Tivi cần quyền này để gom bản ghi vào album Xem Tivi.", "savePhotosPermission": "Xem Tivi cần quyền này để lưu chương trình đã ghi vào Thư viện ảnh.", "isAccessMediaLocationEnabled": false}],
-      "expo-screen-orientation"
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#000000",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160
+        }
+      ],
+      [
+        "expo-video",
+        {
+          "supportsBackgroundPlayback": true,
+          "supportsPictureInPicture": true
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Xem Tivi cần quyền này để gom bản ghi vào album Xem Tivi.",
+          "savePhotosPermission": "Xem Tivi cần quyền này để lưu chương trình đã ghi vào Thư viện ảnh.",
+          "isAccessMediaLocationEnabled": false
+        }
+      ],
+      "expo-screen-orientation",
+      "@bacons/apple-targets"
     ]
   }
 }

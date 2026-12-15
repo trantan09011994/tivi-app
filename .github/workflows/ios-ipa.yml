@@ -43,6 +43,8 @@ jobs:
         run: |
           APP=build/Build/Products/Release-iphoneos/XemTivi.app
           test -s "$APP/main.jsbundle"
+          # Widget lịch phải nằm trong app.
+          test -f "$APP/PlugIns/LichViet.appex/LichViet"
           mkdir Payload
           cp -R "$APP" Payload/
           zip -qry XemTivi.ipa Payload
