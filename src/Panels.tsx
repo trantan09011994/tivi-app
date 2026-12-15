@@ -106,8 +106,8 @@ function useWindow() {
 }
 
 // Mỗi ô tự nhớ: đổi kênh hay sang chương trình mới thì chỉ ô liên quan vẽ lại.
-// Giữ 2 giây lên một kênh khác: mở xem 2 kênh. Giữ được một lúc thì thanh dưới ô chạy dần cho biết sắp mở.
-const HOLD = 2000;
+// Giữ một chút (0,6 giây) lên một kênh khác: mở xem 2 kênh. Thanh dưới ô chạy dần cho biết sắp mở.
+const HOLD = 600;
 type CellProps = { c: Channel; w: number; logo: number; on: boolean; other: boolean; title: string; live: boolean; pick: (c: Channel) => void; hold?: (c: Channel) => void };
 const Cell = memo(function Cell({ c, w, logo, on, other, title, live, pick, hold }: CellProps) {
   const v = useRef(new Animated.Value(0)).current;
@@ -117,14 +117,14 @@ const Cell = memo(function Cell({ c, w, logo, on, other, title, live, pick, hold
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={c.name}
-      accessibilityHint={can ? 'Giữ 2 giây để xem 2 kênh' : undefined}
+      accessibilityHint={can ? 'Giữ một chút để xem 2 kênh' : undefined}
       hitSlop={4}
       delayLongPress={HOLD}
       onPressIn={() => {
         if (!can) return;
         // Chạm nhanh thì thanh không hiện: chỉ chạy khi đã giữ quá 0,3 giây.
         clearTimeout(t.current);
-        t.current = setTimeout(() => Animated.timing(v, { toValue: 1, duration: HOLD - 300, easing: Easing.linear, useNativeDriver: false }).start(), 300);
+        t.current = setTimeout(() => Animated.timing(v, { toValue: 1, duration: HOLD - 150, easing: Easing.linear, useNativeDriver: false }).start(), 150);
       }}
       onPressOut={() => {
         clearTimeout(t.current);
@@ -159,7 +159,7 @@ export const Grid = memo(function Grid({ W, bottom, active, other, show, onAir, 
   let y = 0;
   return (
     <ScrollView {...win.props} contentContainerStyle={{ paddingHorizontal: 8, paddingBottom: bottom + 24 }}>
-      {!!hold && !other && <Text style={st.tip}>Giữ 2 giây lên một kênh khác để xem 2 kênh cùng lúc</Text>}
+      {!!hold && !other && <Text style={st.tip}>Giữ một chút lên một kênh khác để xem 2 kênh cùng lúc</Text>}
       {groups.filter((g) => all.some((c) => c.group === g)).map((g) => {
         const list = all.filter((c) => c.group === g && (g !== 'DP' || !area || c.area === area));
         const top = y + (g === 'DP' ? 73 : 35);

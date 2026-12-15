@@ -74,7 +74,7 @@ export function useEngine(first: string, idle = false) {
   const token = useRef(0);
   const fading = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastTune = useRef(0);
-  const r = useRef({ ch, front: 0, idx: 0, muted: false, web: 0, shown: false, pages: [] as Page[], key: 0, on: {} as Record<number, (ok: boolean) => void>, full: {} as Record<number, boolean>, phase: (idle ? 'off' : 'loading') as Phase, quiet: idle, cap: 0, move: Date.now(), last: -1, revived: 0, good: {} as Record<string, { i: number; at: number }>, bad: {} as Record<string, number>, host: '', halt: 0, kick: 0 }).current;
+  const r = useRef({ ch, front: 0, idx: 0, muted: false, web: 0, shown: false, pages: [] as Page[], key: 0, on: {} as Record<number, (ok: boolean) => void>, full: {} as Record<number, boolean>, phase: (idle ? 'off' : 'loading') as Phase, quiet: idle, cap: 0, move: Date.now(), last: -1, revived: 0, good: {} as Record<string, { i: number; at: number }>, bad: {} as Record<string, number>, host: '', halt: 0, kick: 0, gone: false, back: 0 }).current;
   const phaseTo = (p: Phase) => setPhase((r.phase = p));
   const mute = () => r.muted || r.quiet;
 
@@ -306,6 +306,13 @@ export function useEngine(first: string, idle = false) {
     phaseTo('dead');
     setRetryIn(hasStream(r.ch) ? 12 : 30);
   };
+  // iPhone thu hồi trang đài (thường lúc app ở nền lâu hay máy thiếu bộ nhớ): không báo lỗi,
+  // nạp lại trang ngay nếu đang mở app, còn ở nền thì đợi lúc mở lại app.
+  const webGone = useCallback((key: number) => {
+    if (key !== r.web || r.on[key]) return webFailed(key);
+    if (AppState.currentState === 'active') tune(r.ch, { page: true, pick: r.idx });
+    else r.gone = true;
+  }, []);
   const webFailed = useCallback((key: number) => {
     if (r.on[key]) return r.on[key](false);
     if (key !== r.web) return;
@@ -342,7 +349,8 @@ export function useEngine(first: string, idle = false) {
       // 9 giây vẫn đứng thì nạp lại trang, trang cũ giữ hình tới khi trang mới lên.
       if (r.phase === 'ok' && r.web && r.halt && AppState.currentState === 'active') {
         const t = Date.now() - r.halt;
-        if (t > 9e3) {
+        // Vừa mở lại app thì chờ ngắn hơn (4 giây) rồi nạp lại trang cho nhanh có hình.
+        if (t > (Date.now() - r.back < 20e3 ? 4e3 : 9e3)) {
           r.halt = 0;
           setHaltOn(false);
           tune(r.ch, { page: true, pick: r.idx });
@@ -395,7 +403,11 @@ export function useEngine(first: string, idle = false) {
       // Rời app khi đang xem trang đài: đưa video của trang vào cửa sổ nhỏ (khung có tiếng mới làm).
       // Phải gọi lúc app còn trên màn hình, nên làm ngay khi app bắt đầu rời (inactive).
       if (s === 'inactive' && was === 'active' && r.web && !r.quiet && r.phase === 'ok') js(r.web, 'window.__xtPip&&__xtPip(true)');
-      if (s === 'active' && r.web) js(r.web, 'window.__xtPip&&__xtPip(false);window.__xtResume&&__xtResume()');
+      if (s === 'active' && r.gone) {
+        r.gone = false;
+        if (r.web) tune(r.ch, { page: true, pick: r.idx });
+      } else if (s === 'active' && r.web) js(r.web, 'window.__xtPip&&__xtPip(false);window.__xtResume&&__xtResume()');
+      if (s === 'active') r.back = Date.now();
       if (s === 'background') {
         left = r.phase === 'off' ? 0 : Date.now();
         pos = players.current[r.front].currentTime;
@@ -470,5 +482,5 @@ export function useEngine(first: string, idle = false) {
   const resume = useCallback(() => void (r.web && js(r.web, 'window.__xtResume&&__xtResume()')), []);
   const pip = useCallback(() => void (r.web && js(r.web, 'window.__xtPip&&__xtPip(true)')), []);
 
-  return { players: [a, b], op, ch, front, phase, web, pages, cinema, ad, halt, resume, pip, pipSay, adClock: adClock.current, refs, pageSays, js, sources, idx, trying, health, muted, retryIn, tune, webFailed, toggleMute, setQuiet, stop };
+  return { players: [a, b], op, ch, front, phase, web, pages, cinema, ad, halt, resume, pip, pipSay, adClock: adClock.current, refs, pageSays, js, sources, idx, trying, health, muted, retryIn, tune, webFailed, webGone, toggleMute, setQuiet, stop };
 }

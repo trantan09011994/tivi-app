@@ -45,7 +45,7 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
   const low = wide ? Math.max(insets.bottom, 10) : 8;
   // Trang đài đầy khung: nút cửa sổ nhỏ là nút của trang ở góc dưới trái, app để trống chỗ đó cho chạm rơi vào trang.
   const hole = !!e.web && e.cinema && focus && ui && !e.ad && canPip;
-  const HW = side0 + 54;
+  const HW = side0 + 104;
   const HH = low + 52;
   useEffect(() => {
     if (e.web) e.js(e.web, `window.__xtUi&&__xtUi(${hole},${side0},${low})`);
@@ -54,8 +54,9 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
   useEffect(() => {
     const [m] = e.pipSay.split('@');
     if (!m || m === 'ok') return setPipNote('');
-    setPipNote(m === 'wait' ? 'Đang mở cửa sổ nhỏ…' : 'iPhone chưa cho mở cửa sổ nhỏ ở kênh này');
-    const t = setTimeout(() => setPipNote(''), 3500);
+    if (m === 'full') return setPipNote('');
+    setPipNote(m === 'wait' ? 'Đang mở cửa sổ nhỏ…' : `iPhone chưa cho mở cửa sổ nhỏ (${m.slice(3) || 'lỗi'}). Thử nút trình phát iPhone bên cạnh`);
+    const t = setTimeout(() => setPipNote(''), m === 'wait' ? 3500 : 6000);
     return () => clearTimeout(t);
   }, [e.pipSay]);
   const [slow, setSlow] = useState(false);
@@ -143,7 +144,7 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
             allowsPictureInPictureMediaPlayback
             mediaPlaybackRequiresUserAction={false}
             onError={() => e.webFailed(p.key)}
-            onContentProcessDidTerminate={() => e.webFailed(p.key)}
+            onContentProcessDidTerminate={() => e.webGone(p.key)}
           />
         </Animated.View>
       ))}

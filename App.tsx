@@ -179,7 +179,7 @@ function Root() {
     setGear(false);
     setTwo('chon');
   }, []);
-  // Giữ 2 giây lên một kênh khác trong danh sách: mở xem 2 kênh với kênh đó.
+  // Giữ một chút (0,6 giây) lên một kênh khác trong danh sách: mở xem 2 kênh với kênh đó.
   // Đang xem chính kênh đang ghi thì kênh ghi xuống khung dưới, kênh vừa giữ lên khung trên; không thì kênh vừa giữ ở khung dưới.
   const hold = useCallback((c: Channel) => {
     const { e, two, wide } = at.current;

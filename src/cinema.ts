@@ -89,35 +89,53 @@ export const CINEMA = `(function () {
       if (!on && v.webkitPresentationMode === 'picture-in-picture') v.webkitSetPresentationMode('inline');
     } catch (e) {}
   };
-  // Nút cửa sổ nhỏ nằm ngay trong trang: iPhone chỉ cho video trong trang vào cửa sổ nhỏ khi chính người xem chạm
-  // vào trang (lệnh gửi từ app không được tính). App chừa trống góc dưới bên trái để chạm rơi đúng vào nút này.
-  var pipBtn = null;
+  // Hai nút nằm ngay trong trang để người xem tự chạm (iPhone chỉ cho video trong trang ra cửa sổ nhỏ
+  // hay vào trình phát gốc khi chính người xem chạm vào trang; lệnh từ app gửi vào không tính).
+  //  - Cửa sổ nhỏ: đưa video ra cửa sổ nhỏ ngay.
+  //  - Trình phát iPhone: mở video bằng trình phát gốc của iPhone, có sẵn nút cửa sổ nhỏ của iPhone,
+  //    và vuốt về màn hình chính thì iPhone tự đưa video ra cửa sổ nhỏ.
+  var fullOn = false, btns = [];
+  function mkBtn(id, label, svg, act) {
+    var b = document.createElement('div');
+    b.id = id;
+    b.setAttribute('role', 'button');
+    b.setAttribute('aria-label', label);
+    b.style.cssText = 'position:fixed;z-index:2147483647;width:42px;height:42px;border-radius:13px;background:rgba(70,78,94,.85);display:none;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent';
+    b.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + svg + '</svg>';
+    b.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      var v = main();
+      if (!v) return say('pip:no:video');
+      try { act(v); } catch (e) { say('pip:no:' + e.name); }
+    }, true);
+    return b;
+  }
+  function pipNow(v) {
+    if (v.disablePictureInPicture) v.disablePictureInPicture = false;
+    if (v.webkitSetPresentationMode && (!v.webkitSupportsPresentationMode || v.webkitSupportsPresentationMode('picture-in-picture'))) v.webkitSetPresentationMode(v.webkitPresentationMode === 'picture-in-picture' ? 'inline' : 'picture-in-picture');
+    else if (v.requestPictureInPicture) v.requestPictureInPicture().catch(function (e) { say('pip:no:' + e.name); });
+    else return say('pip:no:support');
+    setTimeout(function () { say(v.webkitPresentationMode === 'picture-in-picture' || v.ownerDocument.pictureInPictureElement === v ? 'pip:ok' : 'pip:wait'); }, 900);
+  }
+  function fullNow(v) {
+    if (!v.webkitEnterFullscreen) return pipNow(v);
+    fullOn = true;
+    v.addEventListener('webkitendfullscreen', function end() { v.removeEventListener('webkitendfullscreen', end); fullOn = false; setTimeout(function () { if (v.paused) v.play().catch(function () {}); }, 300); });
+    v.webkitEnterFullscreen();
+    say('pip:full');
+  }
   window.__xtUi = function (on, left, bottom) {
-    if (!pipBtn) {
-      pipBtn = document.createElement('div');
-      pipBtn.id = 'xt-pip';
-      pipBtn.setAttribute('role', 'button');
-      pipBtn.setAttribute('aria-label', 'Cửa sổ nhỏ');
-      pipBtn.style.cssText = 'position:fixed;z-index:2147483647;width:42px;height:42px;border-radius:13px;background:rgba(70,78,94,.85);display:none;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent';
-      pipBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10V6a1 1 0 00-1-1H4a1 1 0 00-1 1v12a1 1 0 001 1h6M13 13.5h8V19h-8z"/></svg>';
-      pipBtn.addEventListener('click', function (ev) {
-        ev.preventDefault();
-        ev.stopPropagation();
-        var v = main();
-        if (!v) return say('pip:no:video');
-        try {
-          if (v.disablePictureInPicture) v.disablePictureInPicture = false;
-          if (v.webkitSetPresentationMode && (!v.webkitSupportsPresentationMode || v.webkitSupportsPresentationMode('picture-in-picture'))) v.webkitSetPresentationMode(v.webkitPresentationMode === 'picture-in-picture' ? 'inline' : 'picture-in-picture');
-          else if (v.requestPictureInPicture) v.requestPictureInPicture().catch(function (e) { say('pip:no:' + e.name); });
-          else return say('pip:no:support');
-        } catch (e) { return say('pip:no:' + e.name); }
-        setTimeout(function () { say(v.webkitPresentationMode === 'picture-in-picture' || v.ownerDocument.pictureInPictureElement === v ? 'pip:ok' : 'pip:wait'); }, 900);
-      }, true);
-    }
-    if (!pipBtn.isConnected) (document.body || document.documentElement).appendChild(pipBtn);
-    pipBtn.style.left = (left || 10) + 'px';
-    pipBtn.style.bottom = (bottom || 8) + 'px';
-    pipBtn.style.display = on && !ad ? 'flex' : 'none';
+    if (!btns.length) btns = [
+      mkBtn('xt-pip', 'Cửa sổ nhỏ', '<path d="M21 10V6a1 1 0 00-1-1H4a1 1 0 00-1 1v12a1 1 0 001 1h6M13 13.5h8V19h-8z"/>', pipNow),
+      mkBtn('xt-full', 'Trình phát iPhone', '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', fullNow),
+    ];
+    btns.forEach(function (b, i) {
+      if (!b.isConnected) (document.body || document.documentElement).appendChild(b);
+      b.style.left = (left || 10) + i * 50 + 'px';
+      b.style.bottom = (bottom || 8) + 'px';
+      b.style.display = on && !ad ? 'flex' : 'none';
+    });
   };
   // Video chính: video trong khung phát đã phóng to; không có thì video lớn nhất đang có hình.
   function main() {
@@ -135,11 +153,39 @@ export const CINEMA = `(function () {
     return best;
   }
   // Quảng cáo đang chạy: báo số giây còn lại, tổng số giây và số giây chờ nút Bỏ qua (-1 là không có nút).
+  // Nút "Skip Ad" của quảng cáo trên THVLi nằm ngay trong trang (đo 15/12/2026: thẻ button chữ "Skip Ad",
+  // hiện sau khoảng 5 giây). Chỉ tính nút đang hiện và bấm được; nút tua "Skip Backward/Forward" của trình phát không tính.
+  var SKIP = /^\s*(skip( ads?)?|b\u1ecf qua( qu\u1ea3ng c\u00e1o)?)\s*$/i, skipDone = null;
+  function skipBtn() {
+    var out = null;
+    [document].concat(vids().map(function (x) { return x.ownerDocument; })).forEach(function (d) {
+      if (out) return;
+      [].forEach.call(d.querySelectorAll('button,[role="button"],.videoAdUiSkipButton'), function (b) {
+        if (out || !SKIP.test(b.innerText || b.getAttribute('aria-label') || '') || b.disabled || !b.offsetWidth) return;
+        var c = getComputedStyle(b);
+        if (c.visibility !== 'hidden' && +c.opacity > 0.5 && c.pointerEvents !== 'none') out = b;
+      });
+    });
+    return out;
+  }
+  function press(b) {
+    var r = b.getBoundingClientRect(), o = { bubbles: true, cancelable: true, view: window, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, pointerType: 'touch', isPrimary: true };
+    try { b.dispatchEvent(new PointerEvent('pointerdown', o)); } catch (e) {}
+    b.dispatchEvent(new MouseEvent('mousedown', o));
+    try { b.dispatchEvent(new PointerEvent('pointerup', o)); } catch (e) {}
+    b.dispatchEvent(new MouseEvent('mouseup', o));
+    b.click();
+  }
   function advert() {
     var v = vids().filter(function (x) { return !x.paused && x.duration > 0 && x.duration < 300 && x.offsetWidth > 120 && !/vjs-tech/.test(x.className); })[0];
+    var b = (v || ad) && skipBtn();
+    if (b) { skip = 0; skipAt = Date.now(); }
     if (v) say('ad:' + Math.max(0, v.duration - v.currentTime).toFixed(1) + ':' + v.duration.toFixed(1) + ':' + (Date.now() - skipAt < 1500 ? skip : -1));
     else if (ad) say('ad:off');
     ad = !!v;
+    // Quảng cáo đã cho bỏ qua thì bấm ngay; quảng cáo không có nút thì để chạy hết.
+    if (b && b !== skipDone && !window.__xtNoSkip) { skipDone = b; press(b); }
+    if (!b) skipDone = null;
   }
   function say(t) { try { window.ReactNativeWebView.postMessage(t); } catch (e) {} }
   // Chủ máy đã tự xác nhận đủ 18 tuổi và nhờ app chọn sẵn câu trả lời này trên THVLi.
@@ -238,7 +284,7 @@ export const CINEMA = `(function () {
       if (quiet) x.muted = true;
       if (!x.hasAttribute('playsinline')) { x.setAttribute('playsinline', ''); x.setAttribute('webkit-playsinline', ''); x.playsInline = true; }
       // Chỉ thoát toàn màn hình; cửa sổ nhỏ (cũng tính là toàn màn hình trong WebKit) thì để yên.
-      if (x.webkitDisplayingFullscreen && x.webkitExitFullscreen && x.webkitPresentationMode !== 'picture-in-picture') x.webkitExitFullscreen();
+      if (!fullOn && x.webkitDisplayingFullscreen && x.webkitExitFullscreen && x.webkitPresentationMode !== 'picture-in-picture') x.webkitExitFullscreen();
     });
     advert();
     // Chỉ báo đã lên hình khi hình trong khung đang chạy thật.
@@ -257,6 +303,12 @@ export const CINEMA = `(function () {
   }
   window.__xt = function (v) { on = v; clear(); tick(); };
   setInterval(tick, 400);
+  // Lúc có quảng cáo thì canh nút Bỏ qua dày hơn để bấm ngay khi vừa hết giờ chờ.
+  setInterval(function () {
+    if (!ad || window.__xtNoSkip) return;
+    var b = skipBtn();
+    if (b && b !== skipDone) { skipDone = b; skip = 0; skipAt = Date.now(); press(b); }
+  }, 120);
   tick();
 })();
 true;`;
