@@ -76,18 +76,18 @@ export function RecBar({ open, two, hide }: { open: (c: Channel) => void; two?: 
 }
 
 // Hàng dưới mỗi khung khi xem 2 kênh: loa, tên, chương trình, đang ghi, đóng.
-export const ROW2 = 34;
+export const ROW2 = 46;
 // Hàng tên dưới mỗi khung: loa (khung có tiếng) và nút "Đổi kênh" (khung nhận kênh chọn trong danh sách) tách riêng.
 export function FrameRow({ ch, title, sound, aim, onAim, onSound, onClose }: { ch: Channel; title: string; sound: boolean; aim: boolean; onAim: () => void; onSound: () => void; onClose: () => void }) {
   const r = useRec();
   const mine = r?.ch.id === ch.id ? r : null;
   return (
     <View style={[st.row2, sound && { backgroundColor: 'rgba(94,234,212,0.13)' }]}>
-      <Press label={sound ? `${ch.name} đang có tiếng` : `Nghe tiếng ${ch.name}`} onPress={onSound} style={st.ear}><View style={{ opacity: sound ? 1 : 0.45 }}><Icon name={sound ? 'sound' : 'mute'} size={17} /></View></Press>
+      <Press label={sound ? `${ch.name} đang có tiếng` : `Nghe tiếng ${ch.name}`} onPress={onSound} style={st.ear}><View style={{ opacity: sound ? 1 : 0.45 }}><Icon name={sound ? 'sound' : 'mute'} size={23} /></View></Press>
       <Press label={aim ? `Chọn kênh trong danh sách sẽ đổi ở khung ${ch.name}` : `Đổi kênh ở khung ${ch.name}`} onPress={onAim} style={st.name}>
         <Text style={{ fontSize: 13, fontWeight: '800' }}>{ch.name}</Text>
         <View style={{ flex: 1 }}><Marquee text={title} style={{ fontSize: 12, color: GREY }} /></View>
-        <View style={[st.aim, aim && st.aimOn]}><Text style={{ fontSize: 11, fontWeight: '800', color: aim ? '#0a0c11' : GREY }}>Đổi kênh</Text></View>
+        <View style={[st.aim, aim && st.aimOn]}><Text style={{ fontSize: 13, fontWeight: '800', color: aim ? '#0a0c11' : '#d4d9e3' }}>Đổi kênh</Text></View>
       </Press>
       {mine && (
         <Press label="Dừng ghi ngay" onPress={askStop} style={st.rec2}>
@@ -96,7 +96,7 @@ export function FrameRow({ ch, title, sound, aim, onAim, onSound, onClose }: { c
           {!mine.saving && <View style={st.stop} />}
         </Press>
       )}
-      <Press label={`Đóng khung ${ch.name}`} onPress={onClose} style={st.ear}><Icon name="close" size={16} /></Press>
+      <Press label={`Đóng khung ${ch.name}`} onPress={onClose} style={st.ear}><Icon name="close" size={21} /></Press>
     </View>
   );
 }
@@ -163,10 +163,10 @@ const st = StyleSheet.create({
   t: { fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
   btn: { height: 30, paddingHorizontal: 14, borderRadius: 15, justifyContent: 'center', backgroundColor: RED },
   two: { width: 38, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)' },
-  row2: { height: ROW2, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#12161f' },
-  ear: { width: 32, height: 30, alignItems: 'center', justifyContent: 'center' },
-  name: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, height: 30 },
-  aim: { height: 22, paddingHorizontal: 8, borderRadius: 11, justifyContent: 'center', borderWidth: 1, borderColor: '#3a4252' },
+  row2: { height: ROW2, paddingHorizontal: 2, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#12161f' },
+  ear: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center' },
+  name: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, height: 46 },
+  aim: { height: 34, paddingHorizontal: 12, borderRadius: 17, justifyContent: 'center', borderWidth: 1, borderColor: '#3a4252' },
   aimOn: { backgroundColor: '#fff', borderColor: '#fff' },
   rec2: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: 'rgba(255,59,74,0.22)' },
   chip: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: 'rgba(15,18,25,0.6)' },

@@ -219,6 +219,13 @@ export function tempInfo() {
   const b = files(ready());
   return { bytes: [...a, ...b].reduce((n, f) => n + (f.size ?? 0), 0), pending: b.length + a.filter((f) => nameOf(f).endsWith('.txt')).length };
 }
+// File tạm thừa của bộ ghi: file hình không còn sổ chỉ mục đi kèm (sót lại sau khi đã lưu vào Ảnh hoặc bị hỏng).
+// Không đụng bản đang ghi và bản đã ghi xong mà chưa vào được Ảnh.
+export function leftovers() {
+  const all = files(tmp());
+  const books = new Set(all.filter((f) => nameOf(f).endsWith('.txt')).map((f) => nameOf(f).replace('.txt', '')));
+  return all.filter((f) => !books.has(nameOf(f).replace(/\.\w+$/, '')));
+}
 export function clearTemp() {
   if (!job) for (const f of [...files(tmp()), ...files(ready())]) f.delete();
 }

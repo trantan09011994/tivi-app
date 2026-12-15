@@ -104,13 +104,27 @@ const set = (s: Partial<State>) => {
 export const useCheck = () => useSyncExternalStore((f) => (subs.add(f), () => void subs.delete(f)), () => state);
 
 const plays = async (c: Channel) => (await getSources(c, true).catch(() => [])).some((s) => s.kind === 'hls');
+// Còn mạng không: hỏi thử hai máy chủ khác nhau, một cái trả lời là còn mạng.
+const reach = (u: string) => req(u, {}, 5000).then(() => true, (e) => /HTTP/.test(String(e))); // máy chủ trả lời (kể cả báo lỗi) là còn mạng
+const online = () => new Promise<boolean>((done) => {
+  let left = 2;
+  for (const u of ['https://api.vtvdigital.org', REMOTE]) reach(u).then((ok) => (ok ? done(true) : --left || done(false)));
+});
+class Offline extends Error {}
 
 async function one(c: Channel): Promise<Mark> {
   // Kênh chỉ xem bằng trang đài: trang mở được là được.
-  if (!hasStream(c)) return (await req(c.web, {}, 9000).then(() => true, () => false)) ? 'ok' : 'loi';
+  if (!hasStream(c)) {
+    if (await req(c.web, {}, 9000).then(() => true, () => false)) return 'ok';
+    if (!(await online())) throw new Offline();
+    return 'loi';
+  }
   if (await plays(c)) return 'ok';
+  // Mất mạng thì không kết luận gì, càng không bỏ link đang dùng.
+  if (!(await online())) throw new Offline();
   // Đang dùng link đã sửa mà hỏng: thử lại link gốc của app.
-  if (saved[c.id]) {
+  const had = saved[c.id];
+  if (had) {
     setFix(c.id, null);
     if (await plays(c)) return 'sua';
   }
@@ -120,23 +134,40 @@ async function one(c: Channel): Promise<Mark> {
     if (await plays(c)) return 'sua';
     setFix(c.id, null);
   }
+  if (had) setFix(c.id, had); // không sửa được thì giữ nguyên như trước khi dò
   return 'loi';
 }
 
-// Dò tất cả kênh, 4 kênh một lúc để không nghẽn mạng.
+let stop = false;
+export const stopCheck = () => void (stop = true);
+
+// Dò tất cả kênh, 4 kênh một lúc. Chỉ xin link và đọc danh sách phát (vài KB mỗi kênh), không tải hình,
+// nên kênh đang xem và bản đang ghi không bị ảnh hưởng.
 export async function checkAll(list: Channel[] = CHANNELS) {
   if (state.run) return;
+  stop = false;
   set({ run: true, done: 0, marks: Object.fromEntries(list.map((c) => [c.id, 'cho' as Mark])), note: 'Đang lấy bảng sửa link mới…' });
+  if (!(await online())) return set({ run: false, note: 'Không có mạng nên chưa dò được. Có mạng lại thì bấm dò lại.' });
   const n = await pull().catch(() => -1);
   set({ note: n < 0 ? 'Không tải được bảng sửa link chung, app tự dò từng kênh.' : n ? `Đã cập nhật ${n} link từ bảng sửa link chung.` : '' });
   const todo = [...list];
+  let why = '';
   const work = async () => {
-    for (let c = todo.shift(); c; c = todo.shift()) {
+    for (let c = todo.shift(); c && !stop; c = todo.shift()) {
       set({ marks: { ...state.marks, [c.id]: 'do' } });
-      const m = await one(c).catch((): Mark => 'loi');
-      set({ marks: { ...state.marks, [c.id]: m }, done: state.done + 1 });
+      try {
+        const m = await one(c);
+        set({ marks: { ...state.marks, [c.id]: m }, done: state.done + 1 });
+      } catch (e) {
+        set({ marks: { ...state.marks, [c.id]: 'cho' } });
+        if (e instanceof Offline) {
+          why = 'Mất mạng giữa chừng nên đã dừng. Link đang dùng giữ nguyên.';
+          stop = true;
+        } else set({ marks: { ...state.marks, [c.id]: 'loi' }, done: state.done + 1 });
+      }
     }
   };
   await Promise.all([work(), work(), work(), work()]);
-  set({ run: false, at: Date.now() });
+  if (stop && !why) why = 'Đã dừng. Các kênh chưa dò giữ nguyên.';
+  set({ run: false, at: Date.now(), note: why || state.note });
 }

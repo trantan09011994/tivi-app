@@ -116,6 +116,7 @@ export function chosen(s: Source): { url: string; q: string } {
 
 const cache = new Map<string, { at: number; p: Promise<Source[]> }>();
 export const forget = (id: string) => void cache.delete(id);
+export const forgetAll = () => cache.clear();
 // Link ngắn hạn nhất khoảng 1,5 giờ: quá 45 phút thì xin link mới.
 export function getSources(ch: Channel, fresh = false) {
   const c = cache.get(ch.id);

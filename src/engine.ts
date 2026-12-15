@@ -51,6 +51,7 @@ export function useEngine(first: string, idle = false) {
   const [web, setWeb] = useState(0); // khoá của trang đang hiện, 0 là đang xem luồng thẳng
   const [cinema, setCinema] = useState(false); // hình của trang đã đầy khung
   const [ad, setAdOn] = useState(false); // đang có quảng cáo
+  const [pipSay, setPipSay] = useState(''); // kết quả lần bấm cửa sổ nhỏ trong trang đài
   const [halt, setHaltOn] = useState(false); // video trong trang đài đang đứng (iPhone dừng khi ra nền...)
   const setHalt = (h: boolean) => {
     r.halt = h ? r.halt || Date.now() : 0;
@@ -190,6 +191,8 @@ export function useEngine(first: string, idle = false) {
         setCinema(m === 'cinema');
         js(key, `window.__xtSound&&__xtSound(${!mute()})`);
       }
+    } else if (m.startsWith('pip:')) {
+      if (key === r.web) setPipSay(m.slice(4) + '@' + Date.now());
     } else if (m === 'run:0' || m === 'run:1') {
       if (key === r.web) setHalt(m === 'run:0');
     } else if (key === r.web && m.startsWith('ad:')) {
@@ -467,5 +470,5 @@ export function useEngine(first: string, idle = false) {
   const resume = useCallback(() => void (r.web && js(r.web, 'window.__xtResume&&__xtResume()')), []);
   const pip = useCallback(() => void (r.web && js(r.web, 'window.__xtPip&&__xtPip(true)')), []);
 
-  return { players: [a, b], op, ch, front, phase, web, pages, cinema, ad, halt, resume, pip, adClock: adClock.current, refs, pageSays, js, sources, idx, trying, health, muted, retryIn, tune, webFailed, toggleMute, setQuiet, stop };
+  return { players: [a, b], op, ch, front, phase, web, pages, cinema, ad, halt, resume, pip, pipSay, adClock: adClock.current, refs, pageSays, js, sources, idx, trying, health, muted, retryIn, tune, webFailed, toggleMute, setQuiet, stop };
 }

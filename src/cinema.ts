@@ -89,9 +89,49 @@ export const CINEMA = `(function () {
       if (!on && v.webkitPresentationMode === 'picture-in-picture') v.webkitSetPresentationMode('inline');
     } catch (e) {}
   };
+  // Nút cửa sổ nhỏ nằm ngay trong trang: iPhone chỉ cho video trong trang vào cửa sổ nhỏ khi chính người xem chạm
+  // vào trang (lệnh gửi từ app không được tính). App chừa trống góc dưới bên trái để chạm rơi đúng vào nút này.
+  var pipBtn = null;
+  window.__xtUi = function (on, left, bottom) {
+    if (!pipBtn) {
+      pipBtn = document.createElement('div');
+      pipBtn.id = 'xt-pip';
+      pipBtn.setAttribute('role', 'button');
+      pipBtn.setAttribute('aria-label', 'Cửa sổ nhỏ');
+      pipBtn.style.cssText = 'position:fixed;z-index:2147483647;width:42px;height:42px;border-radius:13px;background:rgba(70,78,94,.85);display:none;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent';
+      pipBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10V6a1 1 0 00-1-1H4a1 1 0 00-1 1v12a1 1 0 001 1h6M13 13.5h8V19h-8z"/></svg>';
+      pipBtn.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        var v = main();
+        if (!v) return say('pip:no:video');
+        try {
+          if (v.disablePictureInPicture) v.disablePictureInPicture = false;
+          if (v.webkitSetPresentationMode && (!v.webkitSupportsPresentationMode || v.webkitSupportsPresentationMode('picture-in-picture'))) v.webkitSetPresentationMode(v.webkitPresentationMode === 'picture-in-picture' ? 'inline' : 'picture-in-picture');
+          else if (v.requestPictureInPicture) v.requestPictureInPicture().catch(function (e) { say('pip:no:' + e.name); });
+          else return say('pip:no:support');
+        } catch (e) { return say('pip:no:' + e.name); }
+        setTimeout(function () { say(v.webkitPresentationMode === 'picture-in-picture' || v.ownerDocument.pictureInPictureElement === v ? 'pip:ok' : 'pip:wait'); }, 900);
+      }, true);
+    }
+    if (!pipBtn.isConnected) (document.body || document.documentElement).appendChild(pipBtn);
+    pipBtn.style.left = (left || 10) + 'px';
+    pipBtn.style.bottom = (bottom || 8) + 'px';
+    pipBtn.style.display = on && !ad ? 'flex' : 'none';
+  };
+  // Video chính: video trong khung phát đã phóng to; không có thì video lớn nhất đang có hình.
   function main() {
-    var best = null;
-    vids().forEach(function (x) { if ((x.currentSrc || x.src) && !(x.duration > 0 && x.duration < 300) && (!best || (best.paused && !x.paused))) best = x; });
+    var inBox = null;
+    try {
+      if (box && box.tagName === 'IFRAME') inBox = box.contentDocument.querySelector('video');
+      else if (box) inBox = box.tagName === 'VIDEO' ? box : box.querySelector('video');
+    } catch (e) {}
+    if (inBox && (inBox.currentSrc || inBox.src)) return inBox;
+    var best = null, size = 0;
+    vids().forEach(function (x) {
+      var r = x.getBoundingClientRect(), s = r.width * r.height + (x.paused ? 0 : 1e7);
+      if ((x.currentSrc || x.src) && s > size) { best = x; size = s; }
+    });
     return best;
   }
   // Quảng cáo đang chạy: báo số giây còn lại, tổng số giây và số giây chờ nút Bỏ qua (-1 là không có nút).

@@ -4,7 +4,8 @@ import app from '../app.json';
 import { COMMIT } from './build';
 import { byId, Channel, CHANNELS, GROUPS } from './channels';
 import { DragList, Scroller } from './DragList';
-import { checkAll, Mark, useCheck } from './fix';
+import { junk, sweep } from './clean';
+import { checkAll, Mark, stopCheck, useCheck } from './fix';
 import { Prefs, resetOrder, setPrefs, useChannels, usePrefs } from './prefs';
 import { clearTemp, freeGB, savePending, tempInfo, useRec } from './rec/store';
 import { Icon, Logo, Press, Text } from './ui';
@@ -125,6 +126,24 @@ function Main({ close, bottom, onSort, onLinks, onView }: { close: () => void; b
     ]);
   };
   const gone = p.hidden.length;
+  const [trash, setTrash] = useState(() => junk().all);
+  const [swept, setSwept] = useState(0);
+  const tidy = () => {
+    const j = junk();
+    if (j.all < 1e6) return Alert.alert('Không có gì cần dọn', `Rác hiện chỉ ${size(j.all)}.`);
+    Alert.alert('Dọn rác?', `Bộ nhớ đệm ${size(j.cache)}${j.rec ? `, file ghi thừa ${size(j.rec)}` : ''}. Cài đặt, bản ghi chờ lưu và lựa chọn đủ 18 tuổi vẫn giữ nguyên. Kênh đang xem không bị dừng.`, [
+      { text: 'Thôi', style: 'cancel' },
+      {
+        text: 'Dọn',
+        style: 'destructive',
+        onPress: () => {
+          setSwept(Math.max(1, sweep()));
+          setTrash(junk().all);
+          setTemp(tempInfo());
+        },
+      },
+    ]);
+  };
   return (
     <View style={{ flex: 1 }}>
       <Head title="Cài đặt" back="Đóng cài đặt" close={close} />
@@ -170,6 +189,16 @@ function Main({ close, bottom, onSort, onLinks, onView }: { close: () => void; b
           <Pick label="Tự bấm Bỏ qua quảng cáo" k="skip" items={[[true, 'Bật'], [false, 'Tắt']]} note="Chỉ bấm khi quảng cáo của đài đã cho bỏ qua. Áp dụng từ lần mở kênh sau." />
         </Box>
 
+        <Box title="Bộ nhớ">
+          <View style={[st.line, { paddingVertical: 0 }]}>
+            <View style={{ flex: 1 }}>
+              <Text style={st.label}>Dọn rác {size(trash)}</Text>
+              <Text style={st.note} numberOfLines={3}>{swept ? `Vừa dọn xong, giải phóng ${size(swept)}.` : 'Bộ nhớ đệm của trang đài, hình và dữ liệu tải tạm, file ghi thừa. Không xóa cài đặt, bản ghi chờ lưu và lựa chọn đủ 18 tuổi.'}</Text>
+            </View>
+            <Press label="Dọn rác" onPress={tidy} style={st.btn}><Text style={{ fontSize: 13, fontWeight: '700' }}>Dọn</Text></Press>
+          </View>
+        </Box>
+
         <Box title="Thông tin">
           <View style={st.line}><Text style={[st.label, { flex: 1 }]}>Phiên bản</Text><Text style={{ fontSize: 14, color: GREY }}>{app.expo.version} ({COMMIT})</Text></View>
           <Note>{CHANNELS.length} kênh, lấy từ luồng miễn phí và trang chính thức của các đài. Nội dung và quảng cáo thuộc về đài phát. Bản ghi chỉ để xem riêng.</Note>
@@ -197,10 +226,13 @@ function Links({ close, bottom }: { close: () => void; bottom: number }) {
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: bottom + 24, gap: 12 }}>
         <View style={st.box}>
           <Note>App mở thử từng kênh. Kênh không phát được thì tự xin link mới từ nguồn của đài, thử lại link gốc, rồi tìm link phát công khai trên trang chính thức của đài. Link sửa được lưu lại cho lần sau. App cũng tải bảng sửa link chung để không phải cài bản mới khi đài đổi link.</Note>
-          <Press label={c.run ? 'Đang kiểm tra' : 'Kiểm tra và sửa tất cả'} onPress={() => void (!c.run && checkAll(list))} style={[st.big, c.run && { opacity: 0.6 }]}>
-            <Icon name={c.run ? 'source' : 'check'} size={18} />
-            <Text style={{ fontSize: 15, fontWeight: '800' }}>{c.run ? `Đang dò ${c.done}/${n}` : c.at ? 'Kiểm tra lại' : 'Kiểm tra và sửa tất cả'}</Text>
-          </Press>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Press label={c.run ? 'Đang kiểm tra' : 'Kiểm tra và sửa tất cả'} onPress={() => void (!c.run && checkAll(list))} style={[st.big, { flex: 1 }, c.run && { opacity: 0.6 }]}>
+              <Icon name={c.run ? 'source' : 'check'} size={18} />
+              <Text style={{ fontSize: 15, fontWeight: '800' }}>{c.run ? `Đang dò ${c.done}/${n}` : c.at ? 'Kiểm tra lại' : 'Kiểm tra và sửa tất cả'}</Text>
+            </Press>
+            {c.run && <Press label="Dừng kiểm tra" onPress={stopCheck} style={[st.big, { width: 84, backgroundColor: '#3a4252' }]}><Text style={{ fontSize: 15, fontWeight: '800' }}>Dừng</Text></Press>}
+          </View>
           {n > 0 && (
             <View style={{ gap: 8 }}>
               <View style={st.bar}><View style={[st.fill, { width: `${Math.round((c.done / n) * 100)}%` }]} /></View>

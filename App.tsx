@@ -179,6 +179,19 @@ function Root() {
     setGear(false);
     setTwo('chon');
   }, []);
+  // Giữ 2 giây lên một kênh khác trong danh sách: mở xem 2 kênh với kênh đó.
+  // Đang xem chính kênh đang ghi thì kênh ghi xuống khung dưới, kênh vừa giữ lên khung trên; không thì kênh vừa giữ ở khung dưới.
+  const hold = useCallback((c: Channel) => {
+    const { e, two, wide } = at.current;
+    if (two || wide || c.id === e.ch.id) return;
+    const rec = recNow();
+    setTab(0);
+    if (rec && rec.ch.id === e.ch.id) {
+      second(e.ch);
+      return void e.tune(c);
+    }
+    second(c);
+  }, []);
   // Ghi từ lịch chiếu: ghi tới hết chương trình, kênh đang xem giữ nguyên.
   const ask = useRef(() => {});
   const recRow = useCallback((c: Channel, p: Program) => {
@@ -233,7 +246,7 @@ function Root() {
           // Xem ngang chỉ còn khung có tiếng; khung kia vẫn giữ sẵn bên ngoài, về dọc là có ngay.
           <Animated.View key={i} pointerEvents={i === main || dual ? 'auto' : 'none'} style={[frame, { height: split ? tall : boxH, zIndex: i === main ? 2 : 1, opacity: i === main || (dual && !wide) ? 1 : 0 }, !wide && { transform: [{ translateY: slide[i].interpolate({ inputRange: [0, 1], outputRange: [0, tall] }) }] }]}>
             <View style={{ height: split ? V : boxH, overflow: 'hidden' }}>
-              <Player e={x} wide={wide} insets={insets} title={i === main ? cur?.title : undefined} focus={i === main} aim={dual && i === aimI} dual={!!two} onFocus={() => focus(i)} onTwo={openTwo} onStep={(d) => step(i, d)} onSources={sources} onFull={full} onRec={record} />
+              <Player e={x} wide={wide} insets={insets} title={i === main ? cur?.title : undefined} focus={i === main} aim={dual && i === aimI} dual={!!two} onFocus={() => focus(i)} onStep={(d) => step(i, d)} onSources={sources} onFull={full} onRec={record} />
             </View>
             {split && (i === main || dual) && <FrameRow ch={x.ch} title={name(x.ch)} sound={i === main && !x.muted} aim={dual && i === aimI} onAim={() => setAim(i)} onSound={() => (i === main ? x.toggleMute() : focus(i))} onClose={() => shut(i)} />}
           </Animated.View>
@@ -254,7 +267,7 @@ function Root() {
         {!two && <Info ch={e.ch} cur={cur} next={next} now={now} onRec={record} />}
         <Tabs tab={tab} setTab={setTab} W={P} onGear={gearOn} />
         <Pages tab={tab} W={P}>
-          <Grid W={P} bottom={insets.bottom} active={E[aimI].ch} other={dual ? E[1 - aimI].ch : undefined} show={!wide && !gear && tab === 0} onAir={onAir} pick={pick} />
+          <Grid W={P} bottom={insets.bottom} active={E[aimI].ch} other={dual ? E[1 - aimI].ch : undefined} show={!wide && !gear && tab === 0} onAir={onAir} pick={pick} hold={hold} />
           <Schedule epg={epg} load={loadDay} active={e.ch} now={now} bottom={insets.bottom} show={!wide && !gear && tab === 1} onRec={recRow} />
         </Pages>
         <Settings open={gear} close={gearOff} W={P} bottom={insets.bottom} onView={onView} />

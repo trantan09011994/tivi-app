@@ -36,6 +36,7 @@ export const Marquee = memo(function Marquee({ text, style, on = true }: { text:
   );
 });
 export const tap = () => void Haptics.selectionAsync().catch(() => {});
+export const thud = () => void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
 
 const ICONS = {
   prev: 'M15 5l-7 7 7 7',

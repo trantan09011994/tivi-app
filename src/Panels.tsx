@@ -7,7 +7,7 @@ import { useEngine } from './engine';
 import { useChannels, usePrefs } from './prefs';
 import { canRecord } from './rec/store';
 import { RecButton, RecSheet } from './rec/ui';
-import { Icon, Logo, Marquee, Press, Text } from './ui';
+import { Icon, Logo, Marquee, Press, tap, Text, thud } from './ui';
 
 export type Day = Record<string, Program[]> | 'lỗi';
 const DAYS = ['Hôm qua', 'Hôm nay', 'Ngày mai'];
@@ -106,23 +106,51 @@ function useWindow() {
 }
 
 // Mỗi ô tự nhớ: đổi kênh hay sang chương trình mới thì chỉ ô liên quan vẽ lại.
-type CellProps = { c: Channel; w: number; logo: number; on: boolean; other: boolean; title: string; live: boolean; pick: (c: Channel) => void };
-const Cell = memo(function Cell({ c, w, logo, on, other, title, live, pick }: CellProps) {
+// Giữ 2 giây lên một kênh khác: mở xem 2 kênh. Giữ được một lúc thì thanh dưới ô chạy dần cho biết sắp mở.
+const HOLD = 2000;
+type CellProps = { c: Channel; w: number; logo: number; on: boolean; other: boolean; title: string; live: boolean; pick: (c: Channel) => void; hold?: (c: Channel) => void };
+const Cell = memo(function Cell({ c, w, logo, on, other, title, live, pick, hold }: CellProps) {
+  const v = useRef(new Animated.Value(0)).current;
+  const t = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const can = !!hold && !on;
   return (
-    <Press label={c.name} onPress={() => pick(c)} style={[st.cell, { width: w }, (on || other) && { borderColor: on ? c.c[0] : '#5b6474', backgroundColor: '#1d222d' }]}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={c.name}
+      accessibilityHint={can ? 'Giữ 2 giây để xem 2 kênh' : undefined}
+      hitSlop={4}
+      delayLongPress={HOLD}
+      onPressIn={() => {
+        if (!can) return;
+        // Chạm nhanh thì thanh không hiện: chỉ chạy khi đã giữ quá 0,3 giây.
+        clearTimeout(t.current);
+        t.current = setTimeout(() => Animated.timing(v, { toValue: 1, duration: HOLD - 300, easing: Easing.linear, useNativeDriver: false }).start(), 300);
+      }}
+      onPressOut={() => {
+        clearTimeout(t.current);
+        v.stopAnimation();
+        v.setValue(0);
+      }}
+      onPress={() => {
+        tap();
+        pick(c);
+      }}
+      onLongPress={can ? () => (thud(), hold!(c)) : undefined}
+      style={({ pressed }) => [st.cell, { width: w }, (on || other) && { borderColor: on ? c.c[0] : '#5b6474', backgroundColor: '#1d222d' }, pressed && { opacity: 0.8 }]}>
+      {can && <Animated.View pointerEvents="none" style={[st.hold, { backgroundColor: c.c[0], width: v.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />}
       <Logo ch={c} size={logo} />
       <View style={{ flex: 1, gap: 2 }}>
         {/* Logo đã ghi HTV/HTVC nên kênh có tên riêng chỉ cần phần tên. */}
         <Text style={{ fontSize: c.name.length > 9 ? 11.5 : 12.5, fontWeight: '800' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{c.tag && c.tag !== 'ATV' ? c.name : typeof c.n === 'string' ? c.n : c.name.split(' B ')[0]}</Text>
         <Marquee text={title} on={live} style={st.prog} />
       </View>
-    </Press>
+    </Pressable>
   );
 });
 
 const CELL = 52; // cao một hàng kể cả khe
-type GridProps = { W: number; bottom: number; active: Channel; other?: Channel; show: boolean; onAir: (c: Channel) => { cur?: Program }; pick: (c: Channel) => void };
-export const Grid = memo(function Grid({ W, bottom, active, other, show, onAir, pick }: GridProps) {
+type GridProps = { W: number; bottom: number; active: Channel; other?: Channel; show: boolean; onAir: (c: Channel) => { cur?: Program }; pick: (c: Channel) => void; hold?: (c: Channel) => void };
+export const Grid = memo(function Grid({ W, bottom, active, other, show, onAir, pick, hold }: GridProps) {
   const w = Math.floor((W - 16 - 10) / 3);
   const [area, setArea] = useState<Area | null>(null);
   const all = useChannels();
@@ -131,6 +159,7 @@ export const Grid = memo(function Grid({ W, bottom, active, other, show, onAir, 
   let y = 0;
   return (
     <ScrollView {...win.props} contentContainerStyle={{ paddingHorizontal: 8, paddingBottom: bottom + 24 }}>
+      {!!hold && !other && <Text style={st.tip}>Giữ 2 giây lên một kênh khác để xem 2 kênh cùng lúc</Text>}
       {groups.filter((g) => all.some((c) => c.group === g)).map((g) => {
         const list = all.filter((c) => c.group === g && (g !== 'DP' || !area || c.area === area));
         const top = y + (g === 'DP' ? 73 : 35);
@@ -149,7 +178,7 @@ export const Grid = memo(function Grid({ W, bottom, active, other, show, onAir, 
             )}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5 }}>
               {list.map((c, i) => (
-                <Cell key={c.id} c={c} w={w} logo={W < 400 ? 29 : 33} on={c.id === active.id} other={c.id === other?.id} title={onAir(c).cur?.title ?? 'Trực tiếp'} live={show && win.seen(top + Math.floor(i / 3) * CELL)} pick={pick} />
+                <Cell key={c.id} c={c} w={w} logo={W < 400 ? 29 : 33} on={c.id === active.id} other={c.id === other?.id} title={onAir(c).cur?.title ?? 'Trực tiếp'} live={show && win.seen(top + Math.floor(i / 3) * CELL)} pick={pick} hold={hold} />
               ))}
             </View>
           </View>
@@ -263,6 +292,8 @@ export function Sheet({ open, close, e, cur, wide, bottom }: SheetProps) {
 }
 
 const st = StyleSheet.create({
+  tip: { fontSize: 12, color: '#7d8698', textAlign: 'center', marginTop: 8, marginBottom: -2 },
+  hold: { position: 'absolute', left: 0, bottom: 0, height: 3, opacity: 0.9 },
   glow: { position: 'absolute', left: 0, right: 0, top: 0 },
   btn: { paddingHorizontal: 18, height: 42, borderRadius: 21, backgroundColor: '#2c3444', alignItems: 'center', justifyContent: 'center' },
   tv360: { paddingHorizontal: 10, height: 30, borderRadius: 15, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },

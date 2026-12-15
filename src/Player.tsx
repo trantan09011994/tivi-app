@@ -11,9 +11,9 @@ import { usePrefs } from './prefs';
 import { RecButton, RecChip } from './rec/ui';
 import { Icon, Press, tap, Text } from './ui';
 
-type Props = { e: ReturnType<typeof useEngine>; wide: boolean; insets: EdgeInsets; title?: string; onStep: (d: number) => void; onSources: () => void; onFull: () => void; onRec: () => void; focus: boolean; aim?: boolean; dual: boolean; onFocus: () => void; onTwo: () => void };
+type Props = { e: ReturnType<typeof useEngine>; wide: boolean; insets: EdgeInsets; title?: string; onStep: (d: number) => void; onSources: () => void; onFull: () => void; onRec: () => void; focus: boolean; aim?: boolean; dual: boolean; onFocus: () => void };
 
-export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRec, focus, aim, dual, onFocus, onTwo }: Props) {
+export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRec, focus, aim, dual, onFocus }: Props) {
   const { skip } = usePrefs();
   const [ui, setUi] = useState(false);
   const [poke, setPoke] = useState(0);
@@ -41,6 +41,23 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
     if (!focus) setUi(false);
   }, [focus]);
   const busy = e.phase === 'loading';
+  const side0 = wide ? Math.max(insets.left, insets.right, 16) : 10;
+  const low = wide ? Math.max(insets.bottom, 10) : 8;
+  // Trang đài đầy khung: nút cửa sổ nhỏ là nút của trang ở góc dưới trái, app để trống chỗ đó cho chạm rơi vào trang.
+  const hole = !!e.web && e.cinema && focus && ui && !e.ad && canPip;
+  const HW = side0 + 54;
+  const HH = low + 52;
+  useEffect(() => {
+    if (e.web) e.js(e.web, `window.__xtUi&&__xtUi(${hole},${side0},${low})`);
+  }, [hole, e.web, side0, low]);
+  const [pipNote, setPipNote] = useState('');
+  useEffect(() => {
+    const [m] = e.pipSay.split('@');
+    if (!m || m === 'ok') return setPipNote('');
+    setPipNote(m === 'wait' ? 'Đang mở cửa sổ nhỏ…' : 'iPhone chưa cho mở cửa sổ nhỏ ở kênh này');
+    const t = setTimeout(() => setPipNote(''), 3500);
+    return () => clearTimeout(t);
+  }, [e.pipSay]);
   const [slow, setSlow] = useState(false);
 
   // Tự ẩn lớp điều khiển khi không chạm: xem ngang 2 giây, cầm dọc 4 giây.
@@ -109,7 +126,7 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { zIndex: 3, backgroundColor: '#000', opacity: dim }]} />
       {e.pages.map((p) => (
         // Trang mới nạp trong suốt ở trên cùng, có hình mới hiện dần; người xem không thấy giao diện trang.
-        <Animated.View key={p.key} pointerEvents={p.key === e.web && touch ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, { zIndex: 4, backgroundColor: '#000', opacity: p.op }]}>
+        <Animated.View key={p.key} pointerEvents={p.key === e.web && (touch || hole) ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, { zIndex: 4, backgroundColor: '#000', opacity: p.op }]}>
           <WebView
             ref={(v: WebView<object> | null) => void (e.refs[p.key] = v)}
             injectedJavaScript={skip ? CINEMA : `window.__xtNoSkip=true;${CINEMA}`}
@@ -138,12 +155,13 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
           {wide && <Press label="Kênh trước" onPress={() => onStep(-1)} style={st.webBtn}><Icon name="prev" size={20} /></Press>}
           {wide && <Press label="Kênh sau" onPress={() => onStep(1)} style={st.webBtn}><Icon name="next" size={20} /></Press>}
           <Press label="Chọn nguồn" onPress={onSources} style={st.webBtn}><Icon name="source" size={20} /></Press>
-          {!wide && !dual && <Press label="Xem 2 kênh" onPress={onTwo} style={st.webBtn}><Icon name="two" size={18} /></Press>}
           {sizeBtn}
         </View>
       ) : (
-        <View style={[StyleSheet.absoluteFill, { zIndex: 5 }]} {...pan.panHandlers}>
-          <Pressable accessibilityLabel={focus ? 'Hiện hoặc ẩn điều khiển' : `Chuyển tiếng sang ${e.ch.name}`} style={StyleSheet.absoluteFill} onPress={() => (focus ? setUi(!ui) : (tap(), onFocus()))} />
+        <View pointerEvents={hole ? 'box-none' : 'auto'} style={[StyleSheet.absoluteFill, { zIndex: 5 }]} {...pan.panHandlers}>
+          {(hole ? [{ left: HW, top: 0, right: 0, bottom: 0 }, { left: 0, top: 0, width: HW, bottom: HH }] : [{ left: 0, top: 0, right: 0, bottom: 0 }]).map((box, k) => (
+            <Pressable key={k} accessibilityLabel={k ? undefined : focus ? 'Hiện hoặc ẩn điều khiển' : `Chuyển tiếng sang ${e.ch.name}`} style={[{ position: 'absolute' }, box]} onPress={() => (focus ? setUi(!ui) : (tap(), onFocus()))} />
+          ))}
           <Animated.View pointerEvents={ui ? 'box-none' : 'none'} style={[StyleSheet.absoluteFill, { opacity: fade }]}>
             <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.42)' }]} />
             <View pointerEvents="box-none" style={[st.top, { paddingHorizontal: side, paddingTop: wide ? Math.max(insets.top, 12) : 8 }]}>
@@ -165,9 +183,8 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
             <View pointerEvents="box-none" style={[st.bottom, { paddingHorizontal: side, paddingBottom: wide ? Math.max(insets.bottom, 10) : 8 }]}>
               <View style={{ flex: 1 }} pointerEvents="none" />
               <RecButton ch={e.ch} ask={act(onRec)} box={st.sq} />
-              {!wide && !dual && <Press label="Xem 2 kênh" onPress={act(onTwo)} style={st.sq}><Icon name="two" size={20} /></Press>}
-              {canPip && (
-                <Press label="Cửa sổ nhỏ" onPress={act(() => (e.web ? e.pip() : void views.current[e.front]?.startPictureInPicture().catch(() => {})))} style={st.sq}><Icon name="pip" size={20} /></Press>
+              {canPip && !e.web && (
+                <Press label="Cửa sổ nhỏ" onPress={act(() => void views.current[e.front]?.startPictureInPicture().catch(() => {}))} style={st.sq}><Icon name="pip" size={20} /></Press>
               )}
               <Press label={e.muted ? 'Bật tiếng' : 'Tắt tiếng'} onPress={act(e.toggleMute)} style={st.sq}><Icon name={e.muted ? 'mute' : 'sound'} size={20} /></Press>
               {sizeBtn}
@@ -182,6 +199,11 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
           <View style={st.chip}>
             <Text style={{ fontSize: 13, fontWeight: '600' }}>{e.trying > 0 ? `Đang chuyển nguồn ${e.trying + 1}` : `Đang mở ${e.ch.name}`}</Text>
           </View>
+        </View>
+      )}
+      {!!pipNote && (
+        <View pointerEvents="none" style={[st.chipBox, { top: wide ? Math.max(insets.top, 12) : 10, bottom: undefined }]}>
+          <View style={st.chip}><Text style={{ fontSize: 13, fontWeight: '600' }}>{pipNote}</Text></View>
         </View>
       )}
       {/* Video trong trang đài đang đứng: nút phát của app (nút của trang đã ẩn). App cũng tự phát lại. */}
