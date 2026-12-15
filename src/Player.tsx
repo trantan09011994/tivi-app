@@ -11,9 +11,9 @@ import { usePrefs } from './prefs';
 import { RecButton, RecChip } from './rec/ui';
 import { Icon, Press, tap, Text } from './ui';
 
-type Props = { e: ReturnType<typeof useEngine>; wide: boolean; insets: EdgeInsets; title?: string; onStep: (d: number) => void; onSources: () => void; onFull: () => void; onRec: () => void; focus: boolean; dual: boolean; onFocus: () => void; onTwo: () => void };
+type Props = { e: ReturnType<typeof useEngine>; wide: boolean; insets: EdgeInsets; title?: string; onStep: (d: number) => void; onSources: () => void; onFull: () => void; onRec: () => void; focus: boolean; aim?: boolean; dual: boolean; onFocus: () => void; onTwo: () => void };
 
-export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRec, focus, dual, onFocus, onTwo }: Props) {
+export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRec, focus, aim, dual, onFocus, onTwo }: Props) {
   const { skip } = usePrefs();
   const [ui, setUi] = useState(false);
   const [poke, setPoke] = useState(0);
@@ -123,6 +123,7 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
             source={{ uri: p.url }}
             style={{ flex: 1, backgroundColor: '#000' }}
             allowsInlineMediaPlayback
+            allowsPictureInPictureMediaPlayback
             mediaPlaybackRequiresUserAction={false}
             onError={() => e.webFailed(p.key)}
             onContentProcessDidTerminate={() => e.webFailed(p.key)}
@@ -165,8 +166,8 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
               <View style={{ flex: 1 }} pointerEvents="none" />
               <RecButton ch={e.ch} ask={act(onRec)} box={st.sq} />
               {!wide && !dual && <Press label="Xem 2 kênh" onPress={act(onTwo)} style={st.sq}><Icon name="two" size={20} /></Press>}
-              {canPip && !e.web && (
-                <Press label="Cửa sổ nhỏ" onPress={act(() => void views.current[e.front]?.startPictureInPicture().catch(() => {}))} style={st.sq}><Icon name="pip" size={20} /></Press>
+              {canPip && (
+                <Press label="Cửa sổ nhỏ" onPress={act(() => (e.web ? e.pip() : void views.current[e.front]?.startPictureInPicture().catch(() => {})))} style={st.sq}><Icon name="pip" size={20} /></Press>
               )}
               <Press label={e.muted ? 'Bật tiếng' : 'Tắt tiếng'} onPress={act(e.toggleMute)} style={st.sq}><Icon name={e.muted ? 'mute' : 'sound'} size={20} /></Press>
               {sizeBtn}
@@ -183,8 +184,14 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
           </View>
         </View>
       )}
-      {/* Viền mảnh cho biết khung nào đang có tiếng. */}
-      {dual && !wide && focus && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { zIndex: 9, borderWidth: 1.5, borderColor: '#5eead4' }]} />}
+      {/* Video trong trang đài đang đứng: nút phát của app (nút của trang đã ẩn). App cũng tự phát lại. */}
+      {!!e.web && e.halt && !e.ad && !busy && e.phase === 'ok' && (
+        <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { zIndex: 8, alignItems: 'center', justifyContent: 'center' }]}>
+          <Press label="Phát tiếp" onPress={e.resume} style={st.round}><Icon name="play" /></Press>
+        </View>
+      )}
+      {/* Viền mảnh cho biết khung nào sẽ đổi khi chọn kênh trong danh sách. */}
+      {dual && !wide && aim && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { zIndex: 9, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.85)' }]} />}
       {e.phase === 'dead' && (
         <View style={st.dead}>
           <Text style={{ fontSize: 17, fontWeight: '800' }}>{e.ch.name} đang không xem được</Text>

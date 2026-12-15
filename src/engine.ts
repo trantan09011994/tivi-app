@@ -51,6 +51,11 @@ export function useEngine(first: string, idle = false) {
   const [web, setWeb] = useState(0); // khoá của trang đang hiện, 0 là đang xem luồng thẳng
   const [cinema, setCinema] = useState(false); // hình của trang đã đầy khung
   const [ad, setAdOn] = useState(false); // đang có quảng cáo
+  const [halt, setHaltOn] = useState(false); // video trong trang đài đang đứng (iPhone dừng khi ra nền...)
+  const setHalt = (h: boolean) => {
+    r.halt = h ? r.halt || Date.now() : 0;
+    setHaltOn(h);
+  };
   const adClock = useRef<AdClock>(null as unknown as AdClock);
   adClock.current ??= new AdClock();
   const setAd = (a: Ad | null) => {
@@ -68,7 +73,7 @@ export function useEngine(first: string, idle = false) {
   const token = useRef(0);
   const fading = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastTune = useRef(0);
-  const r = useRef({ ch, front: 0, idx: 0, muted: false, web: 0, shown: false, pages: [] as Page[], key: 0, on: {} as Record<number, (ok: boolean) => void>, full: {} as Record<number, boolean>, phase: (idle ? 'off' : 'loading') as Phase, quiet: idle, cap: 0, move: Date.now(), last: -1, revived: 0, good: {} as Record<string, { i: number; at: number }>, bad: {} as Record<string, number>, host: '' }).current;
+  const r = useRef({ ch, front: 0, idx: 0, muted: false, web: 0, shown: false, pages: [] as Page[], key: 0, on: {} as Record<number, (ok: boolean) => void>, full: {} as Record<number, boolean>, phase: (idle ? 'off' : 'loading') as Phase, quiet: idle, cap: 0, move: Date.now(), last: -1, revived: 0, good: {} as Record<string, { i: number; at: number }>, bad: {} as Record<string, number>, host: '', halt: 0, kick: 0 }).current;
   const phaseTo = (p: Phase) => setPhase((r.phase = p));
   const mute = () => r.muted || r.quiet;
 
@@ -159,6 +164,7 @@ export function useEngine(first: string, idle = false) {
     r.shown = true;
     setWeb(page.key);
     setAd(null);
+    setHalt(false);
     setCinema(!!r.full[page.key]);
     if (was) js(was, 'window.__xtSound&&__xtSound(false)');
     else fadeAudio(old, null);
@@ -184,6 +190,8 @@ export function useEngine(first: string, idle = false) {
         setCinema(m === 'cinema');
         js(key, `window.__xtSound&&__xtSound(${!mute()})`);
       }
+    } else if (m === 'run:0' || m === 'run:1') {
+      if (key === r.web) setHalt(m === 'run:0');
     } else if (key === r.web && m.startsWith('ad:')) {
       const [left, total, skip] = m.slice(3).split(':').map(Number);
       const a = adClock.current.now;
@@ -201,6 +209,7 @@ export function useEngine(first: string, idle = false) {
     r.last = -1;
     setFront(slot);
     setAd(null);
+    setHalt(false);
     fadeAudio(old, slot);
     if (page) {
       // Hình mới nằm sẵn bên dưới, trang đài mờ dần đi.
@@ -326,6 +335,19 @@ export function useEngine(first: string, idle = false) {
   useEffect(() => {
     let stuck = Date.now();
     const t = setInterval(() => {
+      // Trang đài: video của trang đứng thì nhắc phát (lệnh từ app được iPhone coi như người xem bấm),
+      // 9 giây vẫn đứng thì nạp lại trang, trang cũ giữ hình tới khi trang mới lên.
+      if (r.phase === 'ok' && r.web && r.halt && AppState.currentState === 'active') {
+        const t = Date.now() - r.halt;
+        if (t > 9e3) {
+          r.halt = 0;
+          setHaltOn(false);
+          tune(r.ch, { page: true, pick: r.idx });
+        } else if (Date.now() - r.kick > 2500) {
+          r.kick = Date.now();
+          js(r.web, 'window.__xtResume&&__xtResume()');
+        }
+      }
       if (r.phase !== 'ok' || r.web || AppState.currentState !== 'active') {
         r.move = Date.now();
         // Người xem tự tạm dừng thì trạng thái vẫn là readyToPlay, không đụng tới.
@@ -363,7 +385,14 @@ export function useEngine(first: string, idle = false) {
     }, 500);
     let left = 0;
     let pos = 0;
+    let state = AppState.currentState;
     const sub = AppState.addEventListener('change', (s) => {
+      const was = state;
+      state = s;
+      // Rời app khi đang xem trang đài: đưa video của trang vào cửa sổ nhỏ (khung có tiếng mới làm).
+      // Phải gọi lúc app còn trên màn hình, nên làm ngay khi app bắt đầu rời (inactive).
+      if (s === 'inactive' && was === 'active' && r.web && !r.quiet && r.phase === 'ok') js(r.web, 'window.__xtPip&&__xtPip(true)');
+      if (s === 'active' && r.web) js(r.web, 'window.__xtPip&&__xtPip(false);window.__xtResume&&__xtResume()');
       if (s === 'background') {
         left = r.phase === 'off' ? 0 : Date.now();
         pos = players.current[r.front].currentTime;
@@ -373,7 +402,7 @@ export function useEngine(first: string, idle = false) {
         const away = Date.now() - left;
         left = 0;
         r.move = Date.now();
-        if (r.web) return void js(r.web, 'window.__xtResume&&__xtResume()');
+        if (r.web) return; // đã nhắc phát ở trên
         // Suốt lúc ở nền vẫn phát đều thì để yên, không nạp lại.
         const ran = r.revived > 0 || players.current[r.front].currentTime - pos > (away / 1e3) * 0.6;
         if (r.phase !== 'ok' || (away > 20e3 && !ran)) tune(r.ch, { fresh: away > 30 * 60e3 });
@@ -434,5 +463,9 @@ export function useEngine(first: string, idle = false) {
     else players.current[r.front].muted = mute();
   }, []);
 
-  return { players: [a, b], op, ch, front, phase, web, pages, cinema, ad, adClock: adClock.current, refs, pageSays, js, sources, idx, trying, health, muted, retryIn, tune, webFailed, toggleMute, setQuiet, stop };
+  // Nút trong app: phát tiếp video của trang / mở cửa sổ nhỏ cho trang.
+  const resume = useCallback(() => void (r.web && js(r.web, 'window.__xtResume&&__xtResume()')), []);
+  const pip = useCallback(() => void (r.web && js(r.web, 'window.__xtPip&&__xtPip(true)')), []);
+
+  return { players: [a, b], op, ch, front, phase, web, pages, cinema, ad, halt, resume, pip, adClock: adClock.current, refs, pageSays, js, sources, idx, trying, health, muted, retryIn, tune, webFailed, toggleMute, setQuiet, stop };
 }

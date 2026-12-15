@@ -1,0 +1,142 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useSyncExternalStore } from 'react';
+import { forget, getSources, master, req } from './api';
+import { Channel, CHANNELS, hasStream } from './channels';
+
+// Kiểm tra và sửa link bằng một nút trong Cài đặt.
+// - Bảng sửa link chung để trong kho của app (channels.json): đài đổi link thì chỉ cần sửa file đó, không phải build lại app.
+// - Kênh nào không phát được thì app tự dò lại: xin link mới từ nguồn của đài (VTVgo, trang HTV),
+//   thử lại link gốc trong app, rồi tìm link phát công khai ghi trong trang chính thức của đài.
+// Không dùng link có khoá hay chữ ký, không giả mạo gì.
+const REMOTE = 'https://raw.githubusercontent.com/trantan09011994/tivi-app/main/channels.json';
+const KEY = 'sua-link';
+type Fix = Partial<Pick<Channel, 'hd' | 'page' | 'vtvgo'>>;
+const FIELDS = ['hd', 'page', 'vtvgo'] as const;
+const BASE: Record<string, Fix> = Object.fromEntries(CHANNELS.map((c) => [c.id, { hd: c.hd, page: c.page, vtvgo: c.vtvgo }]));
+
+const okUrl = (u: unknown): u is string => typeof u === 'string' && /^https:\/\/[^\s"'<>]+$/.test(u) && u.length < 600;
+// Link có khoá, chữ ký hay hạn dùng thì không lấy.
+const signed = (u: string) => /[?&](token|sig|signature|expires?|e|t|st|md5|hash|hdnts|key|auth)=|drm|\/[0-9a-f]{32,}\//i.test(u);
+
+let saved: Record<string, Fix> = {};
+function apply(id: string, f: Fix) {
+  const c = CHANNELS.find((x) => x.id === id);
+  if (!c) return;
+  for (const k of FIELDS) {
+    const v = f[k];
+    if (v === undefined) continue;
+    if (k === 'vtvgo' ? typeof v === 'string' && /^\w{1,12}$/.test(v) : okUrl(v)) (c as any)[k] = v;
+  }
+  forget(id);
+}
+function setFix(id: string, f: Fix | null) {
+  if (f) saved[id] = { ...saved[id], ...f };
+  else delete saved[id];
+  if (f) apply(id, f);
+  else {
+    // Về link gốc của app.
+    const c = CHANNELS.find((x) => x.id === id);
+    if (c) for (const k of FIELDS) (c as any)[k] = BASE[id][k];
+    forget(id);
+  }
+  AsyncStorage.setItem(KEY, JSON.stringify(saved)).catch(() => {});
+}
+
+// Mở app: dùng ngay các link đã sửa lần trước; mỗi ngày một lần tự lấy bảng sửa link mới.
+export async function loadFixes() {
+  try {
+    saved = JSON.parse((await AsyncStorage.getItem(KEY)) ?? '{}') ?? {};
+    for (const [id, f] of Object.entries(saved)) apply(id, f);
+  } catch {}
+  const last = +((await AsyncStorage.getItem(KEY + '-at').catch(() => null)) ?? 0);
+  if (Date.now() - last > 864e5) void pull().catch(() => {});
+}
+async function pull() {
+  const r = await req(`${REMOTE}?t=${Math.floor(Date.now() / 6e5)}`, {}, 8000);
+  const fix = JSON.parse(r.text)?.fix ?? {};
+  let n = 0;
+  for (const [id, f] of Object.entries(fix)) {
+    if (!BASE[id] || typeof f !== 'object' || !f) continue;
+    const clean: Fix = {};
+    for (const k of FIELDS) if ((f as any)[k] !== undefined) (clean as any)[k] = (f as any)[k];
+    setFix(id, clean);
+    n++;
+  }
+  AsyncStorage.setItem(KEY + '-at', String(Date.now())).catch(() => {});
+  return n;
+}
+
+// Tìm link phát công khai (.m3u8) ghi trong trang chính thức của đài.
+// Trang thường có link của nhiều kênh (kênh 1, kênh 2, radio): chỉ lấy link giống link cũ của chính kênh này nhất.
+const COMMON = new Set(['playlist', 'm3u8', 'index', 'master', 'live', 'hls', 'source', 'chunklist', 'stream', 'tv', 'https', 'smil']);
+const words = (u: string) => (u.split('?')[0].split('/').slice(3).join('/').toLowerCase().match(/[a-z0-9]+/g) ?? []).filter((w) => !COMMON.has(w));
+export function bestLink(base: string, found: string[]) {
+  const want = new Set(words(base));
+  const score = (u: string) => words(u).filter((w) => want.has(w)).length + (words(u).join('/') === [...want].join('/') ? 0.5 : 0);
+  const list = found.map((u) => [u, score(u)] as const).sort((x, y) => y[1] - x[1]);
+  // Không có chữ riêng nào trùng, hay hai link giống ngang nhau thì không đoán.
+  if (!list.length || list[0][1] < 1 || (list[1] && list[1][1] === list[0][1])) return null;
+  return list[0][0];
+}
+export const linksIn = (html: string) =>
+  [...new Set([...html.replace(/\\\//g, '/').matchAll(/https:\/\/[^\s"'<>()\\]+?\.m3u8[^\s"'<>()\\]*/g)].map((m) => {
+    const u = m[0].replace(/&amp;/g, '&');
+    return u.includes('?') ? u : u.split('&')[0]; // "...m3u8&i=logo.png" là tham số của trình phát trên trang
+  }))].filter((u) => !signed(u));
+async function fromSite(c: Channel) {
+  const base = BASE[c.id].hd ?? c.hd;
+  // Kênh HTV đã đọc link trong trang của đài mỗi lần mở (xem `fromPage` trong api.ts), link đó có hạn nên không lưu.
+  if (!base || c.page || /vtvgo\.vn|thvli\.vn|angiangtv\.vn/.test(c.web)) return null;
+  const r = await req(c.web, {}, 8000).catch(() => null);
+  const u = r && bestLink(base, linksIn(r.text));
+  if (!u) return null;
+  return (await master(u).then(() => true, () => false)) ? u : null;
+}
+
+export type Mark = 'cho' | 'do' | 'ok' | 'sua' | 'loi';
+type State = { run: boolean; done: number; at: number; marks: Record<string, Mark>; note: string };
+let state: State = { run: false, done: 0, at: 0, marks: {}, note: '' };
+const subs = new Set<() => void>();
+const set = (s: Partial<State>) => {
+  state = { ...state, ...s };
+  subs.forEach((f) => f());
+};
+export const useCheck = () => useSyncExternalStore((f) => (subs.add(f), () => void subs.delete(f)), () => state);
+
+const plays = async (c: Channel) => (await getSources(c, true).catch(() => [])).some((s) => s.kind === 'hls');
+
+async function one(c: Channel): Promise<Mark> {
+  // Kênh chỉ xem bằng trang đài: trang mở được là được.
+  if (!hasStream(c)) return (await req(c.web, {}, 9000).then(() => true, () => false)) ? 'ok' : 'loi';
+  if (await plays(c)) return 'ok';
+  // Đang dùng link đã sửa mà hỏng: thử lại link gốc của app.
+  if (saved[c.id]) {
+    setFix(c.id, null);
+    if (await plays(c)) return 'sua';
+  }
+  const u = await fromSite(c);
+  if (u && u !== c.hd) {
+    setFix(c.id, { hd: u });
+    if (await plays(c)) return 'sua';
+    setFix(c.id, null);
+  }
+  return 'loi';
+}
+
+// Dò tất cả kênh, 4 kênh một lúc để không nghẽn mạng.
+export async function checkAll(list: Channel[] = CHANNELS) {
+  if (state.run) return;
+  set({ run: true, done: 0, marks: Object.fromEntries(list.map((c) => [c.id, 'cho' as Mark])), note: 'Đang lấy bảng sửa link mới…' });
+  const n = await pull().catch(() => -1);
+  set({ note: n < 0 ? 'Không tải được bảng sửa link chung, app tự dò từng kênh.' : n ? `Đã cập nhật ${n} link từ bảng sửa link chung.` : '' });
+  const todo = [...list];
+  const work = async () => {
+    for (let c = todo.shift(); c; c = todo.shift()) {
+      set({ marks: { ...state.marks, [c.id]: 'do' } });
+      const m = await one(c).catch((): Mark => 'loi');
+      set({ marks: { ...state.marks, [c.id]: m }, done: state.done + 1 });
+    }
+  };
+  await Promise.all([work(), work(), work(), work()]);
+  set({ run: false, at: Date.now() });
+}

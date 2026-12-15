@@ -6,7 +6,7 @@ const API = 'https://api.vtvdigital.org';
 export type Source = { kind: 'hls' | 'web'; url: string; q: string; host: string; v?: Variant[] };
 export type Program = { title: string; sub: string; from: number; to: number };
 
-async function req(url: string, init: RequestInit = {}, ms = 7000) {
+export async function req(url: string, init: RequestInit = {}, ms = 7000) {
   const ac = new AbortController();
   const t = setTimeout(() => ac.abort(), ms);
   try {
@@ -56,7 +56,7 @@ export function join(base: string, rel: string) {
 
 const host = (u: string) => u.split('/')[2] ?? '';
 
-async function master(url: string) {
+export async function master(url: string) {
   const r = await req(url, {}, 5000);
   const v = parseMaster(r.text, r.url);
   // Vài đài tỉnh chỉ có một mức hình nên danh sách là các đoạn luôn.
@@ -115,6 +115,7 @@ export function chosen(s: Source): { url: string; q: string } {
 }
 
 const cache = new Map<string, { at: number; p: Promise<Source[]> }>();
+export const forget = (id: string) => void cache.delete(id);
 // Link ngắn hạn nhất khoảng 1,5 giờ: quá 45 phút thì xin link mới.
 export function getSources(ch: Channel, fresh = false) {
   const c = cache.get(ch.id);

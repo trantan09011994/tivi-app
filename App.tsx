@@ -6,6 +6,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { getEpg, Program, scan, vnDay, warm } from './src/api';
 import { Channel } from './src/channels';
 import { useEngine } from './src/engine';
+import { loadFixes } from './src/fix';
 import { Day, Glow, Grid, Info, Pages, Schedule, Sheet, Tabs } from './src/Panels';
 import { Player } from './src/Player';
 import { beside, prefs } from './src/prefs';
@@ -59,9 +60,14 @@ function Root() {
   const E = [useEngine('vtv1'), useEngine('vtv1', true)];
   const [main, setMain] = useState(0);
   const [top, setTop] = useState(0); // bộ nằm khung trên
+  // Xem 2 kênh: khung có tiếng (`main`) và khung đổi kênh (`aim`) là hai việc riêng.
+  // Chạm loa hoặc chạm hình mới chuyển tiếng; chọn kênh trong danh sách chỉ đổi kênh ở khung đích.
+  const [aim, setAim] = useState(0);
   const [two, setTwo] = useState<'' | 'chon' | 'mo'>(''); // đang mời chọn kênh thứ hai / đã mở hai khung
   const e = E[main];
   const o = E[1 - main];
+  const dual = two === 'mo';
+  const aimI = dual ? aim : main;
   const recCh = useRecCh();
   const [tab, setTab] = useState(0);
   const [epg, setEpg] = useState<Record<string, Day>>({});
@@ -70,9 +76,9 @@ function Root() {
   const [sheet, setSheet] = useState<'nguon' | 'ghi' | null>(null);
   // Đổi kênh xong rồi mới lấy sẵn link hai kênh kề bên.
   useEffect(() => {
-    const t = setTimeout(() => warm(e.ch), 1500);
+    const t = setTimeout(() => warm(E[aimI].ch), 1500);
     return () => clearTimeout(t);
-  }, [e.ch]);
+  }, [E[aimI].ch]);
 
   const loadDay = useCallback((day: string) => {
     getEpg(day)
@@ -81,6 +87,7 @@ function Root() {
   }, []);
   useEffect(() => {
     SplashScreen.hideAsync().catch(() => {});
+    void loadFixes();
     const still = followDevice();
     loadDay(vnDay());
     // Để kênh đầu tiên lên hình trước rồi mới lấy sẵn link các kênh còn lại.
@@ -114,7 +121,7 @@ function Root() {
     return { cur: list[i], next: i >= 0 ? list[i + 1] : list.find((p) => p.from > now) };
   }, [today, now]);
   // Mọi thao tác đọc trạng thái mới nhất ở đây nên các hàm bên dưới không đổi, danh sách khỏi vẽ lại.
-  const live = { e, o, E, main, top, two, wide, cur: undefined as Program | undefined };
+  const live = { e, o, E, main, aim: aimI, top, two, wide, cur: undefined as Program | undefined };
   const at = useRef(live);
   at.current = live;
   const focus = useCallback((i: number) => {
@@ -128,11 +135,12 @@ function Root() {
   const second = useCallback((c: Channel) => {
     const { o, main } = at.current;
     setTop(main);
+    setAim(main); // mặc định đổi kênh ở khung trên, khung dưới (thường là kênh đang ghi) giữ nguyên
     setTwo('mo');
     void o.tune(c);
   }, []);
   const pick = useCallback((c: Channel) => {
-    const { e, o, main, two } = at.current;
+    const { e, E, aim, two } = at.current;
     if (two === 'chon') {
       const rec = recNow();
       if (c.id === e.ch.id) return Alert.alert(`${c.name} đang ở khung trên`, 'Chọn một kênh khác cho khung dưới.');
@@ -143,7 +151,8 @@ function Root() {
       }
       return second(c);
     }
-    if (two === 'mo' && c.id === o.ch.id) return focus(1 - main);
+    // Kênh đang ở khung kia thì để yên, tiếng không đổi.
+    if (two === 'mo') return void (c.id !== E[aim].ch.id && c.id !== E[1 - aim].ch.id && E[aim].tune(c));
     if (c.id !== e.ch.id) void e.tune(c);
   }, []);
   const shut = useCallback((i: number) => {
@@ -199,7 +208,6 @@ function Root() {
   const gearOn = useCallback(() => setGear(true), []);
   const gearOff = useCallback(() => setGear(false), []);
   const onView = useCallback(() => at.current.E.forEach((x) => x.phase !== 'off' && !x.web && void x.tune(x.ch, { pick: x.idx })), []);
-  const dual = two === 'mo';
   const split = !!two && !wide;
   const V = Math.round((P * 9) / 16);
   // Trang THVLi có lúc hỏi tuổi, đăng nhập nên cần khung cao hơn 16:9 để bấm. Đài địa phương thì khung luôn giữ nguyên cỡ.
@@ -225,9 +233,9 @@ function Root() {
           // Xem ngang chỉ còn khung có tiếng; khung kia vẫn giữ sẵn bên ngoài, về dọc là có ngay.
           <Animated.View key={i} pointerEvents={i === main || dual ? 'auto' : 'none'} style={[frame, { height: split ? tall : boxH, zIndex: i === main ? 2 : 1, opacity: i === main || (dual && !wide) ? 1 : 0 }, !wide && { transform: [{ translateY: slide[i].interpolate({ inputRange: [0, 1], outputRange: [0, tall] }) }] }]}>
             <View style={{ height: split ? V : boxH, overflow: 'hidden' }}>
-              <Player e={x} wide={wide} insets={insets} title={i === main ? cur?.title : undefined} focus={i === main} dual={!!two} onFocus={() => focus(i)} onTwo={openTwo} onStep={(d) => step(i, d)} onSources={sources} onFull={full} onRec={record} />
+              <Player e={x} wide={wide} insets={insets} title={i === main ? cur?.title : undefined} focus={i === main} aim={dual && i === aimI} dual={!!two} onFocus={() => focus(i)} onTwo={openTwo} onStep={(d) => step(i, d)} onSources={sources} onFull={full} onRec={record} />
             </View>
-            {split && (i === main || dual) && <FrameRow ch={x.ch} title={name(x.ch)} sound={i === main && !x.muted} onSound={() => (i === main ? x.toggleMute() : focus(i))} onClose={() => shut(i)} />}
+            {split && (i === main || dual) && <FrameRow ch={x.ch} title={name(x.ch)} sound={i === main && !x.muted} aim={dual && i === aimI} onAim={() => setAim(i)} onSound={() => (i === main ? x.toggleMute() : focus(i))} onClose={() => shut(i)} />}
           </Animated.View>
         ))}
         {two === 'chon' && !wide && (
@@ -246,7 +254,7 @@ function Root() {
         {!two && <Info ch={e.ch} cur={cur} next={next} now={now} onRec={record} />}
         <Tabs tab={tab} setTab={setTab} W={P} onGear={gearOn} />
         <Pages tab={tab} W={P}>
-          <Grid W={P} bottom={insets.bottom} active={e.ch} other={dual ? o.ch : undefined} show={!wide && !gear && tab === 0} onAir={onAir} pick={pick} />
+          <Grid W={P} bottom={insets.bottom} active={E[aimI].ch} other={dual ? E[1 - aimI].ch : undefined} show={!wide && !gear && tab === 0} onAir={onAir} pick={pick} />
           <Schedule epg={epg} load={loadDay} active={e.ch} now={now} bottom={insets.bottom} show={!wide && !gear && tab === 1} onRec={recRow} />
         </Pages>
         <Settings open={gear} close={gearOff} W={P} bottom={insets.bottom} onView={onView} />

@@ -40,13 +40,15 @@ export const CINEMA = `(function () {
       var n = document.querySelector('.videoAdUiPreSkipText');
       var s = n && b ? parseInt((n.innerText.match(/\\d+/) || [])[0], 10) : NaN;
       if (ready) s = 0;
-      window.top.postMessage({ xtSkip: isNaN(s) ? -1 : s }, '*');
+      // Chỉ báo khi khung quảng cáo đang thật sự chạy quảng cáo, để app biết video chính dừng là do quảng cáo.
+      var playing = [].some.call(document.querySelectorAll('video'), function (v) { return !v.paused && !v.ended; });
+      if (b || playing) window.top.postMessage({ xtSkip: isNaN(s) ? -1 : s }, '*');
       if (!ready) done = null;
       else if (done !== b && !window.__xtNoSkip) { done = b; b.click(); }
     }, 150);
     return;
   }
-  var on = true, box = null, told = false, page = location.href, quiet = true, skip = -1, skipAt = 0, ad = false, lost = 0, moving = null;
+  var on = true, box = null, told = false, page = location.href, quiet = true, skip = -1, skipAt = 0, ad = false, lost = 0, moving = null, haltAt = 0, halted = false;
   window.addEventListener('message', function (e) {
     if (e.data && typeof e.data.xtSkip === 'number' && e.origin.indexOf('//imasdk.googleapis.com') > 0) { skip = e.data.xtSkip; skipAt = Date.now(); }
   });
@@ -68,15 +70,30 @@ export const CINEMA = `(function () {
   }
   // Trang nạp ngầm thì im tiếng; app cho hiện hình mới bật tiếng.
   window.__xtSound = function (v) { quiet = !v; vids().forEach(function (x) { x.muted = quiet; }); };
-  // Mở lại app: phát tiếp, đứng quá lâu thì nhảy tới hình trực tiếp.
+  // Mở lại app: phát tiếp mọi video đang dừng của trang (iPhone dừng video trong trang khi app ra nền),
+  // đứng quá lâu thì nhảy tới hình trực tiếp.
   window.__xtResume = function () {
     vids().forEach(function (v) {
-      if (!v.paused || !v.currentTime || !v.offsetWidth) return;
+      if (!v.paused || !(v.currentSrc || v.src) || v.ended) return;
       try { if (v.duration === Infinity && v.seekable.length) v.currentTime = Math.max(v.currentTime, v.seekable.end(v.seekable.length - 1) - 6); } catch (e) {}
       var p = v.play();
       if (p && p.catch) p.catch(function () {});
     });
   };
+  // Cửa sổ nhỏ cho video trong trang (chế độ hiển thị của chính iPhone cho thẻ video).
+  window.__xtPip = function (on) {
+    var v = main();
+    if (!v || !v.webkitSetPresentationMode) return;
+    try {
+      if (on && v.webkitSupportsPresentationMode && v.webkitSupportsPresentationMode('picture-in-picture') && !v.paused && v.webkitPresentationMode !== 'picture-in-picture') v.webkitSetPresentationMode('picture-in-picture');
+      if (!on && v.webkitPresentationMode === 'picture-in-picture') v.webkitSetPresentationMode('inline');
+    } catch (e) {}
+  };
+  function main() {
+    var best = null;
+    vids().forEach(function (x) { if ((x.currentSrc || x.src) && !(x.duration > 0 && x.duration < 300) && (!best || (best.paused && !x.paused))) best = x; });
+    return best;
+  }
   // Quảng cáo đang chạy: báo số giây còn lại, tổng số giây và số giây chờ nút Bỏ qua (-1 là không có nút).
   function advert() {
     var v = vids().filter(function (x) { return !x.paused && x.duration > 0 && x.duration < 300 && x.offsetWidth > 120 && !/vjs-tech/.test(x.className); })[0];
@@ -180,7 +197,8 @@ export const CINEMA = `(function () {
     vids().forEach(function (x) {
       if (quiet) x.muted = true;
       if (!x.hasAttribute('playsinline')) { x.setAttribute('playsinline', ''); x.setAttribute('webkit-playsinline', ''); x.playsInline = true; }
-      if (x.webkitDisplayingFullscreen && x.webkitExitFullscreen) x.webkitExitFullscreen();
+      // Chỉ thoát toàn màn hình; cửa sổ nhỏ (cũng tính là toàn màn hình trong WebKit) thì để yên.
+      if (x.webkitDisplayingFullscreen && x.webkitExitFullscreen && x.webkitPresentationMode !== 'picture-in-picture') x.webkitExitFullscreen();
     });
     advert();
     // Chỉ báo đã lên hình khi hình trong khung đang chạy thật.
@@ -191,6 +209,11 @@ export const CINEMA = `(function () {
     if (box) lost = 0; else lost++;
     if (!told && live) { told = true; say('cinema'); window.dispatchEvent(new Event('resize')); }
     if (told && (!on || lost > 10)) { told = false; say('page'); }
+    // Hình đã lên rồi mà video của trang đứng yên (không phải đang quảng cáo) quá 1,5 giây: báo app hiện nút phát và tự phát lại.
+    var halt = told && !!box && !run && !ad && Date.now() - skipAt > 1500;
+    if (!halt) haltAt = 0; else if (!haltAt) haltAt = Date.now();
+    var h = !!haltAt && Date.now() - haltAt > 1500;
+    if (h !== halted) { halted = h; say(h ? 'run:0' : 'run:1'); }
   }
   window.__xt = function (v) { on = v; clear(); tick(); };
   setInterval(tick, 400);

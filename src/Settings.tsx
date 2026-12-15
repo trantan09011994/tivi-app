@@ -2,9 +2,10 @@ import { memo, ReactNode, useEffect, useRef, useState } from 'react';
 import { Alert, Animated, Easing, ScrollView, ScrollViewInstance, StyleSheet, ViewInstance, TextInput, View } from 'react-native';
 import app from '../app.json';
 import { COMMIT } from './build';
-import { byId, CHANNELS, GROUPS } from './channels';
+import { byId, Channel, CHANNELS, GROUPS } from './channels';
 import { DragList, Scroller } from './DragList';
-import { Prefs, resetOrder, setPrefs, usePrefs } from './prefs';
+import { checkAll, Mark, useCheck } from './fix';
+import { Prefs, resetOrder, setPrefs, useChannels, usePrefs } from './prefs';
 import { clearTemp, freeGB, savePending, tempInfo, useRec } from './rec/store';
 import { Icon, Logo, Press, Text } from './ui';
 
@@ -18,6 +19,7 @@ function Panel({ open, close, W, bottom, onView }: { open: boolean; close: () =>
   const v = useRef(new Animated.Value(0)).current;
   const [alive, setAlive] = useState(false);
   const [sort, setSort] = useState(false);
+  const [links, setLinks] = useState(false);
   useEffect(() => {
     if (open) setAlive(true);
     else go(v, 0, () => setAlive(false));
@@ -29,9 +31,12 @@ function Panel({ open, close, W, bottom, onView }: { open: boolean; close: () =>
   const x = v.interpolate({ inputRange: [0, 1], outputRange: [W, 0] });
   return (
     <Animated.View pointerEvents={open ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, { zIndex: 10, backgroundColor: '#0a0c11', transform: [{ translateX: x }] }]}>
-      <Main close={close} bottom={bottom} onSort={() => setSort(true)} onView={onView} />
+      <Main close={close} bottom={bottom} onSort={() => setSort(true)} onLinks={() => setLinks(true)} onView={onView} />
       <Slide open={sort} W={W}>
         <Sort close={() => setSort(false)} bottom={bottom} />
+      </Slide>
+      <Slide open={links} W={W}>
+        <Links close={() => setLinks(false)} bottom={bottom} />
       </Slide>
     </Animated.View>
   );
@@ -93,7 +98,9 @@ function Pick<K extends keyof Prefs>({ label, k, items, note, after }: { label: 
   );
 }
 
-function Main({ close, bottom, onSort, onView }: { close: () => void; bottom: number; onSort: () => void; onView: () => void }) {
+function Main({ close, bottom, onSort, onLinks, onView }: { close: () => void; bottom: number; onSort: () => void; onLinks: () => void; onView: () => void }) {
+  const chk = useCheck();
+  const bad = Object.values(chk.marks).filter((m) => m === 'loi').length;
   const p = usePrefs();
   const rec = useRec();
   const [temp, setTemp] = useState(tempInfo);
@@ -130,6 +137,13 @@ function Main({ close, bottom, onSort, onView }: { close: () => void; bottom: nu
             </View>
             <Icon name="next" size={18} />
           </Press>
+          <Press label="Kiểm tra và sửa link" onPress={onLinks} style={st.line}>
+            <View style={{ flex: 1 }}>
+              <Text style={st.label}>Kiểm tra và sửa link</Text>
+              <Text style={st.note} numberOfLines={1}>{chk.run ? `Đang dò ${chk.done}/${Object.keys(chk.marks).length} kênh` : chk.at ? (bad ? `Lần dò trước: ${bad} kênh chưa xem được` : 'Lần dò trước: mọi kênh đều tốt') : 'Một nút dò mọi kênh, kênh lỗi tự tìm link mới'}</Text>
+            </View>
+            <Icon name="next" size={18} />
+          </Press>
         </Box>
 
         <Box title="Ghi chương trình">
@@ -160,6 +174,56 @@ function Main({ close, bottom, onSort, onView }: { close: () => void; bottom: nu
           <View style={st.line}><Text style={[st.label, { flex: 1 }]}>Phiên bản</Text><Text style={{ fontSize: 14, color: GREY }}>{app.expo.version} ({COMMIT})</Text></View>
           <Note>{CHANNELS.length} kênh, lấy từ luồng miễn phí và trang chính thức của các đài. Nội dung và quảng cáo thuộc về đài phát. Bản ghi chỉ để xem riêng.</Note>
         </Box>
+      </ScrollView>
+    </View>
+  );
+}
+
+const MARK: Record<Mark, [string, string]> = { cho: ['Chờ', '#6b7486'], do: ['Đang dò…', '#ffd34f'], ok: ['Tốt', '#5fd68a'], sua: ['Đã sửa', '#5eead4'], loi: ['Chưa xem được', '#ff6b5e'] };
+
+// Một nút: dò mọi kênh đang hiện trong danh sách, kênh lỗi tự tìm link mới.
+function Links({ close, bottom }: { close: () => void; bottom: number }) {
+  const c = useCheck();
+  const list = useChannels();
+  const ids = Object.keys(c.marks);
+  const n = ids.length;
+  const count = (m: Mark) => ids.filter((id) => c.marks[id] === m).length;
+  // Dò xong: kênh lỗi và kênh vừa sửa lên đầu.
+  const rank = (ch: Channel) => (c.run ? 0 : ({ loi: 0, sua: 1 } as Record<string, number>)[c.marks[ch.id]] ?? 2);
+  const rows = n ? [...list.filter((ch) => c.marks[ch.id])].sort((a, b) => rank(a) - rank(b)) : [];
+  return (
+    <View style={{ flex: 1 }}>
+      <Head title="Kiểm tra và sửa link" back="Về cài đặt" close={close} />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: bottom + 24, gap: 12 }}>
+        <View style={st.box}>
+          <Note>App mở thử từng kênh. Kênh không phát được thì tự xin link mới từ nguồn của đài, thử lại link gốc, rồi tìm link phát công khai trên trang chính thức của đài. Link sửa được lưu lại cho lần sau. App cũng tải bảng sửa link chung để không phải cài bản mới khi đài đổi link.</Note>
+          <Press label={c.run ? 'Đang kiểm tra' : 'Kiểm tra và sửa tất cả'} onPress={() => void (!c.run && checkAll(list))} style={[st.big, c.run && { opacity: 0.6 }]}>
+            <Icon name={c.run ? 'source' : 'check'} size={18} />
+            <Text style={{ fontSize: 15, fontWeight: '800' }}>{c.run ? `Đang dò ${c.done}/${n}` : c.at ? 'Kiểm tra lại' : 'Kiểm tra và sửa tất cả'}</Text>
+          </Press>
+          {n > 0 && (
+            <View style={{ gap: 8 }}>
+              <View style={st.bar}><View style={[st.fill, { width: `${Math.round((c.done / n) * 100)}%` }]} /></View>
+              <Text style={st.note}>{`${count('ok')} tốt · ${count('sua')} đã sửa · ${count('loi')} chưa xem được${c.run ? ` · còn ${n - c.done}` : ''}`}</Text>
+              {!!c.note && <Text style={st.note}>{c.note}</Text>}
+              {!c.run && count('loi') > 0 && <Text style={st.note}>Kênh chưa xem được thường do đài đang tạm ngưng phát hoặc đã đổi trang. App vẫn tự thử lại khi bạn mở kênh đó.</Text>}
+            </View>
+          )}
+        </View>
+        {rows.length > 0 && (
+          <View style={st.list}>
+            {rows.map((ch) => {
+              const [t, color] = MARK[c.marks[ch.id]];
+              return (
+                <View key={ch.id} style={{ height: 48, flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 12 }}>
+                  <Logo ch={ch} size={32} />
+                  <Text style={[st.label, { flex: 1 }]} numberOfLines={1}>{ch.name}</Text>
+                  <Text style={{ fontSize: 13, fontWeight: '700', color }}>{t}</Text>
+                </View>
+              );
+            })}
+          </View>
+        )}
       </ScrollView>
     </View>
   );
@@ -262,5 +326,8 @@ const st = StyleSheet.create({
   input: { height: 42, paddingHorizontal: 12, borderRadius: 12, fontSize: 15, color: '#f3f5f9', backgroundColor: 'rgba(255,255,255,0.07)' },
   btn: { height: 32, paddingHorizontal: 14, borderRadius: 16, justifyContent: 'center', backgroundColor: '#2c3444' },
   round: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  big: { height: 46, borderRadius: 14, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: '#2f6fe0' },
+  bar: { height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden' },
+  fill: { height: 6, borderRadius: 3, backgroundColor: '#5eead4' },
   minus: { width: 11, height: 2.5, borderRadius: 1, backgroundColor: '#fff' },
 });

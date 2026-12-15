@@ -40,6 +40,8 @@ export const tap = () => void Haptics.selectionAsync().catch(() => {});
 const ICONS = {
   prev: 'M15 5l-7 7 7 7',
   next: 'M9 5l7 7-7 7',
+  play: 'M8.5 5.5v13l10-6.5z',
+  check: 'M5 12.5l4.5 4.5L19 7.5',
   sound: 'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4zM15.5 9a4 4 0 010 6M18 6.5a8 8 0 010 11',
   mute: 'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4zM16 9.5l5 5M21 9.5l-5 5',
   full: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',

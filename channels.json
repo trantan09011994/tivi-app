@@ -1,0 +1,4 @@
+{
+  "ghi_chu": "Bảng sửa link cho app Xem Tivi. App tải file này khi bấm Kiểm tra và sửa link (và mỗi ngày một lần). Mỗi mục theo mã kênh, ví dụ \"ct2\": { \"hd\": \"https://.../playlist.m3u8\" }. Chỉ nhận link https công khai của đài. Sửa file này không làm GitHub build lại app.",
+  "fix": {}
+}
