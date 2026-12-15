@@ -1,1 +1,1 @@
-1.5 lần 2: GitHub hết máy Mac ở lần đầu. Đổi file này để build lại, commit trống không chạy build.
+2.0 lần 2: 2026-12-15T17:58:17Z (lần 1 GitHub không có máy Mac)
