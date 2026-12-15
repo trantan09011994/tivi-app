@@ -1,9 +1,11 @@
 export type Area = 'Nam' | 'Trung' | 'Bắc';
 export const AREAS: Area[] = ['Nam', 'Trung', 'Bắc'];
-export type Channel = { id: string; group: 'VTV' | 'THVL' | 'HTV' | 'DP'; tag?: string; area?: Area; n: number | string; name: string; vtvgo?: string; web: string; hd?: string; page?: string; htv?: number; thvl?: string; atv?: string; c: [string, string] };
-export const GROUPS = [['VTV', 'Đài Truyền hình Việt Nam'], ['THVL', 'Đài Vĩnh Long'], ['HTV', 'Đài TP.HCM (HTV)'], ['DP', 'Đài Địa Phương']] as const;
+export type Channel = { id: string; group: 'VTV' | 'THVL' | 'HTV' | 'KHAC' | 'DP'; tag?: string; area?: Area; n: number | string; name: string; vtvgo?: string; web: string; hd?: string; page?: string; htv?: number; thvl?: string; atv?: string; c: [string, string] };
+export const GROUPS = [['VTV', 'Đài Truyền hình Việt Nam'], ['THVL', 'Đài Vĩnh Long'], ['HTV', 'Đài TP.HCM (HTV)'], ['KHAC', 'Kênh khác'], ['DP', 'Đài Địa Phương']] as const;
 export const hasStream = (c: Channel) => !!(c.vtvgo || c.hd || c.page);
-export const hasEpg = (c: Channel) => !!(c.vtvgo || c.htv || c.thvl || c.atv);
+// Kênh chủ đề FAST của VTVgo phát lặp kho chương trình, không có lịch.
+export const isFast = (c: Channel) => !!c.vtvgo?.startsWith('vtvgo-fast');
+export const hasEpg = (c: Channel) => !isFast(c) && !!(c.vtvgo || c.htv || c.thvl || c.atv);
 
 const go = (slug: string) => `https://vtvgo.vn/channel/${slug}`;
 const V = (n: number, vtvgo: string, c: [string, string], hd?: string): Channel => ({ id: `vtv${n}`, group: 'VTV', n, name: `VTV${n}`, vtvgo, web: go(`vtv${n}`), hd, c });
@@ -25,6 +27,12 @@ const P = (area: Area, list: string): Channel[] =>
 
 // Kênh thứ hai, thứ ba chỉ có luồng công khai trên trang của chính đài.
 const S = (id: string, area: Area, tag: string, name: string, short: string, web: string, hd: string, c: [string, string]): Channel => ({ id, group: 'DP', area, tag, n: short, name, web, hd, c });
+
+const K = (list: string): Channel[] =>
+  list.trim().split('\n').map((l) => {
+    const [id, vtvgo, slug, name, short, a, b] = l.trim().split('|');
+    return { id, group: 'KHAC', n: short, name, vtvgo, web: go(slug), c: [a, b] };
+  });
 
 export const CHANNELS: Channel[] = [
   // Địa chỉ nhúng công khai của vtv.vn, tự chuyển tới luồng 1080p.
@@ -54,6 +62,20 @@ export const CHANNELS: Channel[] = [
   H('htvcgd', 'Gia đình', 'HTVC Gia đình', 'htvc-gia-dinh-full-hd-1080-2394', ['#ff8fb0', '#b32a62'], 'HTVC-GIADINH-HD-ABR'),
   H('htvcphim', 'Phim', 'HTVC Phim', 'htvc-phim-hd-2399', ['#8f9bff', '#3438b5'], 'HTVC-PHIM-HD-ABR'),
   H('htvcpn', 'Phụ nữ', 'HTVC Phụ nữ', 'htvc-phu-nu-full-hd-1080-2393', ['#f58cf0', '#8e2a9c'], 'HTVC-PHUNU-HD-ABR'),
+  // Kênh khác (bản 2.0): kênh miễn phí nói tiếng Việt trên VTVgo, đã thử phát 16/12/2026 (xem kenh-khac.md).
+  ...K(`
+    antv|89|truyen-hinh-cong-an-nhan-dan|ANTV|ANTV|#5aa9ff|#1d4fb0
+    qpvn|103|truyen-hinh-quoc-phong-viet-nam|QPVN|QPVN|#7ed957|#23803a
+    vtv5tnb|7|vtv5-tay-nam-bo|VTV5 Tây Nam Bộ|VTV5 TNB|#ffb13d|#c2540c
+    vtv5tn|163|vtv5-tay-nguyen|VTV5 Tây Nguyên|VTV5 TN|#ff8552|#b8321a
+    fvuive|vtvgo-fast-vui-ve|vtvgo-vui-ve|VTVgo Vui vẻ|Vui vẻ|#ffd84a|#c98a06
+    fphim|vtvgo-fast-phim-truyen|vtvgo-phim-truyen|VTVgo Phim truyện|Phim|#8f9bff|#3a3fc2
+    ftailieu|vtvgo-fast-tai-lieu|vtvgo-phim-tai-lieu|VTVgo Phim tài liệu|Tài liệu|#5fd3c4|#0c7c78
+    fcanhac|vtvgo-fast-ca-nhac|vtvgo-ca-nhac|VTVgo Ca nhạc|Ca nhạc|#ff7aa8|#b3225f
+    fgameshow|vtvgo-fast-game-show|vtvgo-game-show|VTVgo Game show|Game show|#c07bff|#6427b8
+    fdulich|vtvgo-fast-du-lich|vtvgo-du-lich-trai-nghiem-kham-pha|VTVgo Du lịch|Du lịch|#54c8ff|#0f6f9e
+    fsuckhoe|vtvgo-fast-suc-khoe-nguoi-gia|vtvgo-suc-khoe|VTVgo Sức khỏe|Sức khỏe|#4ddba0|#0f7f5a
+    fthieunhi|vtvgo-fast-thieu-nhi|vtvgo-thieu-nhi|VTVgo Thiếu nhi|Thiếu nhi|#f58cf0|#8e2a9c`),
   // An Giang 1 có trên VTVgo. An Giang 2 và 3 máy chủ của đài chỉ cho phát từ trang angiangtv.vn.
   A(1, 'TV', ['#5fd68a', '#14763c'], '231'),
   A(2, 'TV3', ['#ff7f6a', '#b3202d']),

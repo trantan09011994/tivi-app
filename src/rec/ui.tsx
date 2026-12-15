@@ -34,11 +34,12 @@ const askStop = () => {
 };
 
 // Nút tròn chấm đỏ; đang ghi thì thành ô vuông để dừng.
-export function RecButton({ ch, ask, box }: { ch: Channel; ask: () => void; box: object }) {
+// `onNo`: kênh không ghi được thì nút vẫn y như thường, bấm mới báo nhẹ (không có `onNo` thì nút mờ và hỏi bằng hộp thoại).
+export function RecButton({ ch, ask, box, onNo }: { ch: Channel; ask: () => void; box: object; onNo?: () => void }) {
   const mine = useRecCh() === ch.id;
   const ok = canRecord(ch);
   return (
-    <Press label={mine ? 'Dừng ghi' : 'Ghi chương trình'} onPress={mine ? askStop : ok ? ask : noRec} style={[box, !ok && { opacity: 0.4 }]}>
+    <Press label={mine ? 'Dừng ghi' : 'Ghi chương trình'} onPress={mine ? askStop : ok ? ask : onNo ?? noRec} style={[box, !ok && !onNo && { opacity: 0.4 }]}>
       <View style={st.ring}><View style={mine ? st.stop : st.disc} /></View>
     </Press>
   );

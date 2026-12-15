@@ -131,14 +131,17 @@ export const CINEMA = `(function () {
     (window.__xtEnter || v.webkitEnterFullscreen).call(v);
     say('pip:full');
   }
-  window.__xtUi = function (on, left, bottom) {
-    if (!btns.length) btns = [
-      mkBtn('xt-pip', 'Cửa sổ nhỏ', '<path d="M21 10V6a1 1 0 00-1-1H4a1 1 0 00-1 1v12a1 1 0 001 1h6M13 13.5h8V19h-8z"/>', pipNow),
-      mkBtn('xt-full', 'Trình phát iPhone', '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', fullNow),
-    ];
-    btns.forEach(function (b, i) {
+  // Từ 2.0 nút Cửa sổ nhỏ trong suốt, nằm đúng ô Cửa sổ nhỏ của app (app vẽ hình nút ở trên, chạm xuyên xuống đây).
+  // right, bottom: khoảng cách tới mép phải, mép dưới, tính bằng điểm như trong app.
+  window.__xtUi = function (on, right, bottom) {
+    if (!btns.length) {
+      btns = [mkBtn('xt-pip', 'Cửa sổ nhỏ', '', pipNow)];
+      btns[0].style.background = 'transparent';
+    }
+    btns.forEach(function (b) {
       if (!b.isConnected) (document.body || document.documentElement).appendChild(b);
-      b.style.left = (left || 10) + i * 50 + 'px';
+      b.style.left = 'auto';
+      b.style.right = (right || 114) + 'px';
       b.style.bottom = (bottom || 8) + 'px';
       b.style.display = on && !ad ? 'flex' : 'none';
     });

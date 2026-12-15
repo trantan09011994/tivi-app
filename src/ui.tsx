@@ -7,31 +7,43 @@ import { LOGOS } from './logos';
 
 // Bố cục tính theo cỡ chữ chuẩn, không cho cỡ chữ hệ thống làm tràn.
 export const Text = (props: TextProps) => <RNText maxFontSizeMultiplier={1} {...props} style={[{ color: '#eceef0' }, props.style]} />;
-// Chữ vừa chỗ thì đứng yên. Dài quá thì nghỉ một nhịp, trượt chậm tới cuối, nghỉ, rồi trượt về.
+// Chữ vừa chỗ thì đứng yên. Dài quá thì lúc nghỉ luôn hiện từ đầu, cắt ở cuối bằng "…"; thỉnh thoảng
+// mới trượt chậm tới cuối rồi trượt về đầu, trượt xong lại hiện dấu "…". Không bao giờ đứng yên ở giữa chừng.
 // `on` = false (khuất màn hình) thì dừng cho máy nhẹ.
 export const Marquee = memo(function Marquee({ text, style, on = true }: { text: string; style: TextProps['style']; on?: boolean }) {
   const [box, setBox] = useState(0);
   const [len, setLen] = useState(0);
   const x = useRef(new Animated.Value(0)).current;
+  const run = useRef(new Animated.Value(0)).current; // 1 = đang trượt: hiện dòng chữ đầy đủ, ẩn dòng có "…"
   const over = box && len > box + 1 ? Math.ceil(len - box) : 0;
   useEffect(() => {
     x.setValue(0);
+    run.setValue(0);
     if (!over || !on) return;
-    const ms = Math.max(900, (over / 24) * 1000);
+    const ms = Math.max(1400, (over / 18) * 1000);
     const go = (toValue: number) => Animated.timing(x, { toValue, duration: ms, easing: Easing.inOut(Easing.sin), useNativeDriver: true });
-    const a = Animated.loop(Animated.sequence([Animated.delay(1800), go(-over), Animated.delay(1500), go(0)]));
+    const show = (toValue: number) => Animated.timing(run, { toValue, duration: 1, useNativeDriver: true });
+    const a = Animated.loop(Animated.sequence([Animated.delay(5000), show(1), go(-over), Animated.delay(1500), go(0), show(0)]));
     // Lệch nhịp nhau một chút, cả lưới không trượt đồng loạt.
-    const t = setTimeout(() => a.start(), (text.length % 7) * 260);
+    const t = setTimeout(() => a.start(), (text.length % 7) * 700);
     return () => {
       clearTimeout(t);
       a.stop();
+      x.setValue(0);
+      run.setValue(0);
     };
   }, [over, on, text]);
   return (
     <View style={{ overflow: 'hidden', alignSelf: 'stretch' }} onLayout={(e) => setBox(e.nativeEvent.layout.width)}>
-      <Animated.View style={{ flexDirection: 'row', width: 3000, transform: [{ translateX: x }] }}>
+      {/* Dòng đo: rộng hết cỡ, chỉ để đo và để trượt. */}
+      <Animated.View style={{ flexDirection: 'row', width: 3000, opacity: over ? run : 1, transform: [{ translateX: x }] }}>
         <Text style={style} numberOfLines={1} onLayout={(e) => setLen(e.nativeEvent.layout.width)}>{text}</Text>
       </Animated.View>
+      {!!over && (
+        <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: box, opacity: run.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}>
+          <Text style={style} numberOfLines={1} ellipsizeMode="tail">{text}</Text>
+        </Animated.View>
+      )}
     </View>
   );
 });
@@ -63,6 +75,7 @@ const ICONS = {
   file: 'M7 3.5h7l4 4v13H7zM14 3.5v4h4',
   pip: 'M21 10V6a1 1 0 00-1-1H4a1 1 0 00-1 1v12a1 1 0 001 1h6M13 13.5h8V19h-8z',
   source: 'M4 7h16M4 12h16M4 17h10',
+  ball: 'M12 4a8 8 0 100 16 8 8 0 000-16zM12 8.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z',
   grip: 'M5 9h14M5 15h14',
   gear: 'M9.9 5.3L10.4 2.5L13.6 2.5L14.1 5.3L15.3 5.8L17.5 4.2L19.8 6.5L18.2 8.7L18.7 9.9L21.5 10.4L21.5 13.6L18.7 14.1L18.2 15.3L19.8 17.5L17.5 19.8L15.3 18.2L14.1 18.7L13.6 21.5L10.4 21.5L9.9 18.7L8.7 18.2L6.5 19.8L4.2 17.5L5.8 15.3L5.3 14.1L2.5 13.6L2.5 10.4L5.3 9.9L5.8 8.7L4.2 6.5L6.5 4.2L8.7 5.8zM12 9a3 3 0 100 6 3 3 0 000-6z',
 };

@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Channel, CHANNELS, hasStream } from './channels';
+import { Channel, CHANNELS, hasEpg, hasStream } from './channels';
 import { beside, prefs } from './prefs';
 
 const API = 'https://api.vtvdigital.org';
@@ -203,7 +203,7 @@ async function epgHtv(day: string) {
 }
 
 async function epgVtvgo(day: string) {
-  const list = CHANNELS.filter((c) => c.vtvgo);
+  const list = CHANNELS.filter((c) => c.vtvgo && hasEpg(c));
   // Máy chủ chỉ nhận khoảng 20 kênh mỗi lần hỏi. Kênh VTV nằm ở nhóm đầu.
   const parts = [0, 20, 40, 60].map((i) => list.slice(i, i + 20)).filter((x) => x.length);
   const got = await Promise.allSettled(parts.map((x) => req(`${API}/display/v21.0/epg?channelIDs=${x.map((c) => c.vtvgo).join(',')}&from=${day}&to=${day}`, {}, 12000)));

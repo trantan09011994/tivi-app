@@ -13,7 +13,8 @@ import { beside, prefs } from './src/prefs';
 import { freeGB, recNow, recover, startRec, useRecCh } from './src/rec/store';
 import { FrameRow, RecBar, ROW2 } from './src/rec/ui';
 import { Settings } from './src/Settings';
-import { followDevice, turn } from './src/turn';
+import { BidaBai } from './src/bida/BidaBai';
+import { followDevice, pin, turn } from './src/turn';
 import { Icon, Press, Text } from './src/ui';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -61,7 +62,7 @@ function Root() {
   const [main, setMain] = useState(0);
   const [top, setTop] = useState(0); // bộ nằm khung trên
   // Xem 2 kênh: khung có tiếng (`main`) và khung đổi kênh (`aim`) là hai việc riêng.
-  // Chạm loa hoặc chạm hình mới chuyển tiếng; chọn kênh trong danh sách chỉ đổi kênh ở khung đích.
+  // Chỉ nút loa dưới khung mới chuyển tiếng (chạm vào hình không làm gì); chọn kênh trong danh sách chỉ đổi kênh ở khung đích.
   const [aim, setAim] = useState(0);
   const [two, setTwo] = useState<'' | 'chon' | 'mo'>(''); // đang mời chọn kênh thứ hai / đã mở hai khung
   const e = E[main];
@@ -74,6 +75,26 @@ function Root() {
   const [now, setNow] = useState(Date.now());
   const [gear, setGear] = useState(false);
   const [sheet, setSheet] = useState<'nguon' | 'ghi' | null>(null);
+  // Bida Bài (Cài đặt > Tiện ích): mở toàn màn hình, khóa dọc. Tivi dừng hẳn cho đỡ tốn mạng và pin
+  // (bản ghi đang chạy không bị ảnh hưởng); quay lại thì mở lại đúng các kênh đang xem, bắt kịp trực tiếp.
+  const [bida, setBida] = useState(false);
+  const paused = useRef<(Channel | null)[]>([]);
+  const bidaOn = useCallback(() => {
+    void turn(false);
+    pin(true);
+    paused.current = at.current.E.map((x) => (x.phase === 'off' ? null : x.ch));
+    at.current.E.forEach((x, i) => paused.current[i] && x.stop());
+    setBida(true);
+  }, []);
+  const bidaOff = useCallback(() => {
+    pin(false);
+    setBida(false);
+    at.current.E.forEach((x, i) => {
+      const c = paused.current[i];
+      if (c) void x.tune(c);
+    });
+    paused.current = [];
+  }, []);
   // Đổi kênh xong rồi mới lấy sẵn link hai kênh kề bên.
   useEffect(() => {
     const t = setTimeout(() => warm(E[aimI].ch), 1500);
@@ -241,7 +262,7 @@ function Root() {
           // Xem ngang chỉ còn khung có tiếng; khung kia vẫn giữ sẵn bên ngoài, về dọc là có ngay.
           <Animated.View key={i} pointerEvents={i === main || dual ? 'auto' : 'none'} style={[frame, { height: split ? tall : boxH, zIndex: i === main ? 2 : 1, opacity: i === main || (dual && !wide) ? 1 : 0 }, !wide && { transform: [{ translateY: slide[i].interpolate({ inputRange: [0, 1], outputRange: [0, tall] }) }] }]}>
             <View style={{ height: split ? V : boxH, overflow: 'hidden' }}>
-              <Player e={x} wide={wide} insets={insets} title={i === main ? cur?.title : undefined} focus={i === main} aim={dual && i === aimI} dual={!!two} onFocus={() => focus(i)} onStep={(d) => step(i, d)} onSources={sources} onFull={full} onRec={record} />
+              <Player e={x} wide={wide} insets={insets} title={i === main ? cur?.title : undefined} focus={i === main} aim={dual && i === aimI} dual={dual} onStep={(d) => step(i, d)} onSources={sources} onFull={full} onRec={record} />
             </View>
             {split && (i === main || dual) && <FrameRow ch={x.ch} title={name(x.ch)} sound={i === main && !x.muted} aim={dual && i === aimI} onAim={() => setAim(i)} onSound={() => (i === main ? x.toggleMute() : focus(i))} onClose={() => shut(i)} />}
           </Animated.View>
@@ -265,9 +286,14 @@ function Root() {
           <Grid W={P} bottom={insets.bottom} active={E[aimI].ch} other={dual ? E[1 - aimI].ch : undefined} show={!wide && !gear && tab === 0} onAir={onAir} pick={pick} hold={hold} />
           <Schedule epg={epg} load={loadDay} active={e.ch} now={now} bottom={insets.bottom} show={!wide && !gear && tab === 1} onRec={recRow} />
         </Pages>
-        <Settings open={gear} close={gearOff} W={P} bottom={insets.bottom} onView={onView} />
+        <Settings open={gear} close={gearOff} W={P} bottom={insets.bottom} onView={onView} onBida={bidaOn} />
       </View>
       <Sheet open={sheet} close={() => setSheet(null)} e={e} cur={cur} wide={wide} bottom={insets.bottom} />
+      {bida && (
+        <View style={[StyleSheet.absoluteFill, { zIndex: 100 }]}>
+          <BidaBai onBack={bidaOff} />
+        </View>
+      )}
     </View>
   );
 }
