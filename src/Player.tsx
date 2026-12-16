@@ -48,16 +48,20 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
   // nên app để trống đúng ô đó: cú chạm rơi thẳng vào nút của trang, cùng một cử chỉ.
   const hole = !!e.web && e.cinema && focus && ui && !e.ad && canPip;
   const PR = side0 + 104; // ô Cửa sổ nhỏ: cách mép phải (Toàn màn hình 42 + Loa 42 + 2 khoảng 10)
+  // THVL2-5 (xem dọc): nút Toàn màn hình mở trình phát iPhone ngay trong trang. Trong trình phát đó vuốt về màn hình
+  // chính thì iPhone tự đưa ra cửa sổ nhỏ như các kênh khác; xem trong khung thì iPhone bắt phải chạm nút Cửa sổ nhỏ.
+  const iphone = hole && !wide && e.ch.group === 'THVL';
   useEffect(() => {
-    if (e.web) e.js(e.web, `window.__xtUi&&__xtUi(${hole},${PR},${low})`);
-  }, [hole, e.web, PR, low]);
+    if (e.web) e.js(e.web, `window.__xtUi&&__xtUi(${hole},${PR},${low},${iphone ? side0 : -1})`);
+  }, [hole, e.web, PR, low, iphone, side0]);
   const [pipNote, setPipNote] = useState('');
   useEffect(() => {
     const [m] = e.pipSay.split('@');
     if (!m || m === 'ok') return setPipNote('');
     if (m === 'full') return setPipNote('');
     if (m.startsWith('hint')) {
-      setPipNote('Kênh này iPhone chưa tự ra cửa sổ nhỏ. Bấm nút Cửa sổ nhỏ trước khi thoát app');
+      const why = m.split(':')[1] ?? '';
+      setPipNote(`iPhone chỉ tự ra cửa sổ nhỏ cho kênh này khi xem bằng nút Toàn màn hình, hoặc bấm nút Cửa sổ nhỏ trước khi thoát${why ? ` (${why})` : ''}`);
       const t = setTimeout(() => setPipNote(''), 7000);
       return () => clearTimeout(t);
     }
@@ -112,7 +116,10 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
   const still = dual && !wide;
   const side = wide ? Math.max(insets.left, insets.right, 16) : 10;
   const q = e.sources[e.idx] && chosen(e.sources[e.idx]).q;
-  const sizeBtn = (
+  const sizeBtn = iphone ? (
+    // Chỉ là hình vẽ: chạm xuyên xuống nút trong suốt của trang để mở trình phát iPhone.
+    <View pointerEvents="none" accessibilityLabel="Toàn màn hình" style={st.sq}><Icon name="full" size={20} /></View>
+  ) : (
     <Press label={wide ? 'Thu nhỏ' : 'Toàn màn hình'} onPress={act(onFull)} style={st.sq}>
       <Icon name={wide ? 'small' : 'full'} size={20} />
     </Press>

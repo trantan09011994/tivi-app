@@ -1,8 +1,9 @@
 import SwiftUI
 import WidgetKit
 
-// Lịch tháng cỡ lớn: tiêu đề tháng, hàng thứ, 6 hàng ngày. Số dương lịch to, âm lịch nhỏ bên dưới.
-// Thứ Bảy, Chủ Nhật màu đỏ; hôm nay có viền xanh ngọc; ngày của tháng trước và sau màu xám.
+// Lịch tháng cỡ lớn, theo mẫu app Lịch Việt người dùng quen xem: tiêu đề tháng to, hàng thứ, 6 hàng ngày.
+// Số dương lịch to, âm lịch bên dưới chỉ ghi ngày; ghi "ngày/tháng" khi là mùng 1 âm lịch hoặc ngày 1 dương lịch.
+// Thứ Bảy, Chủ Nhật đỏ cả số dương lẫn âm; hôm nay ô nền xanh dương đậm, viền xanh dương sáng; ngày tháng trước và sau màu xám.
 
 struct DayEntry: TimelineEntry {
   let date: Date
@@ -29,7 +30,6 @@ struct Cell: Identifiable {
   let id: Int
   let day: Int
   let lunar: String
-  let firstOfLunarMonth: Bool
   let inMonth: Bool
   let weekend: Bool
   let today: Bool
@@ -54,8 +54,7 @@ enum Month {
       out.append(Cell(
         id: i,
         day: c.day!,
-        lunar: "\(l.day)/\(l.month)",
-        firstOfLunarMonth: l.day == 1,
+        lunar: (l.day == 1 || c.day! == 1) ? "\(l.day)/\(l.month)" : "\(l.day)",
         inMonth: c.month == comps.month,
         weekend: col >= 5,
         today: c.year == comps.year && c.month == comps.month && c.day == comps.day
@@ -65,10 +64,12 @@ enum Month {
   }
 }
 
-private let RED = Color(red: 0.93, green: 0.33, blue: 0.31)
-private let TEAL = Color(red: 0.37, green: 0.78, blue: 0.72)
-private let GREY = Color(white: 0.55)
-private let HEAD = ["HAI", "BA", "TƯ", "NĂM", "SÁU", "BẢY", "C.N."]
+private let RED = Color(red: 0.95, green: 0.33, blue: 0.31)
+private let GREY = Color(white: 0.6)
+private let OUT = Color(white: 0.42)
+private let TODAY_BG = Color(red: 0.05, green: 0.16, blue: 0.29)
+private let TODAY_LINE = Color(red: 0.29, green: 0.6, blue: 1.0)
+private let HEAD = ["HAI", "BA", "TƯ", "NĂM", "SÁU", "BẢY", "C.N"]
 
 struct LichView: View {
   let entry: DayEntry
@@ -78,23 +79,27 @@ struct LichView: View {
     let m = cal.component(.month, from: entry.date)
     let y = cal.component(.year, from: entry.date)
     let cells = Month.cells(for: entry.date)
-    VStack(spacing: 4) {
+    VStack(spacing: 2) {
       Text("Tháng \(m) - \(String(y))")
-        .font(.system(size: 17, weight: .bold))
+        .font(.system(size: 28, weight: .bold))
         .foregroundColor(.white)
+        .minimumScaleFactor(0.7)
+        .lineLimit(1)
         .frame(maxWidth: .infinity, alignment: .center)
-        .padding(.bottom, 2)
       HStack(spacing: 0) {
         ForEach(0..<7, id: \.self) { i in
           Text(HEAD[i])
-            .font(.system(size: 10, weight: .semibold))
-            .foregroundColor(i >= 5 ? RED : GREY)
+            .font(.system(size: 17, weight: .semibold))
+            .foregroundColor(GREY)
+            .minimumScaleFactor(0.6)
+            .lineLimit(1)
             .frame(maxWidth: .infinity)
         }
       }
-      VStack(spacing: 2) {
+      .padding(.bottom, 2)
+      VStack(spacing: 1) {
         ForEach(0..<6, id: \.self) { r in
-          HStack(spacing: 2) {
+          HStack(spacing: 1) {
             ForEach(cells[(r * 7)..<(r * 7 + 7)]) { c in
               DayView(c: c)
             }
@@ -102,26 +107,36 @@ struct LichView: View {
         }
       }
     }
+    .padding(.horizontal, 8)
+    .padding(.vertical, 10)
   }
 }
 
 struct DayView: View {
   let c: Cell
   var body: some View {
-    let main: Color = !c.inMonth ? Color(white: 0.32) : (c.weekend ? RED : .white)
-    let sub: Color = !c.inMonth ? Color(white: 0.28) : (c.firstOfLunarMonth ? TEAL : GREY)
-    VStack(spacing: 0) {
+    let main: Color = !c.inMonth ? OUT : (c.weekend ? RED : .white)
+    let sub: Color = !c.inMonth ? OUT : (c.weekend ? RED.opacity(0.8) : Color.white.opacity(0.62))
+    VStack(spacing: -1) {
       Text("\(c.day)")
-        .font(.system(size: 17, weight: .semibold))
+        .font(.system(size: 27, weight: .bold))
         .foregroundColor(main)
+        .minimumScaleFactor(0.6)
+        .lineLimit(1)
       Text(c.lunar)
-        .font(.system(size: 9, weight: .regular))
+        .font(.system(size: 14, weight: .regular))
         .foregroundColor(sub)
+        .minimumScaleFactor(0.6)
+        .lineLimit(1)
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .background(
+      RoundedRectangle(cornerRadius: 8)
+        .fill(c.today ? TODAY_BG : Color.clear)
+    )
     .overlay(
-      RoundedRectangle(cornerRadius: 9)
-        .stroke(TEAL, lineWidth: c.today ? 1.5 : 0)
+      RoundedRectangle(cornerRadius: 8)
+        .stroke(TODAY_LINE, lineWidth: c.today ? 1.5 : 0)
     )
   }
 }
@@ -133,6 +148,7 @@ struct LichViet: Widget {
       LichView(entry: entry)
         .containerBackground(Color.black, for: .widget)
     }
+    .contentMarginsDisabled()
     .configurationDisplayName("Lịch Việt")
     .description("Lịch tháng âm và dương.")
     .supportedFamilies([.systemLarge])

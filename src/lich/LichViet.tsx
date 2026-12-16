@@ -8,7 +8,7 @@ import { dayName, holidays, lunar, monthName, yearName } from './lunar';
 // Lịch Việt: thẻ ngày lớn ở trên (dương lịch, âm lịch, Can Chi, ngày lễ), dưới là lịch tháng
 // giống widget. Chạm một ngày để xem ngày đó; vuốt ngang lịch hoặc bấm mũi tên để đổi tháng.
 const THU = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
-const HEAD = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+const HEAD = ['HAI', 'BA', 'TƯ', 'NĂM', 'SÁU', 'BẢY', 'C.N'];
 type D = { d: number; m: number; y: number };
 
 // Ngày theo giờ Việt Nam, không phụ thuộc múi giờ của máy.
@@ -16,6 +16,7 @@ const vnToday = (): D => {
   const t = new Date(Date.now() + 7 * 3600e3);
   return { d: t.getUTCDate(), m: t.getUTCMonth() + 1, y: t.getUTCFullYear() };
 };
+const OUT = '#6b6f74';
 const same = (a: D, b: D) => a.d === b.d && a.m === b.m && a.y === b.y;
 const wd = (x: D) => new Date(Date.UTC(x.y, x.m - 1, x.d)).getUTCDay();
 const shift = (y: number, m: number, k: number) => {
@@ -120,7 +121,7 @@ export function LichViet({ onBack }: { onBack: () => void }) {
           </View>
           <Animated.View style={{ transform: [{ translateX: slide }] }}>
             <View style={{ flexDirection: 'row', paddingHorizontal: (width - 32 - cell * 7) / 2 }}>
-              {HEAD.map((h, i) => <Text key={h} style={[st.hd, { width: cell }, i >= 5 && { color: C.red }]}>{h}</Text>)}
+              {HEAD.map((h) => <Text key={h} style={[st.hd, { width: cell }]}>{h}</Text>)}
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: (width - 32 - cell * 7) / 2 }}>
               {list.map((c) => {
@@ -130,10 +131,11 @@ export function LichViet({ onBack }: { onBack: () => void }) {
                 const now = same(c, today);
                 const fest1 = holidays(c.d, c.m, c.y).length > 0;
                 return (
-                  <Press key={`${c.y}-${c.m}-${c.d}`} label={`${c.d} tháng ${c.m}, âm lịch ${cl.day} tháng ${cl.month}`} onPress={() => (setSel(c), !c.inMonth && setView({ y: c.y, m: c.m }))} style={{ width: cell, height: cell + 4, padding: 2 }}>
-                    <View style={[st.cell, on && { backgroundColor: '#1d2a24' }, now && { borderColor: C.accent }]}>
-                      <Text style={[st.num, { color: !c.inMonth ? '#3c3f43' : end ? C.red : C.text }]}>{c.d}</Text>
-                      <Text style={[st.lun, { color: !c.inMonth ? '#333639' : cl.day === 1 ? C.accent : C.dim }, cl.day === 1 && { fontWeight: '700' }]}>{cl.day === 1 ? `${cl.day}/${cl.month}` : cl.day}</Text>
+                  <Press key={`${c.y}-${c.m}-${c.d}`} label={`${c.d} tháng ${c.m}, âm lịch ${cl.day} tháng ${cl.month}`} onPress={() => (setSel(c), !c.inMonth && setView({ y: c.y, m: c.m }))} style={{ width: cell, height: cell + 6, padding: 1.5 }}>
+                    <View style={[st.cell, on && !now && { backgroundColor: '#1c1f23' }, now && { backgroundColor: '#0d2a4a', borderColor: '#4a99ff' }]}>
+                      <Text style={[st.num, { color: !c.inMonth ? OUT : end ? C.red : C.text }]}>{c.d}</Text>
+                      {/* Âm lịch chỉ ghi ngày; mùng 1 âm lịch hoặc ngày 1 dương lịch thì ghi cả tháng (như lịch Việt quen xem). */}
+                      <Text style={[st.lun, { color: !c.inMonth ? OUT : end ? 'rgba(229,83,75,0.85)' : 'rgba(255,255,255,0.62)' }]}>{cl.day === 1 || c.d === 1 ? `${cl.day}/${cl.month}` : cl.day}</Text>
                       {fest1 && c.inMonth && <View style={st.fdot} />}
                     </View>
                   </Press>
@@ -183,10 +185,10 @@ const st = StyleSheet.create({
   chipT: { fontSize: 13, fontWeight: '700', color: '#ff8a80' },
   mhead: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, marginBottom: 6 },
   arrow: { width: 44, height: 40, alignItems: 'center', justifyContent: 'center' },
-  hd: { textAlign: 'center', fontSize: 12, fontWeight: '700', color: C.grey, marginBottom: 4 },
+  hd: { textAlign: 'center', fontSize: 13, fontWeight: '700', color: C.grey, marginBottom: 4 },
   cell: { flex: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'transparent' },
-  num: { fontSize: 18, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  lun: { fontSize: 10.5, marginTop: 1, fontVariant: ['tabular-nums'] },
+  num: { fontSize: 24, lineHeight: 28, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  lun: { fontSize: 13, lineHeight: 16, fontVariant: ['tabular-nums'] },
   fdot: { position: 'absolute', top: 5, right: 6, width: 5, height: 5, borderRadius: 3, backgroundColor: C.red },
   frow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
   fday: { width: 40, textAlign: 'center', fontSize: 22, fontWeight: '800', color: C.red },

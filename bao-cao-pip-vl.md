@@ -1,0 +1,55 @@
+# Vì sao THVL2-5 không tự ra cửa sổ nhỏ khi thoát app (báo cáo 2.4)
+
+## Kết luận ngắn
+
+Không phải lỗi của app. iPhone **không cho** video nằm trong một trang web tự ra cửa sổ nhỏ khi vuốt về màn hình chính. Muốn có cửa sổ nhỏ, người xem phải tự chạm. Các kênh khác tự ra được vì app phát chúng bằng trình phát riêng của iPhone. THVL2-5 thì không phát bằng trình phát đó được, vì đài khóa luồng (HLS mã hóa AES-128, chữ ký theo từng máy).
+
+Bản 2.4 đi đường vòng mà iPhone cho phép: bấm nút **Toàn màn hình** ở THVL2-5 (khi cầm dọc) để mở trình phát iPhone. Trong trình phát đó vuốt thoát app thì iPhone tự ra cửa sổ nhỏ. Chỉ kiểm được thật trên iPhone.
+
+## 1. Nguyên nhân kỹ thuật
+
+- Các kênh tự ra cửa sổ nhỏ (VTV, HTV, THVL1…) phát bằng trình phát gốc của iPhone (AVKit, qua expo-video). Trình phát này có chế độ "tự vào cửa sổ nhỏ khi app về nền" (`canStartPictureInPictureAutomaticallyFromInline`). App đã bật chế độ đó.
+- THVL2-5 phát bằng thẻ `<video>` trong trang thvli.vn, chạy trong WKWebView. Kỹ sư Apple (DTS) trả lời đúng câu hỏi này trên diễn đàn Apple: tự vào cửa sổ nhỏ mà không cần người xem chạm thì phải dùng AVPlayerViewController. Họ cũng nói video phát trong trang (`playsinline`) không được chuyển sang trình phát đó, và sự kiện `visibilitychange` không được tính là người xem chạm.
+  https://developer.apple.com/forums/thread/819235
+- Kỹ sư WebKit cho biết toàn màn hình và cửa sổ nhỏ đều cần cú chạm của người xem. Khi video đã vào toàn màn hình thì không còn cần nữa.
+  https://bugs.webkit.org/show_bug.cgi?id=172051
+- Bản 2.3 đã gỡ cờ cấm cửa sổ nhỏ và gửi lệnh `webkitSetPresentationMode('picture-in-picture')` lúc thoát app. Theo người dùng thử, vẫn chỉ có tiếng. Kết quả này khớp với hai nguồn trên: lệnh gửi từ app lúc thoát không có cú chạm nên bị bỏ qua. Nút Cửa sổ nhỏ trong giao diện chạy được vì đó là cú chạm thật của người xem.
+
+## 2. Luồng THVL2-5 là gì (đã mở thử thật trên máy tính ngày 16/12/2026)
+
+Tôi mở trang thvli.vn/live/thvl2-hd … thvl5-hd bằng Chrome trên máy tính, chọn "Tôi từ 18 tuổi trở lên" như app vẫn làm, rồi chỉ ghi lại các yêu cầu mạng của trang.
+
+| Kênh | Xem trên máy tính | Hình | Loại luồng |
+|---|---|---|---|
+| THVL2 | Chạy, 30 giây không dừng | 1920x1080 | HLS mã hóa AES-128 |
+| THVL3 | Chạy, 30 giây không dừng | 1920x1080 | HLS mã hóa AES-128 |
+| THVL4 | Chạy, 30 giây không dừng | 1920x1080 | HLS mã hóa AES-128 |
+| THVL5 | Chạy, 30 giây không dừng | 1920x1080 | HLS mã hóa AES-128 |
+
+Cách trang lấy luồng:
+- Trang hỏi api.thvli.vn (`get_play_info`, `drm_ver=2`), nhận về link `live.thvli.vn/thvlN/playlist.m3u8?sig=…`. Mỗi kênh có 3 mức 1080p, 720p, 480p, nằm trong thư mục `thvli-drm`.
+- Từng đoạn video bị mã hóa (`#EXT-X-KEY:METHOD=AES-128`). Khóa giải mã lấy từ `drm.thvli.vn/hls.key` kèm chữ ký `sig`.
+- Chữ ký `sig` ghi trong nó trình duyệt nào xin (dev), địa chỉ mạng của người xem (cip) và giờ cấp. Tức là đài khóa luồng theo từng người xem, từng máy.
+- Đây không phải FairPlay hay Widevine (không có máy chủ cấp phép riêng), nhưng là lớp bảo vệ đài cố ý đặt, có khóa riêng.
+
+Có chuyển sang trình phát của app được không: về kỹ thuật thì trình phát iPhone đọc được HLS AES-128. Nhưng muốn vậy, app phải tự xin link có chữ ký và khóa thay cho trang web của đài, rồi đưa ra ngoài trang để phát. Như vậy là lấy nội dung đài đã khóa ra khỏi trình phát của đài, tức là lách lớp bảo vệ. App từ trước đến nay luôn bỏ qua mọi luồng có khóa (src/api.ts), nên tôi **không làm**. THVL1 không có khóa, nên đang phát bằng trình phát của app và tự ra cửa sổ nhỏ được.
+
+## 3. Các cách còn lại
+
+| Cách | Có làm được không | Hợp lệ không |
+|---|---|---|
+| (a) Mở video của trang bằng trình phát iPhone (toàn màn hình), rồi vuốt thoát | **Được.** Nhiều người báo trên diễn đàn Apple: từ toàn màn hình vuốt về nền thì cửa sổ nhỏ tự ra. Nhưng vào toàn màn hình cũng cần một cú chạm, nên app không tự làm thay lúc thoát được | Hợp lệ: dùng đúng video và trình phát của trang |
+| (b) Chụp lại từng khung hình của trang rồi chiếu lên cửa sổ nhỏ riêng (AVSampleBufferDisplayLayer) | Gần như không: iPhone thường chụp ra màn hình đen với video có khóa; trang web bị iPhone dừng khi app về nền; nặng máy | Chụp hình nội dung đài đã khóa là lách bảo vệ, không làm |
+| (c) Phát bằng trình phát gốc như kênh khác | Chỉ được nếu luồng không có khóa. THVL2-5 có khóa AES-128 theo từng người xem nên không được | Không làm |
+| (d) Nhắc người xem bấm nút Cửa sổ nhỏ trước khi thoát | Được, đã có từ 2.3 | Hợp lệ |
+
+## 4. Bản 2.4 đã làm
+
+- Ở THVL2-5 khi cầm dọc, nút **Toàn màn hình** giờ mở trình phát iPhone ngay trên video của trang (cách (a)). Ai muốn xem rồi thoát ra để cửa sổ nhỏ tự bật thì xem bằng nút này. Khi cầm ngang thì nút vẫn như cũ.
+- Nếu lần thoát trước không ra được cửa sổ nhỏ, lúc quay lại app sẽ nhắc: xem bằng nút Toàn màn hình, hoặc bấm nút Cửa sổ nhỏ trước khi thoát. Dòng nhắc có kèm lý do ngắn. Tối đa 3 lần mỗi lần mở app.
+- Lúc đang ở trình phát iPhone, app không gửi thêm lệnh cửa sổ nhỏ nữa, để iPhone tự làm.
+
+## Cần thử trên iPhone
+
+1. Mở THVL2, cầm dọc, bấm nút Toàn màn hình (góc phải dưới), rồi vuốt về màn hình chính. Mong đợi: cửa sổ nhỏ tự bật.
+2. Mở THVL2 xem trong khung rồi vuốt thoát. Mong đợi: chỉ có tiếng (iPhone không cho), quay lại thì thấy dòng nhắc.

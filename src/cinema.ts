@@ -121,6 +121,8 @@ export const CINEMA = `(function () {
     if (!v) { if (on) say('pipauto:no-video'); return; }
     allowPip(v);
     try {
+      // Đang ở trình phát iPhone (toàn màn hình): để iPhone tự đưa ra cửa sổ nhỏ, không chen lệnh.
+      if (on && v.webkitPresentationMode === 'fullscreen') { setTimeout(function () { say('pipauto:' + (v.webkitPresentationMode === 'picture-in-picture' ? 'ok' : 'full-' + v.webkitPresentationMode)); }, 1200); return; }
       if (on && !v.paused && v.webkitPresentationMode !== 'picture-in-picture') {
         if (v.webkitSetPresentationMode) v.webkitSetPresentationMode('picture-in-picture');
         else if (v.requestPictureInPicture) v.requestPictureInPicture().catch(function () {});
@@ -167,17 +169,21 @@ export const CINEMA = `(function () {
   }
   // Từ 2.0 nút Cửa sổ nhỏ trong suốt, nằm đúng ô Cửa sổ nhỏ của app (app vẽ hình nút ở trên, chạm xuyên xuống đây).
   // right, bottom: khoảng cách tới mép phải, mép dưới, tính bằng điểm như trong app.
-  window.__xtUi = function (on, right, bottom) {
+  // fr: chỗ nút Toàn màn hình của app (cách mép phải); >= 0 thì đặt thêm nút trong suốt mở trình phát iPhone ở đó.
+  // Trình phát iPhone là cách duy nhất để video trong trang TỰ ra cửa sổ nhỏ khi vuốt về màn hình chính:
+  // video nằm trong trang (playsinline) thì iPhone chỉ ra cửa sổ nhỏ khi người xem chạm (Apple DTS, diễn đàn 819235).
+  window.__xtUi = function (on, right, bottom, fr) {
     if (!btns.length) {
-      btns = [mkBtn('xt-pip', 'Cửa sổ nhỏ', '', pipNow)];
-      btns[0].style.background = 'transparent';
+      btns = [mkBtn('xt-pip', 'Cửa sổ nhỏ', '', pipNow), mkBtn('xt-full', 'Trình phát iPhone', '', fullNow)];
+      btns.forEach(function (b) { b.style.background = 'transparent'; });
     }
-    btns.forEach(function (b) {
+    var full = typeof fr === 'number' && fr >= 0;
+    btns.forEach(function (b, i) {
       if (!b.isConnected) (document.body || document.documentElement).appendChild(b);
       b.style.left = 'auto';
-      b.style.right = (right || 114) + 'px';
+      b.style.right = (i ? fr : right || 114) + 'px';
       b.style.bottom = (bottom || 8) + 'px';
-      b.style.display = on && !ad ? 'flex' : 'none';
+      b.style.display = on && !ad && (!i || full) ? 'flex' : 'none';
     });
   };
   // Video chính: video trong khung phát đã phóng to; không có thì video lớn nhất đang có hình.
