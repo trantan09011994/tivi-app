@@ -82,3 +82,48 @@ patch('expo-screen-orientation', 'ScreenOrientationViewController.swift', [
 `,
   ],
 ]);
+
+// Phim màn ảnh rộng (2.7): đọc một khung hình đang phát, đo dải đen trên/dưới để app biết mà hiện nút phóng to.
+// Chỉ đo nửa giữa chiều ngang để logo kênh và đồng hồ nằm trên dải đen không làm sai.
+patch('expo-video', 'VideoModule.swift', [
+  [
+    '      Property("playing") { player -> Bool in\n',
+    `      Function("xtBars") { (player: VideoPlayer) -> Double in
+        guard let item = player.ref.currentItem else { return -1 }
+        guard let out = item.outputs.compactMap({ $0 as? AVPlayerItemVideoOutput }).first else {
+          item.add(AVPlayerItemVideoOutput(pixelBufferAttributes: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]))
+          return -1
+        }
+        let t = out.itemTime(forHostTime: CACurrentMediaTime())
+        guard let buf = out.copyPixelBuffer(forItemTime: t, itemTimeForDisplay: nil) else { return -1 }
+        CVPixelBufferLockBaseAddress(buf, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(buf, .readOnly) }
+        guard let base = CVPixelBufferGetBaseAddress(buf) else { return -1 }
+        let w = CVPixelBufferGetWidth(buf), h = CVPixelBufferGetHeight(buf), rb = CVPixelBufferGetBytesPerRow(buf)
+        if w < 64 || h < 64 { return -1 }
+        let px = base.assumingMemoryBound(to: UInt8.self)
+        func dark(_ y: Int) -> Bool {
+          var n = 0, all = 0, x = w / 4
+          let step = max(1, w / 96)
+          while x < w * 3 / 4 {
+            let o = y * rb + x * 4
+            if Int(px[o]) + 2 * Int(px[o + 1]) + Int(px[o + 2]) < 4 * 26 { n += 1 }
+            all += 1
+            x += step
+          }
+          return n * 100 >= all * 96
+        }
+        let lim = h / 3
+        var top = 0
+        while top < lim && dark(top) { top += 1 }
+        var bot = 0
+        while bot < lim && dark(h - 1 - bot) { bot += 1 }
+        if top >= lim || bot >= lim { return -2 }
+        if abs(top - bot) > h / 40 { return 0 }
+        return Double(min(top, bot)) / Double(h)
+      }
+
+      Property("playing") { player -> Bool in
+`,
+  ],
+]);

@@ -61,6 +61,8 @@ const ICONS = {
   mute: 'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4zM16 9.5l5 5M21 9.5l-5 5',
   full: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
   small: 'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5',
+  fill: 'M3 8V5h18v3M3 16v3h18v-3M12 9v6M9.5 11.5 12 9l2.5 2.5M9.5 12.5 12 15l2.5-2.5',
+  fit: 'M3 5h18M3 19h18M5 9h14v6H5z',
   two: 'M4 4h16v7H4zM4 13.5h16v7H4z',
   close: 'M6 6l12 12M18 6L6 18',
   swap: 'M7 7h11l-3-3M17 17H6l3 3',

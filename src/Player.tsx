@@ -60,6 +60,57 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
   useEffect(() => {
     if (e.web) e.js(e.web, `window.__xtBig&&__xtBig(${big})`);
   }, [big, e.web]);
+  // Phim màn ảnh rộng (2.7): đài chiếu phim có dải đen trên/dưới, xem toàn màn hình bị viền đen 4 phía.
+  // Đo dải đen mỗi 2,5 giây (3 lần liền giống nhau mới tin, tránh nhầm cảnh tối); chỉ lúc đó mới có nút Phóng to.
+  const [bars, setBars] = useState(0);
+  const [zoom, setZoom] = useState(false);
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const zs = useRef(new Animated.Value(1)).current;
+  const front = e.players[e.front];
+  const scan = wide && focus && !e.web && e.phase === 'ok';
+  useEffect(() => {
+    setBars(0);
+    setZoom(false);
+  }, [e.ch.id, e.front]);
+  useEffect(() => {
+    if (!scan) return;
+    const seen: number[] = [];
+    let none = 0;
+    const tick = () => {
+      let b = -1;
+      try {
+        b = (front as unknown as { xtBars?: () => number }).xtBars?.() ?? -1;
+      } catch {}
+      if (b < 0) return;
+      if (b < 0.03) {
+        seen.length = 0;
+        if (++none >= 3) setBars(0);
+        return;
+      }
+      none = 0;
+      if (b < 0.07 || b > 0.3) return void (seen.length = 0);
+      seen.push(b);
+      if (seen.length > 3) seen.shift();
+      if (seen.length === 3 && Math.max(...seen) - Math.min(...seen) < 0.015) setBars([...seen].sort()[1]);
+    };
+    tick();
+    const t = setInterval(tick, 2500);
+    return () => clearInterval(t);
+  }, [scan, front]);
+  useEffect(() => {
+    if (!bars) setZoom(false);
+  }, [bars]);
+  const zoomOk = scan && bars > 0;
+  // Phóng để phần phim lấp đầy màn hình (cắt dải đen và chút mép hai bên). Video đài là khung 16:9.
+  const fill = (() => {
+    if (!box.w || !box.h || !bars) return 1;
+    const dw = Math.min(box.w, (box.h * 16) / 9);
+    const dh = (dw * 9) / 16;
+    return Math.max(box.w / dw, box.h / (dh * (1 - 2 * bars)));
+  })();
+  useEffect(() => {
+    Animated.timing(zs, { toValue: zoom && zoomOk ? fill : 1, duration: 300, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [zoom, zoomOk, fill]);
   // Người xem không muốn dòng chữ nhắc nào về cửa sổ nhỏ (2.5): kết quả chỉ ghi lại, không hiện.
   const pipNote = '';
   const [slow, setSlow] = useState(false);
@@ -115,6 +166,11 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
   const side = wide ? Math.max(insets.left, insets.right, 16) : 10;
   const q0 = e.sources[e.idx] && chosen(e.sources[e.idx]).q;
   const q = e.web && e.res ? `${q0 || 'Trang đài'} · ${e.res}p` : q0;
+  const zoomBtn = zoomOk ? (
+    <Press label={zoom ? 'Hình gốc' : 'Phóng to phim'} onPress={act(() => setZoom((z) => !z))} style={st.sq}>
+      <Icon name={zoom ? 'fit' : 'fill'} size={20} />
+    </Press>
+  ) : null;
   const sizeBtn = iphone ? (
     // Chỉ là hình vẽ: chạm xuyên xuống nút trong suốt của trang để mở trình phát iPhone.
     <View pointerEvents="none" accessibilityLabel="Toàn màn hình" style={st.sq}><Icon name="full" size={20} /></View>
@@ -125,9 +181,9 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
   );
 
   return (
-    <View style={StyleSheet.absoluteFill}>
+    <View style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]} onLayout={(v) => setBox({ w: v.nativeEvent.layout.width, h: v.nativeEvent.layout.height })}>
       {e.players.map((p, i) => (
-        <Animated.View key={i} pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: e.op[i], zIndex: e.front === i ? 2 : 1 }]}>
+        <Animated.View key={i} pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: e.op[i], zIndex: e.front === i ? 2 : 1 }, e.front === i && { transform: [{ scale: zs }] }]}>
           <VideoView
             ref={(v) => void (views.current[i] = v)}
             player={p}
@@ -233,6 +289,7 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
                 <View pointerEvents="none" accessibilityLabel="Cửa sổ nhỏ" style={st.sq}><Icon name="pip" size={20} /></View>
               )}
               <Press label={e.muted ? 'Bật tiếng' : 'Tắt tiếng'} onPress={act(e.toggleMute)} style={st.sq}><Icon name={e.muted ? 'mute' : 'sound'} size={20} /></Press>
+              {zoomBtn}
               {sizeBtn}
             </View>
           </Animated.View>
