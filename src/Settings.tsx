@@ -19,7 +19,7 @@ const size = (b: number) => (b < 1e9 ? `${Math.round(b / 1e6)} MB` : `${(b / 1e9
 
 // Trang trượt vào từ bên phải, vẫn thấy kênh đang phát ở trên.
 export const Settings = memo(Panel);
-function Panel({ open, close, W, bottom, onView }: { open: boolean; close: () => void; W: number; bottom: number; onView: () => void }) {
+function Panel({ open, close, W, bottom, onView, toAcct }: { open: boolean; close: () => void; W: number; bottom: number; onView: () => void; toAcct?: boolean }) {
   const v = useRef(new Animated.Value(0)).current;
   const [alive, setAlive] = useState(false);
   const [sort, setSort] = useState(false);
@@ -27,7 +27,9 @@ function Panel({ open, close, W, bottom, onView }: { open: boolean; close: () =>
   const [acct, setAcct] = useState(false);
   useEffect(() => {
     if (open) setAlive(true);
-    else go(v, 0, () => setAlive(false));
+    else go(v, 0, () => (setAlive(false), setAcct(false)));
+    // Mở từ tab VTVgo+ hay ô kênh nước ngoài: vào thẳng trang Tài khoản VTVgo.
+    if (open && toAcct) setAcct(true);
   }, [open]);
   useEffect(() => {
     if (alive) go(v, 1);
@@ -215,7 +217,7 @@ function Main({ close, bottom, onSort, onLinks, onAcct, onView }: { close: () =>
       <Head title="Cài đặt" back="Đóng cài đặt" close={close} />
       <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: bottom + 24 }}>
         <Group title="Phát">
-          <Row icon="hd" tint={TINT.blue} title="Xem" right={<Seg label="Chất lượng khi xem" k="view" items={[[0, 'Tự động'], [1080, '1080p'], [720, '720p']]} after={onView} />} />
+          <Row icon="hd" tint={TINT.blue} title="Xem" sub="Tự động: luôn 1080p trước, mạng yếu mới hạ" right={<Seg label="Chất lượng khi xem" k="view" items={[[0, 'Tự động'], [1080, '1080p'], [720, '720p']]} after={onView} />} />
           <Row icon="skip" tint={TINT.amber} title="Tự bỏ qua quảng cáo" right={<Toggle label="Tự bấm Bỏ qua quảng cáo" k="skip" />} />
           <Row icon="turn" tint={TINT.violet} title="Xoay theo máy" right={<Toggle label="Xoay theo máy" k="turn" />} />
         </Group>

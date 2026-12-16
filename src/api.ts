@@ -5,7 +5,8 @@ import { vtvgoToken } from './vtvgo';
 
 const API = 'https://api.vtvdigital.org';
 export type Source = { kind: 'hls' | 'web'; url: string; q: string; host: string; v?: Variant[] };
-export type Program = { title: string; sub: string; from: number; to: number };
+// slot, cu: mã buổi phát và cờ cho xem lại của VTVgo (nút Xem lại trong Lịch chiếu).
+export type Program = { title: string; sub: string; from: number; to: number; slot?: string; cu?: boolean };
 
 export async function req(url: string, init: RequestInit = {}, ms = 7000) {
   const ac = new AbortController();
@@ -68,8 +69,18 @@ export async function master(url: string) {
   return { url: r.url, v };
 }
 
+// Mã nguồn: '3' kênh trực tiếp; 'vod:58xd' video theo yêu cầu; 'cu:3|slot|start|end' xem lại một buổi đã phát.
+function what(id: string) {
+  if (id.startsWith('vod:')) return { id: id.slice(4), isVOD: true };
+  if (id.startsWith('cu:')) {
+    const [channelId, programId, startTime, endTime] = id.slice(3).split('|');
+    return { channelId, programId, startTime, endTime };
+  }
+  return { channelId: id };
+}
+
 async function vtvgo(id: string): Promise<string[]> {
-  const body = JSON.stringify({ channelId: id, platform: 'webPC', appVersion: '20261210', deviceId: await deviceId() });
+  const body = JSON.stringify({ ...what(id), platform: 'webPC', appVersion: '20261210', deviceId: await deviceId() });
   // Đã liên kết tài khoản VTVgo (gói VTV GO PLUS): gửi kèm phiên của người xem để máy chủ cấp thêm luồng 1080p.
   const token = await vtvgoToken();
   const headers: Record<string, string> = { 'content-type': 'application/json' };
@@ -80,10 +91,12 @@ async function vtvgo(id: string): Promise<string[]> {
   const pick = (vip: boolean) =>
     modes
       .filter((m) => !!m.isVip === vip)
-      .flatMap((m) => m.multiSource ?? [])
-      .filter((s: any) => s.drmTypeID === 'none' && s.manifestType === 'hls')
+      // Video theo yêu cầu không có multiSource: chính mục đó là nguồn.
+      .flatMap((m) => m.multiSource ?? (m.sources ? [m] : []))
+      .filter((s: any) => (s.drmTypeID ?? s.drmInfo?.drmType ?? 'none') === 'none' && s.manifestType === 'hls')
       .flatMap((s: any) => (s.sources ?? []).map((x: any) => x.url as string));
-  return token ? [...pick(true), ...pick(false)] : pick(false);
+  // Giữ một chỗ cho luồng miễn phí (trong 3 nguồn đầu): có kênh luồng miễn phí lại nét hơn (ANTV).
+  return token ? [...pick(true).slice(0, 2), ...pick(false)] : pick(false);
 }
 
 // Luồng ghi sẵn trong trang xem công khai của HTV; trang đổi địa chỉ thì app đổi theo.
@@ -100,9 +113,11 @@ const shaky = (u: string) => (/\/\/luuchieu/.test(u) ? 2 : /\/\/live-diaphuong/.
 async function build(ch: Channel): Promise<Source[]> {
   const [hd, urls] = await Promise.all([
     ch.hd ? master(ch.hd).catch(() => (ch.page ? fromPage(ch.page).catch(() => null) : null)) : null,
-    ch.vtvgo ? vtvgo(ch.vtvgo).then((u) => (ch.group === 'DP' ? [...u].sort((a, b) => shaky(a) - shaky(b)) : u)).catch(() => [] as string[]) : ([] as string[]),
+    ch.vtvgo && ch.group !== 'QT' ? vtvgo(ch.vtvgo).then((u) => (ch.group === 'DP' ? [...u].sort((a, b) => shaky(a) - shaky(b)) : u)).catch(() => [] as string[]) : ([] as string[]),
   ]);
   const ok = (await Promise.all(urls.slice(0, 3).map((u) => master(u).catch(() => null)))).filter((x) => !!x);
+  // Nguồn nét nhất đứng trước: ANTV luồng miễn phí 1080p còn luồng của gói chỉ 720p (đo 16/12/2026).
+  if (ch.group !== 'DP') ok.sort((a, b) => b.v[0].h - a.v[0].h);
   const out: Source[] = [];
   const add = (url: string, h: number, v?: Variant[]) => out.push({ kind: 'hls', url, q: h ? `${h}p` : 'Tự động', host: host(url), v });
   if (hd) add(hd.url, hd.v[0].h, hd.v);
@@ -114,9 +129,24 @@ async function build(ch: Channel): Promise<Source[]> {
   return [...out.slice(0, 3), { kind: 'web', url: ch.web, q: 'Trang đài', host: host(ch.web) }];
 }
 
+// Tự động (người xem dặn 16/12/2026): luôn vào thẳng mức 1080p nếu nguồn có; mạng yếu (đứng hình 2 lần trong 2 phút)
+// thì 10 phút để iPhone tự chọn mức theo mạng, hết 10 phút lại lên 1080p.
+let weakUntil = 0;
+const stalls: number[] = [];
+export const isWeak = () => Date.now() < weakUntil;
+export function noteStall() {
+  const n = Date.now();
+  stalls.push(n);
+  while (stalls.length && n - stalls[0] > 120e3) stalls.shift();
+  if (stalls.length >= 2) {
+    weakUntil = n + 10 * 60e3;
+    stalls.length = 0;
+  }
+}
+
 // Mức hình người xem chọn trong Cài đặt. Luồng để tiếng riêng thì phải dùng danh sách đầy đủ mới có tiếng.
 export function chosen(s: Source): { url: string; q: string } {
-  const max = prefs().view;
+  const max = prefs().view || (isWeak() ? 0 : 1080);
   const v = max && s.v?.some((x) => x.h) ? s.v.find((x) => x.h <= max) ?? s.v[s.v.length - 1] : null;
   return v && !v.split ? { url: v.url, q: `${v.h}p` } : s;
 }
@@ -138,7 +168,7 @@ export function getSources(ch: Channel, fresh = false) {
 // Lấy sẵn link ở nền để đổi kênh nhanh, mỗi lúc 2 kênh để không giành mạng với kênh đang xem.
 export async function scan() {
   // Đài địa phương nhiều, chỉ lấy link khi mở tới (xem `warm`).
-  const todo = CHANNELS.filter((c) => hasStream(c) && c.group !== 'DP');
+  const todo = CHANNELS.filter((c) => hasStream(c) && c.group !== 'DP' && c.group !== 'QT');
   const run = async () => {
     for (let c = todo.shift(); c; c = todo.shift()) await getSources(c).catch(() => {});
   };
@@ -212,7 +242,7 @@ async function epgHtv(day: string) {
 async function epgVtvgo(day: string) {
   const list = CHANNELS.filter((c) => c.vtvgo && hasEpg(c));
   // Máy chủ chỉ nhận khoảng 20 kênh mỗi lần hỏi. Kênh VTV nằm ở nhóm đầu.
-  const parts = [0, 20, 40, 60].map((i) => list.slice(i, i + 20)).filter((x) => x.length);
+  const parts = [0, 20, 40, 60, 80].map((i) => list.slice(i, i + 20)).filter((x) => x.length);
   const got = await Promise.allSettled(parts.map((x) => req(`${API}/display/v21.0/epg?channelIDs=${x.map((c) => c.vtvgo).join(',')}&from=${day}&to=${day}`, {}, 12000)));
   const ok = got.flatMap((x) => (x.status === 'fulfilled' ? [JSON.parse(x.value.text).data ?? {}] : []));
   if (!ok.length) throw new Error('epg');
@@ -221,7 +251,7 @@ async function epgVtvgo(day: string) {
   for (const c of list) {
     out[c.id] = (data[c.vtvgo!] ?? [])
       .flatMap((d: any) => d.programs ?? [])
-      .map((p: any) => ({ title: String(p.title ?? '').trim(), sub: String(p.description ?? '').trim(), from: Date.parse(p.startTime), to: Date.parse(p.endTime) }))
+      .map((p: any) => ({ title: String(p.title ?? '').trim(), sub: String(p.description ?? '').trim(), from: Date.parse(p.startTime), to: Date.parse(p.endTime), slot: p.slotId ? String(p.slotId) : undefined, cu: !!p.catchUpEnabled }))
       .filter((p: Program) => p.title && p.from && p.to)
       .sort((a: Program, b: Program) => a.from - b.from);
   }

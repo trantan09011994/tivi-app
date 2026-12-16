@@ -82,6 +82,9 @@ const ICONS = {
   out: 'M14 5h5v5M19 5l-8 8M17 13.5V19H5V7h5.5',
   ball: 'M12 4a8 8 0 100 16 8 8 0 000-16zM12 8.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z',
   grip: 'M5 9h14M5 15h14',
+  pause: 'M8 5.5v13M16 5.5v13',
+  back10: 'M9 5.5L5 9l4 3.5M5 9h8a6 6 0 010 12H8',
+  fwd10: 'M15 5.5L19 9l-4 3.5M19 9h-8a6 6 0 000 12h5',
   user: 'M12 4.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7zM5 19.5a7 7 0 0114 0',
   gear: 'M9.9 5.3L10.4 2.5L13.6 2.5L14.1 5.3L15.3 5.8L17.5 4.2L19.8 6.5L18.2 8.7L18.7 9.9L21.5 10.4L21.5 13.6L18.7 14.1L18.2 15.3L19.8 17.5L17.5 19.8L15.3 18.2L14.1 18.7L13.6 21.5L10.4 21.5L9.9 18.7L8.7 18.2L6.5 19.8L4.2 17.5L5.8 15.3L5.3 14.1L2.5 13.6L2.5 10.4L5.3 9.9L5.8 8.7L4.2 6.5L6.5 4.2L8.7 5.8zM12 9a3 3 0 100 6 3 3 0 000-6z',
 };
@@ -108,13 +111,13 @@ export const Press = ({ onPress, style, children, label }: { onPress: () => void
 // Mọi đài cùng một khung: nền tối, bo góc, logo nằm giữa. Đài chưa có logo thì ghi chữ trong đúng khung đó.
 export const Logo = memo(function Logo({ ch, size }: { ch: Channel; size: number }) {
   const w = size * 1.39;
-  const img = LOGOS[ch.id];
+  const img = LOGOS[ch.of ?? ch.id];
   return (
     <View style={{ width: w, height: size, borderRadius: size * 0.24, alignItems: 'center', justifyContent: 'center', backgroundColor: '#1c1d1f' }}>
       {img ? (
         <Image source={img} style={{ width: w, height: size }} resizeMode="contain" fadeDuration={0} />
       ) : (
-        <Text style={{ paddingHorizontal: 3, fontSize: size * 0.3, fontWeight: '800', textAlign: 'center' }} numberOfLines={2} adjustsFontSizeToFit>{ch.name}</Text>
+        <Text style={{ paddingHorizontal: 3, fontSize: size * 0.3, fontWeight: '800', textAlign: 'center' }} numberOfLines={2} adjustsFontSizeToFit>{ch.group === 'XEM' ? 'VTVgo+' : ch.name}</Text>
       )}
     </View>
   );

@@ -2,8 +2,9 @@ import { useVideoPlayer, VideoPlayer } from 'expo-video';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, AppState, Easing } from 'react-native';
 import type { WebView } from 'react-native-webview';
-import { chosen, getSources, Source } from './api';
-import { byId, Channel, hasStream } from './channels';
+import { chosen, getSources, isWeak, noteStall, Source } from './api';
+import { prefs } from './prefs';
+import { byId, Channel, hasStream, isReplay } from './channels';
 import { heal } from './fix';
 
 export type Phase = 'off' | 'loading' | 'ok' | 'dead';
@@ -77,7 +78,7 @@ export function useEngine(first: string, idle = false) {
   const token = useRef(0);
   const fading = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastTune = useRef(0);
-  const r = useRef({ ch, front: 0, idx: 0, muted: false, web: 0, shown: false, pages: [] as Page[], key: 0, on: {} as Record<number, (ok: boolean) => void>, full: {} as Record<number, boolean>, phase: (idle ? 'off' : 'loading') as Phase, quiet: idle, cap: 0, move: Date.now(), last: -1, revived: 0, good: {} as Record<string, { i: number; at: number }>, bad: {} as Record<string, number>, host: '', halt: 0, kick: 0, gone: false, back: 0, auto: '', hints: 0 }).current;
+  const r = useRef({ ch, front: 0, idx: 0, muted: false, web: 0, shown: false, pages: [] as Page[], key: 0, on: {} as Record<number, (ok: boolean) => void>, full: {} as Record<number, boolean>, phase: (idle ? 'off' : 'loading') as Phase, quiet: idle, cap: 0, move: Date.now(), last: -1, revived: 0, good: {} as Record<string, { i: number; at: number }>, bad: {} as Record<string, number>, host: '', halt: 0, kick: 0, gone: false, back: 0, auto: '', hints: 0, weak: false }).current;
   const phaseTo = (p: Phase) => setPhase((r.phase = p));
   const mute = () => r.muted || r.quiet;
 
@@ -245,6 +246,7 @@ export function useEngine(first: string, idle = false) {
 
   const tune = useCallback(async (next: Channel, opt: { pick?: number; skip?: number; fresh?: boolean; page?: boolean; healed?: boolean; stream?: boolean } = {}): Promise<void> => {
     const tk = ++token.current;
+    r.weak = !prefs().view && isWeak();
     const asleep = r.phase === 'off';
     const changed = next.id !== r.ch.id;
     const rapid = Date.now() - lastTune.current < 500;
@@ -402,11 +404,22 @@ export function useEngine(first: string, idle = false) {
         r.move = Date.now();
         return;
       }
+      // Đã hạ mức vì mạng yếu, hết 10 phút: lên lại 1080p ngay trên nguồn đang xem.
+      if (r.weak && !isWeak() && !prefs().view && !isReplay(r.ch)) {
+        r.weak = false;
+        return void tune(r.ch, { pick: r.idx });
+      }
+      // Video xem lại: người xem tự dừng hoặc đã xem hết thì để yên, không coi là đứng hình.
+      if (isReplay(r.ch) && p.status === 'readyToPlay' && (!p.playing || (p.duration > 0 && p.duration - now < 3))) {
+        r.move = Date.now();
+        return;
+      }
       const still = Date.now() - r.move;
       // Máy chủ đài tỉnh hay ra đoạn mới trễ vài giây: chờ thêm cho nó tự chạy tiếp, khỏi nạp đi nạp lại.
       if (p.status === 'error' || still > (r.ch.group === 'DP' ? 12e3 : 4000)) {
         setHealth((h) => ({ ...h, [r.idx]: false }));
         r.bad[r.ch.id + r.host] = Date.now();
+        noteStall();
         tune(r.ch, { skip: r.idx, fresh: true });
       } else if (still > 1500) {
         if (!r.quiet) weakAt = Date.now();
@@ -441,6 +454,7 @@ export function useEngine(first: string, idle = false) {
         left = 0;
         r.move = Date.now();
         if (r.web) return; // đã nhắc phát ở trên
+        if (isReplay(r.ch) && r.phase === 'ok') return; // video xem lại: giữ đúng chỗ đang xem
         // Suốt lúc ở nền vẫn phát đều thì để yên, không nạp lại.
         const ran = r.revived > 0 || players.current[r.front].currentTime - pos > (away / 1e3) * 0.6;
         if (r.phase !== 'ok' || (away > 20e3 && !ran)) tune(r.ch, { fresh: away > 30 * 60e3 });

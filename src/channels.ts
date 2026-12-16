@@ -1,11 +1,13 @@
 export type Area = 'Nam' | 'Trung' | 'Bắc';
 export const AREAS: Area[] = ['Nam', 'Trung', 'Bắc'];
-export type Channel = { id: string; group: 'VTV' | 'THVL' | 'HTV' | 'KHAC' | 'DP'; tag?: string; area?: Area; n: number | string; name: string; vtvgo?: string; web: string; hd?: string; page?: string; htv?: number; thvl?: string; atv?: string; pageFirst?: boolean; c: [string, string] };
-export const GROUPS = [['VTV', 'Đài Truyền hình Việt Nam'], ['THVL', 'Đài Vĩnh Long'], ['HTV', 'Đài TP.HCM (HTV)'], ['KHAC', 'Kênh khác'], ['DP', 'Đài Địa Phương']] as const;
+export type Channel = { id: string; group: 'VTV' | 'THVL' | 'QT' | 'HTV' | 'KHAC' | 'DP' | 'XEM'; tag?: string; area?: Area; n: number | string; name: string; vtvgo?: string; web: string; hd?: string; page?: string; htv?: number; thvl?: string; atv?: string; pageFirst?: boolean; acct?: boolean; of?: string; c: [string, string] };
+export const GROUPS = [['VTV', 'Đài Truyền hình Việt Nam'], ['THVL', 'Đài Vĩnh Long'], ['QT', 'Kênh nước ngoài'], ['HTV', 'Đài TP.HCM (HTV)'], ['KHAC', 'Kênh khác'], ['DP', 'Đài Địa Phương']] as const;
 export const hasStream = (c: Channel) => !!(c.vtvgo || c.hd || c.page);
 // Kênh chủ đề FAST của VTVgo phát lặp kho chương trình, không có lịch.
 export const isFast = (c: Channel) => !!c.vtvgo?.startsWith('vtvgo-fast');
-export const hasEpg = (c: Channel) => !isFast(c) && !!(c.vtvgo || c.htv || c.thvl || c.atv);
+// Video xem lại / video theo yêu cầu của VTVgo (tab VTVgo+, nút Xem lại trong Lịch chiếu): không nằm trong danh sách kênh.
+export const isReplay = (c: Channel) => c.group === 'XEM';
+export const hasEpg = (c: Channel) => !isFast(c) && !isReplay(c) && !!(c.vtvgo || c.htv || c.thvl || c.atv);
 
 const go = (slug: string) => `https://vtvgo.vn/channel/${slug}`;
 const V = (n: number, vtvgo: string, c: [string, string], hd?: string): Channel => ({ id: `vtv${n}`, group: 'VTV', n, name: `VTV${n}`, vtvgo, web: go(`vtv${n}`), hd, c });
@@ -34,6 +36,15 @@ const K = (list: string): Channel[] =>
     return { id, group: 'KHAC', n: short, name, vtvgo, web: go(slug), c: [a, b] };
   });
 
+// Kênh nước ngoài của gói VTV GO PLUS (đo 16/12/2026): cả 21 kênh khóa DRM FairPlay của hãng, app không giải khóa
+// nên không phát bằng trình phát của app; app mở trang VTVgo của kênh (đã đăng nhập ở Tài khoản VTVgo) để chính trang phát.
+// `vtvgo` chỉ để lấy lịch. Cần tài khoản (acct): chưa liên kết thì ô mờ và nhắc liên kết.
+const Q = (list: string): Channel[] =>
+  list.trim().split('\n').map((l, i) => {
+    const [vtvgo, slug, name] = l.trim().split('|');
+    return { id: `qt-${slug}`, group: 'QT', n: name, name, vtvgo, web: go(slug), acct: true, c: HUES[i % HUES.length] };
+  });
+
 export const CHANNELS: Channel[] = [
   // Địa chỉ nhúng công khai của vtv.vn, tự chuyển tới luồng 1080p.
   V(1, '1', ['#ff5a4d', '#b3121d'], 'https://ovp.sohatv.vn/embed?v=JnTu3cwriGGFMFAv'),
@@ -52,6 +63,28 @@ export const CHANNELS: Channel[] = [
   T(3, ['#5aa9ff', '#2446b5'], 'f2ad2726-d315-4612-b78d-746721788fc8'),
   T(4, ['#f58cf0', '#8e2a9c'], '442692d6-c296-4835-b060-72c4cd235bd2'),
   T(5, ['#ffc65a', '#a8620c'], '5c9cd592-478d-4c76-b515-82ff0724065e'),
+  ...Q(`
+    live_dzones_hbo|hbo|HBO
+    live_dzones_max|cinemax|Cinemax
+    live_dzones_wtv|warner-tv|Warner TV
+    live_dzones_axn|axn|AXN
+    live_dzones_cinemaworld|cinemaworld|Cinemaworld
+    live_dzones_dreamwork|dreamwork|DreamWorks
+    live_dzones_cn|cartoon-network|Cartoon Network
+    live_dzones_boomerang|cartoonito|Cartoonito
+    live_dzones_cbb|cbeebies|CBeebies
+    live_dzones_dsc|discovery|Discovery
+    live_dzones_dscasia|discovery-asia|Discovery Asia
+    live_dzones_ap|animal-planet|Animal Planet
+    live_dzones_dmax|dmax|DMAX
+    live_dzones_bbcearth|bbc-earth|BBC Earth
+    live_dzones_bbclifestyle|bbc-lifestyle|BBC Lifestyle
+    live_dzones_tlc|travel-living|Travel & Living
+    live_dzones_ftv|fashion-tv|Fashion TV
+    live_dzones_bbcworldnews|bbc-world-news|BBC News
+    live_dzones_cnn|cnn-international|CNN
+    live_dzones_bloomberg|bloomberg|Bloomberg
+    live_dzones_aplus|abc-australia|ABC Australia`),
   H('htv7', 7, 'HTV7', 'htv7-hd-256', ['#ff6b5e', '#b01a2c'], 'HTV7-HD-1080p', { htv: 2221 }),
   H('htv9', 9, 'HTV9', 'htv9-hd-2667', ['#4aa8ff', '#1450b0'], 'HTV9-HD-ABR', { htv: 2223, vtvgo: '10068' }),
   H('htv1', 1, 'HTV1', 'htv1-2631', ['#5fd68a', '#14763c'], 'HTV1-SD-ABR'),
@@ -123,4 +156,9 @@ export const CHANNELS: Channel[] = [
     230|truyen-hinh-dien-bien|ĐTV|Điện Biên
     254|truyen-hinh-son-la|STV|Sơn La`),
 ];
+// Kênh tạm cho một video xem lại / theo yêu cầu: `of` là kênh gốc (lấy logo, màu), `tag` là dòng nhỏ phía trên tên.
+export const replay = (key: string, vtvgo: string, name: string, tag: string, web: string, base?: Channel): Channel => ({
+  id: `xem-${key}`, group: 'XEM', n: name, name, tag, vtvgo, web, of: base?.id, c: base?.c ?? ['#6cc49b', '#1f6b4b'],
+});
+
 export const byId = (id: string) => CHANNELS.find((c) => c.id === id) ?? CHANNELS[0];

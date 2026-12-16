@@ -1,4 +1,4 @@
-import { isPictureInPictureSupported, VideoView } from 'expo-video';
+import { isPictureInPictureSupported, VideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Animated, Easing, AppState, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 import { EdgeInsets } from 'react-native-safe-area-context';
@@ -6,6 +6,7 @@ import Svg, { Circle } from 'react-native-svg';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import { chosen } from './api';
 import { CINEMA, INLINE } from './cinema';
+import { isReplay } from './channels';
 import { AdClock, useEngine } from './engine';
 import { usePrefs } from './prefs';
 import { RecButton, RecChip } from './rec/ui';
@@ -88,14 +89,19 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
     return () => clearTimeout(t);
   }, [busy]);
 
+  // Video xem lại (VTVgo+, Xem lại): dừng, tua, thanh thời gian thay cho nút đổi kênh; vuốt ngang không đổi kênh.
+  const replayOn = isReplay(e.ch) && !e.web;
   const step = useRef(onStep);
   step.current = onStep;
+  const stepOk = useRef(true);
+  stepOk.current = !replayOn;
   const pan = useRef(
     PanResponder.create({
       onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 14 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
       onPanResponderRelease: (_, g) => {
         if (Math.abs(g.dx) < 45) return;
         tap();
+        if (!stepOk.current) return;
         step.current(g.dx < 0 ? 1 : -1);
       },
     }),
@@ -208,10 +214,14 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
                 <Text style={st.pillT}>{q ? `Nguồn · ${q}` : 'Nguồn'}</Text>
               </Press>
             </View>
-            <View pointerEvents="box-none" style={st.mid}>
-              <Press label="Kênh trước" onPress={act(() => onStep(-1))} style={st.round}><Icon name="prev" /></Press>
-              <Press label="Kênh sau" onPress={act(() => onStep(1))} style={st.round}><Icon name="next" /></Press>
-            </View>
+            {replayOn ? (
+              <ReplayCtl p={e.players[e.front]} act={act} on={ui} />
+            ) : (
+              <View pointerEvents="box-none" style={st.mid}>
+                <Press label="Kênh trước" onPress={act(() => onStep(-1))} style={st.round}><Icon name="prev" /></Press>
+                <Press label="Kênh sau" onPress={act(() => onStep(1))} style={st.round}><Icon name="next" /></Press>
+              </View>
+            )}
             <View pointerEvents="box-none" style={[st.bottom, { paddingHorizontal: side, paddingBottom: wide ? Math.max(insets.bottom, 10) : 8 }]}>
               <View style={{ flex: 1 }} pointerEvents="none" />
               <RecButton ch={e.ch} ask={act(onRec)} box={st.sq} onNo={act(() => setSay('Kênh trang đài không ghi được'))} />
@@ -262,6 +272,52 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
   );
 }
 
+const mmss = (t: number) => {
+  t = Math.max(0, Math.floor(t));
+  const h = Math.floor(t / 3600);
+  const m = Math.floor((t % 3600) / 60);
+  const ss = String(t % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+};
+// Điều khiển video xem lại: lùi 10 giây, dừng/phát, tới 10 giây; thanh thời gian chạm để tua.
+function ReplayCtl({ p, act, on }: { p: VideoPlayer; act: (f: () => void) => () => void; on: boolean }) {
+  const [, setT] = useState(0);
+  const [w, setW] = useState(1);
+  useEffect(() => {
+    if (!on) return;
+    const t = setInterval(() => setT((x) => x + 1), 500);
+    return () => clearInterval(t);
+  }, [on]);
+  const dur = p.duration > 0 ? p.duration : 0;
+  const now = p.currentTime;
+  const go = (t: number) => void (p.currentTime = Math.max(0, dur ? Math.min(dur - 1, t) : t));
+  return (
+    <View pointerEvents="box-none" style={{ flex: 1 }}>
+      <View pointerEvents="box-none" style={st.mid}>
+        <Press label="Lùi 10 giây" onPress={act(() => go(p.currentTime - 10))} style={st.round}><Icon name="back10" /></Press>
+        <Press label={p.playing ? 'Tạm dừng' : 'Phát'} onPress={act(() => (p.playing ? p.pause() : p.play()))} style={[st.round, { width: 58, height: 58, borderRadius: 29 }]}><Icon name={p.playing ? 'pause' : 'play'} /></Press>
+        <Press label="Tới 10 giây" onPress={act(() => go(p.currentTime + 10))} style={st.round}><Icon name="fwd10" /></Press>
+      </View>
+      {dur > 0 && (
+        <View pointerEvents="box-none" style={{ position: 'absolute', left: 12, right: 12, bottom: -2, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Text style={st.tm}>{mmss(now)}</Text>
+          <Pressable
+            accessibilityLabel="Thanh thời gian"
+            onLayout={(ev) => setW(ev.nativeEvent.layout.width || 1)}
+            onPress={act(() => undefined)}
+            onPressIn={(ev) => go((ev.nativeEvent.locationX / w) * dur)}
+            style={{ flex: 1, height: 28, justifyContent: 'center' }}>
+            <View style={{ height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.25)' }}>
+              <View style={{ width: `${Math.min(100, (now / dur) * 100)}%`, height: 4, borderRadius: 2, backgroundColor: '#6cc49b' }} />
+            </View>
+          </Pressable>
+          <Text style={st.tm}>{mmss(dur)}</Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
 // Quảng cáo của đài vẫn chạy bình thường, chỉ thêm đồng hồ nhỏ: chờ được bỏ qua hoặc chờ hết.
 const R = 8;
 const LEN = 2 * Math.PI * R;
@@ -294,6 +350,7 @@ const st = StyleSheet.create({
   sq: { width: 42, height: 42, borderRadius: 13, backgroundColor: 'rgba(40,42,46,0.85)', alignItems: 'center', justifyContent: 'center' },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: 'rgba(34,56,68,0.92)' },
   pillT: { fontSize: 13, fontWeight: '700' },
+  tm: { fontSize: 12, fontWeight: '600', color: '#eceef0', fontVariant: ['tabular-nums'] },
   webBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(30,32,35,0.6)', alignItems: 'center', justifyContent: 'center' },
   webPill: { height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: 'rgba(30,32,35,0.6)', justifyContent: 'center' },
   webBar: { position: 'absolute', zIndex: 6, flexDirection: 'row', gap: 8 },

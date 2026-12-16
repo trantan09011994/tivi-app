@@ -44,6 +44,9 @@ export async function vtvgoToken() {
   return now.token && now.exp > Date.now() + 60e3 ? now.token : '';
 }
 
+// Đọc ngay (không chờ Keychain): đã liên kết và phiên còn hạn chưa.
+export const vtvgoNow = () => !!now.token && now.exp > Date.now();
+
 export function saveVtvgo(token: string) {
   token = token.trim();
   if (!token || token === now.token) return false;
