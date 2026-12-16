@@ -14,7 +14,7 @@ import { Icon, Press, tap, Text } from './ui';
 type Props = { e: ReturnType<typeof useEngine>; wide: boolean; insets: EdgeInsets; title?: string; onStep: (d: number) => void; onSources: () => void; onFull: () => void; onRec: () => void; focus: boolean; aim?: boolean; dual: boolean };
 
 export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRec, focus, aim, dual }: Props) {
-  const { skip } = usePrefs();
+  const { skip, view } = usePrefs();
   const [ui, setUi] = useState(false);
   const [poke, setPoke] = useState(0);
   const fade = useRef(new Animated.Value(0)).current;
@@ -54,6 +54,11 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
   useEffect(() => {
     if (e.web) e.js(e.web, `window.__xtUi&&__xtUi(${hole},${PR},${low},${iphone ? side0 : -1})`);
   }, [hole, e.web, PR, low, iphone, side0]);
+  // Trang đài chọn mức hình theo cỡ khung: dựng khung 1920x1080 thu nhỏ lại để trang lên 1080p (trừ khi chọn 720p).
+  const big = !!e.web && e.cinema && view !== 720;
+  useEffect(() => {
+    if (e.web) e.js(e.web, `window.__xtBig&&__xtBig(${big})`);
+  }, [big, e.web]);
   const [pipNote, setPipNote] = useState('');
   useEffect(() => {
     const [m] = e.pipSay.split('@');

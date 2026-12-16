@@ -70,6 +70,9 @@ export const CINEMA = `(function () {
     'html.xt,html.xt body{overflow:hidden!important;background:#000!important}' +
     'html.xt [data-xt="up"]{transform:none!important;filter:none!important;perspective:none!important;contain:none!important;will-change:auto!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important;overflow:visible!important;clip-path:none!important;z-index:2147483646!important}' +
     'html.xt [data-xt="box"]{position:fixed!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;min-height:0!important;margin:0!important;padding:0!important;transform:none!important;border-radius:0!important;background:#000!important;z-index:2147483647!important}' +
+    // Khung lớn (2.4): trang đài chọn mức hình theo cỡ khung phát. Dựng khung 1920x1080 rồi thu nhỏ cho vừa màn hình,
+    // để trang chọn 1080p như khi xem toàn màn hình. Chỉ đổi cỡ hiển thị, không đụng vào luồng.
+    'html.xt.xtbig [data-xt="box"]{right:auto!important;bottom:auto!important;width:1920px!important;height:1080px!important;transform-origin:0 0!important;transform:translate(var(--xtx),var(--xty)) scale(var(--xts))!important}' +
     'html.xt [data-xt="in"]{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important}' +
     'html.xt [data-xt-v]{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:contain!important}' +
     // App có nút riêng nên ẩn thanh nút của trang cho khỏi chồng nhau; hình và quảng cáo giữ nguyên.
@@ -155,6 +158,17 @@ export const CINEMA = `(function () {
       say(m === 'picture-in-picture' ? 'pipauto:ok' : 'pipauto:' + (why || 'no') + '-' + m + (v.paused ? '-paused' : ''));
     }, 1500);
   };
+  // Bật/tắt khung lớn; tính lại tỉ lệ khi xoay máy.
+  var big = false;
+  function fit() {
+    var W = window.innerWidth, H = window.innerHeight, k = Math.min(W / 1920, H / 1080), st = document.documentElement.style;
+    st.setProperty('--xts', String(k));
+    st.setProperty('--xtx', (W - 1920 * k) / 2 + 'px');
+    st.setProperty('--xty', (H - 1080 * k) / 2 + 'px');
+    document.documentElement.classList.toggle('xtbig', big);
+  }
+  window.__xtBig = function (on) { big = !!on; fit(); };
+  window.addEventListener('resize', function () { if (big) fit(); });
   // Độ phân giải đang phát của video trang, báo về app để hiện trên nút Nguồn.
   var resH = 0;
   setInterval(function () {
