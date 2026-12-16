@@ -7,7 +7,7 @@ import { useEngine } from './engine';
 import { useChannels, usePrefs } from './prefs';
 import { canRecord } from './rec/store';
 import { RecButton, RecSheet } from './rec/ui';
-import { Icon, Logo, Marquee, Press, tap, Text, thud } from './ui';
+import { HOLD, Icon, Logo, Marquee, Press, tap, Text, thud } from './ui';
 
 export type Day = Record<string, Program[]> | 'lỗi';
 const DAYS = ['Hôm qua', 'Hôm nay', 'Ngày mai'];
@@ -69,7 +69,39 @@ export const Info = memo(function Info({ ch, cur, next, now, onRec }: { ch: Chan
   );
 });
 
-export const Tabs = memo(function Tabs({ tab, setTab, W, onGear }: { tab: number; setTab: (n: number) => void; W: number; onGear: () => void }) {
+// Bánh răng: chạm mở Cài đặt; giữ mở ngăn ứng dụng, giữ y như giữ ô kênh để xem 2 kênh
+// (0,15 giây rung nhẹ và nền sáng dâng lên, đủ 0,45 giây rung rõ rồi mở).
+function Gear({ onPress, onHold }: { onPress: () => void; onHold: () => void }) {
+  const v = useRef(new Animated.Value(0)).current;
+  const t = useRef<ReturnType<typeof setTimeout>>(undefined);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Cài đặt"
+      accessibilityHint="Giữ một chút để mở ngăn ứng dụng"
+      accessibilityActions={[{ name: 'longpress', label: 'Mở ngăn ứng dụng' }]}
+      onAccessibilityAction={() => onHold()}
+      hitSlop={6}
+      delayLongPress={HOLD}
+      onPressIn={() => {
+        clearTimeout(t.current);
+        t.current = setTimeout(() => (tap(), Animated.timing(v, { toValue: 1, duration: HOLD - 150, easing: Easing.linear, useNativeDriver: false }).start()), 150);
+      }}
+      onPressOut={() => {
+        clearTimeout(t.current);
+        v.stopAnimation();
+        v.setValue(0);
+      }}
+      onPress={() => (tap(), onPress())}
+      onLongPress={() => (thud(), onHold())}
+      style={({ pressed }) => [st.gear, { overflow: 'hidden' }, pressed && { opacity: 0.8 }]}>
+      <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, bottom: 0, right: 0, backgroundColor: '#6cc49b', opacity: 0.45, height: v.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }} />
+      <Icon name="gear" size={21} />
+    </Pressable>
+  );
+}
+
+export const Tabs = memo(function Tabs({ tab, setTab, W, onGear, onApps }: { tab: number; setTab: (n: number) => void; W: number; onGear: () => void; onApps: () => void }) {
   const v = useSlide(tab);
   const w = (W - 32 - 6 - 50) / 2;
   return (
@@ -82,7 +114,7 @@ export const Tabs = memo(function Tabs({ tab, setTab, W, onGear }: { tab: number
         </Press>
       ))}
     </View>
-    <Press label="Cài đặt" onPress={onGear} style={st.gear}><Icon name="gear" size={21} /></Press>
+    <Gear onPress={onGear} onHold={onApps} />
     </View>
   );
 });
@@ -106,8 +138,7 @@ function useWindow() {
 }
 
 // Mỗi ô tự nhớ: đổi kênh hay sang chương trình mới thì chỉ ô liên quan vẽ lại.
-// Giữ một chút (0,6 giây) lên một kênh khác: mở xem 2 kênh. Thanh dưới ô chạy dần cho biết sắp mở.
-const HOLD = 600;
+// Giữ một chút (0,45 giây) lên một kênh khác: mở xem 2 kênh. Thanh dưới ô chạy dần cho biết sắp mở.
 type CellProps = { c: Channel; w: number; logo: number; on: boolean; other: boolean; title: string; live: boolean; pick: (c: Channel) => void; hold?: (c: Channel) => void };
 const Cell = memo(function Cell({ c, w, logo, on, other, title, live, pick, hold }: CellProps) {
   const v = useRef(new Animated.Value(0)).current;
@@ -124,7 +155,7 @@ const Cell = memo(function Cell({ c, w, logo, on, other, title, live, pick, hold
         if (!can) return;
         // Chạm nhanh thì thanh không hiện: chỉ chạy khi đã giữ quá 0,3 giây.
         clearTimeout(t.current);
-        // Bắt đầu giữ: rung rất nhẹ một cái; đủ 0,6 giây mở 2 kênh thì rung rõ hơn.
+        // Bắt đầu giữ: rung rất nhẹ một cái; đủ 0,45 giây mở 2 kênh thì rung rõ hơn.
         t.current = setTimeout(() => (tap(), Animated.timing(v, { toValue: 1, duration: HOLD - 150, easing: Easing.linear, useNativeDriver: false }).start()), 150);
       }}
       onPressOut={() => {

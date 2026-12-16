@@ -47,6 +47,8 @@ export const Marquee = memo(function Marquee({ text, style, on = true }: { text:
     </View>
   );
 });
+// Giữ bao lâu thì mở: giữ ô kênh để xem 2 kênh và giữ bánh răng để mở ngăn ứng dụng dùng chung một mốc.
+export const HOLD = 450;
 export const tap = () => void Haptics.selectionAsync().catch(() => {});
 export const thud = () => void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
 
@@ -75,6 +77,9 @@ const ICONS = {
   file: 'M7 3.5h7l4 4v13H7zM14 3.5v4h4',
   pip: 'M21 10V6a1 1 0 00-1-1H4a1 1 0 00-1 1v12a1 1 0 001 1h6M13 13.5h8V19h-8z',
   source: 'M4 7h16M4 12h16M4 17h10',
+  apps: 'M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z',
+  news: 'M5 5h11v14H6a1 1 0 01-1-1zM16 9h3v9a1 1 0 01-1 1h-2M8 9h5M8 12.5h5M8 16h3',
+  out: 'M14 5h5v5M19 5l-8 8M17 13.5V19H5V7h5.5',
   ball: 'M12 4a8 8 0 100 16 8 8 0 000-16zM12 8.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z',
   grip: 'M5 9h14M5 15h14',
   gear: 'M9.9 5.3L10.4 2.5L13.6 2.5L14.1 5.3L15.3 5.8L17.5 4.2L19.8 6.5L18.2 8.7L18.7 9.9L21.5 10.4L21.5 13.6L18.7 14.1L18.2 15.3L19.8 17.5L17.5 19.8L15.3 18.2L14.1 18.7L13.6 21.5L10.4 21.5L9.9 18.7L8.7 18.2L6.5 19.8L4.2 17.5L5.8 15.3L5.3 14.1L2.5 13.6L2.5 10.4L5.3 9.9L5.8 8.7L4.2 6.5L6.5 4.2L8.7 5.8zM12 9a3 3 0 100 6 3 3 0 000-6z',

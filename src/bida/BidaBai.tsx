@@ -11,7 +11,7 @@ import { TipsLayer } from './Tips';
 // Bố cục 1 màn hình tính theo cỡ chữ chuẩn: không cho cỡ chữ hệ thống phóng to làm tràn.
 const Text = (props: TextProps) => <RNText maxFontSizeMultiplier={1} {...props} />;
 
-// Bida Bài 2.2 (mã từ E:\5 Github\bida-bai, commit 67c04ab) chạy bên trong Xem Tivi, mở từ Cài đặt > Tiện ích.
+// Bida Bài 2.2 (mã từ E:\5 Github\bida-bai, commit 67c04ab) chạy bên trong Xem Tivi, mở từ ngăn ứng dụng (giữ nút bánh răng).
 // Giao diện và cách chơi giữ nguyên; dữ liệu lưu riêng dưới khóa khác tên để không lẫn với app Bida Bài.
 const KEY = 'xemtivi-bida-bai-v1';
 const VERSION = '2.2';
@@ -21,7 +21,7 @@ const tap = () => Haptics.selectionAsync().catch(() => {});
 const thump = () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
 const warn = () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
 
-// `onBack`: nút quay lại ở góc trên trái, về Cài đặt của Xem Tivi.
+// `onBack`: nút quay lại ở góc trên trái, về Xem Tivi.
 export function BidaBai({ onBack }: { onBack: () => void }) {
   return (
     <Guard>
@@ -32,14 +32,14 @@ export function BidaBai({ onBack }: { onBack: () => void }) {
   );
 }
 const BackCtx = createContext<() => void>(() => {});
-// Nút về Xem Tivi: viên thuốc "‹ Tivi" rõ chữ, vùng chạm rộng. Vuốt từ mép trái màn hình cũng về.
+// Nút về Xem Tivi: "‹ Tivi" nhỏ, mờ cho khỏi chiếm mắt, vùng chạm vẫn đủ 44 điểm. Vuốt từ mép trái màn hình cũng về.
 function BackBtn() {
   const back = useContext(BackCtx);
   return (
     <Press onPress={() => { tap(); back(); }} label="Về Xem Tivi" style={[st.btn, st.hbtn, st.backBtn]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-        <Svg width={18} height={18} viewBox="0 0 24 24"><Path d="M15 5l-7 7 7 7" stroke="#fff" strokeWidth={2.8} strokeLinecap="round" strokeLinejoin="round" fill="none" /></Svg>
-        <Text style={{ color: '#fff', fontSize: 15, fontWeight: '800' }}>Tivi</Text>
+        <Svg width={15} height={15} viewBox="0 0 24 24"><Path d="M15 5l-7 7 7 7" stroke="rgba(255,255,255,0.45)" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" fill="none" /></Svg>
+        <Text style={{ color: 'rgba(255,255,255,0.45)', fontSize: 13, fontWeight: '600' }} maxFontSizeMultiplier={1}>Tivi</Text>
       </View>
     </Press>
   );
@@ -757,7 +757,7 @@ const st = StyleSheet.create({
   step: { width: 56, height: 48, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.08)', alignItems: 'center', justifyContent: 'center' },
   stepT: { fontSize: 30, lineHeight: 34, fontWeight: '800', color: '#1d1d1d' },
   hbtn: { minHeight: 34, paddingHorizontal: 8 },
-  backBtn: { minHeight: 44, paddingLeft: 8, paddingRight: 12, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.2)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)' },
+  backBtn: { minHeight: 44, minWidth: 44, paddingLeft: 2, paddingRight: 6 },
   glass,
   shadow: { shadowColor: '#000', shadowOpacity: 0.55, shadowRadius: 7, shadowOffset: { width: 0, height: 5 } },
   zone: { flex: 1, paddingVertical: 10, paddingHorizontal: 8, gap: 6, shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 14, shadowOffset: { width: 0, height: 8 } },

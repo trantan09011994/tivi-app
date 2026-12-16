@@ -1,5 +1,5 @@
 import { memo, ReactNode, useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Easing, ScrollView, ScrollViewInstance, StyleSheet, Switch, ViewInstance, TextInput, View } from 'react-native';
+import { Alert, Animated, Easing, PanResponder, ScrollView, ScrollViewInstance, StyleSheet, Switch, ViewInstance, TextInput, View } from 'react-native';
 import app from '../app.json';
 import { COMMIT } from './build';
 import { byId, Channel, CHANNELS, GROUPS } from './channels';
@@ -16,7 +16,7 @@ const size = (b: number) => (b < 1e9 ? `${Math.round(b / 1e6)} MB` : `${(b / 1e9
 
 // Trang trượt vào từ bên phải, vẫn thấy kênh đang phát ở trên.
 export const Settings = memo(Panel);
-function Panel({ open, close, W, bottom, onView, onBida }: { open: boolean; close: () => void; W: number; bottom: number; onView: () => void; onBida: () => void }) {
+function Panel({ open, close, W, bottom, onView }: { open: boolean; close: () => void; W: number; bottom: number; onView: () => void }) {
   const v = useRef(new Animated.Value(0)).current;
   const [alive, setAlive] = useState(false);
   const [sort, setSort] = useState(false);
@@ -32,11 +32,12 @@ function Panel({ open, close, W, bottom, onView, onBida }: { open: boolean; clos
   const x = v.interpolate({ inputRange: [0, 1], outputRange: [W, 0] });
   return (
     <Animated.View pointerEvents={open ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, { zIndex: 10, backgroundColor: '#000', transform: [{ translateX: x }] }]}>
-      <Main close={close} bottom={bottom} onSort={() => setSort(true)} onLinks={() => setLinks(true)} onView={onView} onBida={onBida} />
-      <Slide open={sort} W={W}>
+      <Main close={close} bottom={bottom} onSort={() => setSort(true)} onLinks={() => setLinks(true)} onView={onView} />
+      <Swipe v={v} W={W} close={close} />
+      <Slide open={sort} W={W} close={() => setSort(false)}>
         <Sort close={() => setSort(false)} bottom={bottom} />
       </Slide>
-      <Slide open={links} W={W}>
+      <Slide open={links} W={W} close={() => setLinks(false)}>
         <Links close={() => setLinks(false)} bottom={bottom} />
       </Slide>
     </Animated.View>
@@ -45,7 +46,28 @@ function Panel({ open, close, W, bottom, onView, onBida }: { open: boolean; clos
 
 const go = (v: Animated.Value, toValue: number, end?: () => void) => Animated.timing(v, { toValue, duration: 300, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(({ finished }) => finished && end?.());
 
-function Slide({ open, W, children }: { open: boolean; W: number; children: ReactNode }) {
+// Vuốt từ mép trái sang phải để về trang trước, như iPhone: trang chạy theo ngón tay,
+// thả quá một phần ba bề ngang (hoặc vuốt nhanh) thì về, chưa tới thì trượt lại chỗ cũ.
+function Swipe({ v, W, close }: { v: Animated.Value; W: number; close: () => void }) {
+  const at = useRef({ W, close });
+  at.current = { W, close };
+  const pan = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => false,
+      onMoveShouldSetPanResponder: (_, g) => g.dx > 6 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderMove: (_, g) => v.setValue(1 - Math.max(0, g.dx) / at.current.W),
+      onPanResponderRelease: (_, g) => {
+        if (g.dx > at.current.W / 3 || (g.vx > 0.5 && g.dx > 20)) at.current.close();
+        else go(v, 1);
+      },
+      onPanResponderTerminate: () => go(v, 1),
+    }),
+  ).current;
+  return <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 22, zIndex: 20 }} {...pan.panHandlers} />;
+}
+
+function Slide({ open, W, close, children }: { open: boolean; W: number; close: () => void; children: ReactNode }) {
   const v = useRef(new Animated.Value(0)).current;
   const [alive, setAlive] = useState(false);
   useEffect(() => {
@@ -56,7 +78,12 @@ function Slide({ open, W, children }: { open: boolean; W: number; children: Reac
     if (alive) go(v, 1);
   }, [alive]);
   if (!alive) return null;
-  return <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#000', transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [W, 0] }) }] }]}>{children}</Animated.View>;
+  return (
+    <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#000', transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [W, 0] }) }] }]}>
+      {children}
+      <Swipe v={v} W={W} close={close} />
+    </Animated.View>
+  );
 }
 
 const Head = ({ title, back, close }: { title: string; back: string; close: () => void }) => (
@@ -128,7 +155,7 @@ const hm = (t: number) => { const d = new Date(t); return `${String(d.getHours()
 // Màu ô biểu tượng: dịu, không chói trên nền đen.
 const TINT = { blue: '#3d6ea8', amber: '#a87a2f', violet: '#6a5aa8', red: '#a8463f', teal: '#2f8291', green: '#3f8a63', grey: '#4a4d52' };
 
-function Main({ close, bottom, onSort, onLinks, onView, onBida }: { close: () => void; bottom: number; onSort: () => void; onLinks: () => void; onView: () => void; onBida: () => void }) {
+function Main({ close, bottom, onSort, onLinks, onView }: { close: () => void; bottom: number; onSort: () => void; onLinks: () => void; onView: () => void }) {
   const chk = useCheck();
   const marks = Object.values(chk.marks);
   const good = marks.filter((m) => m === 'ok' || m === 'sua').length;
@@ -194,10 +221,6 @@ function Main({ close, bottom, onSort, onLinks, onView, onBida }: { close: () =>
         <Group title="Kênh">
           <Row icon="grip" tint={TINT.green} title="Đài địa phương" sub={`Sắp xếp, ẩn${gone ? ` · ${gone} đang ẩn` : ''}`} label="Sắp xếp và xóa đài" onPress={onSort} />
           <Row icon="link" tint={TINT.green} title="Sửa link" sub={linkSub} label="Kiểm tra và sửa link" onPress={onLinks} />
-        </Group>
-
-        <Group title="Tiện ích">
-          <Row icon="ball" tint={TINT.green} title="Bida Bài" sub="Ghi bài, điểm khi chơi bida bài" label="Mở Bida Bài" onPress={onBida} />
         </Group>
 
         <Group title="Bộ nhớ">

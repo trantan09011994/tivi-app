@@ -1,0 +1,118 @@
+import { LinearGradient } from 'expo-linear-gradient';
+import { ComponentType, ReactElement, useEffect, useRef, useState } from 'react';
+import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Circle, Path, Rect, Text as SvgText } from 'react-native-svg';
+import { BidaBai } from '../bida/BidaBai';
+import { LichViet } from '../lich/LichViet';
+import { News } from '../news/News';
+import { Press, Text } from '../ui';
+import { C, EdgeBack, TiviBack } from './kit';
+
+// Ngăn ứng dụng (giữ nút bánh răng): các app nhỏ chạy bên trong Xem Tivi.
+// Thêm app mới: thêm một dòng vào APPS (tên, màu, biểu tượng, màn hình nhận onBack).
+type AppDef = { id: string; name: string; sub: string; colors: [string, string]; icon: () => ReactElement; Screen: ComponentType<{ onBack: () => void }> };
+export const APPS: AppDef[] = [
+  {
+    id: 'bida',
+    name: 'Bida Bài',
+    sub: 'Ghi bài, điểm',
+    colors: ['#2f8a5f', '#14402c'],
+    icon: () => (
+      <Svg width={40} height={40} viewBox="0 0 40 40">
+        <Circle cx={20} cy={20} r={15} fill="#ffd23f" />
+        <Circle cx={20} cy={20} r={7.5} fill="#fff" />
+        <SvgText x={20} y={24} fontSize={11} fontWeight="800" fill="#111" textAnchor="middle">9</SvgText>
+      </Svg>
+    ),
+    Screen: BidaBai,
+  },
+  {
+    id: 'tin',
+    name: 'Tin tức',
+    sub: '10 tin nổi bật',
+    colors: ['#d4533f', '#6e1f14'],
+    icon: () => (
+      <Svg width={40} height={40} viewBox="0 0 40 40">
+        <Rect x={7} y={8} width={22} height={25} rx={3} fill="#fff" />
+        <Rect x={11} y={12} width={14} height={7} rx={1.5} fill="#d4533f" />
+        <Path d="M11 23h14M11 27h10" stroke="#9aa0a6" strokeWidth={2} strokeLinecap="round" />
+        <Path d="M29 14h4v16a3 3 0 01-3 3h-1" stroke="#fff" strokeWidth={2.4} fill="none" />
+      </Svg>
+    ),
+    Screen: News,
+  },
+  {
+    id: 'lich',
+    name: 'Lịch Việt',
+    sub: 'Âm dương, ngày lễ',
+    colors: ['#3a7bd5', '#173a6b'],
+    icon: () => (
+      <Svg width={40} height={40} viewBox="0 0 40 40">
+        <Rect x={7} y={9} width={26} height={24} rx={4} fill="#fff" />
+        <Path d="M7 13a4 4 0 014-4h18a4 4 0 014 4v3H7z" fill="#e5534b" />
+        <Path d="M13 6v6M27 6v6" stroke="#fff" strokeWidth={2.6} strokeLinecap="round" />
+        <SvgText x={20} y={29.5} fontSize={12} fontWeight="800" fill="#1b1b1b" textAnchor="middle">{String(new Date(Date.now() + 7 * 3600e3).getUTCDate())}</SvgText>
+      </Svg>
+    ),
+    Screen: LichViet,
+  },
+];
+
+// `app`: '' đang ở ngăn, còn lại là id app đang mở. Nút "‹ Tivi" trong app nào cũng về thẳng Xem Tivi.
+export function Apps({ onBack }: { onBack: () => void }) {
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const [app, setApp] = useState('');
+  const v = useRef(new Animated.Value(0)).current;
+  const fade = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(fade, { toValue: 1, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, []);
+  const open = (id: string) => {
+    setApp(id);
+    v.setValue(0);
+    Animated.timing(v, { toValue: 1, duration: 300, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  };
+  const cols = 3;
+  const size = Math.floor((width - 32 - 16 * (cols - 1)) / cols);
+  const cur = APPS.find((a) => a.id === app);
+  return (
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
+      <Animated.View style={{ flex: 1, paddingTop: insets.top, opacity: fade, transform: [{ scale: fade.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] }) }] }}>
+        <View style={st.top}><TiviBack onBack={onBack} /></View>
+        <View style={{ paddingHorizontal: 16, gap: 4, marginBottom: 22 }}>
+          <Text style={st.h1}>Ứng dụng</Text>
+          <Text style={[st.sub, { textAlign: 'left' }]}>Tivi tạm dừng khi mở ngăn này, về là phát tiếp. Bản ghi đang chạy vẫn ghi.</Text>
+        </View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16, paddingHorizontal: 16 }}>
+          {APPS.map((a) => (
+            <Press key={a.id} label={`Mở ${a.name}`} onPress={() => open(a.id)} style={{ width: size, alignItems: 'center', gap: 8 }}>
+              <LinearGradient colors={a.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[st.icon, { width: size * 0.78, height: size * 0.78, borderRadius: size * 0.2 }]}>
+                <a.icon />
+              </LinearGradient>
+              <View style={{ alignItems: 'center' }}>
+                <Text style={st.name} numberOfLines={1}>{a.name}</Text>
+                <Text style={st.sub} numberOfLines={1}>{a.sub}</Text>
+              </View>
+            </Press>
+          ))}
+        </View>
+      </Animated.View>
+      <EdgeBack onBack={onBack} />
+      {cur && (
+        <Animated.View style={[StyleSheet.absoluteFill, { zIndex: 60, backgroundColor: C.bg, transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [width, 0] }) }] }]}>
+          <cur.Screen onBack={onBack} />
+        </Animated.View>
+      )}
+    </View>
+  );
+}
+
+const st = StyleSheet.create({
+  top: { height: 44, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12 },
+  h1: { fontSize: 32, fontWeight: '800' },
+  sub: { fontSize: 12.5, color: C.grey, textAlign: 'center' },
+  name: { fontSize: 14, fontWeight: '700' },
+  icon: { alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 10, shadowOffset: { width: 0, height: 6 } },
+});

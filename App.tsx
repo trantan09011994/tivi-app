@@ -13,7 +13,7 @@ import { beside, prefs } from './src/prefs';
 import { freeGB, recNow, recover, startRec, useRecCh } from './src/rec/store';
 import { FrameRow, RecBar, ROW2 } from './src/rec/ui';
 import { Settings } from './src/Settings';
-import { BidaBai } from './src/bida/BidaBai';
+import { Apps } from './src/apps/Apps';
 import { followDevice, pin, turn } from './src/turn';
 import { Icon, Press, Text } from './src/ui';
 
@@ -75,20 +75,20 @@ function Root() {
   const [now, setNow] = useState(Date.now());
   const [gear, setGear] = useState(false);
   const [sheet, setSheet] = useState<'nguon' | 'ghi' | null>(null);
-  // Bida Bài (Cài đặt > Tiện ích): mở toàn màn hình, khóa dọc. Tivi dừng hẳn cho đỡ tốn mạng và pin
+  // Ngăn ứng dụng (giữ nút bánh răng): mở toàn màn hình, khóa dọc. Tivi dừng hẳn cho đỡ tốn mạng và pin
   // (bản ghi đang chạy không bị ảnh hưởng); quay lại thì mở lại đúng các kênh đang xem, bắt kịp trực tiếp.
-  const [bida, setBida] = useState(false);
+  const [apps, setApps] = useState(false);
   const paused = useRef<(Channel | null)[]>([]);
-  const bidaOn = useCallback(() => {
+  const appsOn = useCallback(() => {
     void turn(false);
     pin(true);
     paused.current = at.current.E.map((x) => (x.phase === 'off' ? null : x.ch));
     at.current.E.forEach((x, i) => paused.current[i] && x.stop());
-    setBida(true);
+    setApps(true);
   }, []);
-  const bidaOff = useCallback(() => {
+  const appsOff = useCallback(() => {
     pin(false);
-    setBida(false);
+    setApps(false);
     at.current.E.forEach((x, i) => {
       const c = paused.current[i];
       if (c) void x.tune(c);
@@ -200,7 +200,7 @@ function Root() {
     setGear(false);
     setTwo('chon');
   }, []);
-  // Giữ một chút (0,6 giây) lên một kênh khác trong danh sách: mở xem 2 kênh với kênh đó.
+  // Giữ một chút (0,45 giây) lên một kênh khác trong danh sách: mở xem 2 kênh với kênh đó.
   // Đang xem chính kênh đang ghi thì kênh ghi xuống khung dưới, kênh vừa giữ lên khung trên; không thì kênh vừa giữ ở khung dưới.
   const hold = useCallback((c: Channel) => {
     const { e, two, wide } = at.current;
@@ -281,17 +281,17 @@ function Root() {
         <RecBar open={pick} two={two || recCh === e.ch.id ? undefined : openTwo} hide={two ? [e.ch.id, ...(dual ? [o.ch.id] : [])] : NONE} />
         {/* Hai khung đã có hàng tên riêng, nhường chỗ cho danh sách kênh. */}
         {!two && <Info ch={e.ch} cur={cur} next={next} now={now} onRec={record} />}
-        <Tabs tab={tab} setTab={setTab} W={P} onGear={gearOn} />
+        <Tabs tab={tab} setTab={setTab} W={P} onGear={gearOn} onApps={appsOn} />
         <Pages tab={tab} W={P}>
           <Grid W={P} bottom={insets.bottom} active={E[aimI].ch} other={dual ? E[1 - aimI].ch : undefined} show={!wide && !gear && tab === 0} onAir={onAir} pick={pick} hold={hold} />
           <Schedule epg={epg} load={loadDay} active={e.ch} now={now} bottom={insets.bottom} show={!wide && !gear && tab === 1} onRec={recRow} />
         </Pages>
-        <Settings open={gear} close={gearOff} W={P} bottom={insets.bottom} onView={onView} onBida={bidaOn} />
+        <Settings open={gear} close={gearOff} W={P} bottom={insets.bottom} onView={onView} />
       </View>
       <Sheet open={sheet} close={() => setSheet(null)} e={e} cur={cur} wide={wide} bottom={insets.bottom} />
-      {bida && (
+      {apps && (
         <View style={[StyleSheet.absoluteFill, { zIndex: 100 }]}>
-          <BidaBai onBack={bidaOff} />
+          <Apps onBack={appsOff} />
         </View>
       )}
     </View>
