@@ -16,16 +16,12 @@ concurrency:
 
 jobs:
   build:
-    # 2.9: máy Mac arm64 (macos-26, macos-15) bị thiếu chỗ, chạy trên macos-15-intel với bản Xcode 26 mới nhất có sẵn trên máy.
-    runs-on: macos-15-intel
+    # Cần Xcode 26.6: thử trên macos-15-intel (Xcode 26.3) thì expo-modules-jsi lỗi biên dịch "data races".
+    runs-on: macos-26
     timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
     steps:
-      - name: Pick the newest Xcode 26
-        run: |
-          ls -d /Applications/Xcode*.app
-          X=$(ls -d /Applications/Xcode_26*.app | grep -v -i beta | sort -V | tail -1)
-          echo "Using $X"
-          echo "DEVELOPER_DIR=$X/Contents/Developer" >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
