@@ -56,7 +56,8 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
     if (e.web) e.js(e.web, `window.__xtUi&&__xtUi(${hole},${PR},${low},${iphone ? side0 : -1})`);
   }, [hole, e.web, PR, low, iphone, side0]);
   // Trang đài chọn mức hình theo cỡ khung: dựng khung 1920x1080 thu nhỏ lại để trang lên 1080p (trừ khi chọn 720p).
-  const big = !!e.web && e.cinema && view !== 720;
+  // Lúc trang đang chiếu quảng cáo thì bỏ khung lớn: nút Bỏ qua và đồng hồ của trang về cỡ bình thường, dễ bấm (2.6).
+  const big = !!e.web && e.cinema && view !== 720 && !e.ad;
   useEffect(() => {
     if (e.web) e.js(e.web, `window.__xtBig&&__xtBig(${big})`);
   }, [big, e.web]);
