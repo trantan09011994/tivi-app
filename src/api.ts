@@ -99,6 +99,9 @@ async function vtvgo(id: string): Promise<string[]> {
   return token ? [...pick(true).slice(0, 2), ...pick(false)] : pick(false);
 }
 
+// Video VTVgo+ có luồng không khóa bản quyền không (2.7). Lỗi mạng thì cứ cho thử phát.
+export const vodFree = (id: string) => vtvgo(`vod:${id}`).then((u) => u.length > 0, () => true);
+
 // Luồng ghi sẵn trong trang xem công khai của HTV; trang đổi địa chỉ thì app đổi theo.
 async function fromPage(url: string) {
   const r = await req(url, {}, 5000);

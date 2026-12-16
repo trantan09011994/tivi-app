@@ -63,6 +63,8 @@ export function setPrefs(p: Partial<Prefs>) {
 export const resetOrder = () => setPrefs({ groups: BASE.groups, order: [] });
 // Kênh đứng cạnh; kênh đang xem đã bị xóa khỏi danh sách thì lấy từ đầu.
 export const beside = (c: Channel, d: number) => {
-  const i = list.indexOf(c);
-  return i < 0 ? list[0] : list[(i + d + list.length) % list.length];
+  // Kênh nước ngoài mở bằng app VTVgo nên vuốt đổi kênh bỏ qua chúng (2.7).
+  const ok = list.filter((x) => x.group !== 'QT' || x === c);
+  const i = ok.indexOf(c);
+  return i < 0 ? ok[0] : ok[(i + d + ok.length) % ok.length];
 };

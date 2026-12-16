@@ -65,6 +65,7 @@ const ICONS = {
   fit: 'M3 5h18M3 19h18M5 9h14v6H5z',
   two: 'M4 4h16v7H4zM4 13.5h16v7H4z',
   close: 'M6 6l12 12M18 6L6 18',
+  search: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 20 20',
   swap: 'M7 7h11l-3-3M17 17H6l3 3',
   hd: 'M3 6h18v12H3zM7 9.5v5M7 12h3M10 9.5v5M13.5 9.5v5h1.5a2.5 2.5 0 000-5z',
   skip: 'M5 6l8 6-8 6zM14 6l6 6-6 6',

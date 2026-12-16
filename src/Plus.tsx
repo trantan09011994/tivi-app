@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, FlatList, Image, Pressable, ScrollView, ScrollViewInstance, StyleSheet, View } from 'react-native';
-import { req } from './api';
+import { Animated, Easing, FlatList, Image, Linking, Pressable, ScrollView, ScrollViewInstance, StyleSheet, TextInput, View } from 'react-native';
+import { req, vodFree } from './api';
 import { Channel, replay } from './channels';
 import { T } from './theme';
 import { Icon, Press, tap, Text } from './ui';
@@ -18,9 +18,14 @@ const CHIPS: [string, RegExp | null][] = [
   ['Nổi bật', null],
   ['Thời sự', /TIN|THỜI SỰ|CHÍNH TRỊ|Y TẾ|KIỂM CHỨNG|BẢN TIN/],
   ['Phim', /PHIM|MÀN ẢNH|SERIES/],
-  ['Thể thao', /THỂ THAO|LALIGA|LIGUE|BÓNG|SEA GAMES|HIGHLIGHT/],
-  ['Ca nhạc', /CONCERT|SAO MAI|CHÈO|PHẦN THI|NHẠC|CA SĨ/],
-  ['Đặc sắc', /ĐẶC SẮC|ĐỪNG BỎ LỠ|TRIỂN LÃM|TÀI LIỆU|NỔI BẬT/],
+  ['Thể thao', /THỂ THAO|LALIGA|LIGUE|BÓNG|SEA GAMES|HIGHLIGHT|ESPORTS|FULL TRẬN/],
+  ['Ca nhạc', /CONCERT|SAO MAI|CHÈO|PHẦN THI|NHẠC|CA SĨ|GIAI ĐIỆU|NGHỆ SĨ/],
+  ['Giải trí', /SHOW|SAO|SHOWBIZ|GAME|RADAR|GIẢI TRÍ/],
+  ['Thiếu nhi', /BÉ|KIDS|CỔ TÍCH|TUỔI THƠ|SIÊU NHÂN|THIẾU NHI|MẶT TRỜI NHỎ/],
+  ['Khám phá', /WILD|MUÔN LOÀI|TÀI LIỆU|KHÁM PHÁ|ĐẸP BẤT NGỜ|60S|BẢN LÀNG/],
+  ['Ẩm thực', /ẨM THỰC|MÓN ĂN|ĂN NGON|LÀNG NGHỀ|CƠM NHÀ/],
+  ['Sức khỏe', /SỨC KHỎE|Y TẾ|THỜI TIẾT|KHỎE/],
+  ['Đặc sắc', /ĐẶC SẮC|ĐỪNG BỎ LỠ|TRIỂN LÃM|NỔI BẬT|TIÊU ĐIỂM|VTV|SCTV|CHÍNH SÁCH|TALK/],
 ];
 
 // "TIN TỨC THỂ THAO" -> "Tin tức thể thao": tên hàng của VTVgo viết hoa hết, đọc mỏi mắt.
@@ -33,22 +38,37 @@ export const mmss = (s: number) =>
 
 let shelf: Promise<Row[]> | null = null;
 let shelfAt = 0;
+const toVod = (v: any, row: string): Vod => ({ id: String(v.id), t: String(v.title).trim(), img: v.images?.horizontal || v.images?.horizontalBig || v.images?.background || '', d: v.durationSecond || 0, q: String(v.definition || 'hd').toUpperCase(), isNew: JSON.stringify(v.labels ?? '').includes('MỚI'), row });
+// Tìm video trong cả kho VTVgo (2.7).
+export async function searchVod(q: string): Promise<Vod[]> {
+  const r = await req(`${API}/search/vod?q=${encodeURIComponent(q)}&limit=40`, {}, 9000);
+  const list: any[] = JSON.parse(r.text).data?.vods ?? [];
+  return list.filter((v) => v?.id && v.title).map((v) => toVod(v, 'Tìm kiếm'));
+}
 async function loadShelf(): Promise<Row[]> {
-  const pages = await Promise.all([1, 2, 3].map((p) => req(`${API}/get-home-category?limit=20&page=${p}&platform=webPC`, {}, 9000).then((r) => JSON.parse(r.text).data?.items ?? []).catch(() => [])));
-  const cats = pages.flat().filter((c: any) => (c.extraData?.contentType ?? c.type) === 'vod' && c.extraData?.nodeId && c.title);
+  // 2.7: đủ mọi trang của trang chủ VTVgo (6 trang, khoảng 60 hàng), không chỉ 3 trang đầu.
+  const pages = await Promise.all([1, 2, 3, 4, 5, 6, 7, 8].map((p) => req(`${API}/get-home-category?limit=20&page=${p}&platform=webPC`, {}, 9000).then((r) => JSON.parse(r.text).data?.items ?? []).catch(() => [])));
+  const cats = pages.flat().filter((c: any) => c.title && (((c.extraData?.contentType ?? c.type) === 'vod' && c.extraData?.nodeId) || (c.extraData?.contentType === 'manual' && c.extraData?.filter?.manualItems?.length > 1)));
   const rows: (Row | null)[] = [];
   // Mỗi lúc 4 hàng, khỏi giành mạng với kênh đang xem.
   let i = 0;
   const run = async () => {
     for (let k = i++; k < cats.length; k = i++) {
       const c = cats[k];
-      const sort = c.extraData?.filter?.sortBy ?? 'NEWEST';
-      const r = await req(`${API}/vod/list-vod?nodeId=${c.extraData.nodeId}&limit=16&sortBy=${sort}`, {}, 9000).catch(() => null);
-      const list: any[] = r ? JSON.parse(r.text).data ?? [] : [];
+      let list: any[] = [];
+      if (c.extraData?.nodeId) {
+        const sort = c.extraData?.filter?.sortBy ?? 'NEWEST';
+        const r = await req(`${API}/vod/list-vod?nodeId=${c.extraData.nodeId}&limit=16&sortBy=${sort}`, {}, 9000).catch(() => null);
+        list = r ? JSON.parse(r.text).data ?? [] : [];
+      } else {
+        // Hàng VTVgo tự chọn tay (Nổi bật trên VTVgo, Top show giải trí): lấy từng video theo mã.
+        const ids: string[] = c.extraData.filter.manualItems.slice(0, 12);
+        list = await Promise.all(ids.map((id) => req(`${API}/get-detail-vod?id=${id}&country=VN`, {}, 9000).then((r) => JSON.parse(r.text).data, () => null)));
+      }
       const title = nice(String(c.title).replace(/^[^\p{L}\d"“]+/u, ''));
       const items = list
         .filter((v) => v?.id && v.title)
-        .map((v): Vod => ({ id: String(v.id), t: String(v.title).trim(), img: v.images?.horizontal || v.images?.horizontalBig || v.images?.background || '', d: v.durationSecond || 0, q: String(v.definition || 'hd').toUpperCase(), isNew: JSON.stringify(v.labels ?? '').includes('MỚI'), row: title }));
+        .map((v) => toVod(v, title));
       rows[k] = items.length >= 3 ? { title, items } : null;
     }
   };
@@ -126,10 +146,23 @@ export const Plus = memo(function Plus({ W, bottom, show, onPlay, onAcct }: Prop
   const linked = !!vg.token && vg.exp > Date.now();
   const { rows, load } = useShelf(show && linked);
   const [chip, setChip] = useState(0);
+  const [find, setFind] = useState<string | null>(null);
+  const [found, setFound] = useState<Vod[] | 'đang' | null>(null);
+  useEffect(() => {
+    const q = find?.trim() ?? '';
+    if (q.length < 2) return setFound(null);
+    setFound('đang');
+    let live = true;
+    const t = setTimeout(() => void searchVod(q).then((x) => live && setFound(x), () => live && setFound([])), 450);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [find]);
   const [sel, setSel] = useState<Vod | null>(null);
   const ref = useRef<ScrollViewInstance>(null);
   const list = useMemo(() => (Array.isArray(rows) ? rows.filter((r) => !CHIPS[chip][1] || CHIPS[chip][1]!.test(r.title.toUpperCase())) : []), [rows, chip]);
-  const hero = list[0]?.items[0];
+  const hero = find === null ? list[0]?.items[0] : undefined;
   const open = useCallback((v: Vod) => setSel(v), []);
 
   if (!linked)
@@ -146,12 +179,23 @@ export const Plus = memo(function Plus({ W, bottom, show, onPlay, onAcct }: Prop
     <View style={{ flex: 1 }}>
       <ScrollView ref={ref} contentContainerStyle={{ paddingBottom: bottom + 28 }} showsVerticalScrollIndicator={false}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.chips}>
+          <Press label="Tìm video" onPress={() => setFind((f) => (f === null ? '' : null))} style={[st.chip, find !== null && st.chipOn]}>
+            <Icon name={find !== null ? 'close' : 'search'} size={16} color={find !== null ? T.green : undefined} />
+          </Press>
           {CHIPS.map(([name], i) => (
-            <Press key={name} label={name} onPress={() => (setChip(i), ref.current?.scrollTo({ y: 0, animated: true }))} style={[st.chip, i === chip && st.chipOn]}>
-              <Text style={[st.chipT, i === chip && { color: T.green }]}>{name}</Text>
+            <Press key={name} label={name} onPress={() => (setFind(null), setChip(i), ref.current?.scrollTo({ y: 0, animated: true }))} style={[st.chip, find === null && i === chip && st.chipOn]}>
+              <Text style={[st.chipT, find === null && i === chip && { color: T.green }]}>{name}</Text>
             </Press>
           ))}
         </ScrollView>
+        {find !== null && (
+          <View>
+            <TextInput autoFocus value={find} onChangeText={setFind} placeholder="Tìm phim, chương trình, ca sĩ…" placeholderTextColor={T.grey} returnKeyType="search" style={st.find} />
+            {found === 'đang' && <Text style={st.note}>Đang tìm…</Text>}
+            {Array.isArray(found) && !found.length && <Text style={st.note}>Không thấy video nào.</Text>}
+            {Array.isArray(found) && !!found.length && <Rail row={{ title: `Kết quả cho "${find.trim()}"`, items: found }} open={open} />}
+          </View>
+        )}
         {rows === null && <Text style={st.note}>Đang tải kho video VTVgo…</Text>}
         {rows === 'lỗi' && (
           <View style={{ alignItems: 'center', gap: 12, paddingTop: 30 }}>
@@ -159,7 +203,7 @@ export const Plus = memo(function Plus({ W, bottom, show, onPlay, onAcct }: Prop
             <Press onPress={() => load(true)} style={st.retry}><Text style={{ fontWeight: '700' }}>Tải lại</Text></Press>
           </View>
         )}
-        {Array.isArray(rows) && !list.length && <Text style={st.note}>Chủ đề này hôm nay chưa có video.</Text>}
+        {find === null && Array.isArray(rows) && !list.length && <Text style={st.note}>Chủ đề này hôm nay chưa có video.</Text>}
         {!!hero && (
           <Pressable accessibilityRole="button" accessibilityLabel={hero.t} onPress={() => (tap(), open(hero))} style={({ pressed }) => [st.hero, { height: Math.round(((W - 32) * 9) / 16) }, pressed && { opacity: 0.85 }]}>
             <Image source={thumb(hero.img, 900)} style={StyleSheet.absoluteFill} resizeMode="cover" />
@@ -170,7 +214,7 @@ export const Plus = memo(function Plus({ W, bottom, show, onPlay, onAcct }: Prop
             </View>
           </Pressable>
         )}
-        {list.map((r) => <Rail key={r.title} row={r} open={open} />)}
+        {find === null && list.map((r, k) => <Rail key={`${k}-${r.title}`} row={r} open={open} />)}
       </ScrollView>
       <Detail v={sel} rows={Array.isArray(rows) ? rows : []} close={() => setSel(null)} open={open} bottom={bottom} play={(v) => (setSel(null), onPlay(vodChannel(v)))} />
     </View>
@@ -181,6 +225,7 @@ export const Plus = memo(function Plus({ W, bottom, show, onPlay, onAcct }: Prop
 function Detail({ v, rows, close, open, play, bottom }: { v: Vod | null; rows: Row[]; close: () => void; open: (v: Vod) => void; play: (v: Vod) => void; bottom: number }) {
   const [keep, setKeep] = useState(v);
   const [desc, setDesc] = useState('');
+  const [lock, setLock] = useState('');
   const a = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (v) setKeep(v);
@@ -193,6 +238,7 @@ function Detail({ v, rows, close, open, play, bottom }: { v: Vod | null; rows: R
     req(`${API}/get-detail-vod?id=${v.id}&country=VN`, {}, 8000)
       .then((r) => live && setDesc(String(JSON.parse(r.text).data?.description ?? '').trim()))
       .catch(() => {});
+    void vodFree(v.id).then((ok) => live && !ok && setLock(v.id));
     return () => void (live = false);
   }, [v?.id]);
   const x = keep;
@@ -212,10 +258,21 @@ function Detail({ v, rows, close, open, play, bottom }: { v: Vod | null; rows: R
               <Text style={[st.meta, { color: T.green, backgroundColor: T.greenBg }]}>{x.q}</Text>
               <Text style={st.meta} numberOfLines={1}>{x.row}</Text>
             </View>
-            <Press label="Phát" onPress={() => play(x)} style={st.play}>
-              <Icon name="play" size={18} color="#04140c" />
-              <Text style={{ fontSize: 16, fontWeight: '800', color: '#04140c' }}>Phát</Text>
-            </Press>
+            {lock === x.id ? (
+              // Video khóa bản quyền (DRM): app không phát được, mở đúng video này trong app VTVgo.
+              <>
+                <Press label="Mở trong app VTVgo" onPress={() => void Linking.openURL(`https://vtvgo.vn/watch/${x.id}`).catch(() => {})} style={st.play}>
+                  <Icon name="play" size={18} color="#04140c" />
+                  <Text style={{ fontSize: 16, fontWeight: '800', color: '#04140c' }}>Mở trong app VTVgo</Text>
+                </Press>
+                <Text style={{ fontSize: 12.5, color: T.soft, marginTop: 8 }}>Video này có khóa bản quyền, chỉ app VTVgo phát được.</Text>
+              </>
+            ) : (
+              <Press label="Phát" onPress={() => play(x)} style={st.play}>
+                <Icon name="play" size={18} color="#04140c" />
+                <Text style={{ fontSize: 16, fontWeight: '800', color: '#04140c' }}>Phát</Text>
+              </Press>
+            )}
             {!!desc && <Text style={{ fontSize: 13.5, color: T.soft, lineHeight: 20, marginTop: 14 }} numberOfLines={8}>{desc}</Text>}
           </View>
           {!!same.length && <Rail row={{ title: 'Cùng chủ đề', items: same }} open={open} />}
@@ -247,5 +304,6 @@ const st = StyleSheet.create({
   cta: { marginTop: 6, height: 48, paddingHorizontal: 24, borderRadius: 24, backgroundColor: T.green, alignItems: 'center', justifyContent: 'center' },
   close: { position: 'absolute', right: 12, top: 12, width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(30,32,35,0.75)', alignItems: 'center', justifyContent: 'center' },
   meta: { fontSize: 12, fontWeight: '700', color: T.soft, backgroundColor: T.card2, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, overflow: 'hidden', maxWidth: 220 },
+  find: { marginHorizontal: 16, marginTop: 4, height: 42, borderRadius: 12, backgroundColor: T.card, color: '#fff', paddingHorizontal: 14, fontSize: 15 },
   play: { marginTop: 16, height: 48, borderRadius: 24, backgroundColor: T.green, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
 });

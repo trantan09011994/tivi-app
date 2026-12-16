@@ -1,7 +1,7 @@
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { Component, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Animated, AppState, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, Animated, AppState, Easing, Linking, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getEpg, Program, scan, vnDay, warm } from './src/api';
 import { Channel, replay } from './src/channels';
@@ -169,12 +169,11 @@ function Root() {
     setGear(true);
   }, []);
   // Kênh của gói VTV GO PLUS (kênh nước ngoài): chưa liên kết tài khoản thì mời liên kết.
+  // 2.7: các kênh này khóa bản quyền (DRM), trong app không phát được. Chạm là mở thẳng kênh đó trong app VTVgo
+  // chính thức (liên kết vtvgo.vn mở app VTVgo nếu máy có cài, chưa cài thì mở trang VTVgo trong Safari).
   const needAcct = (c: Channel) => {
-    if (!c.acct || vtvgoNow()) return false;
-    Alert.alert(`${c.name} cần tài khoản VTVgo`, 'Kênh này thuộc gói VTV GO PLUS. Liên kết tài khoản VTVgo của bạn để xem.', [
-      { text: 'Để sau', style: 'cancel' },
-      { text: 'Liên kết', onPress: acctOn },
-    ]);
+    if (!c.acct) return false;
+    void Linking.openURL(c.web).catch(() => {});
     return true;
   };
   // Video VTVgo+ hay buổi phát xem lại: mở ở khung đang chọn, như chọn một kênh.

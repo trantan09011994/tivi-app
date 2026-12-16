@@ -207,7 +207,7 @@ export const Grid = memo(function Grid({ W, bottom, active, other, show, onAir, 
         return (
           <View key={g}>
             <Text style={st.h}>{GROUPS.find((x) => x[0] === g)![1]}</Text>
-            {g === 'QT' && <Text style={st.tip2}>Gói VTV GO PLUS · phát bằng trang VTVgo</Text>}
+            {g === 'QT' && <Text style={st.tip2}>Gói VTV GO PLUS · chạm để mở trong app VTVgo</Text>}
             {g === 'DP' && (
               <View style={{ flexDirection: 'row', gap: 7, marginBottom: 8, marginHorizontal: 4 }}>
                 {[null, ...AREAS].map((a) => (
@@ -219,7 +219,7 @@ export const Grid = memo(function Grid({ W, bottom, active, other, show, onAir, 
             )}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5 }}>
               {list.map((c, i) => (
-                <Cell key={c.id} c={c} w={w} logo={W < 400 ? 29 : 33} on={c.id === active.id} other={c.id === other?.id} title={c.acct && !linked ? 'Cần tài khoản VTVgo' : onAir(c).cur?.title ?? 'Trực tiếp'} live={show && win.seen(top + Math.floor(i / 3) * CELL)} dim={c.acct && !linked} pick={pick} hold={hold} />
+                <Cell key={c.id} c={c} w={w} logo={W < 400 ? 29 : 33} on={c.id === active.id} other={c.id === other?.id} title={c.acct ? `↗ VTVgo · ${onAir(c).cur?.title ?? 'Trực tiếp'}` : onAir(c).cur?.title ?? 'Trực tiếp'} live={show && win.seen(top + Math.floor(i / 3) * CELL)} pick={pick} hold={hold} />
               ))}
             </View>
           </View>
