@@ -71,3 +71,10 @@ Kết quả 2.4 trên iPhone: THVL2-5 vẫn 720p (khung lớn không có tác d�
 - **Xoay ngang:** khung lớn giờ cùng tỉ lệ màn hình nên phủ kín, hai bên là nền đen.
 - **Bỏ mọi dòng chữ nhắc về cửa sổ nhỏ.**
 - **THVL1:** app phát qua VTVgo, nơi mức miễn phí cao nhất là 720p. Trang THVLi có THVL1 1080p nhưng cũng bị khóa như THVL2-5, nên nếu chuyển sang trang thì mất tự ra cửa sổ nhỏ khi thoát app.
+
+## 7. Nghiên cứu 2.6: nội dung khác của gói VTV GO PLUS (16/12/2026)
+- Danh mục: `content/v21.0/get-home-category` (các hàng chủ đề) + `content/v21.0/vod/list-vod?nodeId=…` (video trong hàng), chi tiết `get-detail-vod?id=…`, tập `vod/episode`, liên quan `vod/relate`. Không cần đăng nhập để đọc danh mục.
+- Phát video: `POST live-channel/v21.0/playback/source {id, isVOD:true}` → HLS, drmType none (đã thử tin tức, phim tài liệu nước ngoài "They Called Him Mostly Harmless").
+- Xem lại: kênh có `catchUpEnabled`, giữ tối đa 192 giờ (8 ngày), trễ 30 phút; gói PLUS ("VTVPrime-VTVgoPlus") có quyền xem từ đầu (startOver). Lịch: `display/v21.0/epg?channelIDs=3&from=…&to=…`, mỗi chương trình có catchUpEnabled. Cách xin luồng xem lại cụ thể (tham số timeshift) còn phải dò thêm khi làm.
+- Nguyên tắc: nội dung nào trả về DRM thì app chỉ mở trang VTVgo, không lách.
+- Bản xem trước: xem-truoc-2.6-vtvgo-plus.html (+ .png).
