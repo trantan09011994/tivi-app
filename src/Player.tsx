@@ -9,12 +9,16 @@ import { CINEMA, INLINE } from './cinema';
 import { isReplay } from './channels';
 import { AdClock, useEngine } from './engine';
 import { usePrefs } from './prefs';
+import { G, useGlass } from './glass';
 import { RecButton, RecChip } from './rec/ui';
 import { Icon, Press, tap, Text } from './ui';
 
 type Props = { e: ReturnType<typeof useEngine>; wide: boolean; insets: EdgeInsets; title?: string; onStep: (d: number) => void; onSources: () => void; onFull: () => void; onRec: () => void; focus: boolean; aim?: boolean; dual: boolean };
 
 export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRec, focus, aim, dual }: Props) {
+  const glass = useGlass();
+  const sq = glass ? [st.sq, G.btn] : st.sq;
+  const pill = glass ? [st.pill, G.btn] : st.pill;
   const { skip, view } = usePrefs();
   const [ui, setUi] = useState(false);
   const [poke, setPoke] = useState(0);
@@ -169,15 +173,15 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
   const q0 = e.sources[e.idx] && chosen(e.sources[e.idx]).q;
   const q = e.web && e.res ? `${q0 || 'Trang đài'} · ${e.res}p` : q0;
   const zoomBtn = zoomOk ? (
-    <Press label={zoom ? 'Hình gốc' : 'Phóng to phim'} onPress={act(() => setZoom((z) => !z))} style={st.sq}>
+    <Press label={zoom ? 'Hình gốc' : 'Phóng to phim'} onPress={act(() => setZoom((z) => !z))} style={sq}>
       <Icon name={zoom ? 'fit' : 'fill'} size={20} />
     </Press>
   ) : null;
   const sizeBtn = iphone ? (
     // Chỉ là hình vẽ: chạm xuyên xuống nút trong suốt của trang để mở trình phát iPhone.
-    <View pointerEvents="none" accessibilityLabel="Toàn màn hình" style={st.sq}><Icon name="full" size={20} /></View>
+    <View pointerEvents="none" accessibilityLabel="Toàn màn hình" style={sq}><Icon name="full" size={20} /></View>
   ) : (
-    <Press label={wide ? 'Thu nhỏ' : 'Toàn màn hình'} onPress={act(onFull)} style={st.sq}>
+    <Press label={wide ? 'Thu nhỏ' : 'Toàn màn hình'} onPress={act(onFull)} style={sq}>
       <Icon name={wide ? 'small' : 'full'} size={20} />
     </Press>
   );
@@ -230,7 +234,7 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
             <View style={{ flex: 1 }} pointerEvents="none">
               <Text style={{ fontSize: wide ? 20 : 16, fontWeight: '800' }} numberOfLines={1}>{e.ch.name}</Text>
             </View>
-            <Press label="Chọn nguồn" onPress={onSources} style={st.pill}>
+            <Press label="Chọn nguồn" onPress={onSources} style={pill}>
               <Icon name="source" size={16} />
               <Text style={st.pillT}>{q ? `Nguồn · ${q}` : 'Nguồn'}</Text>
             </Press>
@@ -238,8 +242,8 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
           <View pointerEvents="box-none" style={{ flex: 1 }} />
           <View pointerEvents="box-none" style={[st.bottom, { paddingHorizontal: side, paddingBottom: wide ? Math.max(insets.bottom, 10) : 8 }]}>
             <View style={{ flex: 1 }} pointerEvents="none" />
-            <RecButton ch={e.ch} ask={onRec} box={st.sq} onNo={() => setSay('Kênh trang đài không ghi được')} />
-            <Press label={e.muted ? 'Bật tiếng' : 'Tắt tiếng'} onPress={e.toggleMute} style={st.sq}><Icon name={e.muted ? 'mute' : 'sound'} size={20} /></Press>
+            <RecButton ch={e.ch} ask={onRec} box={sq} onNo={() => setSay('Kênh trang đài không ghi được')} />
+            <Press label={e.muted ? 'Bật tiếng' : 'Tắt tiếng'} onPress={e.toggleMute} style={sq}><Icon name={e.muted ? 'mute' : 'sound'} size={20} /></Press>
             {sizeBtn}
           </View>
         </View>
@@ -267,7 +271,7 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
                 {!!title && wide && <Text style={{ fontSize: 14, color: '#c8ccd0' }} numberOfLines={1}>{title}</Text>}
                 {wide && <View style={{ marginTop: 6 }}><RecChip /></View>}
               </View>
-              <Press label="Chọn nguồn" onPress={act(onSources)} style={st.pill}>
+              <Press label="Chọn nguồn" onPress={act(onSources)} style={pill}>
                 <Icon name="source" size={16} />
                 <Text style={st.pillT}>{q ? `Nguồn · ${q}` : 'Nguồn'}</Text>
               </Press>
@@ -280,15 +284,15 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
             )}
             <View pointerEvents="box-none" style={[st.bottom, { paddingHorizontal: side, paddingBottom: wide ? Math.max(insets.bottom, 10) : 8 }]}>
               <View style={{ flex: 1 }} pointerEvents="none" />
-              <RecButton ch={e.ch} ask={act(onRec)} box={st.sq} onNo={act(() => setSay('Kênh trang đài không ghi được'))} />
+              <RecButton ch={e.ch} ask={act(onRec)} box={sq} onNo={act(() => setSay('Kênh trang đài không ghi được'))} />
               {canPip && !e.web && (
-                <Press label="Cửa sổ nhỏ" onPress={act(() => void views.current[e.front]?.startPictureInPicture().catch(() => {}))} style={st.sq}><Icon name="pip" size={20} /></Press>
+                <Press label="Cửa sổ nhỏ" onPress={act(() => void views.current[e.front]?.startPictureInPicture().catch(() => {}))} style={sq}><Icon name="pip" size={20} /></Press>
               )}
               {/* Kênh trang đài: chỉ là hình vẽ, chạm xuyên qua xuống nút trong suốt của trang nằm ngay dưới. */}
               {canPip && !!e.web && (
-                <View pointerEvents="none" accessibilityLabel="Cửa sổ nhỏ" style={st.sq}><Icon name="pip" size={20} /></View>
+                <View pointerEvents="none" accessibilityLabel="Cửa sổ nhỏ" style={sq}><Icon name="pip" size={20} /></View>
               )}
-              <Press label={e.muted ? 'Bật tiếng' : 'Tắt tiếng'} onPress={act(e.toggleMute)} style={st.sq}><Icon name={e.muted ? 'mute' : 'sound'} size={20} /></Press>
+              <Press label={e.muted ? 'Bật tiếng' : 'Tắt tiếng'} onPress={act(e.toggleMute)} style={sq}><Icon name={e.muted ? 'mute' : 'sound'} size={20} /></Press>
               {zoomBtn}
               {sizeBtn}
             </View>
@@ -324,7 +328,7 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
           <Text style={{ fontSize: 14, color: '#c3cad6', textAlign: 'center' }}>Kiểm tra mạng. Tự thử lại sau {e.retryIn} giây.</Text>
           <Press onPress={() => e.tune(e.ch, { fresh: true, pick: 0 })} style={[st.pill, { marginTop: 8 }]}><Text style={st.pillT}>Thử lại ngay</Text></Press>
           {/* Trang khóa bản quyền không phát được trong khung: mở đúng kênh/phim đó trong app VTVgo (2.7). */}
-          {plain && <Press onPress={() => void Linking.openURL(e.ch.web).catch(() => {})} style={st.pill}><Text style={st.pillT}>Mở trong app VTVgo</Text></Press>}
+          {plain && <Press onPress={() => void Linking.openURL(e.ch.web).catch(() => {})} style={pill}><Text style={st.pillT}>Mở trong app VTVgo</Text></Press>}
         </View>
       )}
     </View>

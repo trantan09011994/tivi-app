@@ -4,6 +4,7 @@ import { Animated, Easing, FlatList, Image, Pressable, ScrollView, ScrollViewIns
 import { req, vodFree } from './api';
 import { Channel, replay } from './channels';
 import { T } from './theme';
+import { G, useGlass } from './glass';
 import { Icon, Press, tap, Text } from './ui';
 import { useVtvgo } from './vtvgo';
 
@@ -161,7 +162,7 @@ const Card = memo(function Card({ v, i, open }: { v: Vod; i: number; open: (v: V
   return (
     <Animated.View style={{ opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }}>
       <Pressable accessibilityRole="button" accessibilityLabel={v.t} onPress={() => (tap(), open(v))} style={({ pressed }) => [st.card, pressed && { opacity: 0.8 }]}>
-        <View style={st.img}>
+        <View style={[st.img, useGlass() && { borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', borderRadius: 16 }]}>
           <Image source={thumb(v.img, 360)} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={200} />
           {v.isNew && <Text style={st.new}>MỚI</Text>}
           {!!v.d && <Text style={st.dur}>{mmss(v.d)}</Text>}
@@ -197,6 +198,7 @@ const Rail = memo(function Rail({ row, open }: { row: Row; open: (v: Vod) => voi
 
 type Props = { W: number; bottom: number; show: boolean; onPlay: (c: Channel) => void; onAcct: () => void };
 export const Plus = memo(function Plus({ W, bottom, show, onPlay, onAcct }: Props) {
+  const glass = useGlass();
   const vg = useVtvgo();
   const linked = !!vg.token && vg.exp > Date.now();
   const { rows, load } = useShelf(show && linked);
@@ -234,11 +236,11 @@ export const Plus = memo(function Plus({ W, bottom, show, onPlay, onAcct }: Prop
     <View style={{ flex: 1 }}>
       <ScrollView ref={ref} contentContainerStyle={{ paddingBottom: bottom + 28 }} showsVerticalScrollIndicator={false}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.chips}>
-          <Press label="Tìm video" onPress={() => setFind((f) => (f === null ? '' : null))} style={[st.chip, find !== null && st.chipOn]}>
+          <Press label="Tìm video" onPress={() => setFind((f) => (f === null ? '' : null))} style={[st.chip, glass && G.faux, glass && { borderRadius: 16 }, find !== null && st.chipOn]}>
             <Icon name={find !== null ? 'close' : 'search'} size={16} color={find !== null ? T.green : undefined} />
           </Press>
           {CHIPS.map(([name], i) => (
-            <Press key={name} label={name} onPress={() => (setFind(null), setChip(i), ref.current?.scrollTo({ y: 0, animated: true }))} style={[st.chip, find === null && i === chip && st.chipOn]}>
+            <Press key={name} label={name} onPress={() => (setFind(null), setChip(i), ref.current?.scrollTo({ y: 0, animated: true }))} style={[st.chip, glass && G.faux, glass && { borderRadius: 16 }, find === null && i === chip && st.chipOn]}>
               <Text style={[st.chipT, find === null && i === chip && { color: T.green }]}>{name}</Text>
             </Press>
           ))}

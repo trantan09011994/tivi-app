@@ -156,7 +156,7 @@ function Seg<K extends keyof Prefs>({ label, k, items, after }: { label: string;
     </View>
   );
 }
-function Toggle({ label, k }: { label: string; k: 'skip' | 'turn' }) {
+function Toggle({ label, k }: { label: string; k: 'skip' | 'turn' | 'glass' }) {
   const p = usePrefs();
   return <Switch accessibilityLabel={label} value={p[k]} onValueChange={(v) => setPrefs({ [k]: v } as Partial<Prefs>)} trackColor={{ true: '#6cc49b', false: '#3a3c40' }} thumbColor="#fff" ios_backgroundColor="#3a3c40" />;
 }
@@ -220,6 +220,10 @@ function Main({ close, bottom, onSort, onLinks, onAcct, onView }: { close: () =>
           <Row icon="hd" tint={TINT.blue} title="Xem" sub="Tự động: luôn 1080p trước, mạng yếu mới hạ" right={<Seg label="Chất lượng khi xem" k="view" items={[[0, 'Tự động'], [1080, '1080p'], [720, '720p']]} after={onView} />} />
           <Row icon="skip" tint={TINT.amber} title="Tự bỏ qua quảng cáo" right={<Toggle label="Tự bấm Bỏ qua quảng cáo" k="skip" />} />
           <Row icon="turn" tint={TINT.violet} title="Xoay theo máy" right={<Toggle label="Xoay theo máy" k="turn" />} />
+        </Group>
+
+        <Group title="Giao diện">
+          <Row icon="apps" tint={TINT.grey} title="Chủ đề iOS 26" sub="Nút và ô kiểu kính tối" right={<Toggle label="Chủ đề iOS 26" k="glass" />} />
         </Group>
 
         <Group title="Ghi">

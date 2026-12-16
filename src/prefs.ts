@@ -14,8 +14,9 @@ export type Prefs = {
   album: string;
   turn: boolean; // xoay máy thì màn hình xoay theo
   low: 1 | 2 | 5; // còn ít hơn bấy nhiêu GB thì cảnh báo
+  glass: boolean; // chủ đề iOS 26: kính tối
 };
-const BASE: Prefs = { groups: GROUPS.map((g) => g[0]), order: [], hidden: [], view: 0, skip: true, rec: 0, end: 'hoi', album: 'Xem Tivi', turn: true, low: 2 };
+const BASE: Prefs = { groups: GROUPS.map((g) => g[0]), order: [], hidden: [], view: 0, skip: true, rec: 0, end: 'hoi', album: 'Xem Tivi', turn: true, low: 2, glass: false };
 const KEY = 'cai-dat';
 const LOCAL = CHANNELS.filter((c) => c.group === 'DP');
 

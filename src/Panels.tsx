@@ -5,6 +5,7 @@ import { chosen, hhmm, Program, vnDay } from './api';
 import { Area, AREAS, byId, Channel, GROUPS, hasEpg, hasStream, isFast, isReplay } from './channels';
 import { useEngine } from './engine';
 import { useChannels, usePrefs } from './prefs';
+import { G, Sheen, useGlass } from './glass';
 import { useVtvgo } from './vtvgo';
 import { canRecord } from './rec/store';
 import { RecButton, RecSheet } from './rec/ui';
@@ -41,6 +42,7 @@ export function Glow({ color }: { color: string }) {
 }
 
 export const Info = memo(function Info({ ch, cur, next, now, onRec }: { ch: Channel; cur?: Program; next?: Program; now: number; onRec: () => void }) {
+  const glass = useGlass();
   const pct = cur ? Math.min(100, Math.max(0, ((now - cur.from) / (cur.to - cur.from)) * 100)) : 0;
   return (
     <View style={{ paddingHorizontal: 16, paddingTop: 12, gap: 8 }}>
@@ -52,11 +54,11 @@ export const Info = memo(function Info({ ch, cur, next, now, onRec }: { ch: Chan
         </View>
         {ch.group === 'VTV' && (
           // Link chính thức của TV360: có cài app thì iPhone mở app, không thì mở trang web.
-          <Press onPress={() => void Linking.openURL('https://tv360.vn/tv').catch(() => {})} style={st.tv360}>
+          <Press onPress={() => void Linking.openURL('https://tv360.vn/tv').catch(() => {})} style={[st.tv360, glass && G.btn]}>
             <Text style={{ fontSize: 12, fontWeight: '700' }}>Xem trên TV360</Text>
           </Press>
         )}
-        <RecButton ch={ch} ask={onRec} box={st.rec} />
+        <RecButton ch={ch} ask={onRec} box={glass ? [st.rec, G.btn] : st.rec} />
       </View>
       {cur && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -73,6 +75,7 @@ export const Info = memo(function Info({ ch, cur, next, now, onRec }: { ch: Chan
 // Bánh răng: chạm mở Cài đặt; giữ mở ngăn ứng dụng, giữ y như giữ ô kênh để xem 2 kênh
 // (0,15 giây rung nhẹ và nền sáng dâng lên, đủ 0,45 giây rung rõ rồi mở).
 function Gear({ onPress, onHold }: { onPress: () => void; onHold: () => void }) {
+  const glass = useGlass();
   const v = useRef(new Animated.Value(0)).current;
   const t = useRef<ReturnType<typeof setTimeout>>(undefined);
   return (
@@ -95,9 +98,10 @@ function Gear({ onPress, onHold }: { onPress: () => void; onHold: () => void }) 
       }}
       onPress={() => (tap(), onPress())}
       onLongPress={() => (thud(), onHold())}
-      style={({ pressed }) => [st.gear, { overflow: 'hidden' }, pressed && { opacity: 0.8 }]}>
+      style={({ pressed }) => [st.gear, glass && G.btn, { overflow: 'hidden' }, pressed && { opacity: 0.8 }]}>
+      {glass && <Sheen r={14} />}
       <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, bottom: 0, right: 0, backgroundColor: '#6cc49b', opacity: 0.45, height: v.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }} />
-      <Icon name="gear" size={21} />
+      <View pointerEvents="none"><Icon name="gear" size={21} /></View>
     </Pressable>
   );
 }
@@ -106,10 +110,12 @@ const TABS = ['Kênh', 'VTVgo+', 'Lịch chiếu'];
 export const Tabs = memo(function Tabs({ tab, setTab, W, onGear, onApps }: { tab: number; setTab: (n: number) => void; W: number; onGear: () => void; onApps: () => void }) {
   const v = useSlide(tab);
   const w = (W - 32 - 6 - 50) / TABS.length;
+  const glass = useGlass();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 16, marginTop: 12 }}>
-    <View style={st.tabs}>
-      <Animated.View style={[st.thumb, { width: w, transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [0, w] }) }] }]} />
+    <View style={[st.tabs, glass && G.btn]}>
+      {glass && <Sheen r={14} />}
+      <Animated.View style={[st.thumb, glass && G.thumb, { width: w, transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [0, w] }) }] }]} />
       {TABS.map((t, i) => (
         <Press key={t} label={t} onPress={() => setTab(i)} style={{ width: w, alignItems: 'center', justifyContent: 'center' }}>
           {t === 'VTVgo+' ? (
@@ -150,6 +156,7 @@ const Cell = memo(function Cell({ c, w, logo, on, other, title, live, dim, pick,
   const v = useRef(new Animated.Value(0)).current;
   const t = useRef<ReturnType<typeof setTimeout>>(undefined);
   const can = !!hold && !on;
+  const glass = useGlass();
   return (
     <Pressable
       accessibilityRole="button"
@@ -174,7 +181,7 @@ const Cell = memo(function Cell({ c, w, logo, on, other, title, live, dim, pick,
         pick(c);
       }}
       onLongPress={can ? () => (thud(), hold!(c)) : undefined}
-      style={({ pressed }) => [st.cell, { width: w }, (on || other) && { borderColor: on ? c.c[0] : '#4a4d52', backgroundColor: '#1c1d1f' }, dim && { opacity: 0.4 }, pressed && { opacity: 0.8 }]}>
+      style={({ pressed }) => [st.cell, { width: w }, glass && G.faux, (on || other) && (glass ? (on ? G.on : { borderColor: 'rgba(255,255,255,0.3)' }) : { borderColor: on ? c.c[0] : '#4a4d52', backgroundColor: '#1c1d1f' }), dim && { opacity: 0.4 }, pressed && (glass ? { transform: [{ scale: 0.95 }] } : { opacity: 0.8 })]}>
       {can && <Animated.View pointerEvents="none" style={[st.hold, { backgroundColor: c.c[0], width: v.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />}
       <Logo ch={c} size={logo} />
       <View style={{ flex: 1, gap: 2 }}>
@@ -207,7 +214,7 @@ export const Grid = memo(function Grid({ W, bottom, active, other, show, onAir, 
         return (
           <View key={g}>
             <Text style={st.h}>{GROUPS.find((x) => x[0] === g)![1]}</Text>
-            {(g === 'QT' || g === 'SCTV') && <Text style={st.tip2}>Gói One VTV Max · phát bằng trang VTVgo</Text>}
+            {(g === 'QT' || g === 'SCTV') && <Text style={st.tip2}>Phát bằng trang VTVgo (tài khoản ở Cài đặt)</Text>}
             {g === 'DP' && (
               <View style={{ flexDirection: 'row', gap: 7, marginBottom: 8, marginHorizontal: 4 }}>
                 {[null, ...AREAS].map((a) => (
@@ -230,14 +237,16 @@ export const Grid = memo(function Grid({ W, bottom, active, other, show, onAir, 
 });
 
 const Chip = memo(function Chip({ c, on, set }: { c: Channel; on: boolean; set: (c: Channel) => void }) {
-  return <Press onPress={() => set(c)} style={[st.chip, { flexDirection: 'row', gap: 7, paddingLeft: 5 }, on && { backgroundColor: c.c[1] }]}><Logo ch={c} size={24} /><Text style={st.chipT}>{c.name}</Text></Press>;
+  const glass = useGlass();
+  return <Press onPress={() => set(c)} style={[st.chip, glass && G.faux, glass && { borderRadius: 17 }, { flexDirection: 'row', gap: 7, paddingLeft: 5 }, on && { backgroundColor: c.c[1] }]}><Logo ch={c} size={24} /><Text style={st.chipT}>{c.name}</Text></Press>;
 });
 type RowProps = { p: Program; ch: Channel; on: boolean; past: boolean; live: boolean; onRec: (c: Channel, p: Program) => void; onReplay?: (c: Channel, p: Program) => void };
 const Row = memo(function Row({ p, ch, on, past, live, onRec, onReplay }: RowProps) {
   // Đã phát xong và VTVgo cho xem lại (gói VTV GO PLUS: 8 ngày): nút Xem lại, hàng không mờ hẳn để còn bấm.
   const back = past && !!onReplay;
+  const glass = useGlass();
   return (
-    <View style={[st.row, on && { backgroundColor: `${ch.c[1]}66` }, past && { opacity: back ? 0.8 : 0.45 }]}>
+    <View style={[st.row, glass && G.faux, glass && { borderRadius: 12 }, on && { backgroundColor: `${ch.c[1]}66` }, past && { opacity: back ? 0.8 : 0.45 }]}>
       <Text style={{ width: 48, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{hhmm(p.from)}</Text>
       <View style={{ flex: 1 }}>
         <Marquee text={p.title} on={live} style={{ fontSize: 15, fontWeight: '600' }} />
