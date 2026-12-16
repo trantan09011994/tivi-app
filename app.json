@@ -45,7 +45,8 @@
         }
       ],
       "expo-screen-orientation",
-      "@bacons/apple-targets"
+      "@bacons/apple-targets",
+      "expo-secure-store"
     ]
   }
 }

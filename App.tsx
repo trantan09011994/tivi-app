@@ -13,6 +13,7 @@ import { beside, prefs } from './src/prefs';
 import { freeGB, recNow, recover, startRec, useRecCh } from './src/rec/store';
 import { FrameRow, RecBar, ROW2 } from './src/rec/ui';
 import { Settings } from './src/Settings';
+import { VtvgoKeep } from './src/VtvgoKeep';
 import { Apps } from './src/apps/Apps';
 import { followDevice, pin, turn } from './src/turn';
 import { Icon, Press, Text } from './src/ui';
@@ -287,6 +288,7 @@ function Root() {
           <Schedule epg={epg} load={loadDay} active={e.ch} now={now} bottom={insets.bottom} show={!wide && !gear && tab === 1} onRec={recRow} />
         </Pages>
         <Settings open={gear} close={gearOff} W={P} bottom={insets.bottom} onView={onView} />
+        <VtvgoKeep />
       </View>
       <Sheet open={sheet} close={() => setSheet(null)} e={e} cur={cur} wide={wide} bottom={insets.bottom} />
       {apps && (

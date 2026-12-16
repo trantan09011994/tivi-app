@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Channel, CHANNELS, hasEpg, hasStream } from './channels';
 import { beside, prefs } from './prefs';
+import { vtvgoToken } from './vtvgo';
 
 const API = 'https://api.vtvdigital.org';
 export type Source = { kind: 'hls' | 'web'; url: string; q: string; host: string; v?: Variant[] };
@@ -69,14 +70,20 @@ export async function master(url: string) {
 
 async function vtvgo(id: string): Promise<string[]> {
   const body = JSON.stringify({ channelId: id, platform: 'webPC', appVersion: '20261210', deviceId: await deviceId() });
-  const r = await req(`${API}/live-channel/v21.0/playback/source`, { method: 'POST', headers: { 'content-type': 'application/json' }, body });
+  // Đã liên kết tài khoản VTVgo (gói VTV GO PLUS): gửi kèm phiên của người xem để máy chủ cấp thêm luồng 1080p.
+  const token = await vtvgoToken();
+  const headers: Record<string, string> = { 'content-type': 'application/json' };
+  if (token) headers.authorization = `Bearer ${token}`;
+  const r = await req(`${API}/live-channel/v21.0/playback/source`, { method: 'POST', headers, body });
   const modes: any[] = JSON.parse(r.text).data?.sourceModes ?? [];
-  // Chỉ lấy luồng miễn phí, không DRM.
-  return modes
-    .filter((m) => !m.isVip)
-    .flatMap((m) => m.multiSource ?? [])
-    .filter((s: any) => s.drmTypeID === 'none' && s.manifestType === 'hls')
-    .flatMap((s: any) => (s.sources ?? []).map((x: any) => x.url as string));
+  // Chỉ lấy luồng không DRM. Luồng của gói (isVip) chỉ có khi tài khoản đã mua gói; có thì đứng trước.
+  const pick = (vip: boolean) =>
+    modes
+      .filter((m) => !!m.isVip === vip)
+      .flatMap((m) => m.multiSource ?? [])
+      .filter((s: any) => s.drmTypeID === 'none' && s.manifestType === 'hls')
+      .flatMap((s: any) => (s.sources ?? []).map((x: any) => x.url as string));
+  return token ? [...pick(true), ...pick(false)] : pick(false);
 }
 
 // Luồng ghi sẵn trong trang xem công khai của HTV; trang đổi địa chỉ thì app đổi theo.

@@ -9,6 +9,9 @@ import { checkAll, Mark, stopCheck, useCheck } from './fix';
 import { Prefs, resetOrder, setPrefs, useChannels, usePrefs } from './prefs';
 import { clearTemp, freeGB, savePending, tempInfo, useRec } from './rec/store';
 import { Icon, Logo, Press, Text } from './ui';
+import { WebView } from 'react-native-webview';
+import { forgetAll } from './api';
+import { clearVtvgo, READ_SESSION, saveVtvgo, useVtvgo } from './vtvgo';
 
 const GREY = '#8a8f94';
 const ROW = 52;
@@ -21,6 +24,7 @@ function Panel({ open, close, W, bottom, onView }: { open: boolean; close: () =>
   const [alive, setAlive] = useState(false);
   const [sort, setSort] = useState(false);
   const [links, setLinks] = useState(false);
+  const [acct, setAcct] = useState(false);
   useEffect(() => {
     if (open) setAlive(true);
     else go(v, 0, () => setAlive(false));
@@ -32,13 +36,16 @@ function Panel({ open, close, W, bottom, onView }: { open: boolean; close: () =>
   const x = v.interpolate({ inputRange: [0, 1], outputRange: [W, 0] });
   return (
     <Animated.View pointerEvents={open ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, { zIndex: 10, backgroundColor: '#000', transform: [{ translateX: x }] }]}>
-      <Main close={close} bottom={bottom} onSort={() => setSort(true)} onLinks={() => setLinks(true)} onView={onView} />
+      <Main close={close} bottom={bottom} onSort={() => setSort(true)} onLinks={() => setLinks(true)} onAcct={() => setAcct(true)} onView={onView} />
       <Swipe v={v} W={W} close={close} />
       <Slide open={sort} W={W} close={() => setSort(false)}>
         <Sort close={() => setSort(false)} bottom={bottom} />
       </Slide>
       <Slide open={links} W={W} close={() => setLinks(false)}>
         <Links close={() => setLinks(false)} bottom={bottom} />
+      </Slide>
+      <Slide open={acct} W={W} close={() => setAcct(false)}>
+        <Account close={() => setAcct(false)} bottom={bottom} />
       </Slide>
     </Animated.View>
   );
@@ -155,8 +162,9 @@ const hm = (t: number) => { const d = new Date(t); return `${String(d.getHours()
 // Màu ô biểu tượng: dịu, không chói trên nền đen.
 const TINT = { blue: '#3d6ea8', amber: '#a87a2f', violet: '#6a5aa8', red: '#a8463f', teal: '#2f8291', green: '#3f8a63', grey: '#4a4d52' };
 
-function Main({ close, bottom, onSort, onLinks, onView }: { close: () => void; bottom: number; onSort: () => void; onLinks: () => void; onView: () => void }) {
+function Main({ close, bottom, onSort, onLinks, onAcct, onView }: { close: () => void; bottom: number; onSort: () => void; onLinks: () => void; onAcct: () => void; onView: () => void }) {
   const chk = useCheck();
+  const vg = useVtvgo();
   const marks = Object.values(chk.marks);
   const good = marks.filter((m) => m === 'ok' || m === 'sua').length;
   const p = usePrefs();
@@ -221,6 +229,7 @@ function Main({ close, bottom, onSort, onLinks, onView }: { close: () => void; b
         <Group title="Kênh">
           <Row icon="grip" tint={TINT.green} title="Đài địa phương" sub={`Sắp xếp, ẩn${gone ? ` · ${gone} đang ẩn` : ''}`} label="Sắp xếp và xóa đài" onPress={onSort} />
           <Row icon="link" tint={TINT.green} title="Sửa link" sub={linkSub} label="Kiểm tra và sửa link" onPress={onLinks} />
+          <Row icon="user" tint={TINT.blue} title="Tài khoản VTVgo" sub={vg.token ? (vg.exp > Date.now() ? 'Đã liên kết · VTV 1080p' : 'Phiên hết hạn, mở để đăng nhập lại') : 'Gói VTV GO PLUS: VTV lên 1080p'} label="Tài khoản VTVgo" onPress={onAcct} />
         </Group>
 
         <Group title="Bộ nhớ">
@@ -373,6 +382,41 @@ function Sort({ close, bottom }: { close: () => void; bottom: number }) {
           )}
           <Press label="Về thứ tự gốc" onPress={resetOrder} style={[st.btn, { alignSelf: 'center', marginTop: 18 }]}><Text style={{ fontSize: 13, fontWeight: '700' }}>Về thứ tự gốc</Text></Press>
         </ScrollView>
+      </View>
+    </View>
+  );
+}
+
+// Tài khoản VTVgo: trang vtvgo.vn thật, người xem tự đăng nhập (số điện thoại, mã OTP tự gõ).
+// App chỉ lấy phiên đăng nhập trang để lại, cất trong Keychain, dùng để xin link 1080p của gói đã mua.
+function Account({ close, bottom }: { close: () => void; bottom: number }) {
+  const vg = useVtvgo();
+  const ok = !!vg.token && vg.exp > Date.now();
+  const d = new Date(vg.exp);
+  const until = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} ${d.getDate()}/${d.getMonth() + 1}`;
+  const onMessage = (e: { nativeEvent: { data: string } }) => {
+    try {
+      const t = JSON.parse(e.nativeEvent.data).vtvgo;
+      if (typeof t === 'string' && t && saveVtvgo(t)) forgetAll();
+    } catch {}
+  };
+  const unlink = () =>
+    Alert.alert('Bỏ liên kết VTVgo?', 'Các kênh VTV về lại 720p miễn phí. Tài khoản VTVgo của bạn không bị đổi gì.', [
+      { text: 'Huỷ', style: 'cancel' },
+      { text: 'Bỏ liên kết', style: 'destructive', onPress: () => (clearVtvgo(), forgetAll()) },
+    ]);
+  return (
+    <View style={{ flex: 1 }}>
+      <Head title="Tài khoản VTVgo" back="Về Cài đặt" close={close} />
+      <View style={{ paddingHorizontal: 16, paddingBottom: 10, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontSize: 14, fontWeight: '700', color: ok ? '#41d67c' : GREY }}>{ok ? `Đã liên kết · VTV 1080p tới ${until}` : 'Chưa liên kết'}</Text>
+          <Note>{ok ? 'Phiên tự gia hạn khi bạn mở app. Hết hạn thì mở lại trang này.' : 'Đăng nhập tài khoản có gói VTV GO PLUS ở trang dưới. App tự liên kết khi bạn đăng nhập xong.'}</Note>
+        </View>
+        {!!vg.token && <Press label="Bỏ liên kết VTVgo" onPress={unlink} style={st.btn}><Text style={st.btnT}>Bỏ liên kết</Text></Press>}
+      </View>
+      <View style={{ flex: 1, paddingBottom: bottom }}>
+        <WebView source={{ uri: 'https://vtvgo.vn/' }} injectedJavaScript={READ_SESSION} onMessage={onMessage} sharedCookiesEnabled style={{ flex: 1, backgroundColor: '#000' }} />
       </View>
     </View>
   );
