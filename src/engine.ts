@@ -422,11 +422,6 @@ export function useEngine(first: string, idle = false) {
         r.auto = '';
         js(r.web, 'window.__xtPip&&__xtPip(true)');
       }
-      // Quay lại mà lần rời app trước video trang không ra được cửa sổ nhỏ: nhắc nhẹ (tối đa 3 lần mỗi lần mở app).
-      if (s === 'active' && r.web && !r.quiet && r.auto && r.auto !== 'ok' && r.hints < 3) {
-        r.hints++;
-        setPipSay(`hint:${r.auto}@${Date.now()}`);
-      }
       if (s === 'active') r.auto = '';
       if (s === 'active' && r.gone) {
         r.gone = false;

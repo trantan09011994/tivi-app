@@ -61,3 +61,13 @@ Có chuyển sang trình phát của app được không: về kỹ thuật thì
 **Vì sao xem THVL2-5 chỉ thấy 720p.** Trang của đài có 3 mức: 1080p, 720p, 480p. Trang tự chọn mức theo mạng và cỡ khung xem, và không có menu chọn chất lượng. Trên máy tính, kể cả khung nhỏ cỡ iPhone (390 điểm), trang mở 480p trước rồi lên 1080p sau vài giây. Trên iPhone, thường là trình phát của chính iPhone chọn mức theo cỡ khung (tính theo điểm ảnh thật) và theo mạng. Khung dọc nhỏ thì hay dừng ở 720p, xoay ngang hoặc toàn màn hình thì thường lên 1080p. App không có cách hợp lệ nào để ép mức trong trang đài. Bản 2.4 hiện độ phân giải đang phát thật trên nút Nguồn (ví dụ "Trang đài · 1080p") để bạn thấy rõ.
 
 **Khung lớn để lên 1080p (2.4).** Khi xem trang đài và Chất lượng xem không đặt 720p, app dựng khung phát của trang ở cỡ 1920x1080 rồi thu nhỏ cho vừa màn hình. Trang đài thấy khung lớn như lúc xem toàn màn hình nên chọn mức 1080p. Thử trên máy tính với THVL4 trong khung cỡ iPhone (390x220): trang tải đoạn 1080p sau 6 giây, khung thường là 9 giây; hình hiện đủ, không lệch. Trên máy tính khung thường cũng lên 1080p, nên khác biệt nhỏ. Trên iPhone, nếu iPhone giới hạn mức theo cỡ khung thì cách này giúp lên 1080p; xem nút Nguồn ("Trang đài · 1080p") để kiểm.
+
+## 6. Bản 2.5 (sau khi thử 2.4 trên iPhone)
+
+Kết quả 2.4 trên iPhone: THVL2-5 vẫn 720p (khung lớn không có tác dụng: iPhone tự chọn mức); nút Toàn màn hình không mở được trình phát iPhone; tự mở lúc thoát báo `no-inline`; xoay ngang lộ phần trang hai bên.
+
+- **1080p:** trang đài cấp cho người xem 3 mức cùng một chữ ký (`thvli-drm/thvlN-1080p|720p|480p/chunks.m3u8`). App đưa cho video của trang địa chỉ mức 1080p thay cho danh sách tự động, giống chọn chất lượng ở menu. Không đổi chữ ký, không lấy khóa. Hình đứng 3 lần trong 30 giây thì trả về tự động. Thử trên máy tính: địa chỉ 1080p trả 200, có đoạn hình và khóa của trang.
+- **Nút Toàn màn hình:** lỗi do lớp chặn chạm của app che đúng chỗ nút trong suốt của trang. Đã chừa ô trống cho nút này.
+- **Xoay ngang:** khung lớn giờ cùng tỉ lệ màn hình nên phủ kín, hai bên là nền đen.
+- **Bỏ mọi dòng chữ nhắc về cửa sổ nhỏ.**
+- **THVL1:** app phát qua VTVgo, nơi mức miễn phí cao nhất là 720p. Trang THVLi có THVL1 1080p nhưng cũng bị khóa như THVL2-5, nên nếu chuyển sang trang thì mất tự ra cửa sổ nhỏ khi thoát app.

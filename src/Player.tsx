@@ -59,21 +59,8 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
   useEffect(() => {
     if (e.web) e.js(e.web, `window.__xtBig&&__xtBig(${big})`);
   }, [big, e.web]);
-  const [pipNote, setPipNote] = useState('');
-  useEffect(() => {
-    const [m] = e.pipSay.split('@');
-    if (!m || m === 'ok') return setPipNote('');
-    if (m === 'full') return setPipNote('');
-    if (m.startsWith('hint')) {
-      const why = m.split(':')[1] ?? '';
-      setPipNote(`iPhone không cho app tự mở cửa sổ nhỏ kênh này lúc thoát${why ? ` (${why})` : ''}. Xem bằng nút Toàn màn hình hoặc bấm nút Cửa sổ nhỏ trước khi thoát`);
-      const t = setTimeout(() => setPipNote(''), 7000);
-      return () => clearTimeout(t);
-    }
-    setPipNote(m === 'wait' ? 'Đang mở cửa sổ nhỏ…' : `iPhone chưa cho mở cửa sổ nhỏ (${m.slice(3) || 'lỗi'}). Thử nút trình phát iPhone bên cạnh`);
-    const t = setTimeout(() => setPipNote(''), m === 'wait' ? 3500 : 6000);
-    return () => clearTimeout(t);
-  }, [e.pipSay]);
+  // Người xem không muốn dòng chữ nhắc nào về cửa sổ nhỏ (2.5): kết quả chỉ ghi lại, không hiện.
+  const pipNote = '';
   const [slow, setSlow] = useState(false);
   const [say, setSay] = useState('');
   useEffect(() => {
@@ -195,7 +182,15 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
       ) : (
         <View pointerEvents={hole ? 'box-none' : 'auto'} style={[StyleSheet.absoluteFill, { zIndex: 5 }]} {...pan.panHandlers}>
           {(hole
-            ? [{ left: 0, top: 0, bottom: 0, right: PR + 42 }, { right: 0, top: 0, bottom: 0, width: PR }, { right: PR, width: 42, top: 0, bottom: low + 42 }, { right: PR, width: 42, bottom: 0, height: low }]
+            ? [
+                { left: 0, top: 0, bottom: 0, right: PR + 42 },
+                ...(iphone
+                  ? // Hai ô trống: Cửa sổ nhỏ và Toàn màn hình (trình phát iPhone), cú chạm rơi thẳng vào nút của trang.
+                    [{ right: side0 + 42, top: 0, bottom: 0, width: PR - side0 - 42 }, { right: 0, top: 0, bottom: 0, width: side0 }, { right: side0, width: 42, top: 0, bottom: low + 42 }, { right: side0, width: 42, bottom: 0, height: low }]
+                  : [{ right: 0, top: 0, bottom: 0, width: PR }]),
+                { right: PR, width: 42, top: 0, bottom: low + 42 },
+                { right: PR, width: 42, bottom: 0, height: low },
+              ]
             : [{ left: 0, top: 0, right: 0, bottom: 0 }]
           ).map((box, k) => (
             <Pressable key={k} accessible={!k && !still} accessibilityLabel={k ? undefined : 'Hiện hoặc ẩn điều khiển'} style={[{ position: 'absolute' }, box]} onPress={() => !still && focus && setUi(!ui)} />

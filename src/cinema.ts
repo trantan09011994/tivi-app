@@ -18,7 +18,47 @@ export const INLINE = `(function () {
   // màn hình chính thì video của trang vẫn ra cửa sổ nhỏ như các kênh khác. Chỉ đổi cách hiển thị, không đụng luồng.
   try { Object.defineProperty(V, 'disablePictureInPicture', { configurable: true, get: function () { return false; }, set: function () {} }); } catch (e) {}
   var setAttr = Element.prototype.setAttribute;
-  Element.prototype.setAttribute = function (n) { if (this.tagName === 'VIDEO' && String(n).toLowerCase() === 'disablepictureinpicture') return; return setAttr.apply(this, arguments); };
+  // THVLi trên iPhone: trình phát của iPhone tự chọn mức hình và hay dừng ở 720p. Trang đài cấp sẵn cho chính người xem
+  // này 3 mức (1080p, 720p, 480p) cùng một chữ ký; app chọn mức 1080p trong đó như chọn ở menu chất lượng.
+  // Không đổi chữ ký, không lấy khoá: chỉ đổi tên mức trong địa chỉ trang đưa cho video. Hình hay đứng thì trả lại tự động.
+  var HI = /^(https:\\/\\/live\\.thvli\\.vn\\/(thvl\\d+))\\/playlist\\.m3u8(\\?.*)?$/;
+  function hi(el, u) {
+    var m = typeof u === 'string' && window.__xtHi !== false && HI.exec(u);
+    if (!m) return u;
+    var v = el.tagName === 'SOURCE' ? el.parentElement : el;
+    if (v) v.__xtMaster = u;
+    return m[1] + '/thvli-drm/' + m[2] + '-1080p/chunks.m3u8' + (m[3] || '');
+  }
+  (function () {
+    [HTMLMediaElement.prototype, HTMLSourceElement.prototype].forEach(function (P) {
+      var d = Object.getOwnPropertyDescriptor(P, 'src');
+      if (d && d.set) Object.defineProperty(P, 'src', { configurable: true, enumerable: d.enumerable, get: d.get, set: function (u) { d.set.call(this, hi(this, u)); } });
+    });
+  })();
+  Element.prototype.setAttribute = function (n, val) {
+    var k = String(n).toLowerCase();
+    if (this.tagName === 'VIDEO' && k === 'disablepictureinpicture') return;
+    if (k === 'src' && (this.tagName === 'VIDEO' || this.tagName === 'SOURCE')) return setAttr.call(this, n, hi(this, val));
+    return setAttr.apply(this, arguments);
+  };
+  // Mạng yếu, hình đứng 3 lần trong 30 giây: trả về địa chỉ gốc để iPhone tự hạ mức.
+  var stalls = [];
+  document.addEventListener('waiting', function (e) {
+    var v = e.target;
+    if (!v || !v.__xtMaster) return;
+    var t = Date.now();
+    stalls = stalls.filter(function (x) { return t - x < 30000; });
+    stalls.push(t);
+    if (stalls.length >= 3) {
+      var u = v.__xtMaster;
+      v.__xtMaster = null;
+      window.__xtHi = false;
+      stalls = [];
+      [].forEach.call(v.querySelectorAll('source'), function (x) { x.remove(); });
+      v.src = u;
+      v.play().catch(function () {});
+    }
+  }, true);
   ['webkitEnterFullscreen', 'webkitEnterFullScreen'].forEach(function (k) { try { V[k] = function () {}; } catch (e) {} });
   // Khung trên cùng: video im cho tới khi app bật tiếng cho khung này (tránh tiếng lọt sang khung đang nghe lúc trang mới nạp).
   var top = window.top === window;
@@ -72,7 +112,7 @@ export const CINEMA = `(function () {
     'html.xt [data-xt="box"]{position:fixed!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;min-height:0!important;margin:0!important;padding:0!important;transform:none!important;border-radius:0!important;background:#000!important;z-index:2147483647!important}' +
     // Khung lớn (2.4): trang đài chọn mức hình theo cỡ khung phát. Dựng khung 1920x1080 rồi thu nhỏ cho vừa màn hình,
     // để trang chọn 1080p như khi xem toàn màn hình. Chỉ đổi cỡ hiển thị, không đụng vào luồng.
-    'html.xt.xtbig [data-xt="box"]{right:auto!important;bottom:auto!important;width:1920px!important;height:1080px!important;transform-origin:0 0!important;transform:translate(var(--xtx),var(--xty)) scale(var(--xts))!important}' +
+    'html.xt.xtbig [data-xt="box"]{right:auto!important;bottom:auto!important;width:var(--xtw)!important;height:var(--xth)!important;transform-origin:0 0!important;transform:scale(var(--xts))!important}' +
     'html.xt [data-xt="in"]{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important}' +
     'html.xt [data-xt-v]{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:contain!important}' +
     // App có nút riêng nên ẩn thanh nút của trang cho khỏi chồng nhau; hình và quảng cáo giữ nguyên.
@@ -160,11 +200,12 @@ export const CINEMA = `(function () {
   };
   // Bật/tắt khung lớn; tính lại tỉ lệ khi xoay máy.
   var big = false;
+  // Khung lớn phủ kín màn hình (cùng tỉ lệ với khung app), cạnh ngắn hơn ít nhất 1080: không lộ phần trang phía sau.
   function fit() {
-    var W = window.innerWidth, H = window.innerHeight, k = Math.min(W / 1920, H / 1080), st = document.documentElement.style;
+    var W = window.innerWidth || 1, H = window.innerHeight || 1, k = Math.min(W / 1920, H / 1080), st = document.documentElement.style;
     st.setProperty('--xts', String(k));
-    st.setProperty('--xtx', (W - 1920 * k) / 2 + 'px');
-    st.setProperty('--xty', (H - 1080 * k) / 2 + 'px');
+    st.setProperty('--xtw', W / k + 'px');
+    st.setProperty('--xth', H / k + 'px');
     document.documentElement.classList.toggle('xtbig', big);
   }
   window.__xtBig = function (on) { big = !!on; fit(); };
