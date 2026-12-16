@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import { Component, createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Keyboard, Modal, Pressable, StyleSheet, Text as RNText, TextInput, TextProps, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, Keyboard, Modal, PanResponder, Pressable, StyleSheet, Text as RNText, TextInput, TextProps, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { Ball } from './Ball';
@@ -32,14 +32,30 @@ export function BidaBai({ onBack }: { onBack: () => void }) {
   );
 }
 const BackCtx = createContext<() => void>(() => {});
-// Nút quay lại về Xem Tivi, cùng kiểu với nút bánh răng.
+// Nút về Xem Tivi: viên thuốc "‹ Tivi" rõ chữ, vùng chạm rộng. Vuốt từ mép trái màn hình cũng về.
 function BackBtn() {
   const back = useContext(BackCtx);
   return (
-    <Press onPress={() => { tap(); back(); }} label="Quay lại Xem Tivi" style={[st.btn, st.hbtn, { minWidth: 40, backgroundColor: 'rgba(255,255,255,0.12)' }]}>
-      <Svg width={22} height={22} viewBox="0 0 24 24"><Path d="M15 5l-7 7 7 7" stroke="#e8edf2" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" fill="none" /></Svg>
+    <Press onPress={() => { tap(); back(); }} label="Về Xem Tivi" style={[st.btn, st.hbtn, st.backBtn]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+        <Svg width={18} height={18} viewBox="0 0 24 24"><Path d="M15 5l-7 7 7 7" stroke="#fff" strokeWidth={2.8} strokeLinecap="round" strokeLinejoin="round" fill="none" /></Svg>
+        <Text style={{ color: '#fff', fontSize: 15, fontWeight: '800' }}>Tivi</Text>
+      </View>
     </Press>
   );
+}
+// Dải mỏng ở mép trái: vuốt sang phải để về Xem Tivi (mép phải vẫn là vuốt mở Bí kíp).
+function EdgeBack() {
+  const back = useContext(BackCtx);
+  const pan = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onPanResponderRelease: (_, g) => {
+        if (g.dx > 60 && Math.abs(g.dy) < g.dx) { tap(); back(); }
+      },
+    }),
+  ).current;
+  return <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 12, zIndex: 50 }} {...pan.panHandlers} />;
 }
 
 // Lỡ có lỗi lạ thì cho chơi lại từ đầu thay vì văng app.
@@ -102,6 +118,7 @@ function Root() {
       <BottomSheet open={menuOpen} onClose={closeMenu} closeTitle="Đóng">
         {menu === 'name' ? <Names S={S} update={update} /> : menu === 'score' ? <Scores S={S} update={update} onReset={() => { closeMenu(); update(restart); }} /> : <Settings S={S} update={update} go={(m) => { tap(); setMenu(m); }} onTips={() => { tap(); closeMenu(); tips.current(); }} />}
       </BottomSheet>
+      <EdgeBack />
     </View>
   );
 }
@@ -740,6 +757,7 @@ const st = StyleSheet.create({
   step: { width: 56, height: 48, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.08)', alignItems: 'center', justifyContent: 'center' },
   stepT: { fontSize: 30, lineHeight: 34, fontWeight: '800', color: '#1d1d1d' },
   hbtn: { minHeight: 34, paddingHorizontal: 8 },
+  backBtn: { minHeight: 44, paddingLeft: 8, paddingRight: 12, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.2)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)' },
   glass,
   shadow: { shadowColor: '#000', shadowOpacity: 0.55, shadowRadius: 7, shadowOffset: { width: 0, height: 5 } },
   zone: { flex: 1, paddingVertical: 10, paddingHorizontal: 8, gap: 6, shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 14, shadowOffset: { width: 0, height: 8 } },

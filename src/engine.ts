@@ -4,6 +4,7 @@ import { Animated, AppState, Easing } from 'react-native';
 import type { WebView } from 'react-native-webview';
 import { chosen, getSources, Source } from './api';
 import { byId, Channel, hasStream } from './channels';
+import { heal } from './fix';
 
 export type Phase = 'off' | 'loading' | 'ok' | 'dead';
 // Trang đài được nạp ngầm (op = 0) và chỉ hiện khi hình trong trang đã chạy thật.
@@ -235,7 +236,7 @@ export function useEngine(first: string, idle = false) {
     });
   }, []);
 
-  const tune = useCallback(async (next: Channel, opt: { pick?: number; skip?: number; fresh?: boolean; page?: boolean } = {}): Promise<void> => {
+  const tune = useCallback(async (next: Channel, opt: { pick?: number; skip?: number; fresh?: boolean; page?: boolean; healed?: boolean } = {}): Promise<void> => {
     const tk = ++token.current;
     const asleep = r.phase === 'off';
     const changed = next.id !== r.ch.id;
@@ -277,7 +278,15 @@ export function useEngine(first: string, idle = false) {
         // Mọi luồng đều trượt bằng link cũ: xin link mới thử thêm một vòng.
         if (n && !opt.page && !opt.fresh) return tune(next, { fresh: true, pick: 0 });
         // Kênh có luồng thẳng thì không tự nhảy sang trang đài; người xem vẫn chọn được trong bảng nguồn.
-        if (hasStream(next) && !opt.page) return fail(Math.max(0, i - 1));
+        // Trước khi báo lỗi: âm thầm cố sửa link (bảng sửa link chung, link gốc, trang của đài), sửa được thì mở lại, hình cũ vẫn giữ.
+        if (hasStream(next) && !opt.page) {
+          if (!opt.healed && (await heal(next))) {
+            if (tk !== token.current) return;
+            return tune(next, { fresh: true, pick: 0, healed: true });
+          }
+          if (tk !== token.current) return;
+          return fail(Math.max(0, i - 1));
+        }
         const ok = await openPage(next, s.url, tk);
         if (tk !== token.current) return;
         r.idx = i;

@@ -108,7 +108,7 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
   const side = wide ? Math.max(insets.left, insets.right, 16) : 10;
   const q = e.sources[e.idx] && chosen(e.sources[e.idx]).q;
   const sizeBtn = (
-    <Press label={wide ? 'Thu nhỏ' : 'Toàn màn hình'} onPress={act(onFull)} style={touch ? st.webBtn : st.sq}>
+    <Press label={wide ? 'Thu nhỏ' : 'Toàn màn hình'} onPress={act(onFull)} style={st.sq}>
       <Icon name={wide ? 'small' : 'full'} size={20} />
     </Press>
   );
@@ -154,12 +154,25 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
       ))}
 
       {touch ? (
-        // Trang đài cần nhận chạm trực tiếp nên chỉ đặt các nút nhỏ ở góc.
-        <View style={[st.webBar, { right: side, top: wide ? Math.max(insets.top, 10) : 8 }]}>
-          {wide && <Press label="Kênh trước" onPress={() => onStep(-1)} style={st.webBtn}><Icon name="prev" size={20} /></Press>}
-          {wide && <Press label="Kênh sau" onPress={() => onStep(1)} style={st.webBtn}><Icon name="next" size={20} /></Press>}
-          <Press label="Chọn nguồn" onPress={onSources} style={st.webBtn}><Icon name="source" size={20} /></Press>
-          {sizeBtn}
+        // Trang đài đang cần chạm trực tiếp (hỏi tuổi, chưa vào khung phát, quảng cáo phải tự bấm Bỏ qua):
+        // vẫn đúng các nút như kênh thường, cùng chỗ cùng kiểu, chỉ bỏ lớp tối và hai mũi tên giữa để không che nút của trang.
+        <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { zIndex: 6 }]}>
+          <View pointerEvents="box-none" style={[st.top, { paddingHorizontal: side, paddingTop: wide ? Math.max(insets.top, 12) : 8 }]}>
+            <View style={{ flex: 1 }} pointerEvents="none">
+              <Text style={{ fontSize: wide ? 20 : 16, fontWeight: '800' }} numberOfLines={1}>{e.ch.name}</Text>
+            </View>
+            <Press label="Chọn nguồn" onPress={onSources} style={st.pill}>
+              <Icon name="source" size={16} />
+              <Text style={st.pillT}>{q ? `Nguồn · ${q}` : 'Nguồn'}</Text>
+            </Press>
+          </View>
+          <View pointerEvents="box-none" style={{ flex: 1 }} />
+          <View pointerEvents="box-none" style={[st.bottom, { paddingHorizontal: side, paddingBottom: wide ? Math.max(insets.bottom, 10) : 8 }]}>
+            <View style={{ flex: 1 }} pointerEvents="none" />
+            <RecButton ch={e.ch} ask={onRec} box={st.sq} onNo={() => setSay('Kênh trang đài không ghi được')} />
+            <Press label={e.muted ? 'Bật tiếng' : 'Tắt tiếng'} onPress={e.toggleMute} style={st.sq}><Icon name={e.muted ? 'mute' : 'sound'} size={20} /></Press>
+            {sizeBtn}
+          </View>
         </View>
       ) : (
         <View pointerEvents={hole ? 'box-none' : 'auto'} style={[StyleSheet.absoluteFill, { zIndex: 5 }]} {...pan.panHandlers}>

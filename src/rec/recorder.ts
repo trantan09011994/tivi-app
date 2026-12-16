@@ -143,7 +143,8 @@ export class Recorder {
       try {
         const b = await this.io.bytes(m.url);
         // Tải dở hoặc máy chủ trả trang báo lỗi: coi như chưa tải được, thử lại.
-        const ts = !m.map && !/\.(m4s|mp4)/.test(m.url);
+        // Chỉ xét đuôi của chính tên đoạn: kênh chủ đề VTVgo có đoạn ".../ten-phim.mp4/seg-12-v1-a1.ts" vẫn là TS.
+        const ts = !m.map && !/\.(m4s|mp4)$/i.test(m.url.split('?')[0]);
         if (b.length < 188 || (ts && (b.length % 188 !== 0 || b[0] !== 0x47)) || (!ts && !whole(b))) throw new Error('cut');
         return b;
       } catch (e) {

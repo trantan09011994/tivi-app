@@ -216,7 +216,7 @@ function Main({ close, bottom, onSort, onLinks, onView, onBida }: { close: () =>
   );
 }
 
-const MARK: Record<Mark, [string, string]> = { cho: ['Chờ', '#6a6f74'], do: ['Đang dò…', '#d9b25f'], ok: ['Tốt', '#6cc49b'], sua: ['Đã sửa', '#6cc49b'], loi: ['Chưa xem được', '#e5534b'] };
+const MARK: Record<Mark, [string, string]> = { cho: ['Chờ', '#6a6f74'], do: ['Đang dò…', '#d9b25f'], ok: ['Tốt', '#6cc49b'], sua: ['Đã sửa', '#6cc49b'], trang: ['Xem bằng trang đài', '#d9b25f'], loi: ['Chưa xem được', '#e5534b'] };
 
 // Một nút: dò mọi kênh đang hiện trong danh sách, kênh lỗi tự tìm link mới.
 function Links({ close, bottom }: { close: () => void; bottom: number }) {
@@ -226,14 +226,14 @@ function Links({ close, bottom }: { close: () => void; bottom: number }) {
   const n = ids.length;
   const count = (m: Mark) => ids.filter((id) => c.marks[id] === m).length;
   // Dò xong: kênh lỗi và kênh vừa sửa lên đầu.
-  const rank = (ch: Channel) => (c.run ? 0 : ({ loi: 0, sua: 1 } as Record<string, number>)[c.marks[ch.id]] ?? 2);
+  const rank = (ch: Channel) => (c.run ? 0 : ({ loi: 0, trang: 1, sua: 2 } as Record<string, number>)[c.marks[ch.id]] ?? 3);
   const rows = n ? [...list.filter((ch) => c.marks[ch.id])].sort((a, b) => rank(a) - rank(b)) : [];
   return (
     <View style={{ flex: 1 }}>
       <Head title="Kiểm tra và sửa link" back="Về cài đặt" close={close} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: bottom + 24, gap: 12 }}>
         <View style={st.box}>
-          <Note>App mở thử từng kênh. Kênh không phát được thì tự xin link mới từ nguồn của đài, thử lại link gốc, rồi tìm link phát công khai trên trang chính thức của đài. Link sửa được lưu lại cho lần sau. App cũng tải bảng sửa link chung để không phải cài bản mới khi đài đổi link.</Note>
+          <Note>App mở thử từng kênh. Kênh không phát được thì app cố sửa: xin link mới từ nguồn chính thức của đài, thử mọi máy chủ và mọi mức hình (thử lại 3 lần, cách nhau vài giây), tải bảng sửa link chung mới nhất, bỏ link sửa cũ đã hỏng, rồi tìm link phát công khai trên trang của đài. Link sửa được lưu lại cho lần sau. Đang xem mà kênh đứt hẳn thì app cũng tự làm việc này, không cần bấm.</Note>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Press label={c.run ? 'Đang kiểm tra' : 'Kiểm tra và sửa tất cả'} onPress={() => void (!c.run && checkAll(list))} style={[st.big, { flex: 1 }, c.run && { opacity: 0.6 }]}>
               <Icon name={c.run ? 'source' : 'check'} size={18} />
@@ -244,7 +244,7 @@ function Links({ close, bottom }: { close: () => void; bottom: number }) {
           {n > 0 && (
             <View style={{ gap: 8 }}>
               <View style={st.bar}><View style={[st.fill, { width: `${Math.round((c.done / n) * 100)}%` }]} /></View>
-              <Text style={st.note}>{`${count('ok')} tốt · ${count('sua')} đã sửa · ${count('loi')} chưa xem được${c.run ? ` · còn ${n - c.done}` : ''}`}</Text>
+              <Text style={st.note}>{`${count('ok')} tốt · ${count('sua')} đã sửa${count('trang') ? ` · ${count('trang')} xem bằng trang đài` : ''} · ${count('loi')} chưa xem được${c.run ? ` · còn ${n - c.done}` : ''}`}</Text>
               {!!c.note && <Text style={st.note}>{c.note}</Text>}
               {!c.run && count('loi') > 0 && <Text style={st.note}>Kênh chưa xem được thường do đài đang tạm ngưng phát hoặc đã đổi trang. App vẫn tự thử lại khi bạn mở kênh đó.</Text>}
             </View>
@@ -255,9 +255,12 @@ function Links({ close, bottom }: { close: () => void; bottom: number }) {
             {rows.map((ch) => {
               const [t, color] = MARK[c.marks[ch.id]];
               return (
-                <View key={ch.id} style={{ height: 48, flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 12 }}>
+                <View key={ch.id} style={{ minHeight: 48, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 12 }}>
                   <Logo ch={ch} size={32} />
-                  <Text style={[st.label, { flex: 1 }]} numberOfLines={1}>{ch.name}</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={st.label} numberOfLines={1}>{ch.name}</Text>
+                    {!!c.how[ch.id] && c.marks[ch.id] !== 'ok' && <Text style={{ fontSize: 12, color: GREY }} numberOfLines={2}>{c.how[ch.id]}</Text>}
+                  </View>
                   <Text style={{ fontSize: 13, fontWeight: '700', color }}>{t}</Text>
                 </View>
               );
