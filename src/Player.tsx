@@ -61,7 +61,7 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
     if (m === 'full') return setPipNote('');
     if (m.startsWith('hint')) {
       const why = m.split(':')[1] ?? '';
-      setPipNote(`iPhone chỉ tự ra cửa sổ nhỏ cho kênh này khi xem bằng nút Toàn màn hình, hoặc bấm nút Cửa sổ nhỏ trước khi thoát${why ? ` (${why})` : ''}`);
+      setPipNote(`iPhone không cho app tự mở cửa sổ nhỏ kênh này lúc thoát${why ? ` (${why})` : ''}. Xem bằng nút Toàn màn hình hoặc bấm nút Cửa sổ nhỏ trước khi thoát`);
       const t = setTimeout(() => setPipNote(''), 7000);
       return () => clearTimeout(t);
     }
@@ -115,7 +115,8 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
   // Xem 2 kênh (cầm dọc): chạm vào khung không làm gì, tiếng chỉ đổi bằng nút loa dưới khung.
   const still = dual && !wide;
   const side = wide ? Math.max(insets.left, insets.right, 16) : 10;
-  const q = e.sources[e.idx] && chosen(e.sources[e.idx]).q;
+  const q0 = e.sources[e.idx] && chosen(e.sources[e.idx]).q;
+  const q = e.web && e.res ? `${q0 || 'Trang đài'} · ${e.res}p` : q0;
   const sizeBtn = iphone ? (
     // Chỉ là hình vẽ: chạm xuyên xuống nút trong suốt của trang để mở trình phát iPhone.
     <View pointerEvents="none" accessibilityLabel="Toàn màn hình" style={st.sq}><Icon name="full" size={20} /></View>

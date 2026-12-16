@@ -53,3 +53,9 @@ Có chuyển sang trình phát của app được không: về kỹ thuật thì
 
 1. Mở THVL2, cầm dọc, bấm nút Toàn màn hình (góc phải dưới), rồi vuốt về màn hình chính. Mong đợi: cửa sổ nhỏ tự bật.
 2. Mở THVL2 xem trong khung rồi vuốt thoát. Mong đợi: chỉ có tiếng (iPhone không cho), quay lại thì thấy dòng nhắc.
+
+## 5. Bổ sung (người xem hỏi thêm)
+
+**App tự bấm Toàn màn hình lúc thoát app (thử nghiệm trong 2.4).** Lúc bạn bắt đầu vuốt thoát app, app thử tự mở trình phát iPhone cho video THVL2-5. Không được thì app thử mở cửa sổ nhỏ. Quay lại app thì video trở về khung như cũ. Theo quy định của WebKit, mở toàn màn hình cũng cần cú chạm thật của người xem, nên nhiều khả năng iPhone sẽ chặn. Nếu bị chặn, lúc quay lại app sẽ hiện dòng nhắc kèm lý do ngắn (ví dụ `full-NotAllowedError`). Thử trên máy tính thì Chrome chặn đúng như vậy. Phải thử trên iPhone mới biết chắc.
+
+**Vì sao xem THVL2-5 chỉ thấy 720p.** Trang của đài có 3 mức: 1080p, 720p, 480p. Trang tự chọn mức theo mạng và cỡ khung xem, và không có menu chọn chất lượng. Trên máy tính, kể cả khung nhỏ cỡ iPhone (390 điểm), trang mở 480p trước rồi lên 1080p sau vài giây. Trên iPhone, thường là trình phát của chính iPhone chọn mức theo cỡ khung (tính theo điểm ảnh thật) và theo mạng. Khung dọc nhỏ thì hay dừng ở 720p, xoay ngang hoặc toàn màn hình thì thường lên 1080p. App không có cách hợp lệ nào để ép mức trong trang đài. Bản 2.4 hiện độ phân giải đang phát thật trên nút Nguồn (ví dụ "Trang đài · 1080p") để bạn thấy rõ.

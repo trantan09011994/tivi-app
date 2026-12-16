@@ -116,21 +116,51 @@ export const CINEMA = `(function () {
     });
     return best || v;
   }
+  // Rời app (người xem nhờ, 2.4): thử tự mở trình phát iPhone (toàn màn hình) cho video đang phát, vì từ toàn màn hình
+  // về nền thì iPhone tự ra cửa sổ nhỏ. iPhone thường đòi cú chạm thật cho việc này; không được thì thử cửa sổ nhỏ.
+  // Kết quả báo về app (pipauto:...) để lúc quay lại nhắc kèm lý do. Quay lại app thì trả video về khung như cũ.
+  var autoFull = null;
   window.__xtPip = function (on) {
     var v = playing();
-    if (!v) { if (on) say('pipauto:no-video'); return; }
-    allowPip(v);
-    try {
-      // Đang ở trình phát iPhone (toàn màn hình): để iPhone tự đưa ra cửa sổ nhỏ, không chen lệnh.
-      if (on && v.webkitPresentationMode === 'fullscreen') { setTimeout(function () { say('pipauto:' + (v.webkitPresentationMode === 'picture-in-picture' ? 'ok' : 'full-' + v.webkitPresentationMode)); }, 1200); return; }
-      if (on && !v.paused && v.webkitPresentationMode !== 'picture-in-picture') {
-        if (v.webkitSetPresentationMode) v.webkitSetPresentationMode('picture-in-picture');
-        else if (v.requestPictureInPicture) v.requestPictureInPicture().catch(function () {});
+    if (!on) {
+      if (autoFull) {
+        var f = autoFull; autoFull = null;
+        try { if (f.webkitDisplayingFullscreen) f.webkitExitFullscreen(); } catch (e) {}
+        setTimeout(function () { if (f.paused) f.play().catch(function () {}); }, 300);
       }
-      if (!on && v.webkitPresentationMode === 'picture-in-picture') v.webkitSetPresentationMode('inline');
-    } catch (e) { if (on) say('pipauto:err-' + e.name); }
-    if (on) setTimeout(function () { say(v.webkitPresentationMode === 'picture-in-picture' ? 'pipauto:ok' : 'pipauto:no-' + v.webkitPresentationMode + (v.paused ? '-paused' : '') + (v.muted ? '-muted' : '')); }, 1200);
+      try { if (v && v.webkitPresentationMode === 'picture-in-picture') v.webkitSetPresentationMode('inline'); } catch (e) {}
+      return;
+    }
+    if (!v) return say('pipauto:no-video');
+    allowPip(v);
+    var why = '';
+    // Đang ở trình phát iPhone rồi: để iPhone tự đưa ra cửa sổ nhỏ, không chen lệnh.
+    if (v.webkitPresentationMode !== 'fullscreen' && !v.paused) {
+      try {
+        (window.__xtEnter || v.webkitEnterFullscreen).call(v);
+        autoFull = v;
+      } catch (e) { why = 'full-' + e.name; }
+      setTimeout(function () {
+        if (v.webkitPresentationMode === 'fullscreen' || v.webkitDisplayingFullscreen) return;
+        autoFull = null;
+        if (!why) why = 'full-' + (v.webkitPresentationMode || 'no');
+        try {
+          if (v.webkitSetPresentationMode) v.webkitSetPresentationMode('picture-in-picture');
+          else if (v.requestPictureInPicture) v.requestPictureInPicture().catch(function () {});
+        } catch (e) { why += '/pip-' + e.name; }
+      }, 250);
+    }
+    setTimeout(function () {
+      var m = v.webkitPresentationMode;
+      say(m === 'picture-in-picture' ? 'pipauto:ok' : 'pipauto:' + (why || 'no') + '-' + m + (v.paused ? '-paused' : ''));
+    }, 1500);
   };
+  // Độ phân giải đang phát của video trang, báo về app để hiện trên nút Nguồn.
+  var resH = 0;
+  setInterval(function () {
+    var v = playing(), h = v && !v.paused ? v.videoHeight : 0;
+    if (h && h !== resH) { resH = h; say('res:' + h); }
+  }, 3000);
   // Hai nút nằm ngay trong trang để người xem tự chạm (iPhone chỉ cho video trong trang ra cửa sổ nhỏ
   // hay vào trình phát gốc khi chính người xem chạm vào trang; lệnh từ app gửi vào không tính).
   //  - Cửa sổ nhỏ: đưa video ra cửa sổ nhỏ ngay.
