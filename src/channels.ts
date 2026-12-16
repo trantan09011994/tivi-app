@@ -1,7 +1,7 @@
 export type Area = 'Nam' | 'Trung' | 'Bắc';
 export const AREAS: Area[] = ['Nam', 'Trung', 'Bắc'];
-export type Channel = { id: string; group: 'VTV' | 'THVL' | 'QT' | 'HTV' | 'KHAC' | 'DP' | 'XEM'; tag?: string; area?: Area; n: number | string; name: string; vtvgo?: string; web: string; hd?: string; page?: string; htv?: number; thvl?: string; atv?: string; pageFirst?: boolean; acct?: boolean; plain?: boolean; of?: string; c: [string, string] };
-export const GROUPS = [['VTV', 'Đài Truyền hình Việt Nam'], ['THVL', 'Đài Vĩnh Long'], ['QT', 'Kênh nước ngoài'], ['HTV', 'Đài TP.HCM (HTV)'], ['KHAC', 'Kênh khác'], ['DP', 'Đài Địa Phương']] as const;
+export type Channel = { id: string; group: 'VTV' | 'THVL' | 'QT' | 'SCTV' | 'HTV' | 'KHAC' | 'DP' | 'XEM'; tag?: string; area?: Area; n: number | string; name: string; vtvgo?: string; web: string; hd?: string; page?: string; htv?: number; thvl?: string; atv?: string; pageFirst?: boolean; acct?: boolean; plain?: boolean; of?: string; c: [string, string] };
+export const GROUPS = [['VTV', 'Đài Truyền hình Việt Nam'], ['THVL', 'Đài Vĩnh Long'], ['QT', 'Kênh nước ngoài'], ['SCTV', 'Kênh SCTV'], ['HTV', 'Đài TP.HCM (HTV)'], ['KHAC', 'Kênh khác'], ['DP', 'Đài Địa Phương']] as const;
 export const hasStream = (c: Channel) => !!(c.vtvgo || c.hd || c.page);
 // Kênh chủ đề FAST của VTVgo phát lặp kho chương trình, không có lịch.
 export const isFast = (c: Channel) => !!c.vtvgo?.startsWith('vtvgo-fast');
@@ -40,6 +40,13 @@ const K = (list: string): Channel[] =>
 // nên không phát bằng trình phát của app; app mở trang VTVgo của kênh (đã đăng nhập ở Tài khoản VTVgo) để chính trang phát.
 // `vtvgo` chỉ để lấy lịch. plain (2.7): trang khóa bản quyền nên app nhúng nguyên trang web, không chèn gì vào video.
 // `vtvgo` chỉ để lấy lịch. Cần tài khoản (acct): chưa liên kết thì ô mờ và nhắc liên kết.
+// Kênh SCTV (2.8, người xem muốn nhóm riêng dưới Kênh nước ngoài): trên VTVgo thuộc gói One VTV Max, phát bằng nguyên
+// trang VTVgo như kênh nước ngoài, không lấy link thẳng. `vtvgo` là mã kênh để lấy lịch.
+const SC = (list: string): Channel[] =>
+  list.trim().split('\n').map((l, i) => {
+    const [vtvgo, slug, name] = l.trim().split('|');
+    return { id: `sctv-${vtvgo.slice(4)}`, group: 'SCTV', n: name, name, vtvgo, web: go(slug), acct: true, plain: true, c: HUES[i % HUES.length] };
+  });
 const Q = (list: string): Channel[] =>
   list.trim().split('\n').map((l, i) => {
     const [vtvgo, slug, name] = l.trim().split('|');
@@ -86,6 +93,31 @@ export const CHANNELS: Channel[] = [
     live_dzones_cnn|cnn-international|CNN
     live_dzones_bloomberg|bloomberg|Bloomberg
     live_dzones_aplus|abc-australia|ABC Australia`),
+  ...SC(`
+    sctv1|sctv1-hai|SCTV1
+    sctv2|sctv2-giai-tri-tong-hop|SCTV2
+    sctv3|sctv3-thieu-nhi|SCTV3
+    sctv4|sctv4-van-hoa-xa-hoi-va-giai-tri|SCTV4
+    sctv5|sctv5-mua-sam|SCTV5
+    sctv6|sctv6-am-nhac|SCTV6
+    sctv7|sctv7-san-dien-san-khau|SCTV7
+    sctv8|sctv8-kinh-te-giai-tri|SCTV8
+    sctv9|sctv9-phim-chau-a|SCTV9
+    sctv10|sctv10-mua-sam|SCTV10
+    sctv11|sctv11-van-hoa-nghe-thuat-the-thao|SCTV11
+    sctv12|sctv12-du-lich-va-kham-pha|SCTV12
+    sctv13|sctv13-giai-tri-cho-phai-dep|SCTV13
+    sctv14|sctv14-phim-viet-nam|SCTV14
+    sctv15|sctv15-the-thao|SCTV15
+    sctv16|sctv16-phim-nuoc-ngoai|SCTV16
+    sctv17|sctv17-the-thao|SCTV17
+    sctv18|sctv18-thanh-thieu-nien|SCTV18
+    sctv19|sctv19-hoat-hinh|SCTV19
+    sctv20|sctv20-am-nhac|SCTV20
+    sctv21|sctv21-ky-uc-viet-nam|SCTV21
+    sctvphimth|phim-tong-hop|SCTV Phim
+    sctv22|sctv22-the-thao|SCTV22
+  `),
   H('htv7', 7, 'HTV7', 'htv7-hd-256', ['#ff6b5e', '#b01a2c'], 'HTV7-HD-1080p', { htv: 2221 }),
   H('htv9', 9, 'HTV9', 'htv9-hd-2667', ['#4aa8ff', '#1450b0'], 'HTV9-HD-ABR', { htv: 2223, vtvgo: '10068' }),
   H('htv1', 1, 'HTV1', 'htv1-2631', ['#5fd68a', '#14763c'], 'HTV1-SD-ABR'),

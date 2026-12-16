@@ -11,13 +11,14 @@ import { useVtvgo } from './vtvgo';
 // Danh mục lấy từ chính VTVgo (trang chủ: các hàng chủ đề, mỗi hàng một nhóm video). Video phát bằng trình phát của app
 // (luồng thường, không DRM: có cửa sổ nhỏ, xoay ngang); video nào chỉ có luồng khóa thì app mở trang VTVgo, không lách khóa.
 const API = 'https://api.vtvdigital.org/content/v21.0';
-export type Vod = { id: string; t: string; img: string; d: number; q: string; isNew: boolean; row: string };
-type Row = { title: string; items: Vod[] };
+// node: thẻ phim bộ (bấm vào ra danh sách tập của nhóm video này).
+export type Vod = { id: string; t: string; img: string; d: number; q: string; isNew: boolean; row: string; node?: string };
+type Row = { title: string; items: Vod[]; film?: boolean };
 
 const CHIPS: [string, RegExp | null][] = [
   ['Nổi bật', null],
   ['Thời sự', /TIN|THỜI SỰ|CHÍNH TRỊ|Y TẾ|KIỂM CHỨNG|BẢN TIN/],
-  ['Phim', /PHIM|MÀN ẢNH|SERIES/],
+  ['Phim', /PHIM|MÀN ẢNH|SERIES|SCTV|PRIME/],
   ['Thể thao', /THỂ THAO|LALIGA|LIGUE|BÓNG|SEA GAMES|HIGHLIGHT|ESPORTS|FULL TRẬN/],
   ['Ca nhạc', /CONCERT|SAO MAI|CHÈO|PHẦN THI|NHẠC|CA SĨ|GIAI ĐIỆU|NGHỆ SĨ/],
   ['Giải trí', /SHOW|SAO|SHOWBIZ|GAME|RADAR|GIẢI TRÍ/],
@@ -28,6 +29,7 @@ const CHIPS: [string, RegExp | null][] = [
   ['Đặc sắc', /ĐẶC SẮC|ĐỪNG BỎ LỠ|TRIỂN LÃM|NỔI BẬT|TIÊU ĐIỂM|VTV|SCTV|CHÍNH SÁCH|TALK/],
 ];
 
+const PHIM = 2;
 // "TIN TỨC THỂ THAO" -> "Tin tức thể thao": tên hàng của VTVgo viết hoa hết, đọc mỏi mắt.
 const nice = (t: string) => {
   const s = t.toLocaleLowerCase('vi').trim();
@@ -48,7 +50,21 @@ export async function searchVod(q: string): Promise<Vod[]> {
 async function loadShelf(): Promise<Row[]> {
   // 2.7: đủ mọi trang của trang chủ VTVgo (6 trang, khoảng 60 hàng), không chỉ 3 trang đầu.
   const pages = await Promise.all([1, 2, 3, 4, 5, 6, 7, 8].map((p) => req(`${API}/get-home-category?limit=20&page=${p}&platform=webPC`, {}, 9000).then((r) => JSON.parse(r.text).data?.items ?? []).catch(() => [])));
-  const cats = pages.flat().filter((c: any) => c.title && (((c.extraData?.contentType ?? c.type) === 'vod' && c.extraData?.nodeId) || (c.extraData?.contentType === 'manual' && c.extraData?.filter?.manualItems?.length > 1)));
+  const isRow = (c: any) => c.title && (((c.extraData?.contentType ?? c.type) === 'vod' && c.extraData?.nodeId) || (c.extraData?.contentType === 'manual' && c.extraData?.filter?.manualItems?.length > 1));
+  const cats: any[] = pages.flat().filter(isRow);
+  // 2.8: thêm các chuyên trang phim của VTVgo (Phim truyện, One VTV Max). Hàng của One VTV Max chỉ giữ hàng nào
+  // tài khoản xem được (SCTV, VTVPrime, thiếu nhi...); phim của gói One VTV Max mà người xem chưa mua thì bỏ.
+  const [films, series] = await loadFilmPages();
+  const seen = new Map(cats.map((c) => [String(c.extraData?.nodeId ?? c.id), c]));
+  for (const f of films) {
+    const k = String(f.extraData?.nodeId ?? f.id);
+    const old = seen.get(k);
+    if (old) old.film = old.film || f.film;
+    else {
+      seen.set(k, f);
+      cats.push(f);
+    }
+  }
   const rows: (Row | null)[] = [];
   // Mỗi lúc 4 hàng, khỏi giành mạng với kênh đang xem.
   let i = 0;
@@ -69,14 +85,49 @@ async function loadShelf(): Promise<Row[]> {
       const items = list
         .filter((v) => v?.id && v.title)
         .map((v) => toVod(v, title));
-      rows[k] = items.length >= 3 ? { title, items } : null;
+      if (c.check && items[0] && !(await vodFree(items[0].id))) {
+        rows[k] = null;
+        continue;
+      }
+      rows[k] = items.length >= 3 ? { title, items, film: !!c.film } : null;
     }
   };
   await Promise.all([run(), run(), run(), run()]);
-  const out = rows.filter((x): x is Row => !!x);
+  const out = [...rows.filter((x): x is Row => !!x), ...series];
   if (!out.length) throw new Error('empty');
   return out;
 }
+// Các khối của một chuyên trang VTVgo (trang web gọi y như vậy: /section?id=<tên trang>&page=N).
+async function sectionBlocks(id: string, max = 5): Promise<any[]> {
+  const out: any[] = [];
+  for (let p = 1; p <= max; p++) {
+    const r = await req(`${API}/section?id=${encodeURIComponent(id)}&limit=20&page=${p}&platform=webPC`, {}, 9000).catch(() => null);
+    const d: any[] = r ? JSON.parse(r.text).data ?? [] : [];
+    if (!Array.isArray(d) || !d.length) break;
+    out.push(...d);
+  }
+  return out;
+}
+async function loadFilmPages(): Promise<[any[], Row[]]> {
+  const [pt, max] = await Promise.all([sectionBlocks('phim-truyen'), sectionBlocks('one-vtv-max')]);
+  const isRow = (c: any) => c?.title && ((c.extraData?.contentType === 'vod' && c.extraData?.nodeId) || (c.extraData?.contentType === 'manual' && c.extraData?.filter?.manualItems?.length > 1));
+  const films = [...pt.filter(isRow).map((c) => ({ ...c, film: true })), ...max.filter(isRow).map((c) => ({ ...c, film: /PHIM|SCTV|PRIME|MÀN ẢNH/i.test(c.title), check: true }))];
+  // Nhóm phim bộ (Phim tâm lý - tình cảm, Phim chính luận - phá án...): mỗi thẻ là một bộ phim, mã nhóm tập lấy từ chính trang.
+  const groups = pt.filter((c) => c?.type === 'nested-page' && c.items?.length >= 3 && !/SHORTS/i.test(c.title));
+  const series = await Promise.all(
+    groups.map(async (g): Promise<Row | null> => {
+      const sub = await sectionBlocks(g.items[0].id, 3);
+      const node = new Map(sub.filter((x) => x?.extraData?.nodeId).map((x) => [x.id, String(x.extraData.nodeId)]));
+      const title = nice(String(g.title).replace(/^[^\p{L}\d"“]+/u, ''));
+      const items = g.items
+        .filter((x: any) => node.has(x.id))
+        .map((x: any): Vod => ({ id: x.id, t: nice(String(x.title)), img: x.image || '', d: 0, q: 'PHIM BỘ', isNew: false, row: title, node: node.get(x.id) }));
+      return items.length >= 3 ? { title, items, film: true } : null;
+    }),
+  );
+  return [films, series.filter((x): x is Row => !!x)];
+}
+
 function useShelf(on: boolean) {
   const [rows, setRows] = useState<Row[] | 'lỗi' | null>(null);
   const load = useCallback((fresh = false) => {
@@ -165,7 +216,7 @@ export const Plus = memo(function Plus({ W, bottom, show, onPlay, onAcct }: Prop
   }, [find]);
   const [sel, setSel] = useState<Vod | null>(null);
   const ref = useRef<ScrollViewInstance>(null);
-  const list = useMemo(() => (Array.isArray(rows) ? rows.filter((r) => !CHIPS[chip][1] || CHIPS[chip][1]!.test(r.title.toUpperCase())) : []), [rows, chip]);
+  const list = useMemo(() => (Array.isArray(rows) ? rows.filter((r) => !CHIPS[chip][1] || (chip === PHIM && r.film) || CHIPS[chip][1]!.test(r.title.toUpperCase())).sort((a, b) => (chip === PHIM ? +!!b.film - +!!a.film : 0)) : []), [rows, chip]);
   const hero = find === null ? list[0]?.items[0] : undefined;
   const open = useCallback((v: Vod) => setSel(v), []);
 
@@ -230,6 +281,7 @@ function Detail({ v, rows, close, open, play, bottom }: { v: Vod | null; rows: R
   const [keep, setKeep] = useState(v);
   const [desc, setDesc] = useState('');
   const [lock, setLock] = useState('');
+  const [eps, setEps] = useState<Vod[] | null>(null);
   const a = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (v) setKeep(v);
@@ -237,8 +289,16 @@ function Detail({ v, rows, close, open, play, bottom }: { v: Vod | null; rows: R
   }, [v]);
   useEffect(() => {
     setDesc('');
+    setEps(null);
     if (!v) return;
     let live = true;
+    if (v.node) {
+      // Phim bộ: danh sách tập (tập cũ trước).
+      req(`${API}/vod/list-vod?nodeId=${v.node}&limit=60&sortBy=NEWEST`, {}, 9000)
+        .then((r) => live && setEps(((JSON.parse(r.text).data ?? []) as any[]).filter((e) => e?.id && e.title).map((e) => toVod(e, v.t)).reverse()))
+        .catch(() => live && setEps([]));
+      return () => void (live = false);
+    }
     req(`${API}/get-detail-vod?id=${v.id}&country=VN`, {}, 8000)
       .then((r) => live && setDesc(String(JSON.parse(r.text).data?.description ?? '').trim()))
       .catch(() => {});
@@ -262,11 +322,29 @@ function Detail({ v, rows, close, open, play, bottom }: { v: Vod | null; rows: R
               <Text style={[st.meta, { color: T.green, backgroundColor: T.greenBg }]}>{x.q}</Text>
               <Text style={st.meta} numberOfLines={1}>{x.row}</Text>
             </View>
+            {x.node ? (
+              <View style={{ marginTop: 14, gap: 8 }}>
+                {eps === null && <Text style={{ color: T.grey }}>Đang tải danh sách tập…</Text>}
+                {eps?.length === 0 && <Text style={{ color: T.grey }}>Chưa tải được danh sách tập.</Text>}
+                {eps?.map((ep, k) => (
+                  <Pressable key={ep.id} accessibilityRole="button" accessibilityLabel={ep.t} onPress={() => (tap(), open(ep))} style={({ pressed }) => [st.ep, pressed && { opacity: 0.8 }]}>
+                    <View style={st.epImg}>
+                      <Image source={thumb(ep.img, 240)} style={StyleSheet.absoluteFill} resizeMode="cover" />
+                      {!!ep.d && <Text style={st.dur}>{mmss(ep.d)}</Text>}
+                    </View>
+                    <Text style={{ flex: 1, fontSize: 13.5, fontWeight: '600', color: T.soft }} numberOfLines={3}>{ep.t || `Tập ${k + 1}`}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : (
+            <>
             <Press label="Phát" onPress={() => play(x, lock === x.id)} style={st.play}>
               <Icon name="play" size={18} color="#04140c" />
               <Text style={{ fontSize: 16, fontWeight: '800', color: '#04140c' }}>Phát</Text>
             </Press>
             {lock === x.id && <Text style={{ fontSize: 12.5, color: T.soft, marginTop: 8 }}>Video có khóa bản quyền: phát bằng trang VTVgo trong khung.</Text>}
+            </>
+            )}
             {!!desc && <Text style={{ fontSize: 13.5, color: T.soft, lineHeight: 20, marginTop: 14 }} numberOfLines={8}>{desc}</Text>}
           </View>
           {!!same.length && <Rail row={{ title: 'Cùng chủ đề', items: same }} open={open} />}
@@ -299,5 +377,7 @@ const st = StyleSheet.create({
   close: { position: 'absolute', right: 12, top: 12, width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(30,32,35,0.75)', alignItems: 'center', justifyContent: 'center' },
   meta: { fontSize: 12, fontWeight: '700', color: T.soft, backgroundColor: T.card2, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, overflow: 'hidden', maxWidth: 220 },
   find: { marginHorizontal: 16, marginTop: 4, height: 42, borderRadius: 12, backgroundColor: T.card, color: '#fff', paddingHorizontal: 14, fontSize: 15 },
+  ep: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  epImg: { width: 128, height: 72, borderRadius: 10, overflow: 'hidden', backgroundColor: T.card2 },
   play: { marginTop: 16, height: 48, borderRadius: 24, backgroundColor: T.green, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
 });

@@ -207,7 +207,7 @@ export const Grid = memo(function Grid({ W, bottom, active, other, show, onAir, 
         return (
           <View key={g}>
             <Text style={st.h}>{GROUPS.find((x) => x[0] === g)![1]}</Text>
-            {g === 'QT' && <Text style={st.tip2}>Gói VTV GO PLUS · phát bằng trang VTVgo</Text>}
+            {(g === 'QT' || g === 'SCTV') && <Text style={st.tip2}>Gói One VTV Max · phát bằng trang VTVgo</Text>}
             {g === 'DP' && (
               <View style={{ flexDirection: 'row', gap: 7, marginBottom: 8, marginHorizontal: 4 }}>
                 {[null, ...AREAS].map((a) => (
@@ -269,7 +269,7 @@ export const Schedule = memo(function Schedule({ epg, load, active, now, bottom,
   const offs = linked ? [-7, -6, -5, -4, -3, -2, -1, 0, 1] : [-1, 0, 1];
   const daysRef = useRef<ScrollViewInstance>(null);
   // VTVgo cho xem lại khi buổi phát đã xong hơn 30 phút, trong 8 ngày; kênh nước ngoài thì không.
-  const canReplay = (p: Program) => linked && !!p.slot && !!p.cu && !!ch.vtvgo && ch.group !== 'QT' && !isFast(ch) && p.to + 30 * 60e3 < now && now - p.from < 192 * 3600e3;
+  const canReplay = (p: Program) => linked && !!p.slot && !!p.cu && !!ch.vtvgo && !ch.plain && !isFast(ch) && p.to + 30 * 60e3 < now && now - p.from < 192 * 3600e3;
   const [ch, setCh] = useState(active);
   const [off, setOff] = useState(0);
   const ref = useRef<ScrollViewInstance>(null);

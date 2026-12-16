@@ -116,7 +116,7 @@ const shaky = (u: string) => (/\/\/luuchieu/.test(u) ? 2 : /\/\/live-diaphuong/.
 async function build(ch: Channel): Promise<Source[]> {
   const [hd, urls] = await Promise.all([
     ch.hd ? master(ch.hd).catch(() => (ch.page ? fromPage(ch.page).catch(() => null) : null)) : null,
-    ch.vtvgo && ch.group !== 'QT' ? vtvgo(ch.vtvgo).then((u) => (ch.group === 'DP' ? [...u].sort((a, b) => shaky(a) - shaky(b)) : u)).catch(() => [] as string[]) : ([] as string[]),
+    ch.vtvgo && !ch.plain ? vtvgo(ch.vtvgo).then((u) => (ch.group === 'DP' ? [...u].sort((a, b) => shaky(a) - shaky(b)) : u)).catch(() => [] as string[]) : ([] as string[]),
   ]);
   const ok = (await Promise.all(urls.slice(0, 3).map((u) => master(u).catch(() => null)))).filter((x) => !!x);
   // Nguồn nét nhất đứng trước: ANTV luồng miễn phí 1080p còn luồng của gói chỉ 720p (đo 16/12/2026).
@@ -171,7 +171,7 @@ export function getSources(ch: Channel, fresh = false) {
 // Lấy sẵn link ở nền để đổi kênh nhanh, mỗi lúc 2 kênh để không giành mạng với kênh đang xem.
 export async function scan() {
   // Đài địa phương nhiều, chỉ lấy link khi mở tới (xem `warm`).
-  const todo = CHANNELS.filter((c) => hasStream(c) && c.group !== 'DP' && c.group !== 'QT');
+  const todo = CHANNELS.filter((c) => hasStream(c) && c.group !== 'DP' && !c.plain);
   const run = async () => {
     for (let c = todo.shift(); c; c = todo.shift()) await getSources(c).catch(() => {});
   };
