@@ -1,6 +1,6 @@
 export type Area = 'Nam' | 'Trung' | 'Bắc';
 export const AREAS: Area[] = ['Nam', 'Trung', 'Bắc'];
-export type Channel = { id: string; group: 'VTV' | 'THVL' | 'QT' | 'HTV' | 'KHAC' | 'DP' | 'XEM'; tag?: string; area?: Area; n: number | string; name: string; vtvgo?: string; web: string; hd?: string; page?: string; htv?: number; thvl?: string; atv?: string; pageFirst?: boolean; acct?: boolean; of?: string; c: [string, string] };
+export type Channel = { id: string; group: 'VTV' | 'THVL' | 'QT' | 'HTV' | 'KHAC' | 'DP' | 'XEM'; tag?: string; area?: Area; n: number | string; name: string; vtvgo?: string; web: string; hd?: string; page?: string; htv?: number; thvl?: string; atv?: string; pageFirst?: boolean; acct?: boolean; plain?: boolean; of?: string; c: [string, string] };
 export const GROUPS = [['VTV', 'Đài Truyền hình Việt Nam'], ['THVL', 'Đài Vĩnh Long'], ['QT', 'Kênh nước ngoài'], ['HTV', 'Đài TP.HCM (HTV)'], ['KHAC', 'Kênh khác'], ['DP', 'Đài Địa Phương']] as const;
 export const hasStream = (c: Channel) => !!(c.vtvgo || c.hd || c.page);
 // Kênh chủ đề FAST của VTVgo phát lặp kho chương trình, không có lịch.
@@ -38,11 +38,12 @@ const K = (list: string): Channel[] =>
 
 // Kênh nước ngoài của gói VTV GO PLUS (đo 16/12/2026): cả 21 kênh khóa DRM FairPlay của hãng, app không giải khóa
 // nên không phát bằng trình phát của app; app mở trang VTVgo của kênh (đã đăng nhập ở Tài khoản VTVgo) để chính trang phát.
+// `vtvgo` chỉ để lấy lịch. plain (2.7): trang khóa bản quyền nên app nhúng nguyên trang web, không chèn gì vào video.
 // `vtvgo` chỉ để lấy lịch. Cần tài khoản (acct): chưa liên kết thì ô mờ và nhắc liên kết.
 const Q = (list: string): Channel[] =>
   list.trim().split('\n').map((l, i) => {
     const [vtvgo, slug, name] = l.trim().split('|');
-    return { id: `qt-${slug}`, group: 'QT', n: name, name, vtvgo, web: go(slug), acct: true, c: HUES[i % HUES.length] };
+    return { id: `qt-${slug}`, group: 'QT', n: name, name, vtvgo, web: go(slug), acct: true, plain: true, c: HUES[i % HUES.length] };
   });
 
 export const CHANNELS: Channel[] = [

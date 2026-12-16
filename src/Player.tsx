@@ -1,6 +1,6 @@
 import { isPictureInPictureSupported, VideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Animated, Easing, AppState, PanResponder, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Easing, AppState, Linking, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 import { EdgeInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
@@ -56,7 +56,9 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
     if (e.web) e.js(e.web, `window.__xtUi&&__xtUi(${hole},${PR},${low},${iphone ? side0 : -1})`);
   }, [hole, e.web, PR, low, iphone, side0]);
   // Trang đài chọn mức hình theo cỡ khung: dựng khung 1920x1080 thu nhỏ lại để trang lên 1080p (trừ khi chọn 720p).
-  const big = !!e.web && e.cinema && view !== 720;
+  // Trang khóa bản quyền (kênh nước ngoài, phim khóa): giữ nguyên trang như màn đăng nhập VTVgo, không dựng khung lớn.
+  const plain = !!e.ch.plain;
+  const big = !!e.web && e.cinema && view !== 720 && !plain;
   useEffect(() => {
     if (e.web) e.js(e.web, `window.__xtBig&&__xtBig(${big})`);
   }, [big, e.web]);
@@ -203,7 +205,7 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
             ref={(v: WebView<object> | null) => void (e.refs[p.key] = v)}
             injectedJavaScript={skip ? CINEMA : `window.__xtNoSkip=true;${CINEMA}`}
             injectedJavaScriptForMainFrameOnly={false}
-            injectedJavaScriptBeforeContentLoaded={INLINE}
+            injectedJavaScriptBeforeContentLoaded={plain ? undefined : INLINE}
             injectedJavaScriptBeforeContentLoadedForMainFrameOnly={false}
             onMessage={(m: WebViewMessageEvent) => e.pageSays(p.key, m.nativeEvent.data)}
             scrollEnabled={!e.cinema}
@@ -323,6 +325,8 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
           <Text style={{ fontSize: 17, fontWeight: '800' }}>{e.ch.name} đang không xem được</Text>
           <Text style={{ fontSize: 14, color: '#c3cad6', textAlign: 'center' }}>Kiểm tra mạng. Tự thử lại sau {e.retryIn} giây.</Text>
           <Press onPress={() => e.tune(e.ch, { fresh: true, pick: 0 })} style={[st.pill, { marginTop: 8 }]}><Text style={st.pillT}>Thử lại ngay</Text></Press>
+          {/* Trang khóa bản quyền không phát được trong khung: mở đúng kênh/phim đó trong app VTVgo (2.7). */}
+          {plain && <Press onPress={() => void Linking.openURL(e.ch.web).catch(() => {})} style={st.pill}><Text style={st.pillT}>Mở trong app VTVgo</Text></Press>}
         </View>
       )}
     </View>

@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, FlatList, Image, Linking, Pressable, ScrollView, ScrollViewInstance, StyleSheet, TextInput, View } from 'react-native';
+import { Animated, Easing, FlatList, Image, Pressable, ScrollView, ScrollViewInstance, StyleSheet, TextInput, View } from 'react-native';
 import { req, vodFree } from './api';
 import { Channel, replay } from './channels';
 import { T } from './theme';
@@ -94,7 +94,11 @@ function useShelf(on: boolean) {
 }
 
 // Kênh tạm để bộ phát hiện tại phát video này (luồng xin bằng mã 'vod:<id>', trang dự phòng là trang xem của VTVgo).
-export const vodChannel = (v: Vod): Channel => replay(`vod-${v.id}`, `vod:${v.id}`, v.t, `VTVgo+ · ${v.row}`, `https://vtvgo.vn/watch/${v.id}`);
+// Video khóa bản quyền (2.7): không xin luồng, nhúng nguyên trang xem của VTVgo; trang tự phát bằng cơ chế của iPhone.
+export const vodChannel = (v: Vod, locked = false): Channel => {
+  const c = replay(`vod-${v.id}`, locked ? '' : `vod:${v.id}`, v.t, `VTVgo+ · ${v.row}`, `https://vtvgo.vn/watch/${v.id}`);
+  return locked ? { ...c, plain: true } : c;
+};
 
 const thumb = (u: string, w: number) => (u ? { uri: `${u}&w=${w}` } : undefined);
 
@@ -216,13 +220,13 @@ export const Plus = memo(function Plus({ W, bottom, show, onPlay, onAcct }: Prop
         )}
         {find === null && list.map((r, k) => <Rail key={`${k}-${r.title}`} row={r} open={open} />)}
       </ScrollView>
-      <Detail v={sel} rows={Array.isArray(rows) ? rows : []} close={() => setSel(null)} open={open} bottom={bottom} play={(v) => (setSel(null), onPlay(vodChannel(v)))} />
+      <Detail v={sel} rows={Array.isArray(rows) ? rows : []} close={() => setSel(null)} open={open} bottom={bottom} play={(v, locked) => (setSel(null), onPlay(vodChannel(v, locked)))} />
     </View>
   );
 });
 
 // Trang chi tiết trượt lên trong tab: ảnh lớn, tên, thời lượng, chất lượng, nút Phát, mô tả, hàng cùng chủ đề.
-function Detail({ v, rows, close, open, play, bottom }: { v: Vod | null; rows: Row[]; close: () => void; open: (v: Vod) => void; play: (v: Vod) => void; bottom: number }) {
+function Detail({ v, rows, close, open, play, bottom }: { v: Vod | null; rows: Row[]; close: () => void; open: (v: Vod) => void; play: (v: Vod, locked: boolean) => void; bottom: number }) {
   const [keep, setKeep] = useState(v);
   const [desc, setDesc] = useState('');
   const [lock, setLock] = useState('');
@@ -258,21 +262,11 @@ function Detail({ v, rows, close, open, play, bottom }: { v: Vod | null; rows: R
               <Text style={[st.meta, { color: T.green, backgroundColor: T.greenBg }]}>{x.q}</Text>
               <Text style={st.meta} numberOfLines={1}>{x.row}</Text>
             </View>
-            {lock === x.id ? (
-              // Video khóa bản quyền (DRM): app không phát được, mở đúng video này trong app VTVgo.
-              <>
-                <Press label="Mở trong app VTVgo" onPress={() => void Linking.openURL(`https://vtvgo.vn/watch/${x.id}`).catch(() => {})} style={st.play}>
-                  <Icon name="play" size={18} color="#04140c" />
-                  <Text style={{ fontSize: 16, fontWeight: '800', color: '#04140c' }}>Mở trong app VTVgo</Text>
-                </Press>
-                <Text style={{ fontSize: 12.5, color: T.soft, marginTop: 8 }}>Video này có khóa bản quyền, chỉ app VTVgo phát được.</Text>
-              </>
-            ) : (
-              <Press label="Phát" onPress={() => play(x)} style={st.play}>
-                <Icon name="play" size={18} color="#04140c" />
-                <Text style={{ fontSize: 16, fontWeight: '800', color: '#04140c' }}>Phát</Text>
-              </Press>
-            )}
+            <Press label="Phát" onPress={() => play(x, lock === x.id)} style={st.play}>
+              <Icon name="play" size={18} color="#04140c" />
+              <Text style={{ fontSize: 16, fontWeight: '800', color: '#04140c' }}>Phát</Text>
+            </Press>
+            {lock === x.id && <Text style={{ fontSize: 12.5, color: T.soft, marginTop: 8 }}>Video có khóa bản quyền: phát bằng trang VTVgo trong khung.</Text>}
             {!!desc && <Text style={{ fontSize: 13.5, color: T.soft, lineHeight: 20, marginTop: 14 }} numberOfLines={8}>{desc}</Text>}
           </View>
           {!!same.length && <Rail row={{ title: 'Cùng chủ đề', items: same }} open={open} />}
