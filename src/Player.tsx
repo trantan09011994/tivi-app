@@ -407,7 +407,7 @@ const st = StyleSheet.create({
   bottom: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   round: { width: 50, height: 50, borderRadius: 25, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
   sq: { width: 42, height: 42, borderRadius: 13, backgroundColor: 'rgba(40,42,46,0.85)', alignItems: 'center', justifyContent: 'center' },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: 'rgba(34,56,68,0.92)' },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: 'rgba(40,42,46,0.85)' },
   pillT: { fontSize: 13, fontWeight: '700' },
   tm: { fontSize: 12, fontWeight: '600', color: '#eceef0', fontVariant: ['tabular-nums'] },
   webBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(30,32,35,0.6)', alignItems: 'center', justifyContent: 'center' },
