@@ -16,8 +16,8 @@ concurrency:
 
 jobs:
   build:
-    # 2.9: macos-26 bị thiếu máy (GitHub hết chỗ), chạy trên macos-15 với bản Xcode 26 mới nhất có sẵn trên máy.
-    runs-on: macos-15
+    # 2.9: máy Mac arm64 (macos-26, macos-15) bị thiếu chỗ, chạy trên macos-15-intel với bản Xcode 26 mới nhất có sẵn trên máy.
+    runs-on: macos-15-intel
     timeout-minutes: 60
     steps:
       - name: Pick the newest Xcode 26
