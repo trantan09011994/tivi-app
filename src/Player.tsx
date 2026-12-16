@@ -56,6 +56,11 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
     const [m] = e.pipSay.split('@');
     if (!m || m === 'ok') return setPipNote('');
     if (m === 'full') return setPipNote('');
+    if (m.startsWith('hint')) {
+      setPipNote('Kênh này iPhone chưa tự ra cửa sổ nhỏ. Bấm nút Cửa sổ nhỏ trước khi thoát app');
+      const t = setTimeout(() => setPipNote(''), 7000);
+      return () => clearTimeout(t);
+    }
     setPipNote(m === 'wait' ? 'Đang mở cửa sổ nhỏ…' : `iPhone chưa cho mở cửa sổ nhỏ (${m.slice(3) || 'lỗi'}). Thử nút trình phát iPhone bên cạnh`);
     const t = setTimeout(() => setPipNote(''), m === 'wait' ? 3500 : 6000);
     return () => clearTimeout(t);

@@ -7,11 +7,18 @@ export const INLINE = `(function () {
     if (!v.hasAttribute('playsinline')) v.setAttribute('playsinline', '');
     if (!v.hasAttribute('webkit-playsinline')) v.setAttribute('webkit-playsinline', '');
     v.playsInline = true;
+    if (v.hasAttribute('disablepictureinpicture')) v.removeAttribute('disablepictureinpicture');
+    if (!v.hasAttribute('autopictureinpicture')) v.setAttribute('autopictureinpicture', '');
   }
   var none = function () { return Promise.resolve(); };
   var V = HTMLVideoElement.prototype, M = HTMLMediaElement.prototype, play = M.play, make = Document.prototype.createElement;
   // Trang không tự bật toàn màn hình được; bản gốc giữ lại cho nút "Trình phát iPhone" người xem tự chạm.
   window.__xtEnter = V.webkitEnterFullscreen;
+  // Trình phát của THVLi cấm cửa sổ nhỏ (disablePictureInPicture): cờ này luôn là "không cấm", để vuốt về
+  // màn hình chính thì video của trang vẫn ra cửa sổ nhỏ như các kênh khác. Chỉ đổi cách hiển thị, không đụng luồng.
+  try { Object.defineProperty(V, 'disablePictureInPicture', { configurable: true, get: function () { return false; }, set: function () {} }); } catch (e) {}
+  var setAttr = Element.prototype.setAttribute;
+  Element.prototype.setAttribute = function (n) { if (this.tagName === 'VIDEO' && String(n).toLowerCase() === 'disablepictureinpicture') return; return setAttr.apply(this, arguments); };
   ['webkitEnterFullscreen', 'webkitEnterFullScreen'].forEach(function (k) { try { V[k] = function () {}; } catch (e) {} });
   // Khung trên cùng: video im cho tới khi app bật tiếng cho khung này (tránh tiếng lọt sang khung đang nghe lúc trang mới nạp).
   var top = window.top === window;
@@ -87,13 +94,40 @@ export const CINEMA = `(function () {
     });
   };
   // Cửa sổ nhỏ cho video trong trang (chế độ hiển thị của chính iPhone cho thẻ video).
-  window.__xtPip = function (on) {
-    var v = main();
-    if (!v || !v.webkitSetPresentationMode) return;
+  // Trang THVLi đặt cờ cấm cửa sổ nhỏ (disablePictureInPicture) lên thẻ video của trình phát, nên lúc rời app
+  // lệnh mở cửa sổ nhỏ bị bỏ qua, chỉ còn tiếng (2.2). Nút trong trang thì gỡ cờ trước nên vẫn mở được.
+  // Từ 2.3: luôn gỡ cờ này trên mọi video của trang và bật autopictureinpicture, lệnh lúc rời app cũng gỡ cờ trước.
+  function allowPip(x) {
     try {
-      if (on && v.webkitSupportsPresentationMode && v.webkitSupportsPresentationMode('picture-in-picture') && !v.paused && v.webkitPresentationMode !== 'picture-in-picture') v.webkitSetPresentationMode('picture-in-picture');
-      if (!on && v.webkitPresentationMode === 'picture-in-picture') v.webkitSetPresentationMode('inline');
+      if (x.disablePictureInPicture) x.disablePictureInPicture = false;
+      if (x.hasAttribute('disablepictureinpicture')) x.removeAttribute('disablepictureinpicture');
+      if (!x.hasAttribute('autopictureinpicture')) { x.setAttribute('autopictureinpicture', ''); try { x.autoPictureInPicture = true; } catch (e) {} }
     } catch (e) {}
+  }
+  // Lúc rời app: chọn đúng video đang chạy (trang THVLi còn thẻ video của quảng cáo IMA nằm trong khung, đã dừng),
+  // gỡ cờ cấm rồi mở cửa sổ nhỏ. Sau 1,2 giây báo lại cho app kết quả để lần sau nhắc người xem nếu iPhone không cho.
+  function playing() {
+    var v = main();
+    if (v && !v.paused) return v;
+    var best = null, size = 0;
+    vids().forEach(function (x) {
+      var r = x.getBoundingClientRect(), s = r.width * r.height;
+      if (!x.paused && (x.currentSrc || x.src) && s > size) { best = x; size = s; }
+    });
+    return best || v;
+  }
+  window.__xtPip = function (on) {
+    var v = playing();
+    if (!v) { if (on) say('pipauto:no-video'); return; }
+    allowPip(v);
+    try {
+      if (on && !v.paused && v.webkitPresentationMode !== 'picture-in-picture') {
+        if (v.webkitSetPresentationMode) v.webkitSetPresentationMode('picture-in-picture');
+        else if (v.requestPictureInPicture) v.requestPictureInPicture().catch(function () {});
+      }
+      if (!on && v.webkitPresentationMode === 'picture-in-picture') v.webkitSetPresentationMode('inline');
+    } catch (e) { if (on) say('pipauto:err-' + e.name); }
+    if (on) setTimeout(function () { say(v.webkitPresentationMode === 'picture-in-picture' ? 'pipauto:ok' : 'pipauto:no-' + v.webkitPresentationMode + (v.paused ? '-paused' : '') + (v.muted ? '-muted' : '')); }, 1200);
   };
   // Hai nút nằm ngay trong trang để người xem tự chạm (iPhone chỉ cho video trong trang ra cửa sổ nhỏ
   // hay vào trình phát gốc khi chính người xem chạm vào trang; lệnh từ app gửi vào không tính).
@@ -118,7 +152,7 @@ export const CINEMA = `(function () {
     return b;
   }
   function pipNow(v) {
-    if (v.disablePictureInPicture) v.disablePictureInPicture = false;
+    allowPip(v);
     if (v.webkitSetPresentationMode && (!v.webkitSupportsPresentationMode || v.webkitSupportsPresentationMode('picture-in-picture'))) v.webkitSetPresentationMode(v.webkitPresentationMode === 'picture-in-picture' ? 'inline' : 'picture-in-picture');
     else if (v.requestPictureInPicture) v.requestPictureInPicture().catch(function (e) { say('pip:no:' + e.name); });
     else return say('pip:no:support');
@@ -292,6 +326,7 @@ export const CINEMA = `(function () {
     vids().forEach(function (x) {
       if (quiet) x.muted = true;
       if (!x.hasAttribute('playsinline')) { x.setAttribute('playsinline', ''); x.setAttribute('webkit-playsinline', ''); x.playsInline = true; }
+      allowPip(x);
       // Chỉ thoát toàn màn hình; cửa sổ nhỏ (cũng tính là toàn màn hình trong WebKit) thì để yên.
       if (!fullOn && x.webkitDisplayingFullscreen && x.webkitExitFullscreen && x.webkitPresentationMode !== 'picture-in-picture') x.webkitExitFullscreen();
     });

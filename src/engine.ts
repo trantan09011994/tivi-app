@@ -75,7 +75,7 @@ export function useEngine(first: string, idle = false) {
   const token = useRef(0);
   const fading = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastTune = useRef(0);
-  const r = useRef({ ch, front: 0, idx: 0, muted: false, web: 0, shown: false, pages: [] as Page[], key: 0, on: {} as Record<number, (ok: boolean) => void>, full: {} as Record<number, boolean>, phase: (idle ? 'off' : 'loading') as Phase, quiet: idle, cap: 0, move: Date.now(), last: -1, revived: 0, good: {} as Record<string, { i: number; at: number }>, bad: {} as Record<string, number>, host: '', halt: 0, kick: 0, gone: false, back: 0 }).current;
+  const r = useRef({ ch, front: 0, idx: 0, muted: false, web: 0, shown: false, pages: [] as Page[], key: 0, on: {} as Record<number, (ok: boolean) => void>, full: {} as Record<number, boolean>, phase: (idle ? 'off' : 'loading') as Phase, quiet: idle, cap: 0, move: Date.now(), last: -1, revived: 0, good: {} as Record<string, { i: number; at: number }>, bad: {} as Record<string, number>, host: '', halt: 0, kick: 0, gone: false, back: 0, auto: '', hints: 0 }).current;
   const phaseTo = (p: Phase) => setPhase((r.phase = p));
   const mute = () => r.muted || r.quiet;
 
@@ -192,6 +192,9 @@ export function useEngine(first: string, idle = false) {
         setCinema(m === 'cinema');
         js(key, `window.__xtSound&&__xtSound(${!mute()})`);
       }
+    } else if (m.startsWith('pipauto:')) {
+      // Kết quả tự mở cửa sổ nhỏ lúc rời app (kênh trang đài): không được thì lúc quay lại nhắc dùng nút Cửa sổ nhỏ.
+      if (key === r.web) r.auto = m.slice(8);
     } else if (m.startsWith('pip:')) {
       if (key === r.web) setPipSay(m.slice(4) + '@' + Date.now());
     } else if (m === 'run:0' || m === 'run:1') {
@@ -411,7 +414,16 @@ export function useEngine(first: string, idle = false) {
       state = s;
       // Rời app khi đang xem trang đài: đưa video của trang vào cửa sổ nhỏ (khung có tiếng mới làm).
       // Phải gọi lúc app còn trên màn hình, nên làm ngay khi app bắt đầu rời (inactive).
-      if (s === 'inactive' && was === 'active' && r.web && !r.quiet && r.phase === 'ok') js(r.web, 'window.__xtPip&&__xtPip(true)');
+      if (s === 'inactive' && was === 'active' && r.web && !r.quiet && r.phase === 'ok') {
+        r.auto = '';
+        js(r.web, 'window.__xtPip&&__xtPip(true)');
+      }
+      // Quay lại mà lần rời app trước video trang không ra được cửa sổ nhỏ: nhắc nhẹ (tối đa 3 lần mỗi lần mở app).
+      if (s === 'active' && r.web && !r.quiet && r.auto && r.auto !== 'ok' && r.hints < 3) {
+        r.hints++;
+        setPipSay(`hint:${r.auto}@${Date.now()}`);
+      }
+      if (s === 'active') r.auto = '';
       if (s === 'active' && r.gone) {
         r.gone = false;
         if (r.web) tune(r.ch, { page: true, pick: r.idx });
