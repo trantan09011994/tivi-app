@@ -1,6 +1,6 @@
 export type Area = 'Nam' | 'Trung' | 'Bắc';
 export const AREAS: Area[] = ['Nam', 'Trung', 'Bắc'];
-export type Channel = { id: string; group: 'VTV' | 'THVL' | 'HTV' | 'KHAC' | 'DP'; tag?: string; area?: Area; n: number | string; name: string; vtvgo?: string; web: string; hd?: string; page?: string; htv?: number; thvl?: string; atv?: string; c: [string, string] };
+export type Channel = { id: string; group: 'VTV' | 'THVL' | 'HTV' | 'KHAC' | 'DP'; tag?: string; area?: Area; n: number | string; name: string; vtvgo?: string; web: string; hd?: string; page?: string; htv?: number; thvl?: string; atv?: string; pageFirst?: boolean; c: [string, string] };
 export const GROUPS = [['VTV', 'Đài Truyền hình Việt Nam'], ['THVL', 'Đài Vĩnh Long'], ['HTV', 'Đài TP.HCM (HTV)'], ['KHAC', 'Kênh khác'], ['DP', 'Đài Địa Phương']] as const;
 export const hasStream = (c: Channel) => !!(c.vtvgo || c.hd || c.page);
 // Kênh chủ đề FAST của VTVgo phát lặp kho chương trình, không có lịch.
@@ -46,7 +46,8 @@ export const CHANNELS: Channel[] = [
   V(8, '36', ['#54c8ff', '#0f6f9e']),
   V(9, '39', ['#ff7aa8', '#b3225f']),
   V(10, '6', ['#8f9bff', '#3a3fc2']),
-  { ...T(1, ['#ff8552', '#b8321a']), vtvgo: '10009', web: go('truyen-hinh-vinh-long-1') },
+  // THVL1: trang THVLi có 1080p (VTVgo miễn phí chỉ 720p), người xem chọn xem trang trước; VTVgo để dự phòng.
+  { ...T(1, ['#ff8552', '#b8321a']), vtvgo: '10009', pageFirst: true },
   T(2, ['#4ddba0', '#0f7f5a'], 'bc60bddb-99ac-416e-be26-eb4d0852f5cc'),
   T(3, ['#5aa9ff', '#2446b5'], 'f2ad2726-d315-4612-b78d-746721788fc8'),
   T(4, ['#f58cf0', '#8e2a9c'], '442692d6-c296-4835-b060-72c4cd235bd2'),

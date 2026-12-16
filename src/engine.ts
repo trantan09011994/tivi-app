@@ -243,7 +243,7 @@ export function useEngine(first: string, idle = false) {
     });
   }, []);
 
-  const tune = useCallback(async (next: Channel, opt: { pick?: number; skip?: number; fresh?: boolean; page?: boolean; healed?: boolean } = {}): Promise<void> => {
+  const tune = useCallback(async (next: Channel, opt: { pick?: number; skip?: number; fresh?: boolean; page?: boolean; healed?: boolean; stream?: boolean } = {}): Promise<void> => {
     const tk = ++token.current;
     const asleep = r.phase === 'off';
     const changed = next.id !== r.ch.id;
@@ -270,7 +270,9 @@ export function useEngine(first: string, idle = false) {
     const good = r.good[next.id];
     const from = opt.pick ?? (opt.skip != null ? opt.skip + 1 : good && Date.now() - good.at < 30 * 60e3 ? good.i : 0);
     const order: number[] = [];
-    if (opt.page || !n) order.push(n);
+    // Kênh ưu tiên trang đài (THVL1 1080p, người xem chọn 16/12/2026): mở trang trước, trang lỗi thì về luồng thẳng.
+    const pageFirst = !!next.pageFirst && n > 0 && opt.pick == null && opt.skip == null && !opt.page && !opt.stream;
+    if (opt.page || !n || pageFirst) order.push(n);
     else {
       for (let k = 0; k < n; k++) order.push((from + k) % n);
       // Nguồn vừa đứng hình trong 10 phút qua thì để sau cùng, khỏi nhảy qua nhảy lại giữa hai nguồn hỏng.
@@ -283,10 +285,10 @@ export function useEngine(first: string, idle = false) {
       const s = list[i];
       if (s.kind === 'web') {
         // Mọi luồng đều trượt bằng link cũ: xin link mới thử thêm một vòng.
-        if (n && !opt.page && !opt.fresh) return tune(next, { fresh: true, pick: 0 });
+        if (n && !opt.page && !opt.fresh && !pageFirst) return tune(next, { fresh: true, pick: 0 });
         // Kênh có luồng thẳng thì không tự nhảy sang trang đài; người xem vẫn chọn được trong bảng nguồn.
         // Trước khi báo lỗi: âm thầm cố sửa link (bảng sửa link chung, link gốc, trang của đài), sửa được thì mở lại, hình cũ vẫn giữ.
-        if (hasStream(next) && !opt.page) {
+        if (hasStream(next) && !opt.page && !pageFirst) {
           if (!opt.healed && (await heal(next))) {
             if (tk !== token.current) return;
             return tune(next, { fresh: true, pick: 0, healed: true });
@@ -299,6 +301,7 @@ export function useEngine(first: string, idle = false) {
         r.idx = i;
         setIdx(i);
         if (ok) return phaseTo('ok');
+        if (pageFirst) return tune(next, { stream: true, pick: 0 });
         return fail(i);
       }
       const slot = await probe(chosen(s).url, tk, next.group === 'DP' ? 14e3 : 8000);
