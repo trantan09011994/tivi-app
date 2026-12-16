@@ -275,10 +275,8 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
             {replayOn ? (
               <ReplayCtl p={e.players[e.front]} act={act} on={ui} />
             ) : (
-              <View pointerEvents="box-none" style={st.mid}>
-                <Press label="Kênh trước" onPress={act(() => onStep(-1))} style={st.round}><Icon name="prev" /></Press>
-                <Press label="Kênh sau" onPress={act(() => onStep(1))} style={st.round}><Icon name="next" /></Press>
-              </View>
+              // 2.8: người xem bỏ 2 nút mũi tên đổi kênh giữa khung, chỉ giữ 4 nút mặc định (đổi kênh vẫn vuốt ngang được).
+              <View pointerEvents="none" style={st.mid} />
             )}
             <View pointerEvents="box-none" style={[st.bottom, { paddingHorizontal: side, paddingBottom: wide ? Math.max(insets.bottom, 10) : 8 }]}>
               <View style={{ flex: 1 }} pointerEvents="none" />
