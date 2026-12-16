@@ -116,7 +116,7 @@ export function LichViet({ onBack }: { onBack: () => void }) {
         <View style={[st.card, { paddingHorizontal: 0, paddingTop: 10 }]} {...pan.panHandlers}>
           <View style={st.mhead}>
             <Press label="Tháng trước" onPress={() => go(-1)} style={st.arrow}><Icon name="prev" size={18} /></Press>
-            <Text style={{ flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '800' }}>{`Tháng ${view.m}, ${view.y}`}</Text>
+            <Text style={{ flex: 1, textAlign: 'center', fontSize: 16, fontWeight: '600' }}>{`Tháng ${view.m}, ${view.y}`}</Text>
             <Press label="Tháng sau" onPress={() => go(1)} style={st.arrow}><Icon name="next" size={18} /></Press>
           </View>
           <Animated.View style={{ transform: [{ translateX: slide }] }}>
@@ -185,10 +185,10 @@ const st = StyleSheet.create({
   chipT: { fontSize: 13, fontWeight: '700', color: '#ff8a80' },
   mhead: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, marginBottom: 6 },
   arrow: { width: 44, height: 40, alignItems: 'center', justifyContent: 'center' },
-  hd: { textAlign: 'center', fontSize: 13, fontWeight: '700', color: C.grey, marginBottom: 4 },
+  hd: { textAlign: 'center', fontSize: 12, fontWeight: '400', color: C.grey, marginBottom: 4 },
   cell: { flex: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'transparent' },
-  num: { fontSize: 24, lineHeight: 28, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  lun: { fontSize: 13, lineHeight: 16, fontVariant: ['tabular-nums'] },
+  num: { fontSize: 21, lineHeight: 26, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  lun: { fontSize: 13, lineHeight: 16, marginTop: 1, fontWeight: '400', fontVariant: ['tabular-nums'] },
   fdot: { position: 'absolute', top: 5, right: 6, width: 5, height: 5, borderRadius: 3, backgroundColor: C.red },
   frow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
   fday: { width: 40, textAlign: 'center', fontSize: 22, fontWeight: '800', color: C.red },

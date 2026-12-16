@@ -81,7 +81,7 @@ struct LichView: View {
     let cells = Month.cells(for: entry.date)
     VStack(spacing: 2) {
       Text("Tháng \(m) - \(String(y))")
-        .font(.system(size: 28, weight: .bold))
+        .font(.system(size: 24, weight: .semibold))
         .foregroundColor(.white)
         .minimumScaleFactor(0.7)
         .lineLimit(1)
@@ -89,7 +89,7 @@ struct LichView: View {
       HStack(spacing: 0) {
         ForEach(0..<7, id: \.self) { i in
           Text(HEAD[i])
-            .font(.system(size: 17, weight: .semibold))
+            .font(.system(size: 15, weight: .regular))
             .foregroundColor(GREY)
             .minimumScaleFactor(0.6)
             .lineLimit(1)
@@ -117,9 +117,9 @@ struct DayView: View {
   var body: some View {
     let main: Color = !c.inMonth ? OUT : (c.weekend ? RED : .white)
     let sub: Color = !c.inMonth ? OUT : (c.weekend ? RED.opacity(0.8) : Color.white.opacity(0.62))
-    VStack(spacing: -1) {
+    VStack(spacing: 1) {
       Text("\(c.day)")
-        .font(.system(size: 27, weight: .bold))
+        .font(.system(size: 23, weight: .semibold))
         .foregroundColor(main)
         .minimumScaleFactor(0.6)
         .lineLimit(1)
