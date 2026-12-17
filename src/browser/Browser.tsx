@@ -50,7 +50,7 @@ const zoomJs = (z: number) => `try{document.documentElement.style.webkitTextSize
 // Xanh của nút Safari (chế độ tối).
 const BLUE = '#0a84ff';
 const TabsIco = () => (
-  <Svg width={24} height={24} viewBox="0 0 24 24">
+  <Svg width={26} height={26} viewBox="0 0 24 24">
     <Rect x={4} y={7} width={13} height={13} rx={3} stroke={BLUE} strokeWidth={2} fill="none" />
     <Path d="M8 4h9a3 3 0 013 3v9" stroke={BLUE} strokeWidth={2} fill="none" strokeLinecap="round" />
   </Svg>
@@ -358,7 +358,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
 
   const H = 50;
   // Thanh Safari: cao FULL khi hiện, thu lại còn MINI (dòng tên trang) khi cuộn.
-  const FULL = 108;
+  const FULL = 110;
   const MINI = 26;
   const lift = bar.interpolate({ inputRange: [0, 1], outputRange: [FULL - MINI, 0] });
   const sug = edit !== null && typed && b.sugg ? suggest(edit) : [];
@@ -405,13 +405,13 @@ export function Browser({ onBack }: { onBack: () => void }) {
         <Animated.View style={{ opacity: bar }} pointerEvents={up ? 'auto' : 'none'}>
           <View style={st.url}>
             <Press label="Bảng trang" onPress={() => setPanel('menu')} style={{ paddingRight: 4, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Text style={{ fontSize: 13 }}>
-                a<Text style={{ fontSize: 17 }}>A</Text>
+              <Text style={{ fontSize: 15, fontWeight: '600' }}>
+                a<Text style={{ fontSize: 20, fontWeight: '600' }}>A</Text>
               </Text>
               <Shield on={b.block && !b.allow.includes(hostOf(tab.url))} />
             </Press>
             <Press label="Sửa địa chỉ" onPress={() => (setTyped(false), setEdit(tab.url))} style={{ flex: 1, height: 44, justifyContent: 'center' }}>
-              <Text style={{ fontSize: 16, textAlign: 'center' }} numberOfLines={1}>{tab.priv ? 'Riêng tư · ' : ''}{hostOf(tab.url) || (tab.url === 'about:blank' ? 'Tìm kiếm hoặc nhập tên trang web' : tab.url)}</Text>
+              <Text style={{ fontSize: 17, textAlign: 'center' }} numberOfLines={1}>{tab.priv ? 'Riêng tư · ' : ''}{hostOf(tab.url) || (tab.url === 'about:blank' ? 'Tìm kiếm hoặc nhập tên trang web' : tab.url)}</Text>
             </Press>
             {!!found[tab.id]?.length && !nav.loading && (
               <Press label={`Tải về: ${found[tab.id].length} mục trên trang`} onPress={() => setPanel('media')} style={{ padding: 4 }}>
@@ -419,15 +419,15 @@ export function Browser({ onBack }: { onBack: () => void }) {
               </Press>
             )}
             <Press label={nav.loading ? 'Dừng tải' : 'Tải lại'} onPress={() => (nav.loading ? web()?.stopLoading() : web()?.reload())} style={{ padding: 4 }}>
-              <Ico d={nav.loading ? I.stop : I.reload} size={17} />
+              <Ico d={nav.loading ? I.stop : I.reload} size={20} />
             </Press>
             {nav.loading && nav.pct < 1 && <View pointerEvents="none" style={{ position: 'absolute', left: 8, bottom: 0, height: 2.5, borderRadius: 2, width: `${Math.max(4, nav.pct * 96)}%`, backgroundColor: BLUE }} />}
           </View>
           <View style={st.tools}>
-            <Press label="Lùi" onPress={() => web()?.goBack()} style={st.tool}><Ico d={I.back} size={24} color={BLUE} on={nav.back} /></Press>
-            <Press label="Tới" onPress={() => web()?.goForward()} style={st.tool}><Ico d={I.fwd} size={24} color={BLUE} on={nav.fwd} /></Press>
-            <Press label="Chia sẻ" onPress={() => void Share.share({ url: tab.url, message: tab.url }).catch(() => {})} style={st.tool}><Ico d={I.share} size={24} color={BLUE} /></Press>
-            <Press label="Lịch sử và dấu trang" onPress={() => setPanel('hist')} style={st.tool}><Ico d={I.book} size={24} color={BLUE} /></Press>
+            <Press label="Lùi" onPress={() => web()?.goBack()} style={st.tool}><Ico d={I.back} size={26} color={BLUE} on={nav.back} /></Press>
+            <Press label="Tới" onPress={() => web()?.goForward()} style={st.tool}><Ico d={I.fwd} size={26} color={BLUE} on={nav.fwd} /></Press>
+            <Press label="Chia sẻ" onPress={() => void Share.share({ url: tab.url, message: tab.url }).catch(() => {})} style={st.tool}><Ico d={I.share} size={26} color={BLUE} /></Press>
+            <Press label="Lịch sử và dấu trang" onPress={() => setPanel('hist')} style={st.tool}><Ico d={I.book} size={26} color={BLUE} /></Press>
             <Press label="Các tab" onPress={() => (setPrivView(!!tab.priv), setGrid(true))} style={st.tool}><TabsIco /></Press>
           </View>
         </Animated.View>
@@ -573,7 +573,7 @@ const st = StyleSheet.create({
   dock: { position: 'absolute', left: 0, right: 0, bottom: 0, overflow: 'hidden', zIndex: 10 },
   hair: { position: 'absolute', top: 0, left: 0, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(255,255,255,0.18)' },
   mini: { position: 'absolute', top: 0, left: 0, right: 0 },
-  url: { height: 44, marginTop: 8, marginHorizontal: 12, borderRadius: 12, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(118,118,128,0.24)', overflow: 'hidden' },
+  url: { height: 46, marginTop: 8, marginHorizontal: 12, borderRadius: 12, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(118,118,128,0.24)', overflow: 'hidden' },
   tools: { flexDirection: 'row', justifyContent: 'space-around', height: 52, alignItems: 'center', paddingHorizontal: 4 },
   tool: { width: 44, height: 36, alignItems: 'center', justifyContent: 'center' },
   h: { fontSize: 20, fontWeight: '700', marginBottom: 8, marginTop: 4 },
