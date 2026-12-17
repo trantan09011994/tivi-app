@@ -9,7 +9,9 @@ const BLUE = '#0a84ff';
 // (rung nhẹ khi đầy). Đầy rồi thả tay thì về Tivi; thả sớm thì như Safari: còn trang để lùi thì lùi, hết trang thì thôi.
 const ACircle = Animated.createAnimatedComponent(Circle);
 const RING = 2 * Math.PI * 22;
-export function EdgeHold({ top, bottom, icon, canBack = false, onPageBack, onDone }: { top: number; bottom: number; icon: ReactNode; canBack?: boolean; onPageBack?: () => void; onDone: () => void }) {
+// 4.3: `side` = mép nào: Trình duyệt về Tivi kéo từ mép trái, Tivi sang Trình duyệt kéo từ mép phải.
+export function EdgeHold({ top, bottom, icon, canBack = false, onPageBack, onDone, side = 'left' }: { top: number; bottom: number; icon: ReactNode; canBack?: boolean; onPageBack?: () => void; onDone: () => void; side?: 'left' | 'right' }) {
+  const sgn = side === 'left' ? 1 : -1;
   const x = useRef(new Animated.Value(0)).current;
   const fill = useRef(new Animated.Value(0)).current;
   const [y, setY] = useState(0);
@@ -22,7 +24,8 @@ export function EdgeHold({ top, bottom, icon, canBack = false, onPageBack, onDon
     st0.current.t = null;
     fill.stopAnimation();
     Animated.parallel([
-      Animated.timing(x, { toValue: 0, duration: 180, useNativeDriver: false }),
+      // 4.3: nút tròn bật về mép như lò xo (kiểu iOS) thay vì trượt đều.
+      Animated.spring(x, { toValue: 0, damping: 18, stiffness: 260, mass: 1, useNativeDriver: false }),
       Animated.timing(fill, { toValue: 0, duration: 180, useNativeDriver: false }),
     ]).start(() => setOn(false));
   };
@@ -44,23 +47,23 @@ export function EdgeHold({ top, bottom, icon, canBack = false, onPageBack, onDon
         }, 1000);
       },
       onPanResponderMove: (e, g) => {
-        x.setValue(Math.max(0, Math.min(90, g.dx)));
+        { const d = g.dx * sgn; x.setValue(d < 90 ? Math.max(0, d) : 90 + (d - 90) * 0.25); }
         setY(e.nativeEvent.pageY);
       },
       onPanResponderRelease: (_e, g) => {
         const full = st0.current.full;
         end();
         if (full) fns.current.onDone();
-        else if (g.dx > 60 && fns.current.canBack) fns.current.onPageBack?.();
+        else if (g.dx * sgn > 60 && fns.current.canBack) fns.current.onPageBack?.();
       },
       onPanResponderTerminate: end,
     }),
   ).current;
   return (
     <>
-      <View style={{ position: 'absolute', left: 0, top, bottom, width: 18, zIndex: 4 }} {...pan.panHandlers} />
+      <View style={{ position: 'absolute', [side]: 0, top, bottom, width: 18, zIndex: 4 }} {...pan.panHandlers} />
       {on && (
-        <Animated.View pointerEvents="none" style={{ position: 'absolute', zIndex: 30, left: -40, top: y - 28, width: 56, height: 56, alignItems: 'center', justifyContent: 'center', transform: [{ translateX: x.interpolate({ inputRange: [0, 90], outputRange: [20, 110] }) }] }}>
+        <Animated.View pointerEvents="none" style={{ position: 'absolute', zIndex: 30, [side]: -40, top: y - 28, width: 56, height: 56, alignItems: 'center', justifyContent: 'center', transform: [{ translateX: x.interpolate({ inputRange: [0, 90, 200], outputRange: [20 * sgn, 110 * sgn, 137.5 * sgn] }) }, { scale: fill.interpolate({ inputRange: [0, 0.97, 1], outputRange: [0.9, 1, 1.12] }) }] }}>
           <View style={{ position: 'absolute', width: 56, height: 56, borderRadius: 28, backgroundColor: 'rgba(0,0,0,0.82)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' }} />
           <Svg width={56} height={56} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
             <ACircle cx={28} cy={28} r={22} stroke={BLUE} strokeWidth={3.5} fill="none" strokeLinecap="round" strokeDasharray={`${RING} ${RING}`} strokeDashoffset={fill.interpolate({ inputRange: [0, 1], outputRange: [RING, 0] })} />

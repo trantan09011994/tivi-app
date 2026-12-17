@@ -4,7 +4,8 @@ import { useSyncExternalStore } from 'react';
 import { build, LISTS } from './rules';
 
 // Trạng thái Trình duyệt: tab, dấu trang, lịch sử, cài đặt, danh sách chặn.
-export type Tab = { id: number; url: string; title: string; priv?: boolean; desk?: boolean; seen?: number };
+// hold: tab chờ (4.3): đóng hết tab trong màn tab thì như Safari, lưới trống; tab trống này chỉ hiện khi bấm Xong.
+export type Tab = { id: number; url: string; title: string; priv?: boolean; desk?: boolean; seen?: number; hold?: boolean };
 export type Visit = { url: string; title: string; at: number };
 export type Engine = 'google' | 'bing' | 'ddg' | 'coccoc';
 export const ENGINES: [Engine, string, string][] = [

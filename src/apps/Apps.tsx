@@ -1,5 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { ComponentType, ReactElement, useEffect, useRef, useState } from 'react';
+import { SMOOTH, spring } from '../spring';
 import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect, Text as SvgText } from 'react-native-svg';
@@ -102,19 +103,19 @@ export function Apps({ onBack, start }: { onBack: () => void; start?: string }) 
   const fade = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     Animated.timing(fade, { toValue: 1, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-    if (start) Animated.timing(v, { toValue: 1, duration: 300, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    if (start) spring(v, 1).start();
   }, []);
   const leaving = useRef(false);
   const back = () => {
     if (leaving.current) return;
     leaving.current = true;
     if (!start) return onBack();
-    Animated.timing(v, { toValue: 0, duration: 300, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => onBack());
+    spring(v, 0, { away: true }).start(() => onBack());
   };
   const open = (id: string) => {
     setApp(id);
     v.setValue(0);
-    Animated.timing(v, { toValue: 1, duration: 300, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    spring(v, 1).start();
   };
   const cols = 3;
   const size = Math.floor((width - 32 - 16 * (cols - 1)) / cols);

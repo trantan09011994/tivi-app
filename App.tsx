@@ -418,8 +418,8 @@ function Root() {
         </View>
       )}
       <Sheet open={sheet} close={() => setSheet(null)} e={E[sheetI]} cur={onAir(E[sheetI].ch).cur} wide={wide} bottom={insets.bottom} />
-      {/* 4.2: vuốt từ mép trái, giữ 1 giây (vòng xanh đầy) rồi thả: sang Trình duyệt. Cùng cử chỉ để từ Trình duyệt về Tivi. */}
-      {apps === false && !big && !gear && <EdgeHold top={insets.top} bottom={insets.bottom} icon={<WebIco />} onDone={() => appsOn('web')} />}
+      {/* 4.3: vuốt từ mép PHẢI, giữ 1 giây (vòng xanh đầy) rồi thả: sang Trình duyệt. Cùng cử chỉ để từ Trình duyệt về Tivi. */}
+      {apps === false && !big && !gear && <EdgeHold top={insets.top} bottom={insets.bottom} icon={<WebIco />} side="right" onDone={() => appsOn('web')} />}
       {apps !== false && (
         <View style={[StyleSheet.absoluteFill, { zIndex: 100 }]}>
           <Apps onBack={appsOff} start={apps || undefined} />

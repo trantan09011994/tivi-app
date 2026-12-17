@@ -4,6 +4,7 @@ import { Alert, Animated, Easing, Image, PanResponder, ScrollView, Share, StyleS
 import Svg, { Path } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useGlass } from '../glass';
+import { SMOOTH, SNAPPY, spring } from '../spring';
 import { Press, Text } from '../ui';
 import { clearDone, download, Kind, Media, noDownload, pause, remove, resume, size, useJobs } from './dl';
 import { LISTS } from './rules';
@@ -96,7 +97,7 @@ function SwipeRow({ children, onDelete, onPress, label }: { children: ReactNode;
   const { width } = useWindowDimensions();
   const snap = (v: number) => {
     at.current = v;
-    Animated.spring(x, { toValue: v, useNativeDriver: true, bounciness: 0, speed: 20 }).start();
+    spring(x, v, { cfg: SNAPPY }).start();
   };
   const pan = useRef(
     PanResponder.create({
@@ -105,7 +106,7 @@ function SwipeRow({ children, onDelete, onPress, label }: { children: ReactNode;
       onPanResponderRelease: (_, g) => {
         const v = at.current + g.dx;
         if (v < -width * 0.55) {
-          Animated.timing(x, { toValue: -width, duration: 160, useNativeDriver: true }).start(() => onDelete());
+          spring(x, -width, { velocity: g.vx, cfg: SNAPPY, away: true }).start(() => onDelete());
         } else snap(v < -40 ? -84 : 0);
       },
       onPanResponderTerminate: () => snap(0),
@@ -135,10 +136,24 @@ export function History({ close, open, top, bottom }: { close: () => void; open:
   const [edit, setEdit] = useState(false);
   const y = useRef(new Animated.Value(height)).current;
   useEffect(() => {
-    Animated.timing(y, { toValue: 0, duration: 320, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    spring(y, 0).start();
   }, []);
+  // 4.3: kéo tấm xuống để đóng như iOS (kéo từ phần đầu tấm); thả nhẹ thì bật về.
+  const drag = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => false,
+      onMoveShouldSetPanResponder: (_, g) => g.dy > 6 && Math.abs(g.dy) > Math.abs(g.dx),
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderMove: (_, g) => y.setValue(g.dy > 0 ? g.dy : g.dy * 0.15),
+      onPanResponderRelease: (_, g) => {
+        if (g.dy > 140 || g.vy > 0.9) spring(y, height, { velocity: g.vy, cfg: SNAPPY, away: true }).start(() => close());
+        else spring(y, 0, { velocity: g.vy }).start();
+      },
+      onPanResponderTerminate: () => spring(y, 0).start(),
+    }),
+  ).current;
   const shut = (then?: () => void) => {
-    Animated.timing(y, { toValue: height, duration: 260, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => (then ?? close)());
+    spring(y, height, { cfg: SNAPPY, away: true }).start(() => (then ?? close)());
   };
   const pick = (v: 'mark' | 'hist') => {
     lastSide = v;
@@ -175,6 +190,7 @@ export function History({ close, open, top, bottom }: { close: () => void; open:
         <Press label="Đóng" onPress={() => shut()} style={{ flex: 1 }}><View /></Press>
       </Animated.View>
       <Animated.View style={[HS.sheet, { top: sheetTop, transform: [{ translateY: y }] }]}>
+        <View {...drag.panHandlers}>
         <View style={HS.grab} />
         <View style={HS.head}>
           <View style={{ width: 70 }} />
@@ -188,6 +204,7 @@ export function History({ close, open, top, bottom }: { close: () => void; open:
           <Press label="Xong" onPress={() => shut()} style={{ width: 70, alignItems: 'flex-end', paddingRight: 4 }}><Text style={{ color: '#0a84ff', fontWeight: '600', fontSize: 17 }}>Xong</Text></Press>
         </View>
         <Text style={HS.title}>{side === 'mark' ? 'Dấu trang' : 'Lịch sử'}</Text>
+        </View>
         {side === 'hist' && (
           <View style={[st.find, { marginHorizontal: 16, marginBottom: 6, height: 38, borderRadius: 10, backgroundColor: 'rgba(118,118,128,0.24)' }]}>
             <Ico d={I.search} size={16} color={GREY} />
@@ -326,7 +343,7 @@ export function PageMenu({ url, desk, priv, close, onDesk, onHistory, onMark, on
 export function Rise({ children, from = 0.92, fill }: { children: ReactNode; from?: number; fill?: boolean }) {
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    Animated.spring(v, { toValue: 1, useNativeDriver: true, damping: 22, stiffness: 260, mass: 0.9 }).start();
+    spring(v, 1, { cfg: SNAPPY }).start();
   }, []);
   return (
     <Animated.View style={{ flex: fill ? 1 : undefined, opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }, { scale: v.interpolate({ inputRange: [0, 1], outputRange: [from, 1] }) }] }}>

@@ -12,6 +12,7 @@ import { Icon, Logo, Press, Text } from './ui';
 import { WebView } from 'react-native-webview';
 import { forgetAll } from './api';
 import { clearVtvgo, READ_SESSION, saveVtvgo, useVtvgo } from './vtvgo';
+import { backupCookies } from './cookiekeep';
 import { G, useGlass } from './glass';
 import { clearErrors, ErrRow, readErrors } from './errlog';
 
@@ -417,7 +418,7 @@ function Account({ close, bottom }: { close: () => void; bottom: number }) {
   const onMessage = (e: { nativeEvent: { data: string } }) => {
     try {
       const t = JSON.parse(e.nativeEvent.data).vtvgo;
-      if (typeof t === 'string' && t && saveVtvgo(t)) forgetAll();
+      if (typeof t === 'string' && t && saveVtvgo(t)) (forgetAll(), void backupCookies());
     } catch {}
   };
   const unlink = () =>

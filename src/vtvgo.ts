@@ -1,5 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 import { useEffect, useState } from 'react';
+import { forgetCookies } from './cookiekeep';
 
 // Tài khoản VTVgo của chính người xem (gói VTV GO PLUS, người xem mua 16/12/2026).
 // Người xem tự đăng nhập trong trang vtvgo.vn mở trong app (số điện thoại, mã OTP do họ tự gõ).
@@ -57,6 +58,7 @@ export function saveVtvgo(token: string) {
 
 export function clearVtvgo() {
   emit({ token: '', exp: 0 });
+  void forgetCookies();
   SecureStore.deleteItemAsync(KEY).catch(() => {});
 }
 
