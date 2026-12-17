@@ -102,6 +102,53 @@ async function vtvgo(id: string): Promise<string[]> {
 // Video VTVgo+ có luồng không khóa bản quyền không (2.7). Lỗi mạng thì cứ cho thử phát.
 export const vodFree = (id: string) => vtvgo(`vod:${id}`).then((u) => u.length > 0, () => true);
 
+// 3.1: gói của tài khoản. Mỗi video VTVgo+ ghi gói cần có (planIDs: premium = VTVgo PLUS, msky = phim nước ngoài
+// One VTV Max, vtvsport, worldcup...; rỗng = miễn phí). Mỗi gói hỏi máy chủ một lần bằng phiên của người xem với một
+// video của gói đó: máy chủ cấp luồng (kể cả luồng có DRM) là xem được, báo lỗi là gói chưa mua. Nhớ 12 giờ; nâng gói thì
+// lần quét sau tự hiện lại. Chưa liên kết tài khoản hay lỗi mạng thì không biết, cứ để hiện.
+const PLAN_KEY = 'goi-vtvgo';
+let plans: Record<string, { ok: boolean; at: number; who: string }> | null = null;
+const planAsk = new Map<string, Promise<boolean | null>>();
+export async function planOk(plan: string, sampleId: string): Promise<boolean | null> {
+  const token = await vtvgoToken();
+  if (!token) return null;
+  const who = token.slice(-16);
+  if (!plans) plans = await AsyncStorage.getItem(PLAN_KEY).then((t) => (t ? JSON.parse(t) : {}), () => ({}));
+  const c = plans![plan];
+  if (c && c.who === who && Date.now() - c.at < 12 * 3600e3) return c.ok;
+  const k = `${plan}|${who}`;
+  if (!planAsk.has(k))
+    planAsk.set(
+      k,
+      (async () => {
+        try {
+          const ac = new AbortController();
+          const t = setTimeout(() => ac.abort(), 8000);
+          const r = await fetch(`${API}/live-channel/v21.0/playback/source`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+            body: JSON.stringify({ id: sampleId, isVOD: true, platform: 'webPC', appVersion: '20261210', deviceId: await deviceId() }),
+            signal: ac.signal,
+          }).finally(() => clearTimeout(t));
+          const j = await r.json().catch(() => ({}));
+          const code = String(j?.error?.code ?? '');
+          // Phiên hết hạn: không kết luận được.
+          if (/LOGIN|TOKEN|AUTH/i.test(code) || r.status === 401) return null;
+          const ok = !code && (j?.data?.sourceModes ?? []).length > 0;
+          if (!ok && !code && r.status >= 500) return null;
+          plans![plan] = { ok, at: Date.now(), who };
+          void AsyncStorage.setItem(PLAN_KEY, JSON.stringify(plans)).catch(() => {});
+          return ok;
+        } catch {
+          return null;
+        } finally {
+          setTimeout(() => planAsk.delete(k), 1000);
+        }
+      })(),
+    );
+  return planAsk.get(k)!;
+}
+
 // Luồng ghi sẵn trong trang xem công khai của HTV; trang đổi địa chỉ thì app đổi theo.
 async function fromPage(url: string) {
   const r = await req(url, {}, 5000);

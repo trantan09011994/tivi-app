@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, FlatList, Image, Pressable, ScrollView, ScrollViewInstance, StyleSheet, TextInput, View } from 'react-native';
-import { req, vodFree } from './api';
+import { planOk, req, vodFree } from './api';
 import { Channel, replay } from './channels';
 import { T } from './theme';
 import { G, useGlass } from './glass';
@@ -13,7 +13,7 @@ import { useVtvgo } from './vtvgo';
 // (luồng thường, không DRM: có cửa sổ nhỏ, xoay ngang); video nào chỉ có luồng khóa thì app mở trang VTVgo, không lách khóa.
 const API = 'https://api.vtvdigital.org/content/v21.0';
 // node: thẻ phim bộ (bấm vào ra danh sách tập của nhóm video này).
-export type Vod = { id: string; t: string; img: string; d: number; q: string; isNew: boolean; row: string; node?: string };
+export type Vod = { id: string; t: string; img: string; d: number; q: string; isNew: boolean; row: string; node?: string; plans?: string[] };
 type Row = { title: string; items: Vod[]; film?: boolean };
 
 const CHIPS: [string, RegExp | null][] = [
@@ -41,12 +41,20 @@ export const mmss = (s: number) =>
 
 let shelf: Promise<Row[]> | null = null;
 let shelfAt = 0;
-const toVod = (v: any, row: string): Vod => ({ id: String(v.id), t: String(v.title).trim(), img: v.images?.horizontal || v.images?.horizontalBig || v.images?.background || '', d: v.durationSecond || 0, q: String(v.definition || 'hd').toUpperCase(), isNew: JSON.stringify(v.labels ?? '').includes('MỚI'), row });
+const toVod = (v: any, row: string): Vod => ({ id: String(v.id), t: String(v.title).trim(), img: v.images?.horizontal || v.images?.horizontalBig || v.images?.background || '', d: v.durationSecond || 0, q: String(v.definition || 'hd').toUpperCase(), isNew: JSON.stringify(v.labels ?? '').includes('MỚI'), row, plans: Array.isArray(v.planIDs) && v.planIDs.length ? v.planIDs.map(String) : undefined });
 // Tìm video trong cả kho VTVgo (2.7).
 export async function searchVod(q: string): Promise<Vod[]> {
   const r = await req(`${API}/search/vod?q=${encodeURIComponent(q)}&limit=40`, {}, 9000);
   const list: any[] = JSON.parse(r.text).data?.vods ?? [];
-  return list.filter((v) => v?.id && v.title).map((v) => toVod(v, 'Tìm kiếm'));
+  return keepOk(list.filter((v) => v?.id && v.title).map((v) => toVod(v, 'Tìm kiếm')));
+}
+// Bỏ video thuộc gói chưa mua (dùng cho kết quả tìm và danh sách tập).
+async function keepOk(items: Vod[]): Promise<Vod[]> {
+  const sample = new Map<string, string>();
+  for (const v of items) for (const p of v.plans ?? []) if (!sample.has(p)) sample.set(p, v.id);
+  const ok = new Map<string, boolean | null>();
+  await Promise.all([...sample].map(async ([p, id]) => ok.set(p, await planOk(p, id))));
+  return items.filter((v) => !v.plans || v.plans.some((p) => ok.get(p) !== false));
 }
 async function loadShelf(): Promise<Row[]> {
   // 2.7: đủ mọi trang của trang chủ VTVgo (6 trang, khoảng 60 hàng), không chỉ 3 trang đầu.
@@ -94,8 +102,28 @@ async function loadShelf(): Promise<Row[]> {
     }
   };
   await Promise.all([run(), run(), run(), run()]);
-  const out = [...rows.filter((x): x is Row => !!x), ...series];
+  const out = await dropLocked([...rows.filter((x): x is Row => !!x), ...series]);
   if (!out.length) throw new Error('empty');
+  return out;
+}
+// 3.1: bỏ video thuộc gói tài khoản chưa mua (phim nước ngoài One VTV Max...): người xem bấm vào cũng không xem được.
+// Video miễn phí luôn giữ. Hàng còn dưới 3 video thì bỏ cả hàng.
+let hidden = 0;
+export const hiddenCount = () => hidden;
+async function dropLocked(rows: Row[]): Promise<Row[]> {
+  const sample = new Map<string, string>();
+  for (const r of rows) for (const v of r.items) for (const p of v.plans ?? []) if (!sample.has(p)) sample.set(p, v.id);
+  const ok = new Map<string, boolean | null>();
+  await Promise.all([...sample].map(async ([p, id]) => ok.set(p, await planOk(p, id))));
+  // Xem được khi: miễn phí, hoặc một trong các gói của video đã mua/chưa rõ.
+  const can = (v: Vod) => !v.plans || v.plans.some((p) => ok.get(p) !== false);
+  hidden = 0;
+  const out: Row[] = [];
+  for (const r of rows) {
+    const items = r.items.filter(can);
+    hidden += r.items.length - items.length;
+    if (items.length >= 3) out.push(items.length === r.items.length ? r : { ...r, items });
+  }
   return out;
 }
 // Các khối của một chuyên trang VTVgo (trang web gọi y như vậy: /section?id=<tên trang>&page=N).
@@ -298,7 +326,8 @@ function Detail({ v, rows, close, open, play, bottom }: { v: Vod | null; rows: R
     if (v.node) {
       // Phim bộ: danh sách tập (tập cũ trước).
       req(`${API}/vod/list-vod?nodeId=${v.node}&limit=60&sortBy=NEWEST`, {}, 9000)
-        .then((r) => live && setEps(((JSON.parse(r.text).data ?? []) as any[]).filter((e) => e?.id && e.title).map((e) => toVod(e, v.t)).reverse()))
+        .then((r) => keepOk(((JSON.parse(r.text).data ?? []) as any[]).filter((e) => e?.id && e.title).map((e) => toVod(e, v.t)).reverse()))
+        .then((x) => live && setEps(x))
         .catch(() => live && setEps([]));
       return () => void (live = false);
     }
