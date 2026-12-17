@@ -29,6 +29,7 @@ export type BState = {
   rules: number;
   err: string;
   safe?: boolean; // đã phải dựng lại gói bản an toàn
+  rv?: number; // phiên bản bộ luật riêng của app lúc dựng gói
   // 3.4: cài đặt thêm
   sugg: boolean; // gợi ý khi gõ
   newTab: 'fav' | 'home' | 'blank'; // tab mới mở ra gì
@@ -240,12 +241,14 @@ export function setAllow(host: string, off: boolean) {
   setB({ allow, at: Date.now() });
 }
 
+// Tăng số này khi đổi luật riêng của app (rules.ts) để máy dựng lại gói ngay lần mở sau, không chờ 3 ngày.
+const RV = 35;
 let busy: Promise<void> | null = null;
 // Tải các danh sách đang bật từ kho gốc, đổi sang luật của iPhone, ghi bản gốc rồi bản nạp.
 // Tên file đổi mỗi lần để iPhone biên dịch lại đúng bản mới; WebView mở sau đó mới dùng bản mới.
 export function refresh(force = false): Promise<void> {
   if (busy) return busy;
-  if (!force && hasRules() && Date.now() - s.at < DAYS * 864e5) return Promise.resolve();
+  if (!force && hasRules() && s.rv === RV && Date.now() - s.at < DAYS * 864e5) return Promise.resolve();
   busy = (async () => {
     try {
       const on = LISTS.filter((l) => s.lists[l.id]);
@@ -272,7 +275,7 @@ export function refresh(force = false): Promise<void> {
         f.write(p);
       });
       writeBlock(packs);
-      setB({ at: Date.now(), rules: built.reduce((n, p) => n + p.length, 0), err: '', safe: false });
+      setB({ at: Date.now(), rules: built.reduce((n, p) => n + p.length, 0), err: '', safe: false, rv: RV });
     } catch (e) {
       setB({ err: e instanceof Error ? e.message : 'Lỗi tải danh sách' });
     } finally {

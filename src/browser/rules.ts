@@ -104,6 +104,10 @@ export function betRules(): Rule[] {
   const out: Rule[] = BET.filter((b) => !/^[0-9a-f]+$/.test(b)).map((b) => ({ trigger: { 'url-filter': esc(b) }, action: { type: 'block' } }));
   const sel = BET.flatMap((b) => [`a[href*="${b}"]`, `img[src*="${b}"]`, `iframe[src*="${b}"]`]);
   for (let i = 0; i < sel.length; i += 40) out.push({ trigger: { 'url-filter': '.*' }, action: { type: 'css-display-none', selector: sel.slice(i, i + 40).join(', ') } });
+  // 3.5: khung QC cá cược của nhóm trang phim dùng chung mẫu (đầu trang, trên cùng, dưới trình phát, bật giữa trang, dính đáy)
+  // mà danh sách chung chưa có; ảnh QC lấy từ thư mục /qc/ của máy chủ riêng.
+  out.push({ trigger: { 'url-filter': 'vnsanstreamplay\\.xyz/qc/' }, action: { type: 'block' } });
+  out.push({ trigger: { 'url-filter': '.*' }, action: { type: 'css-display-none', selector: '#xxHeaderAd, #xxTopAd, #xxUnderAd, #xxPopAd, #qcol, .xx-ads, .ads-wrap, .hiadu, .top-banner-stack, .pop-inner' } });
   return out;
 }
 

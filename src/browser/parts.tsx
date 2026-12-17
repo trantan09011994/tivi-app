@@ -51,9 +51,9 @@ function Screen({ title, close, top, children, right }: { title: string; close: 
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: '#000', paddingTop: top, zIndex: 40 }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', padding: 12, gap: 8 }}>
-        <Text style={{ flex: 1, fontSize: 20, fontWeight: '800' }}>{title}</Text>
+        <Text style={{ flex: 1, fontSize: 20, fontWeight: '700' }}>{title}</Text>
         {right}
-        <Press label="Xong" onPress={close} style={{ padding: 8 }}><Text style={{ color: ACC, fontWeight: '700', fontSize: 16 }}>Xong</Text></Press>
+        <Press label="Xong" onPress={close} style={{ padding: 8 }}><Text style={{ color: ACC, fontWeight: '600', fontSize: 16 }}>Xong</Text></Press>
       </View>
       {children}
     </View>
@@ -101,7 +101,7 @@ export function History({ close, open, top, bottom }: { close: () => void; open:
     ['Tất cả', 0],
   ];
   return (
-    <Screen title="Dấu trang và lịch sử" close={close} top={top} right={<Press label="Xóa lịch sử" onPress={() => setAsk(!ask)} style={{ padding: 8 }}><Text style={{ color: '#ff6b6b', fontWeight: '700', fontSize: 15 }}>Xóa…</Text></Press>}>
+    <Screen title="Dấu trang và lịch sử" close={close} top={top} right={<Press label="Xóa lịch sử" onPress={() => setAsk(!ask)} style={{ padding: 8 }}><Text style={{ color: '#ff6b6b', fontSize: 15 }}>Xóa…</Text></Press>}>
       <View style={[st.find, { marginHorizontal: 12 }]}>
         <Ico d={I.search} size={16} color={GREY} />
         <TextInput value={q} onChangeText={setQ} placeholder="Tìm trong lịch sử" placeholderTextColor={GREY} autoCapitalize="none" autoCorrect={false} style={{ flex: 1, color: '#fff', fontSize: 15 }} />
@@ -110,7 +110,7 @@ export function History({ close, open, top, bottom }: { close: () => void; open:
         <View style={[st.group, { marginHorizontal: 12, marginTop: 10 }]}>
           <Text style={st.note}>Xóa lịch sử trong khoảng:</Text>
           {RANGES.map(([n, since]) => (
-            <Press key={n} label={`Xóa ${n}`} onPress={() => (forget(since), setAsk(false))} style={st.btn}><Text style={{ fontWeight: '700', color: '#ff8a8a' }}>{n}</Text></Press>
+            <Press key={n} label={`Xóa ${n}`} onPress={() => (forget(since), setAsk(false))} style={st.btn}><Text style={{ color: '#ff8a8a' }}>{n}</Text></Press>
           ))}
         </View>
       )}
@@ -165,17 +165,17 @@ export function PageMenu({ url, desk, priv, close, onDesk, onHistory, onMark, on
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Press label="Về Xem Tivi" onPress={onExit} style={st.big2}>
             <Ico d={I.tv} size={22} />
-            <Text style={{ fontSize: 14, fontWeight: '700' }}>Về Tivi</Text>
+            <Text style={{ fontSize: 14 }}>Về Tivi</Text>
           </Press>
           <Press label="Cài đặt trình duyệt" onPress={onSettings} style={st.big2}>
             <Ico d={I.gear} size={22} />
-            <Text style={{ fontSize: 14, fontWeight: '700' }}>Cài đặt</Text>
+            <Text style={{ fontSize: 14 }}>Cài đặt</Text>
           </Press>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Press label="Chữ nhỏ hơn" onPress={() => z(-10)} style={[st.btn, { flex: 1 }]}><Text style={{ fontSize: 13, fontWeight: '700' }}>A</Text></Press>
-          <Text style={{ width: 56, textAlign: 'center', fontWeight: '700' }}>{b.zoom}%</Text>
-          <Press label="Chữ lớn hơn" onPress={() => z(10)} style={[st.btn, { flex: 1 }]}><Text style={{ fontSize: 19, fontWeight: '700' }}>A</Text></Press>
+          <Press label="Chữ nhỏ hơn" onPress={() => z(-10)} style={[st.btn, { flex: 1 }]}><Text style={{ fontSize: 13 }}>A</Text></Press>
+          <Text style={{ width: 56, textAlign: 'center' }}>{b.zoom}%</Text>
+          <Press label="Chữ lớn hơn" onPress={() => z(10)} style={[st.btn, { flex: 1 }]}><Text style={{ fontSize: 19 }}>A</Text></Press>
         </View>
         <Press label={desk ? 'Yêu cầu trang di động' : 'Yêu cầu trang máy tính'} onPress={onDesk} style={st.line2}>
           <Ico d={desk ? I.phone : I.desk} size={19} />
@@ -232,7 +232,7 @@ function Seg<T extends string | number>({ v, items, set }: { v: T; items: [T, st
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
       {items.map(([k, n]) => (
-        <Press key={String(k)} label={n} onPress={() => set(k)} style={[st.chip, v === k && st.chipOn]}><Text style={{ fontSize: 13, fontWeight: '700' }}>{n}</Text></Press>
+        <Press key={String(k)} label={n} onPress={() => set(k)} style={[st.chip, v === k && st.chipOn]}><Text style={{ fontSize: 13 }}>{n}</Text></Press>
       ))}
     </View>
   );
@@ -332,7 +332,7 @@ export function Settings({ close, top, bottom, clearData, onDownloads }: { close
               {b.allow.map((h) => (
                 <View key={h} style={st.line}>
                   <Text style={{ flex: 1, color: GREY }}>{h}</Text>
-                  <Press label={`Bật lại chặn cho ${h}`} onPress={() => setAllow(h, false)} style={{ padding: 6 }}><Text style={{ color: ACC, fontWeight: '700' }}>Bật lại</Text></Press>
+                  <Press label={`Bật lại chặn cho ${h}`} onPress={() => setAllow(h, false)} style={{ padding: 6 }}><Text style={{ color: ACC }}>Bật lại</Text></Press>
                 </View>
               ))}
             </View>
@@ -342,9 +342,9 @@ export function Settings({ close, top, bottom, clearData, onDownloads }: { close
             <View style={{ gap: 8, paddingVertical: 8 }}>
               <Text style={st.note}>iPhone không cho app tự đổi DNS. Bật cho cả máy bằng app 1.1.1.1 hoặc hồ sơ DNS (chỉ dùng một cách).</Text>
               <Text style={[st.note, { color: '#ffd60a' }]}>Nhiều trang báo "không kết nối được máy chủ": trong app 1.1.1.1 chọn chế độ "1.1.1.1" (chỉ DNS), đừng chọn WARP vì hay bị nhà mạng chặn. Vẫn lỗi thì tắt 1.1.1.1.</Text>
-              <Press label="Mở app 1.1.1.1 trên App Store" onPress={() => void Linking.openURL(WARP).catch(() => {})} style={st.btn}><Text style={{ fontWeight: '700' }}>App 1.1.1.1 (App Store)</Text></Press>
+              <Press label="Mở app 1.1.1.1 trên App Store" onPress={() => void Linking.openURL(WARP).catch(() => {})} style={st.btn}><Text style={{}}>App 1.1.1.1 (App Store)</Text></Press>
               {DNS.map(([n, f]) => (
-                <Press key={f} label={`Cài hồ sơ ${n}`} onPress={() => void Linking.openURL(`${PROFILE}${f}.mobileconfig`).catch(() => {})} style={st.btn}><Text style={{ fontWeight: '700' }}>Hồ sơ {n}</Text></Press>
+                <Press key={f} label={`Cài hồ sơ ${n}`} onPress={() => void Linking.openURL(`${PROFILE}${f}.mobileconfig`).catch(() => {})} style={st.btn}><Text style={{}}>Hồ sơ {n}</Text></Press>
               ))}
               <Text style={st.note}>Hồ sơ: Cài đặt › Đã tải hồ sơ › Cài đặt. Gỡ ở Cài đặt chung › VPN & Quản lý thiết bị.</Text>
             </View>
@@ -352,7 +352,7 @@ export function Settings({ close, top, bottom, clearData, onDownloads }: { close
           <Row
             t="Xóa lịch sử và dữ liệu trang web"
             d={done || 'Lịch sử, bộ nhớ đệm, cookie của Trình duyệt (phần Tivi giữ nguyên)'}
-            right={<Text style={{ color: '#ff6b6b', fontWeight: '700' }}>Xóa</Text>}
+            right={<Text style={{ color: '#ff6b6b' }}>Xóa</Text>}
             onPress={() => {
               forget(0);
               clearData();
@@ -405,7 +405,7 @@ export function MediaList({ list, page, close, top, bottom, onDownloads }: { lis
     Alert.alert(`Tải ${name[m.kind].toLowerCase()} này?`, `${m.name || m.url.split('/').pop()?.split('?')[0]}\nTừ ${hostOf(m.url)}`, [{ text: 'Thôi', style: 'cancel' }, { text: 'Tải', onPress: go }]);
   };
   return (
-    <Screen title="Tải về trên trang này" close={close} top={top} right={<Press label="Mục đã tải" onPress={onDownloads} style={{ padding: 8 }}><Text style={{ color: ACC, fontWeight: '700' }}>Đã tải</Text></Press>}>
+    <Screen title="Tải về trên trang này" close={close} top={top} right={<Press label="Mục đã tải" onPress={onDownloads} style={{ padding: 8 }}><Text style={{ color: ACC }}>Đã tải</Text></Press>}>
       <View style={{ paddingHorizontal: 12, paddingBottom: 8 }}>
         <Seg v={kind} items={[['all', `Tất cả ${list?.length ?? ''}`], ['video', 'Video'], ['image', 'Ảnh'], ['audio', 'Nhạc'], ['file', 'Tệp']]} set={setKind} />
       </View>
@@ -414,12 +414,12 @@ export function MediaList({ list, page, close, top, bottom, onDownloads }: { lis
         {!!list && !shown.length && <Text style={st.note}>Không thấy tệp nào tải được. Video phát dạng luồng (có khóa hoặc trực tiếp) không tải được.</Text>}
         {shown.map((m) => (
           <View key={m.url} style={st.row}>
-            {m.kind === 'image' ? <Image source={{ uri: m.url }} style={{ width: 54, height: 54, borderRadius: 8, backgroundColor: '#111' }} /> : <View style={st.mtile}><Text style={{ fontSize: 12, fontWeight: '800', color: GREY }}>{name[m.kind].toUpperCase()}</Text></View>}
+            {m.kind === 'image' ? <Image source={{ uri: m.url }} style={{ width: 54, height: 54, borderRadius: 8, backgroundColor: '#111' }} /> : <View style={st.mtile}><Text style={{ fontSize: 12, color: GREY }}>{name[m.kind].toUpperCase()}</Text></View>}
             <View style={{ flex: 1 }}>
-              <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: '600' }}>{m.name || m.url.split('/').pop()?.split('?')[0] || 'Không tên'}</Text>
+              <Text numberOfLines={1} style={{ fontSize: 14 }}>{m.name || m.url.split('/').pop()?.split('?')[0] || 'Không tên'}</Text>
               <Text numberOfLines={1} style={st.note}>{name[m.kind]}{(/\.([a-z0-9]{2,4})(\?|#|$)/i.exec(m.url)?.[1] ?? '').replace(/^./, (x) => ` ${x}`).toUpperCase()}{m.w ? ` · ${m.w}×${m.h}` : ''} · {hostOf(m.url)}</Text>
             </View>
-            <Press label={`Tải ${m.name}`} onPress={() => get(m)} style={[st.chip, got.includes(m.url) && st.chipOn]}><Text style={{ fontSize: 13, fontWeight: '700', color: got.includes(m.url) ? GREY : ACC }}>{got.includes(m.url) ? 'Đã thêm' : 'Tải'}</Text></Press>
+            <Press label={`Tải ${m.name}`} onPress={() => get(m)} style={[st.chip, got.includes(m.url) && st.chipOn]}><Text style={{ fontSize: 13, color: got.includes(m.url) ? GREY : ACC }}>{got.includes(m.url) ? 'Đã thêm' : 'Tải'}</Text></Press>
           </View>
         ))}
       </ScrollView>
@@ -431,7 +431,7 @@ export function MediaList({ list, page, close, top, bottom, onDownloads }: { lis
 export function Downloads({ close, top, bottom }: { close: () => void; top: number; bottom: number }) {
   const jobs = useJobs();
   return (
-    <Screen title="Mục đã tải" close={close} top={top} right={jobs.some((j) => j.state === 'xong' || j.state === 'loi') ? <Press label="Xóa mục đã xong" onPress={() => void clearDone()} style={{ padding: 8 }}><Text style={{ color: ACC, fontWeight: '700' }}>Xóa hết</Text></Press> : undefined}>
+    <Screen title="Mục đã tải" close={close} top={top} right={jobs.some((j) => j.state === 'xong' || j.state === 'loi') ? <Press label="Xóa mục đã xong" onPress={() => void clearDone()} style={{ padding: 8 }}><Text style={{ color: ACC }}>Xóa hết</Text></Press> : undefined}>
       <ScrollView contentContainerStyle={{ padding: 12, paddingBottom: bottom + 30, gap: 8 }}>
         {!jobs.length && <Text style={st.note}>Chưa tải gì. Mở một trang, bấm aA › Tải về trên trang này.</Text>}
         {jobs.map((j) => {
@@ -440,9 +440,9 @@ export function Downloads({ close, top, bottom }: { close: () => void; top: numb
           return (
             <View key={j.id} style={[st.row, { flexDirection: 'column', alignItems: 'stretch', gap: 6 }]}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Text numberOfLines={1} style={{ flex: 1, fontSize: 14, fontWeight: '600' }}>{j.name || j.url.split('/').pop()?.split('?')[0]}</Text>
-                {j.state === 'tai' && <Press label="Tạm dừng" onPress={() => void pause(j.id)} style={st.chip}><Text style={{ fontSize: 13, fontWeight: '700' }}>Dừng</Text></Press>}
-                {j.state === 'dung' && <Press label="Tải tiếp" onPress={() => void resume(j.id)} style={st.chip}><Text style={{ fontSize: 13, fontWeight: '700', color: ACC }}>Tiếp</Text></Press>}
+                <Text numberOfLines={1} style={{ flex: 1, fontSize: 14 }}>{j.name || j.url.split('/').pop()?.split('?')[0]}</Text>
+                {j.state === 'tai' && <Press label="Tạm dừng" onPress={() => void pause(j.id)} style={st.chip}><Text style={{ fontSize: 13 }}>Dừng</Text></Press>}
+                {j.state === 'dung' && <Press label="Tải tiếp" onPress={() => void resume(j.id)} style={st.chip}><Text style={{ fontSize: 13, color: ACC }}>Tiếp</Text></Press>}
                 {j.state === 'xong' && !!j.path && <Press label="Chia sẻ" onPress={() => void Share.share({ url: j.path! }).catch(() => {})} style={st.chip}><Ico d={I.share} size={16} /></Press>}
                 <Press label="Xóa" onPress={() => void remove(j.id)} style={{ padding: 6 }}><Ico d={I.trash} size={18} color={GREY} /></Press>
               </View>
@@ -462,7 +462,7 @@ export const st = StyleSheet.create({
   group: { borderRadius: 16, padding: 12, gap: 10, backgroundColor: 'rgba(0,0,0,0.72)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   line: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40 },
   line2: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, paddingHorizontal: 6 },
-  h: { fontSize: 13, fontWeight: '700', color: GREY, marginLeft: 6 },
+  h: { fontSize: 13, color: GREY, marginLeft: 16 },
   note: { fontSize: 12, color: GREY, lineHeight: 17 },
   btn: { height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.82)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.72)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },

@@ -166,8 +166,11 @@ export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull
     const dh = (dw * 9) / 16;
     const full = Math.max(box.w / dw, box.h / (dh * (1 - 2 * bars)));
     if (level >= 2) return full;
-    // 3.4: mức giữa phóng tới đúng mép vùng an toàn ngang, tức là sát mép đảo động (Dynamic Island), không lấn vào.
-    const safe = (box.w - 2 * Math.max(insets.left, insets.right)) / dw;
+    // 3.5: mức giữa phóng tới sát mép trong của đảo động (Dynamic Island), không chừa lề an toàn thừa.
+    // Khi xoay ngang, vùng an toàn bên đảo là ~59 điểm nhưng đảo chỉ chiếm tới ~49 điểm tính từ mép máy (cách mép ~11, rộng ~37):
+    // lấy vùng an toàn trừ 10 là đúng mép đảo. Hai bên bằng nhau để hình nằm giữa.
+    const edge = Math.max(0, Math.max(insets.left, insets.right) - 10);
+    const safe = (box.w - 2 * edge) / dw;
     if (safe > 1.01) return Math.min(full, safe);
     const fit = Math.min(box.w / dw, box.h / (dh * (1 - 2 * bars)));
     return bars > 0 && fit > 1.01 ? fit : 1 + (full - 1) / 2;

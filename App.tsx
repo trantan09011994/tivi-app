@@ -2,7 +2,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { isVod } from './src/rec/ui';
 import { StatusBar } from 'expo-status-bar';
 import { Component, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Animated, AppState, Easing, LayoutAnimation, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, Animated, AppState, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getEpg, hhmm, Program, scan, vnDay, warm } from './src/api';
 import { Channel, replay } from './src/channels';
@@ -288,13 +288,25 @@ function Root() {
     if (wide || two || !isVod(e.ch)) setUpFull(false);
   }, [wide, !!two, e.ch.id]);
   const big = wide || upFull;
-  // 3.4: vào/ra toàn màn hình thì khung hình co giãn mượt (0,35 giây) theo nhịp xoay màn hình của iOS,
-  // không giật khung; video không nạp lại. Gọi ngay trong lần vẽ đổi trạng thái để iOS gắn hoạt ảnh vào đúng lần đổi đó.
+  // 3.5: vào/ra toàn màn hình: khung hình co giãn mượt 0,35 giây (thay cho LayoutAnimation của 3.4, trên máy thật không chạy).
+  // Ra khỏi toàn màn hình: khung bắt đầu cao bằng cả màn dọc rồi thu dần về khung trên cùng, hình (giữ tỉ lệ) trôi lên đúng chỗ.
+  // Vào toàn màn hình: khung bắt đầu từ cỡ khung dọc rồi nở ra. Video không nạp lại, chỉ đổi cỡ khung chứa.
   const wasBig = useRef(big);
+  const lastH = useRef(0);
+  const lastTop = useRef(0);
+  const flyV = useRef(new Animated.Value(1)).current;
+  const [fly, setFly] = useState<{ h: number; top: number } | null>(null);
   if (wasBig.current !== big) {
     wasBig.current = big;
-    LayoutAnimation.configureNext({ duration: 350, update: { type: LayoutAnimation.Types.easeInEaseOut }, create: { type: LayoutAnimation.Types.easeInEaseOut, property: LayoutAnimation.Properties.opacity }, delete: { type: LayoutAnimation.Types.easeInEaseOut, property: LayoutAnimation.Properties.opacity } });
+    flyV.setValue(0);
+    setFly(big ? { h: lastH.current || H, top: lastTop.current } : { h: H, top: 0 });
   }
+  useEffect(() => {
+    if (!fly) return;
+    const a = Animated.timing(flyV, { toValue: 1, duration: 350, easing: Easing.out(Easing.cubic), useNativeDriver: false });
+    a.start(({ finished }) => finished && setFly(null));
+    return () => a.stop();
+  }, [fly]);
 
   const { cur, next } = onAir(e.ch);
   at.current.cur = cur;
@@ -327,6 +339,13 @@ function Root() {
   // Trang THVLi có lúc hỏi tuổi, đăng nhập nên cần khung cao hơn 16:9 để bấm. Đài địa phương thì khung luôn giữ nguyên cỡ.
   const boxH = big ? H : !two && e.web && !e.cinema && e.ch.group !== 'DP' ? Math.round(H * 0.56) : V;
   const tall = V + ROW2;
+  const topY = big ? 0 : insets.top;
+  if (!fly) {
+    lastH.current = boxH;
+    lastTop.current = topY;
+  }
+  const hFrame = fly ? flyV.interpolate({ inputRange: [0, 1], outputRange: [fly.h, boxH] }) : boxH;
+  const yFrame = fly ? flyV.interpolate({ inputRange: [0, 1], outputRange: [fly.top, topY] }) : topY;
   const open = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     Animated.timing(open, { toValue: two ? 1 : 0, duration: 280, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
@@ -341,13 +360,13 @@ function Root() {
   return (
     <View style={bg}>
       <StatusBar style="light" hidden={big} />
-      <Animated.View key="player" style={{ marginTop: big ? 0 : insets.top, height: big ? H : open.interpolate({ inputRange: [0, 1], outputRange: [boxH, tall * 2] }), width: W, backgroundColor: '#000', overflow: 'hidden' }}>
+      <Animated.View key="player" style={{ marginTop: yFrame, height: big || !two ? hFrame : open.interpolate({ inputRange: [0, 1], outputRange: [boxH, tall * 2] }), width: W, backgroundColor: '#000', overflow: 'hidden' }}>
         {E.map((x, i) => (
           // Xem ngang chỉ còn khung có tiếng; khung kia vẫn giữ sẵn bên ngoài, về dọc là có ngay.
-          <Animated.View key={i} pointerEvents={i === main || dual ? 'auto' : 'none'} style={[frame, { height: split ? tall : boxH, zIndex: i === main ? 2 : 1, opacity: i === main || (dual && !big) ? 1 : 0 }, !big && { transform: [{ translateY: slide[i].interpolate({ inputRange: [0, 1], outputRange: [0, tall] }) }] }]}>
-            <View style={{ height: split ? V : boxH, overflow: 'hidden' }}>
+          <Animated.View key={i} pointerEvents={i === main || dual ? 'auto' : 'none'} style={[frame, { height: split ? tall : hFrame, zIndex: i === main ? 2 : 1, opacity: i === main || (dual && !big) ? 1 : 0 }, !big && { transform: [{ translateY: slide[i].interpolate({ inputRange: [0, 1], outputRange: [0, tall] }) }] }]}>
+            <Animated.View style={{ height: split ? V : hFrame, overflow: 'hidden' }}>
               <Player e={x} wide={big} tall={upFull} insets={insets} title={i === main ? cur?.title : undefined} focus={i === main} aim={dual && i === aimI} dual={dual} onStep={(d) => step(i, d)} onSources={sources} onFull={full} onRec={recAt[i]} />
-            </View>
+            </Animated.View>
             {split && (i === main || dual) && <FrameRow ch={x.ch} title={name(x.ch)} sound={i === main && !x.muted} aim={dual && i === aimI} onAim={() => setAim(i)} onSound={() => (i === main ? x.toggleMute() : focus(i))} onRec={recAt[i]} onClose={() => shut(i)} />}
           </Animated.View>
         ))}

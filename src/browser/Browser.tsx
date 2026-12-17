@@ -75,15 +75,15 @@ function Oops({ code, url, retry, unblock }: { code: number; url: string; retry:
   return (
     <View style={{ flex: 1, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center', padding: 28, gap: 12 }}>
       <Ico d={I.reload} size={34} color={GREY} />
-      <Text style={{ fontSize: 21, fontWeight: '800', textAlign: 'center' }}>{t}</Text>
+      <Text style={{ fontSize: 21, fontWeight: '700', textAlign: 'center' }}>{t}</Text>
       <Text style={{ color: GREY, fontSize: 15, textAlign: 'center', lineHeight: 21 }}>{sub}</Text>
       <Text style={{ color: '#5c6066', fontSize: 12.5 }} numberOfLines={1}>{hostOf(url)}</Text>
       <Press label="Thử lại" onPress={retry} style={{ marginTop: 6, paddingHorizontal: 26, height: 44, borderRadius: 22, backgroundColor: ACC, justifyContent: 'center' }}>
-        <Text style={{ fontSize: 16, fontWeight: '700' }}>Thử lại</Text>
+        <Text style={{ fontSize: 16 }}>Thử lại</Text>
       </Press>
       {!!unblock && (
         <Press label="Mở không chặn" onPress={unblock} style={{ paddingHorizontal: 22, height: 40, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)', justifyContent: 'center' }}>
-          <Text style={{ fontSize: 15, fontWeight: '700', color: ACC }}>Mở không chặn trang này</Text>
+          <Text style={{ fontSize: 15, color: ACC }}>Mở không chặn trang này</Text>
         </Press>
       )}
     </View>
@@ -389,7 +389,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
         <Rise>
           <Press label="Mục đã tải" onPress={() => setPanel('dl')} style={[st.pill, { bottom: insets.bottom + FULL + 10 }]}>
             <Ico d={I.down} size={15} color={toast && !going.length ? '#30d158' : ACC} />
-            <Text style={{ fontSize: 13, fontWeight: '700' }}>
+            <Text style={{ fontSize: 13 }}>
               {going.length ? `Đang tải ${going.length} mục · ${going.some((j) => j.total > 0) ? `${Math.round((going.reduce((a, j) => a + j.got, 0) / Math.max(1, going.reduce((a, j) => a + j.total, 0))) * 100)}%` : size(going.reduce((a, j) => a + j.got, 0))}` : toast}
             </Text>
           </Press>
@@ -405,8 +405,8 @@ export function Browser({ onBack }: { onBack: () => void }) {
         <Animated.View style={{ opacity: bar }} pointerEvents={up ? 'auto' : 'none'}>
           <View style={st.url}>
             <Press label="Bảng trang" onPress={() => setPanel('menu')} style={{ paddingRight: 4, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Text style={{ fontSize: 13, fontWeight: '800' }}>
-                a<Text style={{ fontSize: 17, fontWeight: '800' }}>A</Text>
+              <Text style={{ fontSize: 13 }}>
+                a<Text style={{ fontSize: 17 }}>A</Text>
               </Text>
               <Shield on={b.block && !b.allow.includes(hostOf(tab.url))} />
             </Press>
@@ -461,7 +461,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
                   {favs.map((f) => (
                     <Press key={f.url} label={f.title} onPress={() => go(f.url)} style={{ width: '25%', alignItems: 'center', gap: 6, paddingVertical: 10 }}>
-                      <View style={[st.fav, { backgroundColor: tile(f.url) }]}><Text style={{ fontSize: 22, fontWeight: '800' }}>{(f.title.trim()[0] ?? '?').toUpperCase()}</Text></View>
+                      <View style={[st.fav, { backgroundColor: tile(f.url) }]}><Text style={{ fontSize: 22 }}>{(f.title.trim()[0] ?? '?').toUpperCase()}</Text></View>
                       <Text numberOfLines={1} style={{ fontSize: 12, color: '#d8dade', maxWidth: 76 }}>{f.title}</Text>
                     </Press>
                   ))}
@@ -524,7 +524,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
             {shownTabs.map(([t, i]) => (
               <Press key={t.id} label={`Mở tab ${t.title}`} onPress={() => (setB({ cur: i }), setGrid(false))} style={[st.card, { width: (width - 36) / 2 }, i === b.cur && { borderColor: ACC }]}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <Text style={{ flex: 1, fontSize: 13, fontWeight: '700' }} numberOfLines={1}>{t.title || hostOf(t.url)}</Text>
+                  <Text style={{ flex: 1, fontSize: 13 }} numberOfLines={1}>{t.title || hostOf(t.url)}</Text>
                   <Press label="Đóng tab" onPress={() => closeTab(t.id)} style={{ padding: 4 }}><Ico d={I.stop} size={14} /></Press>
                 </View>
                 <View style={{ flex: 1, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.05)', alignItems: 'center', justifyContent: 'center', padding: 6 }}>
@@ -538,13 +538,13 @@ export function Browser({ onBack }: { onBack: () => void }) {
             <BlurView intensity={50} tint="dark" style={StyleSheet.absoluteFill} />
             <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(22,22,24,0.84)' }]} />
             <View style={st.hair} />
-            <Press label="Về Xem Tivi" onPress={onBack} style={[st.tool, { width: 62, flexDirection: 'row', gap: 4 }]}><TvIco /><Text style={{ color: GREY, fontWeight: '600', fontSize: 13 }}>Tivi</Text></Press>
+            <Press label="Về Xem Tivi" onPress={onBack} style={[st.tool, { width: 62, flexDirection: 'row', gap: 4 }]}><TvIco /><Text style={{ color: GREY, fontSize: 13 }}>Tivi</Text></Press>
             <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
-              <Press label="Tab riêng tư" onPress={() => setPrivView(true)} style={[ps.chip, privView && ps.chipOn]}><Text style={{ fontSize: 13, fontWeight: '700' }}>Riêng tư</Text></Press>
-              <Press label="Tab thường" onPress={() => setPrivView(false)} style={[ps.chip, !privView && ps.chipOn]}><Text style={{ fontSize: 13, fontWeight: '700' }}>{b.tabs.filter((t) => !t.priv).length} tab</Text></Press>
+              <Press label="Tab riêng tư" onPress={() => setPrivView(true)} style={[ps.chip, privView && ps.chipOn]}><Text style={{ fontSize: 13 }}>Riêng tư</Text></Press>
+              <Press label="Tab thường" onPress={() => setPrivView(false)} style={[ps.chip, !privView && ps.chipOn]}><Text style={{ fontSize: 13 }}>{b.tabs.filter((t) => !t.priv).length} tab</Text></Press>
             </View>
             <Press label="Tab mới" onPress={freshTab} style={st.tool}><Ico d={I.plus} /></Press>
-            <Press label="Xong" onPress={() => setGrid(false)} style={[st.tool, { width: 52 }]}><Text style={{ color: BLUE, fontWeight: '700', fontSize: 16 }}>Xong</Text></Press>
+            <Press label="Xong" onPress={() => setGrid(false)} style={[st.tool, { width: 52 }]}><Text style={{ color: BLUE, fontWeight: '600', fontSize: 16 }}>Xong</Text></Press>
           </View>
         </View>
       )}
@@ -576,7 +576,7 @@ const st = StyleSheet.create({
   url: { height: 44, marginTop: 8, marginHorizontal: 12, borderRadius: 12, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(118,118,128,0.24)', overflow: 'hidden' },
   tools: { flexDirection: 'row', justifyContent: 'space-around', height: 52, alignItems: 'center', paddingHorizontal: 4 },
   tool: { width: 44, height: 36, alignItems: 'center', justifyContent: 'center' },
-  h: { fontSize: 20, fontWeight: '800', marginBottom: 8, marginTop: 4 },
+  h: { fontSize: 20, fontWeight: '700', marginBottom: 8, marginTop: 4 },
   fav: { width: 60, height: 60, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   clear: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#8e8e93', alignItems: 'center', justifyContent: 'center' },
   card: { height: 190, borderRadius: 16, padding: 8, gap: 6, backgroundColor: 'rgba(0,0,0,0.72)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.12)' },
