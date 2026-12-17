@@ -7,6 +7,7 @@ import { captureRef } from 'react-native-view-shot';
 import { WebView, WebViewNavigation } from 'react-native-webview';
 import { EdgeHold } from '../edgehold';
 import { useGlass } from '../glass';
+import { BET } from './rules';
 import { Press, tap, Text } from '../ui';
 import { download, kindOf, Media, noDownload, SCAN_JS, size, useJobs } from './dl';
 import { ACC, Downloads, Glass, GREY, History, I, Ico, MediaList, PageMenu, Rise, Settings, Shield, st as ps } from './parts';
@@ -48,6 +49,19 @@ const AD_SEL = '#xxHeaderAd,#xxTopAd,#xxUnderAd,#xxPopAd,#qcol,#catfishm,.xx-ads
 const AD_CSS = AD_SEL.split(',').map((x) => `html body ${x}${x.startsWith('#') ? x.replace(/^#[\w-]+/, (m) => `[id="${m.slice(1)}"]`) : ''}`).join(',') + ',html body img[src*="vnsanstreamplay.xyz/qc/"]{display:none!important;visibility:hidden!important}';
 const AD_JS = `(function(){var S=${JSON.stringify(AD_SEL)},C=${JSON.stringify(AD_CSS)},q=0;function a(){var h=document.head||document.documentElement;if(!h||document.getElementById('xt-ad'))return;var s=document.createElement('style');s.id='xt-ad';s.textContent=C;h.appendChild(s)}function r(){q=0;a();try{document.querySelectorAll(S).forEach(function(e){if(e.style.getPropertyValue('display')!=='none')e.style.setProperty('display','none','important')})}catch(e){}}try{a()}catch(e){}document.addEventListener('DOMContentLoaded',function(){r();new MutationObserver(function(){if(!q)q=setTimeout(r,120)}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style']})});})();true;`;
 const POPUP_JS = `(function(){var t=0;['touchstart','pointerdown','click','keydown'].forEach(function(e){document.addEventListener(e,function(){t=Date.now()},true)});var o=window.open;window.open=function(){return Date.now()-t<1500?o.apply(window,arguments):null};})();true;`;
+
+// 4.2: tên miền quảng cáo/cá cược hay bật lên ở web phim (danh sách cá cược của bộ chặn + vài mạng quảng cáo bật trang).
+const POP_ADS = /(^|\.)(popads|popcash|propellerads|adsterra|exoclick|juicyads|hilltopads|clickadu|adcash|onclickads|richads|monetag|a-ads|trafficjunky|admaven|galaksion|pushhouse|evadav|rollerads|vnsanstreamplay)\./i;
+const adHost = (u: string) => {
+  const h = hostOf(u);
+  if (!h) return false;
+  if (POP_ADS.test(h)) return true;
+  const b = h.replace(/^www\./, '');
+  return BET.some((k) => b.startsWith(k) || b.includes(`.${k}`) || b.includes(`${k}.`));
+};
+const baseOf = (h: string) => h.split('.').slice(-2).join('.');
+// Đăng nhập, thanh toán… hay chuyển trang bằng mã: không chặn.
+const SAFE_JUMP = /(^|\.)(google\.com|google\.com\.vn|youtube\.com|facebook\.com|apple\.com|microsoftonline\.com|live\.com|zalo\.me|momo\.vn|vnpay\.vn|paypal\.com|vtv\.vn|vtvgo\.vn)$/i;
 
 const toUrl = (t: string) => {
   const x = t.trim();
@@ -147,6 +161,9 @@ type PageProps = {
 // cập nhật ngầm thì áp cho tab mở sau, không tải lại trang đang đọc.
 const Page = memo(function Page({ tab, active, block, zoom, popups, bottomPad, set, onNav, onScrollY, onNewTab, autoplay, deskAll, onMedia, onFile }: PageProps) {
   const lastY = useRef(0);
+  const touchAt = useRef(0);
+  const cur = useRef(tab.url);
+  cur.current = tab.url;
   const lastPct = useRef(0);
   const failed = useRef('');
   const ua = `XTWeb${block ? ' XTNoAds' : ''} ${UA_TAIL}`;
@@ -159,7 +176,7 @@ const Page = memo(function Page({ tab, active, block, zoom, popups, bottomPad, s
     ref.current?.injectJavaScript(zoomJs(zoom));
   }, [zoom]);
   return (
-    <View style={[StyleSheet.absoluteFill, !active && { opacity: 0 }]} pointerEvents={active ? 'auto' : 'none'}>
+    <View style={[StyleSheet.absoluteFill, !active && { opacity: 0 }]} pointerEvents={active ? 'auto' : 'none'} onTouchStart={() => void (touchAt.current = Date.now())}>
       <WebView
         ref={(r) => {
           (ref as { current: WebView<object> | null }).current = r;
@@ -211,6 +228,14 @@ const Page = memo(function Page({ tab, active, block, zoom, popups, bottomPad, s
         onFileDownload={() => Alert.alert('Trình duyệt không tải tệp', 'Liên kết này là tệp tải về. Trình duyệt của app chỉ để xem trang web.')}
         onShouldStartLoadWithRequest={(r) => {
           // Liên kết ra app khác (gọi điện, App Store, Zalo…): theo Cài đặt, hỏi trước hoặc mở luôn.
+          // 4.2: trang quảng cáo đã biết thì không mở (kể cả khung con).
+          if (/^https?:/i.test(r.url) && adHost(r.url)) return false;
+          // 4.2: trang tự chuyển CẢ trang đang xem sang tên miền khác bằng mã (không phải bấm link thật, không phải gửi biểu mẫu)
+          // ngay sau khi chạm: kiểu "chạm nút play là bị đá sang trang quảng cáo". Chặn, ở lại trang cũ.
+          if (r.isTopFrame && r.navigationType === 'other' && Date.now() - touchAt.current < 1500 && /^https?:/i.test(r.url)) {
+            const a = hostOf(cur.current), b2 = hostOf(r.url);
+            if (block && a && b2 && baseOf(a) !== baseOf(b2) && cur.current !== 'about:blank' && !SAFE_JUMP.test(b2)) return false;
+          }
           if (/^(https?|about|blob|data|file):/i.test(r.url)) return true;
           const go = () => void Linking.openURL(r.url).catch(() => {});
           if (bstate().ext === 'open') go();
@@ -392,7 +417,30 @@ export function Browser({ onBack }: { onBack: () => void }) {
     else if (d > 8) show(false);
   }).current;
   const setRef = useRef((id: number, r: WebView<object> | null) => void refs.set(id, r)).current;
-  const onNewTab = useRef((url: string) => newTab(url, !!bstate().tabs[bstate().cur]?.priv)).current;
+  // 4.2: trang tự mở tab mới (web phim hay bật trang quảng cáo khi chạm) thì mở PHÍA SAU, không nhảy lên che trang đang xem.
+  // Tên miền quảng cáo/cá cược đã biết thì chặn hẳn; nhiều tab bật liên tiếp trong 4 giây thì gộp lại thành một.
+  const lastBg = useRef({ id: 0, at: 0 });
+  const [bgNote, setBgNote] = useState<{ id: number; n: number } | null>(null);
+  const bgT = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onNewTab = useRef((url: string) => {
+    if (!url || adHost(url)) return;
+    const st0 = bstate();
+    const priv = !!st0.tabs[st0.cur]?.priv;
+    const now = Date.now();
+    const prev = st0.tabs.find((t) => t.id === lastBg.current.id);
+    let id: number;
+    if (prev && now - lastBg.current.at < 4000) {
+      id = prev.id;
+      setB({ tabs: st0.tabs.map((t) => (t.id === id ? { ...t, url, title: hostOf(url) } : t)) });
+    } else {
+      id = Math.max(0, ...st0.tabs.map((t) => t.id)) + 1;
+      setB({ tabs: [...st0.tabs, { id, url, title: hostOf(url), priv }] });
+    }
+    lastBg.current = { id, at: now };
+    setBgNote((x) => ({ id, n: x && x.id === id ? x.n : 1 }));
+    if (bgT.current) clearTimeout(bgT.current);
+    bgT.current = setTimeout(() => setBgNote(null), 2500);
+  }).current;
   const clearData = () => refs.forEach((r) => (r as unknown as { clearCache?: (all: boolean) => void } | null)?.clearCache?.(true));
 
   const H = 50;
@@ -453,6 +501,15 @@ export function Browser({ onBack }: { onBack: () => void }) {
       )}
 
       {/* 4.2: bỏ tính năng Tải về (người xem chỉ duyệt web bình thường). */}
+      {!!bgNote && edit === null && !grid && (
+        <Rise>
+          <Press label="Xem trang vừa mở phía sau" onPress={() => { const i = bstate().tabs.findIndex((t) => t.id === bgNote.id); if (i >= 0) setB({ cur: i }); setBgNote(null); }} style={[st.pill, { bottom: BOT + FULL + 10 }]}>
+            <TabsIco />
+            <Text style={{ fontSize: 14 }}>Đã mở 1 trang phía sau</Text>
+            <Text style={{ fontSize: 14, color: BLUE }}>Xem</Text>
+          </Press>
+        </Rise>
+      )}
 
       {/* 3.4: thanh dưới y như Safari: cố định sát đáy, tràn hết chiều ngang, ô địa chỉ trong thanh, 5 nút xanh bên dưới.
           Cuộn xuống thì thu lại còn dòng tên trang nhỏ; chạm dòng đó hoặc cuộn lên là hiện lại. */}
