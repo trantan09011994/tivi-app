@@ -176,8 +176,11 @@ export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull
     return bars > 0 && fit > 1.01 ? fit : 1 + (full - 1) / 2;
   })();
   useEffect(() => {
+    // 3.7: thoát toàn màn hình khi hình đang phóng (kênh có viền đen như HTV, tự phóng sau 10 giây) thì bỏ phóng ngay,
+    // để chỉ còn một chuyển động là khung co về dọc; trước đây hình vừa co khung vừa thu phóng nên trông giật.
+    if (!wide) return void (zs.stopAnimation(), zs.setValue(1));
     Animated.timing(zs, { toValue: zoom && !e.web ? fill : 1, duration: 350, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-  }, [zoom, !!e.web, fill]);
+  }, [zoom, !!e.web, fill, wide]);
   useEffect(() => {
     if (e.web) e.js(e.web, `window.__xtZoom&&__xtZoom(${zoom ? fill : 1})`);
   }, [zoom, fill, e.web]);

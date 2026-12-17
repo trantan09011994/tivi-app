@@ -375,7 +375,9 @@ function Root() {
         {E.map((x, i) => (
           // Xem ngang chỉ còn khung có tiếng; khung kia vẫn giữ sẵn bên ngoài, về dọc là có ngay.
           <Animated.View key={i} pointerEvents={i === main || dual ? 'auto' : 'none'} style={[frame, { height: split ? tall : fly ? Math.max(fly.h, boxH) : boxH, zIndex: i === main ? 2 : 1, opacity: i === main || (dual && !big) ? 1 : 0 }, !big && { transform: [{ translateY: slide[i].interpolate({ inputRange: [0, 1], outputRange: [0, tall] }) }] }]}>
-            <Animated.View style={{ height: split ? V : hFrame, overflow: 'hidden' }}>
+            {/* 3.7: kênh trang đài (VL1-5…): đổi cỡ WebView từng khung hình thì trang dựng lại không kịp, nên WebView nhảy cỡ
+                đúng một lần ngay từ đầu, rồi trượt êm từ giữa khung cũ về chỗ mới (khung ngoài vẫn co giãn như kênh thường). */}
+            <Animated.View style={x.web && fly && !split ? { height: boxH, transform: [{ translateY: flyV.interpolate({ inputRange: [0, 1], outputRange: [(fly.h - boxH) / 2, 0] }) }] } : { height: split ? V : hFrame, overflow: 'hidden' }}>
               <Player e={x} wide={big} tall={upFull} insets={insets} title={i === main ? cur?.title : undefined} focus={i === main} aim={dual && i === aimI} dual={dual} onStep={(d) => step(i, d)} onSources={sources} onFull={full} onRec={recAt[i]} />
             </Animated.View>
             {split && (i === main || dual) && <FrameRow ch={x.ch} title={name(x.ch)} sound={i === main && !x.muted} aim={dual && i === aimI} onAim={() => setAim(i)} onSound={() => (i === main ? x.toggleMute() : focus(i))} onRec={recAt[i]} onClose={() => shut(i)} />}
