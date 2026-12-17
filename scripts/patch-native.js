@@ -154,7 +154,14 @@ patch('expo-video', 'VideoModule.swift', [
 patch('react-native-webview', 'RNCWebViewImpl.m', [
   [
     '  if (_applicationNameForUserAgent) {\n    wkWebViewConfig.applicationNameForUserAgent',
-    `  if (_applicationNameForUserAgent && [_applicationNameForUserAgent containsString:@"XTNoAds"]) {
+    `  // 3.2: Trình duyệt (dấu "XTWeb") có kho dữ liệu riêng (iOS 17+): cookie, đăng nhập của trang web không lẫn với
+  // trang đài/VTVgo của phần Tivi; xóa dữ liệu duyệt không làm mất đăng nhập VTVgo. Tab riêng tư vẫn dùng kho tạm.
+  if (_applicationNameForUserAgent && [_applicationNameForUserAgent containsString:@"XTWeb"] && !_incognito) {
+    if (@available(iOS 17.0, *)) {
+      wkWebViewConfig.websiteDataStore = [WKWebsiteDataStore dataStoreForIdentifier:[[NSUUID alloc] initWithUUIDString:@"6F1C2B9E-3D4A-4C5B-9E8F-7A6B5C4D3E21"]];
+    }
+  }
+  if (_applicationNameForUserAgent && [_applicationNameForUserAgent containsString:@"XTNoAds"]) {
     WKUserContentController *xtUcc = wkWebViewConfig.userContentController;
     NSString *xtDir = [NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject stringByAppendingPathComponent:@"xt-block"];
     NSArray<NSString *> *xtFiles = [[NSFileManager defaultManager] contentsOfDirectoryAtPath:xtDir error:nil] ?: @[];
@@ -196,5 +203,15 @@ patch('react-native-webview', 'RNCWebViewImpl.m', [
   }
   if (_applicationNameForUserAgent) {
     wkWebViewConfig.applicationNameForUserAgent`,
+  ],
+  [
+    `  if (includeDiskFiles) {
+    [dataTypes addObjectsFromArray:@[`,
+    `  // 3.2: Trình duyệt xóa cả cookie, nhưng chỉ khi có kho riêng (iOS 17+), để không đụng tới phiên của phần Tivi.
+  if (@available(iOS 17.0, *)) {
+    if (includeDiskFiles && _applicationNameForUserAgent && [_applicationNameForUserAgent containsString:@"XTWeb"]) [dataTypes addObject:WKWebsiteDataTypeCookies];
+  }
+  if (includeDiskFiles) {
+    [dataTypes addObjectsFromArray:@[`,
   ],
 ], 'apple');

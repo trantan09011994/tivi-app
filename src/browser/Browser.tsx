@@ -1,104 +1,133 @@
-import { BlurView } from 'expo-blur';
-import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Keyboard, Linking, ScrollView, Share, StyleSheet, Switch, TextInput, useWindowDimensions, View } from 'react-native';
+import { memo, useEffect, useRef, useState } from 'react';
+import { Alert, Animated, Easing, Keyboard, Linking, ScrollView, Share, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import Svg, { Path, Rect } from 'react-native-svg';
 import { WebView, WebViewNavigation } from 'react-native-webview';
 import { TiviBack } from '../apps/kit';
 import { Press, tap, Text } from '../ui';
-import { LISTS } from './rules';
-import { bstate, hasRules, loaded, refresh, setB, Tab, useB } from './store';
+import { ACC, Glass, GREY, History, I, Ico, PageMenu, Settings, Shield, st as ps } from './parts';
+import { bstate, ENGINES, hasRules, HOME, hostOf, loaded, refresh, setB, suggest, Tab, useB, visit } from './store';
 
-// Trình duyệt (3.1): WKWebView thuần như Safari (không chèn mã nào vào trang) + bộ chặn quảng cáo của chính iPhone.
-// Giao diện kiểu Safari iOS: thanh địa chỉ nổi ở dưới, cuộn xuống thì thu gọn, cuộn lên hiện lại; nút lùi, tới,
-// chia sẻ, dấu trang, tab; trang tab dạng lưới. Kính tối đen như chủ đề iOS 26.
-const GREY = '#8a8f94';
-const ACC = '#4a99ff';
-// Trang của trình duyệt đánh dấu "XTNoAds" để phần iOS gắn bộ chặn (xem scripts/patch-native.js); tắt chặn thì bỏ dấu.
-const MARK = 'XTNoAds';
-// Ứng dụng 1.1.1.1 của Cloudflare trên App Store (cài từ App Store, không tính vào số app tự cài).
+// Trình duyệt (3.2): WKWebView thuần như Safari (không chèn mã chặn nào vào trang) + bộ chặn nội dung của chính iPhone.
+// Giao diện kiểu Safari iOS: thanh địa chỉ nổi ở dưới, cuộn xuống thu gọn, cuộn lên hiện lại; lùi, tới, chia sẻ, aA,
+// tab; lưới tab có tab Riêng tư; Lịch sử; gợi ý khi gõ địa chỉ. Kính tối đen như chủ đề iOS 26.
+// Dấu "XTWeb" (kho cookie riêng) và "XTNoAds" (gắn bộ chặn) để phần iOS nhận ra, xem scripts/patch-native.js.
+const UA_TAIL = 'Mobile/15E148 Safari/604.1';
+const DESK = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.6 Safari/605.1.15';
 let warm = false;
-const WARP = 'https://apps.apple.com/app/id1423538627';
-// Hồ sơ DNS-over-HTTPS của Cloudflare (kho mở paulmillr/encrypted-dns, MIT); iPhone mở bằng Safari rồi hỏi cài.
-const PROFILE = 'https://github.com/paulmillr/encrypted-dns/raw/master/profiles/';
-const DNS: [string, string][] = [
-  ['1.1.1.1 · nhanh, riêng tư', 'cloudflare-default-https'],
-  ['1.1.1.2 · chặn thêm mã độc', 'cloudflare-malware-https'],
-  ['1.1.1.3 · chặn mã độc + nội dung người lớn', 'cloudflare-family-https'],
-];
+// Số tab giữ sống cùng lúc (đổi qua lại không tải lại, giữ nguyên chỗ đang đọc và nút Lùi).
+const LIVE = 3;
 
-const host = (u: string) => {
-  try {
-    return new URL(u).hostname.replace(/^www\./, '');
-  } catch {
-    return u;
-  }
-};
-// Gõ địa chỉ thì mở thẳng, gõ chữ thì tìm Google.
 const toUrl = (t: string) => {
   const x = t.trim();
   if (/^https?:\/\//i.test(x)) return x;
   if (/^[^\s]+\.[a-z]{2,}(\/.*)?$/i.test(x)) return `https://${x}`;
-  return `https://www.google.com/search?q=${encodeURIComponent(x)}`;
+  const e = ENGINES.find((g) => g[0] === bstate().engine) ?? ENGINES[0];
+  return `${e[2]}${encodeURIComponent(x)}`;
 };
+const zoomJs = (z: number) => `try{document.documentElement.style.webkitTextSizeAdjust='${z}%'}catch(e){};true;`;
 
-const I = {
-  back: 'M15 5l-7 7 7 7',
-  fwd: 'M9 5l7 7-7 7',
-  share: 'M12 3v12M7.5 7.5L12 3l4.5 4.5M5 11v8a2 2 0 002 2h10a2 2 0 002-2v-8',
-  book: 'M5 4h10a3 3 0 013 3v13l-4-2.5L10 20l-5-3z',
-  reload: 'M20 11a8 8 0 10-2.3 5.7M20 5v6h-6',
-  stop: 'M6 6l12 12M18 6L6 18',
-  plus: 'M12 5v14M5 12h14',
-  gear: 'M12 15a3 3 0 100-6 3 3 0 000 6z',
-};
-const Ico = ({ d, size = 22, color = '#fff', on = true }: { d: string; size?: number; color?: string; on?: boolean }) => (
-  <Svg width={size} height={size} viewBox="0 0 24 24">
-    <Path d={d} stroke={on ? color : 'rgba(255,255,255,0.28)'} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-  </Svg>
-);
 const TabsIco = () => (
   <Svg width={22} height={22} viewBox="0 0 24 24">
     <Rect x={4} y={7} width={13} height={13} rx={3} stroke="#fff" strokeWidth={2} fill="none" />
     <Path d="M8 4h9a3 3 0 013 3v9" stroke="#fff" strokeWidth={2} fill="none" strokeLinecap="round" />
   </Svg>
 );
-const Shield = ({ on }: { on: boolean }) => (
-  <Svg width={15} height={15} viewBox="0 0 24 24">
-    <Path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z" fill={on ? '#41d67c' : 'none'} stroke={on ? '#41d67c' : GREY} strokeWidth={2} />
-  </Svg>
-);
 
-function Glass({ style, children, r = 22 }: { style?: object; children: React.ReactNode; r?: number }) {
+type Nav = { back: boolean; fwd: boolean; loading: boolean; pct: number };
+type PageProps = {
+  tab: Tab;
+  active: boolean;
+  block: boolean;
+  zoom: number;
+  popups: boolean;
+  bottomPad: number;
+  set: (id: number, r: WebView<object> | null) => void;
+  onNav: (id: number, n: Partial<Nav>, url?: string, title?: string) => void;
+  onScrollY: (dy: number, y: number) => void;
+  onNewTab: (url: string) => void;
+};
+// Một tab: một WKWebView. Tab không xem thì ẩn nhưng vẫn sống (tối đa LIVE tab).
+// Tạo lại (ở địa chỉ đang xem) chỉ khi đổi bản máy tính/di động, bật/tắt chặn, đổi trang ngoại lệ. Danh sách chặn
+// cập nhật ngầm thì áp cho tab mở sau, không tải lại trang đang đọc.
+const Page = memo(function Page({ tab, active, block, zoom, popups, bottomPad, set, onNav, onScrollY, onNewTab }: PageProps) {
+  const lastY = useRef(0);
+  const ua = `XTWeb${block ? ' XTNoAds' : ''} ${UA_TAIL}`;
+  const ref = useRef<WebView<object>>(null);
+  // Địa chỉ nạp chỉ lấy lúc tạo tab; sau đó trang tự đi, app chỉ đọc địa chỉ để hiện (đổi source là WebView tải lại).
+  const [start] = useState(tab.url);
+  useEffect(() => {
+    ref.current?.injectJavaScript(zoomJs(zoom));
+  }, [zoom]);
   return (
-    <View style={[{ borderRadius: r, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' }, style]}>
-      <BlurView intensity={40} tint="dark" style={StyleSheet.absoluteFill} />
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.72)' }]} />
-      {children}
+    <View style={[StyleSheet.absoluteFill, !active && { opacity: 0 }]} pointerEvents={active ? 'auto' : 'none'}>
+      <WebView
+        ref={(r) => {
+          (ref as { current: WebView<object> | null }).current = r;
+          set(tab.id, r);
+        }}
+        source={{ uri: start }}
+        applicationNameForUserAgent={ua}
+        userAgent={tab.desk ? `${DESK} ${ua}` : undefined}
+        incognito={!!tab.priv}
+        style={{ flex: 1, backgroundColor: '#000' }}
+        allowsBackForwardNavigationGestures
+        allowsInlineMediaPlayback
+        allowsPictureInPictureMediaPlayback
+        allowsFullscreenVideo
+        mediaPlaybackRequiresUserAction
+        allowsLinkPreview
+        javaScriptCanOpenWindowsAutomatically={!popups}
+        pullToRefreshEnabled
+        decelerationRate="normal"
+        injectedJavaScript={zoom !== 100 ? zoomJs(zoom) : undefined}
+        onNavigationStateChange={(n: WebViewNavigation) => onNav(tab.id, { back: n.canGoBack, fwd: n.canGoForward, loading: n.loading }, n.loading ? undefined : n.url, n.loading ? undefined : n.title)}
+        onLoadProgress={(e) => onNav(tab.id, { pct: e.nativeEvent.progress })}
+        onScroll={(e: { nativeEvent: { contentOffset: { y: number } } }) => {
+          const y = e.nativeEvent.contentOffset.y;
+          onScrollY(y - lastY.current, y);
+          lastY.current = y;
+        }}
+        contentInset={{ bottom: bottomPad }}
+        onOpenWindow={(e) => onNewTab(e.nativeEvent.targetUrl)}
+        onShouldStartLoadWithRequest={(r) => {
+          // Liên kết ra app khác (gọi điện, App Store, Zalo…): theo Cài đặt, hỏi trước hoặc mở luôn.
+          if (/^(https?|about|blob|data|file):/i.test(r.url)) return true;
+          const go = () => void Linking.openURL(r.url).catch(() => {});
+          if (bstate().ext === 'open') go();
+          else Alert.alert('Mở bằng app khác?', r.url.slice(0, 120), [{ text: 'Thôi', style: 'cancel' }, { text: 'Mở', onPress: go }]);
+          return false;
+        }}
+      />
     </View>
   );
-}
+});
 
 export function Browser({ onBack }: { onBack: () => void }) {
   const b = useB();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const web = useRef<WebView<object>>(null);
+  const refs = useRef(new Map<number, WebView<object> | null>()).current;
   const [ready, setReady] = useState(false);
-  const [nav, setNav] = useState({ back: false, fwd: false, loading: false, pct: 0 });
+  const [warming, setWarming] = useState(false);
+  const [navs, setNavs] = useState<Record<number, Nav>>({});
   const [edit, setEdit] = useState<string | null>(null);
   const [grid, setGrid] = useState(false);
-  const [menu, setMenu] = useState(false);
+  const [privView, setPrivView] = useState(false);
+  const [panel, setPanel] = useState<'' | 'menu' | 'hist' | 'set'>('');
+  const [recent, setRecent] = useState<number[]>([]);
   const bar = useRef(new Animated.Value(1)).current;
-  const lastY = useRef(0);
   const shown = useRef(true);
   const tab = b.tabs[b.cur] ?? b.tabs[0];
+  const nav = navs[tab.id] ?? { back: false, fwd: false, loading: false, pct: 0 };
+  const web = () => refs.get(tab.id) ?? null;
 
-  // Lần đầu: chờ bộ chặn sẵn sàng (tối đa 8 giây) rồi mới mở trang, để trang đầu tiên cũng sạch quảng cáo.
-  // Các lần sau mở ngay; danh sách cũ hơn 3 ngày thì cập nhật ngầm, tab mới sẽ dùng bản mới.
-  // Lần đầu mỗi phiên còn "làm nóng": một WebView ẩn nạp bộ luật vào bộ nhớ (lần đầu iPhone biên dịch mất 1-2 giây),
+  // Tab giữ sống: tab đang xem + vài tab vừa xem.
+  useEffect(() => setRecent((r) => [tab.id, ...r.filter((x) => x !== tab.id)].slice(0, LIVE)), [tab.id]);
+  const live = b.tabs.filter((t) => recent.includes(t.id) || t.id === tab.id);
+
+  // Lần đầu mỗi phiên "làm nóng": một WebView ẩn nạp bộ luật vào bộ nhớ (lần đầu iPhone biên dịch mất 1-2 giây),
   // sau đó mọi tab mở ra đã có sẵn bộ chặn ngay từ yêu cầu đầu tiên.
-  const [warming, setWarming] = useState(false);
   useEffect(() => {
     let on = true;
     void loaded.then(async () => {
@@ -108,7 +137,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
       if (!on) return;
       if (!bstate().block || warm) return setReady(true);
       setWarming(true);
-      setTimeout(() => on && (warm = true, setWarming(false), setReady(true)), had ? 500 : 1800);
+      setTimeout(() => on && ((warm = true), setWarming(false), setReady(true)), had ? 500 : 1800);
     });
     return () => void (on = false);
   }, []);
@@ -118,93 +147,108 @@ export function Browser({ onBack }: { onBack: () => void }) {
     shown.current = v;
     Animated.timing(bar, { toValue: v ? 1 : 0, duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   };
-  const setTab = (p: Partial<Tab>) => setB({ tabs: bstate().tabs.map((t, i) => (i === bstate().cur ? { ...t, ...p } : t)) });
+  const setTabBy = (id: number, p: Partial<Tab>) => setB({ tabs: bstate().tabs.map((t) => (t.id === id ? { ...t, ...p } : t)) });
   const go = (t: string) => {
     Keyboard.dismiss();
     setEdit(null);
-    setTab({ url: toUrl(t) });
+    const url = toUrl(t);
+    const w = web();
+    if (w) w.injectJavaScript(`location.href=${JSON.stringify(url)};true;`);
+    setTabBy(tab.id, { url });
   };
-  const newTab = () => {
+  const newTab = (url = HOME, priv = privView) => {
     const id = Math.max(0, ...bstate().tabs.map((t) => t.id)) + 1;
-    setB({ tabs: [...bstate().tabs, { id, url: 'https://www.google.com/', title: 'Google' }], cur: bstate().tabs.length });
+    setB({ tabs: [...bstate().tabs, { id, url, title: hostOf(url), priv }], cur: bstate().tabs.length });
     setGrid(false);
   };
-  const closeTab = (i: number) => {
-    const tabs = bstate().tabs.filter((_, k) => k !== i);
-    if (!tabs.length) tabs.push({ id: Date.now(), url: 'https://www.google.com/', title: 'Google' });
+  const closeTab = (id: number) => {
+    const all = bstate().tabs;
+    const i = all.findIndex((t) => t.id === id);
+    const tabs = all.filter((t) => t.id !== id);
+    if (!tabs.length) tabs.push({ id: id + 1, url: HOME, title: 'Google' });
     setB({ tabs, cur: Math.max(0, Math.min(bstate().cur - (i < bstate().cur ? 1 : 0), tabs.length - 1)) });
   };
   const marked = b.marks.some((m) => m.url === tab.url);
   const mark = () => {
     tap();
-    setB({ marks: marked ? b.marks.filter((m) => m.url !== tab.url) : [{ url: tab.url, title: tab.title || host(tab.url) }, ...b.marks].slice(0, 50) });
+    setB({ marks: marked ? b.marks.filter((m) => m.url !== tab.url) : [{ url: tab.url, title: tab.title || hostOf(tab.url) }, ...b.marks].slice(0, 100) });
   };
-  const onNav = (n: WebViewNavigation) => {
-    setNav((x) => ({ ...x, back: n.canGoBack, fwd: n.canGoForward, loading: n.loading }));
-    if (!n.loading && n.url && (n.url !== tab.url || n.title !== tab.title)) setTab({ url: n.url, title: n.title || host(n.url) });
-  };
+  const onNav = useRef((id: number, n: Partial<Nav>, url?: string, title?: string) => {
+    setNavs((x) => ({ ...x, [id]: { ...(x[id] ?? { back: false, fwd: false, loading: false, pct: 0 }), ...n } }));
+    if (!url) return;
+    const t = bstate().tabs.find((x) => x.id === id);
+    if (!t) return;
+    if (url !== t.url || (title && title !== t.title)) setTabBy(id, { url, title: title || hostOf(url) });
+    if (!t.priv) visit(url, title || '');
+  }).current;
+  const onScrollY = useRef((d: number, y: number) => {
+    if (y < 30 || d < -8) show(true);
+    else if (d > 8) show(false);
+  }).current;
+  const setRef = useRef((id: number, r: WebView<object> | null) => void refs.set(id, r)).current;
+  const onNewTab = useRef((url: string) => newTab(url, !!bstate().tabs[bstate().cur]?.priv)).current;
+  const clearData = () => refs.forEach((r) => (r as unknown as { clearCache?: (all: boolean) => void } | null)?.clearCache?.(true));
+
   const H = 50;
   const lift = bar.interpolate({ inputRange: [0, 1], outputRange: [H + 8, 0] });
+  const sug = edit !== null ? suggest(edit) : [];
+  const shownTabs = b.tabs.map((t, i) => [t, i] as const).filter(([t]) => !!t.priv === privView);
 
   return (
     <View style={{ flex: 1, backgroundColor: '#000' }}>
-      <View style={{ height: insets.top, backgroundColor: '#000' }} />
-      {ready && (
-        <WebView
-          key={`${tab.id}-${b.block ? 1 : 0}-${b.at}`}
-          ref={web}
-          source={{ uri: tab.url }}
-          applicationNameForUserAgent={b.block ? `${MARK} Mobile/15E148 Safari/604.1` : 'Mobile/15E148 Safari/604.1'}
-          style={{ flex: 1, backgroundColor: '#000' }}
-          allowsBackForwardNavigationGestures
-          allowsInlineMediaPlayback
-          pullToRefreshEnabled
-          decelerationRate="normal"
-          onNavigationStateChange={onNav}
-          onLoadProgress={(e) => setNav((x) => ({ ...x, pct: e.nativeEvent.progress }))}
-          onScroll={(e: { nativeEvent: { contentOffset: { y: number } } }) => {
-            const y = e.nativeEvent.contentOffset.y;
-            const d = y - lastY.current;
-            lastY.current = y;
-            if (y < 30 || d < -8) show(true);
-            else if (d > 8) show(false);
-          }}
-          contentInset={{ bottom: H + insets.bottom + 8 }}
-          onOpenWindow={(e) => setTab({ url: e.nativeEvent.targetUrl })}
-          onShouldStartLoadWithRequest={(r) => {
-            // Liên kết ngoài web (gọi điện, App Store, app khác): để iPhone mở; còn lại ở trong trình duyệt.
-            if (!/^(https?|about|blob|data):/i.test(r.url)) {
-              void Linking.openURL(r.url).catch(() => {});
-              return false;
-            }
-            return true;
-          }}
-        />
-      )}
-      {warming && <WebView source={{ html: '<html></html>' }} applicationNameForUserAgent={`${MARK} Mobile/15E148 Safari/604.1`} style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }} />}
-      {!ready && (
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-          <Shield on />
-          <Text style={{ color: GREY }}>Đang chuẩn bị bộ chặn quảng cáo…</Text>
-        </View>
-      )}
+      <View style={{ height: insets.top, backgroundColor: tab.priv ? '#14161c' : '#000' }} />
+      <View style={{ flex: 1 }}>
+        {ready &&
+          live.map((t) => (
+            <Page key={`${t.id}-${b.block ? 1 : 0}-${t.desk ? 1 : 0}-${b.allow.join(',')}`} tab={t} active={t.id === tab.id} block={b.block} zoom={b.zoom} popups={b.popups} bottomPad={H + insets.bottom + 8} set={setRef} onNav={onNav} onScrollY={onScrollY} onNewTab={onNewTab} />
+          ))}
+        {warming && <WebView source={{ html: '<html></html>' }} applicationNameForUserAgent={`XTWeb XTNoAds ${UA_TAIL}`} style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }} />}
+        {!ready && (
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+            <Shield on />
+            <Text style={{ color: GREY }}>Đang chuẩn bị bộ chặn quảng cáo…</Text>
+          </View>
+        )}
+      </View>
       {nav.loading && nav.pct < 1 && <View style={{ position: 'absolute', top: insets.top, left: 0, height: 2, width: `${Math.max(6, nav.pct * 100)}%`, backgroundColor: ACC }} />}
       <View style={{ position: 'absolute', top: insets.top + 2, left: 6 }}><TiviBack onBack={onBack} /></View>
 
+      {/* Gợi ý khi gõ: dấu trang và lịch sử. */}
+      {edit !== null && !!sug.length && (
+        <Glass r={18} style={{ position: 'absolute', left: 10, right: 10, bottom: insets.bottom + 120, paddingVertical: 4 }}>
+          {sug.map((x) => (
+            <Press key={x.url} label={x.title} onPress={() => go(x.url)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, height: 46 }}>
+              <Ico d={x.mark ? I.book : I.clock} size={16} color={x.mark ? ACC : GREY} />
+              <View style={{ flex: 1 }}>
+                <Text numberOfLines={1} style={{ fontSize: 14.5 }}>{x.title}</Text>
+                <Text numberOfLines={1} style={{ color: GREY, fontSize: 12 }}>{hostOf(x.url)}</Text>
+              </View>
+            </Press>
+          ))}
+        </Glass>
+      )}
+
       {/* Thanh dưới kiểu Safari: ô địa chỉ nổi + hàng nút. */}
       <Animated.View style={{ position: 'absolute', left: 10, right: 10, bottom: insets.bottom + 6, transform: [{ translateY: lift }] }}>
-        <Glass r={24} style={{ paddingVertical: 6, paddingHorizontal: 8, gap: 6 }}>
+        <Glass r={24} style={[{ paddingVertical: 6, paddingHorizontal: 8, gap: 6 }, tab.priv && { borderColor: 'rgba(150,160,255,0.35)' }]}>
           {edit === null ? (
-            <Press label="Sửa địa chỉ" onPress={() => setEdit(tab.url)} style={st.url}>
-              <Shield on={b.block} />
-              <Text style={{ fontSize: 15, fontWeight: '600' }} numberOfLines={1}>{host(tab.url)}</Text>
-              <View style={{ flex: 1 }} />
-              <Press label={nav.loading ? 'Dừng tải' : 'Tải lại'} onPress={() => (nav.loading ? web.current?.stopLoading() : web.current?.reload())} style={{ padding: 4 }}>
+            <View style={st.url}>
+              <Press label="Bảng trang" onPress={() => setPanel('menu')} style={{ paddingRight: 4, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Text style={{ fontSize: 13, fontWeight: '800' }}>
+                  a<Text style={{ fontSize: 17, fontWeight: '800' }}>A</Text>
+                </Text>
+                <Shield on={b.block && !b.allow.includes(hostOf(tab.url))} />
+              </Press>
+              <Press label="Sửa địa chỉ" onPress={() => setEdit(tab.url)} style={{ flex: 1, height: 42, justifyContent: 'center' }}>
+                <Text style={{ fontSize: 15, fontWeight: '600', textAlign: 'center' }} numberOfLines={1}>{tab.priv ? 'Riêng tư · ' : ''}{hostOf(tab.url) || tab.url}</Text>
+              </Press>
+              <Press label={nav.loading ? 'Dừng tải' : 'Tải lại'} onPress={() => (nav.loading ? web()?.stopLoading() : web()?.reload())} style={{ padding: 4 }}>
                 <Ico d={nav.loading ? I.stop : I.reload} size={17} />
               </Press>
-            </Press>
+            </View>
           ) : (
             <View style={[st.url, { paddingRight: 4 }]}>
+              <Ico d={I.search} size={16} color={GREY} />
               <TextInput
                 autoFocus
                 value={edit}
@@ -215,7 +259,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
                 autoCorrect={false}
                 keyboardType="web-search"
                 returnKeyType="go"
-                placeholder="Tìm hoặc nhập địa chỉ web"
+                placeholder={`Tìm bằng ${(ENGINES.find((g) => g[0] === b.engine) ?? ENGINES[0])[1]} hoặc nhập địa chỉ`}
                 placeholderTextColor={GREY}
                 style={{ flex: 1, color: '#fff', fontSize: 16 }}
               />
@@ -223,114 +267,70 @@ export function Browser({ onBack }: { onBack: () => void }) {
             </View>
           )}
           <View style={st.tools}>
-            <Press label="Lùi" onPress={() => web.current?.goBack()} style={st.tool}><Ico d={I.back} on={nav.back} /></Press>
-            <Press label="Tới" onPress={() => web.current?.goForward()} style={st.tool}><Ico d={I.fwd} on={nav.fwd} /></Press>
+            <Press label="Lùi" onPress={() => web()?.goBack()} style={st.tool}><Ico d={I.back} on={nav.back} /></Press>
+            <Press label="Tới" onPress={() => web()?.goForward()} style={st.tool}><Ico d={I.fwd} on={nav.fwd} /></Press>
             <Press label="Chia sẻ" onPress={() => void Share.share({ url: tab.url, message: tab.url }).catch(() => {})} style={st.tool}><Ico d={I.share} /></Press>
-            <Press label={marked ? 'Bỏ dấu trang' : 'Thêm dấu trang'} onPress={mark} style={st.tool}><Ico d={I.book} color={marked ? ACC : '#fff'} /></Press>
-            <Press label="Các tab" onPress={() => setGrid(true)} style={st.tool}><TabsIco /></Press>
+            <Press label="Lịch sử và dấu trang" onPress={() => setPanel('hist')} style={st.tool}><Ico d={I.book} color={marked ? ACC : '#fff'} /></Press>
+            <Press label="Các tab" onPress={() => (setPrivView(!!tab.priv), setGrid(true))} style={st.tool}><TabsIco /></Press>
           </View>
         </Glass>
       </Animated.View>
 
+      {panel === 'menu' && (
+        <PageMenu
+          url={tab.url}
+          desk={!!tab.desk}
+          priv={!!tab.priv}
+          marked={marked}
+          bottom={insets.bottom}
+          close={() => setPanel('')}
+          onDesk={() => (setTabBy(tab.id, { desk: !tab.desk }), setPanel(''))}
+          onMark={() => (mark(), setPanel(''))}
+          onHistory={() => setPanel('hist')}
+        />
+      )}
+
       {grid && (
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: '#000', paddingTop: insets.top + 8 }]}>
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: privView ? '#0c0d12' : '#000', paddingTop: insets.top + 8, zIndex: 20 }]}>
           <ScrollView contentContainerStyle={{ padding: 12, paddingBottom: insets.bottom + 90, flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-            {b.tabs.map((t, i) => (
+            {!shownTabs.length && <Text style={[ps.note, { width: '100%', textAlign: 'center', marginTop: 40 }]}>{privView ? 'Tab riêng tư không ghi lịch sử, cookie mất khi đóng tab. Bấm + để mở.' : 'Chưa có tab. Bấm + để mở.'}</Text>}
+            {shownTabs.map(([t, i]) => (
               <Press key={t.id} label={`Mở tab ${t.title}`} onPress={() => (setB({ cur: i }), setGrid(false))} style={[st.card, { width: (width - 36) / 2 }, i === b.cur && { borderColor: ACC }]}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <Text style={{ flex: 1, fontSize: 13, fontWeight: '700' }} numberOfLines={1}>{t.title || host(t.url)}</Text>
-                  <Press label="Đóng tab" onPress={() => closeTab(i)} style={{ padding: 4 }}><Ico d={I.stop} size={14} /></Press>
+                  <Text style={{ flex: 1, fontSize: 13, fontWeight: '700' }} numberOfLines={1}>{t.title || hostOf(t.url)}</Text>
+                  <Press label="Đóng tab" onPress={() => closeTab(t.id)} style={{ padding: 4 }}><Ico d={I.stop} size={14} /></Press>
                 </View>
-                <View style={{ flex: 1, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.05)', alignItems: 'center', justifyContent: 'center' }}>
-                  <Text style={{ color: GREY, fontSize: 12 }} numberOfLines={2}>{host(t.url)}</Text>
+                <View style={{ flex: 1, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.05)', alignItems: 'center', justifyContent: 'center', padding: 6 }}>
+                  <Text style={{ color: GREY, fontSize: 12, textAlign: 'center' }} numberOfLines={3}>{hostOf(t.url)}</Text>
                 </View>
               </Press>
             ))}
-            {!!b.marks.length && (
-              <View style={{ width: '100%', gap: 6, marginTop: 8 }}>
-                <Text style={{ fontSize: 13, fontWeight: '700', color: GREY }}>Dấu trang</Text>
-                {b.marks.map((m) => (
-                  <Press key={m.url} label={m.title} onPress={() => (setTab({ url: m.url }), setGrid(false))} style={st.row}>
-                    <Ico d={I.book} size={16} color={ACC} />
-                    <Text style={{ flex: 1 }} numberOfLines={1}>{m.title}</Text>
-                    <Text style={{ color: GREY, fontSize: 12 }}>{host(m.url)}</Text>
-                  </Press>
-                ))}
-              </View>
-            )}
           </ScrollView>
-          <Glass r={24} style={{ position: 'absolute', left: 10, right: 10, bottom: insets.bottom + 6, height: 54, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14 }}>
-            <Press label="Cài đặt trình duyệt" onPress={() => setMenu(true)} style={st.tool}>
-              <Svg width={22} height={22} viewBox="0 0 24 24"><Circle cx={12} cy={12} r={3} stroke="#fff" strokeWidth={2} fill="none" /><Path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="#fff" strokeWidth={2} strokeLinecap="round" /></Svg>
-            </Press>
-            <View style={{ flex: 1, alignItems: 'center' }}><Text style={{ fontWeight: '700' }}>{b.tabs.length} tab</Text></View>
-            <Press label="Tab mới" onPress={newTab} style={st.tool}><Ico d={I.plus} /></Press>
-            <Press label="Xong" onPress={() => setGrid(false)} style={[st.tool, { width: 58 }]}><Text style={{ color: ACC, fontWeight: '700', fontSize: 15 }}>Xong</Text></Press>
+          <Glass r={24} style={{ position: 'absolute', left: 10, right: 10, bottom: insets.bottom + 6, height: 54, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, gap: 4 }}>
+            <Press label="Cài đặt trình duyệt" onPress={() => setPanel('set')} style={st.tool}><Ico d={I.gear} /></Press>
+            <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
+              <Press label="Tab riêng tư" onPress={() => setPrivView(true)} style={[ps.chip, privView && ps.chipOn]}><Text style={{ fontSize: 13, fontWeight: '700' }}>Riêng tư</Text></Press>
+              <Press label="Tab thường" onPress={() => setPrivView(false)} style={[ps.chip, !privView && ps.chipOn]}><Text style={{ fontSize: 13, fontWeight: '700' }}>{b.tabs.filter((t) => !t.priv).length} tab</Text></Press>
+            </View>
+            <Press label="Tab mới" onPress={() => newTab(HOME, privView)} style={st.tool}><Ico d={I.plus} /></Press>
+            <Press label="Xong" onPress={() => setGrid(false)} style={[st.tool, { width: 52 }]}><Text style={{ color: ACC, fontWeight: '700', fontSize: 15 }}>Xong</Text></Press>
           </Glass>
         </View>
       )}
 
-      {menu && <Menu close={() => setMenu(false)} top={insets.top} bottom={insets.bottom} />}
-    </View>
-  );
-}
-
-// Cài đặt của Trình duyệt: bật/tắt chặn, các danh sách, cập nhật, 1.1.1.1, nguồn và giấy phép.
-function Menu({ close, top, bottom }: { close: () => void; top: number; bottom: number }) {
-  const b = useB();
-  const [busy, setBusy] = useState(false);
-  const upd = async () => {
-    setBusy(true);
-    await refresh(true);
-    setBusy(false);
-  };
-  const when = b.at ? new Date(b.at + 7 * 3600e3).toISOString().slice(0, 16).replace('T', ' ') : 'chưa';
-  return (
-    <View style={[StyleSheet.absoluteFill, { backgroundColor: '#000', paddingTop: top }]}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', padding: 12 }}>
-        <Text style={{ flex: 1, fontSize: 20, fontWeight: '800' }}>Trình duyệt</Text>
-        <Press label="Xong" onPress={close} style={{ padding: 8 }}><Text style={{ color: ACC, fontWeight: '700', fontSize: 16 }}>Xong</Text></Press>
-      </View>
-      <ScrollView contentContainerStyle={{ padding: 12, paddingBottom: bottom + 30, gap: 14 }}>
-        <View style={st.group}>
-          <View style={st.line}>
-            <Shield on={b.block} />
-            <Text style={{ flex: 1, fontSize: 15 }}>Chặn quảng cáo</Text>
-            <Switch value={b.block} onValueChange={(v) => setB({ block: v })} />
-          </View>
-          <Text style={st.note}>{b.rules ? `${b.rules.toLocaleString('vi-VN')} luật · cập nhật ${when}` : 'Chưa có danh sách'}{b.err ? ` · ${b.err}` : ''}</Text>
-          <Press label="Cập nhật danh sách ngay" onPress={() => void upd()} style={st.btn}><Text style={{ fontWeight: '700' }}>{busy ? 'Đang cập nhật…' : 'Cập nhật danh sách'}</Text></Press>
-        </View>
-        <Text style={st.h}>Danh sách chặn</Text>
-        <View style={st.group}>
-          {LISTS.map((l) => (
-            <View key={l.id} style={st.line}>
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: 15 }}>{l.name}</Text>
-                <Text style={st.note}>{l.note ?? 'Mặc định'} · {l.license}</Text>
-              </View>
-              <Switch value={!!b.lists[l.id]} onValueChange={(v) => setB({ lists: { ...b.lists, [l.id]: v } })} />
-            </View>
-          ))}
-          <Text style={st.note}>Đổi danh sách xong bấm Cập nhật danh sách. Bật thêm nhiều danh sách chặn được nhiều hơn nhưng dễ làm hỏng vài trang.</Text>
-        </View>
-        <Text style={st.h}>DNS 1.1.1.1</Text>
-        <View style={st.group}>
-          <Text style={[st.note, { fontSize: 13 }]}>Trình duyệt dùng mạng của iPhone. iPhone không cho app tự đổi DNS riêng cho trang web. Muốn dùng DNS 1.1.1.1 của Cloudflare (nhanh, riêng tư) thì bật cho cả máy bằng một trong hai cách dưới; app 1.1.1.1 cài từ App Store nên không tính vào số app tự cài.</Text>
-          <Press label="Mở app 1.1.1.1 trên App Store" onPress={() => void Linking.openURL(WARP).catch(() => {})} style={st.btn}><Text style={{ fontWeight: '700' }}>Cách 1: app 1.1.1.1 (App Store)</Text></Press>
-          <Text style={[st.note, { fontSize: 13 }]}>Cách 2, không cần app: cài hồ sơ DNS mã hóa của Cloudflare (Cài đặt › Đã tải hồ sơ › Cài đặt). Gỡ ở Cài đặt › Cài đặt chung › VPN & Quản lý thiết bị.</Text>
-          {DNS.map(([n, f]) => (
-            <Press key={f} label={`Cài hồ sơ ${n}`} onPress={() => void Linking.openURL(`${PROFILE}${f}.mobileconfig`).catch(() => {})} style={st.btn}><Text style={{ fontWeight: '700' }}>{n}</Text></Press>
-          ))}
-        </View>
-        <Text style={st.h}>Giới thiệu</Text>
-        <View style={st.group}>
-          <Text style={[st.note, { fontSize: 13 }]}>Chặn bằng bộ chặn nội dung có sẵn của iPhone (cùng loại Safari dùng), không chèn mã vào trang nên mượt như Safari. Chỉ áp cho Trình duyệt, không áp cho phần xem Tivi. Danh sách tải thẳng từ kho gốc, tự cập nhật 3 ngày một lần. Không lưu mật khẩu, không tự điền.</Text>
-          {LISTS.map((l) => (
-            <Text key={l.id} style={st.note}>{l.name} · {l.home} · {l.license}</Text>
-          ))}
-        </View>
-      </ScrollView>
+      {panel === 'hist' && (
+        <History
+          top={insets.top}
+          bottom={insets.bottom}
+          close={() => setPanel('')}
+          open={(url) => {
+            setPanel('');
+            setGrid(false);
+            go(url);
+          }}
+        />
+      )}
+      {panel === 'set' && <Settings top={insets.top} bottom={insets.bottom} close={() => setPanel('')} clearData={clearData} />}
     </View>
   );
 }
@@ -340,10 +340,4 @@ const st = StyleSheet.create({
   tools: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 6 },
   tool: { width: 44, height: 36, alignItems: 'center', justifyContent: 'center' },
   card: { height: 190, borderRadius: 16, padding: 8, gap: 6, backgroundColor: 'rgba(0,0,0,0.72)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.12)' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.72)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
-  group: { borderRadius: 16, padding: 12, gap: 10, backgroundColor: 'rgba(0,0,0,0.72)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40 },
-  h: { fontSize: 13, fontWeight: '700', color: GREY, marginLeft: 6 },
-  note: { fontSize: 12, color: GREY, lineHeight: 17 },
-  btn: { height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.82)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
 });
