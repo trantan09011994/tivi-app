@@ -4,6 +4,7 @@ import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-n
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { BidaBai } from '../bida/BidaBai';
+import { Bida3D } from '../bida3d/Bida3D';
 import { Browser } from '../browser/Browser';
 import { LichViet } from '../lich/LichViet';
 import { News } from '../news/News';
@@ -27,6 +28,22 @@ export const APPS: AppDef[] = [
       </Svg>
     ),
     Screen: BidaBai,
+  },
+  {
+    id: 'bida3d',
+    name: 'Bida 3D',
+    sub: 'Tập đánh theo bài',
+    colors: ['#3d6e8f', '#122636'],
+    icon: () => (
+      <Svg width={40} height={40} viewBox="0 0 40 40">
+        <Circle cx={15} cy={23} r={10} fill="#f4f1e8" />
+        <Circle cx={12} cy={20} r={3} fill="#fff" opacity={0.8} />
+        <Circle cx={28} cy={14} r={7} fill="#e5534b" />
+        <Circle cx={28} cy={14} r={3.2} fill="#fff" />
+        <Path d="M5 37L13 29" stroke="#d9b27a" strokeWidth={3} strokeLinecap="round" />
+      </Svg>
+    ),
+    Screen: Bida3D,
   },
   {
     id: 'tin',
