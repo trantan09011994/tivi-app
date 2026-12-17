@@ -69,6 +69,8 @@ const SIco = ({ d, on = true }: { d: string; on?: boolean }) => (
     <Path d={d} stroke={on ? BLUE : 'rgba(235,235,245,0.3)'} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" fill="none" />
   </Svg>
 );
+// 3.9: dải dưới 5 nút (vùng thanh Home): false = nền thanh kéo liền xuống đáy như Safari, true = dải đen như dải trên cùng.
+const FOOT_BLACK = false;
 const TabsIco = () => (
   <Svg width={27} height={27} viewBox="0 0 24 24">
     <Rect x={3} y={7.5} width={13.5} height={13.5} rx={3} stroke={BLUE} strokeWidth={1.6} fill="none" />
@@ -379,7 +381,8 @@ export function Browser({ onBack }: { onBack: () => void }) {
   const H = 50;
   // Thanh Safari: cao FULL khi hiện, thu lại còn MINI (dòng tên trang) khi cuộn.
   // 3.8: ô địa chỉ to hơn 20%, 5 nút nhỏ hơn 10%, cả cụm hạ thấp ~15% (ăn bớt phần đệm thanh Home) để trang có thêm chỗ.
-  const FULL = 109;
+  // 3.9: ô địa chỉ thấp hơn 20% (55 → 44), cỡ chữ giữ nguyên.
+  const FULL = 98;
   const BOT = Math.max(0, insets.bottom - 16);
   // Trên cùng: trang bắt đầu ngay dưới đảo động (đảo cao tới ~48 điểm, vùng an toàn 59-62), chừa 1 chút.
   const TOP = insets.top >= 59 ? insets.top - 9 : insets.top;
@@ -423,8 +426,9 @@ export function Browser({ onBack }: { onBack: () => void }) {
       {/* 3.4: thanh dưới y như Safari: cố định sát đáy, tràn hết chiều ngang, ô địa chỉ trong thanh, 5 nút xanh bên dưới.
           Cuộn xuống thì thu lại còn dòng tên trang nhỏ; chạm dòng đó hoặc cuộn lên là hiện lại. */}
       <Animated.View style={[st.dock, { height: FULL + BOT, transform: [{ translateY: lift }], opacity: edit === null ? 1 : 0 }]} pointerEvents={edit === null ? 'box-none' : 'none'}>
-        <BlurView intensity={50} tint="dark" style={StyleSheet.absoluteFill} />
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: tab.priv ? 'rgba(28,30,48,0.86)' : 'rgba(22,22,24,0.84)' }]} />
+        <BlurView intensity={50} tint="dark" style={[StyleSheet.absoluteFill, FOOT_BLACK && { bottom: BOT }]} />
+        <View style={[StyleSheet.absoluteFill, FOOT_BLACK && { bottom: BOT }, { backgroundColor: tab.priv ? 'rgba(28,30,48,0.86)' : 'rgba(22,22,24,0.84)' }]} />
+        {FOOT_BLACK && <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: BOT, backgroundColor: '#000' }} />}
         <View style={st.hair} />
         <Animated.View style={{ opacity: bar }} pointerEvents={up ? 'auto' : 'none'}>
           <View style={st.url}>
@@ -434,7 +438,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
               </Text>
               <Shield size={18} on={b.block && !b.allow.includes(hostOf(tab.url))} />
             </Press>
-            <Press label="Sửa địa chỉ" onPress={() => (setTyped(false), setEdit(tab.url))} style={{ flex: 1, height: 53, justifyContent: 'center' }}>
+            <Press label="Sửa địa chỉ" onPress={() => (setTyped(false), setEdit(tab.url))} style={{ flex: 1, height: 42, justifyContent: 'center' }}>
               <Text style={{ fontSize: 20, textAlign: 'center' }} numberOfLines={1}>{tab.priv ? 'Riêng tư · ' : ''}{hostOf(tab.url) || (tab.url === 'about:blank' ? 'Tìm kiếm hoặc nhập tên trang web' : tab.url)}</Text>
             </Press>
             {!!found[tab.id]?.length && !nav.loading && (
@@ -597,7 +601,7 @@ const st = StyleSheet.create({
   dock: { position: 'absolute', left: 0, right: 0, bottom: 0, overflow: 'hidden', zIndex: 10 },
   hair: { position: 'absolute', top: 0, left: 0, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(255,255,255,0.18)' },
   mini: { position: 'absolute', top: 0, left: 0, right: 0 },
-  url: { height: 55, marginTop: 8, marginHorizontal: 12, borderRadius: 14, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(118,118,128,0.24)', overflow: 'hidden' },
+  url: { height: 44, marginTop: 8, marginHorizontal: 12, borderRadius: 11, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(118,118,128,0.24)', overflow: 'hidden' },
   tools: { flexDirection: 'row', height: 46, alignItems: 'center', paddingHorizontal: 6 },
   tool: { flex: 1, height: 44, alignItems: 'center', justifyContent: 'center' },
   h: { fontSize: 20, fontWeight: '700', marginBottom: 8, marginTop: 4 },

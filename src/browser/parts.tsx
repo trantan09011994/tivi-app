@@ -232,7 +232,7 @@ function Seg<T extends string | number>({ v, items, set }: { v: T; items: [T, st
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
       {items.map(([k, n]) => (
-        <Press key={String(k)} label={n} onPress={() => set(k)} style={[st.chip, v === k && st.chipOn]}><Text style={{ fontSize: 13 }}>{n}</Text></Press>
+        <Press key={String(k)} label={n} onPress={() => set(k)} style={[st.chip, v === k && st.chipOn]}><Text style={{ fontSize: 15 }} numberOfLines={1}>{n}</Text></Press>
       ))}
     </View>
   );
@@ -243,8 +243,8 @@ function Row({ t, d, v, set, right, onPress, last }: { t: string; d?: string; v?
   const body = (
     <View style={[st.srow, !last && st.sep]}>
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ fontSize: 16 }}>{t}</Text>
-        {!!d && <Text style={st.note} numberOfLines={2}>{d}</Text>}
+        <Text style={{ fontSize: 19 }} numberOfLines={2}>{t}</Text>
+        {!!d && <Text style={st.note2} numberOfLines={3}>{d}</Text>}
       </View>
       {set ? <Switch value={!!v} onValueChange={set} /> : right}
     </View>
@@ -256,8 +256,8 @@ function Pick<T extends string | number>({ t, d, v, items, set, last }: { t: str
   return (
     <View style={[{ paddingVertical: 10, gap: 8 }, !last && st.sep]}>
       <View style={{ gap: 2 }}>
-        <Text style={{ fontSize: 16 }}>{t}</Text>
-        {!!d && <Text style={st.note}>{d}</Text>}
+        <Text style={{ fontSize: 19 }}>{t}</Text>
+        {!!d && <Text style={st.note2}>{d}</Text>}
       </View>
       <Seg v={v} items={items} set={set} />
     </View>
@@ -265,9 +265,9 @@ function Pick<T extends string | number>({ t, d, v, items, set, last }: { t: str
 }
 const Sec = ({ h, children, foot }: { h: string; children: ReactNode; foot?: string }) => (
   <View style={{ gap: 6 }}>
-    <Text style={st.h}>{h.toUpperCase()}</Text>
+    <Text style={[st.h, { fontSize: 15 }]}>{h.toUpperCase()}</Text>
     <View style={st.group2}>{children}</View>
-    {!!foot && <Text style={[st.note, { marginHorizontal: 8 }]}>{foot}</Text>}
+    {!!foot && <Text style={[st.note2, { marginHorizontal: 8 }]}>{foot}</Text>}
   </View>
 );
 
@@ -289,7 +289,7 @@ export function Settings({ close, top, bottom, clearData, onDownloads }: { close
   const on = LISTS.filter((l) => b.lists[l.id]).length;
   const chev = (x?: string) => (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      {!!x && <Text style={{ color: GREY, fontSize: 15 }}>{x}</Text>}
+      {!!x && <Text style={{ color: GREY, fontSize: 17 }} numberOfLines={1}>{x}</Text>}
       <Ico d={I.fwd} size={16} color={GREY} />
     </View>
   );
@@ -464,12 +464,14 @@ export const st = StyleSheet.create({
   line2: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, paddingHorizontal: 6 },
   h: { fontSize: 13, color: GREY, marginLeft: 16 },
   note: { fontSize: 12, color: GREY, lineHeight: 17 },
+  // 3.9: chữ trong Cài đặt trình duyệt to hơn (tên mục 19, mô tả 15, tiêu đề nhóm 15).
+  note2: { fontSize: 15, color: GREY, lineHeight: 20 },
   btn: { height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.82)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.72)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   find: { height: 40, borderRadius: 12, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(255,255,255,0.08)' },
   chip: { height: 34, paddingHorizontal: 14, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.82)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
   group2: { borderRadius: 16, paddingHorizontal: 14, backgroundColor: 'rgba(28,28,30,0.92)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
-  srow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingVertical: 8 },
+  srow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 58, paddingVertical: 10 },
   sep: { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.16)' },
   mtile: { width: 54, height: 54, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
   big2: { flex: 1, height: 64, borderRadius: 16, alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: 'rgba(255,255,255,0.08)' },
