@@ -1,6 +1,6 @@
 import { BlurView } from 'expo-blur';
 import { memo, useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Image, Dimensions, PanResponder, Easing, Keyboard, Linking, ScrollView, Share, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { Alert, Animated, Image, Dimensions, PanResponder, Easing, Keyboard, Linking, Pressable, ScrollView, Share, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { captureRef } from 'react-native-view-shot';
@@ -10,7 +10,7 @@ import { useGlass } from '../glass';
 import { BET } from './rules';
 import { Press, tap, Text } from '../ui';
 import { download, kindOf, Media, noDownload, SCAN_JS, size, useJobs } from './dl';
-import { ACC, Downloads, Glass, GREY, History, I, Ico, MediaList, PageMenu, Rise, Settings, Shield, st as ps } from './parts';
+import { ACC, Downloads, Glass, GREY, History, I, Ico, MediaList, PageMenu, Rise, Settings, Shield, st as ps, tile } from './parts';
 import { bstate, ENGINES, setAllow, hasRules, healPacks, HOME, hostOf, loaded, packs, refresh, setB, suggest, Tab, useB, visit } from './store';
 
 // Trình duyệt (3.2): WKWebView thuần như Safari (không chèn mã chặn nào vào trang) + bộ chặn nội dung của chính iPhone.
@@ -34,8 +34,6 @@ const FAVS = [
   { url: 'https://shopee.vn/', title: 'Shopee' },
   { url: 'https://www.24h.com.vn/', title: '24h' },
 ];
-const TILES = ['#1e6fd9', '#d93025', '#188038', '#a142f4', '#e37400', '#12b5cb', '#c5221f', '#5f6368'];
-const tile = (u: string) => TILES[[...hostOf(u)].reduce((n, c) => n + c.charCodeAt(0), 0) % TILES.length];
 // Số tab giữ sống cùng lúc (đổi qua lại không tải lại, giữ nguyên chỗ đang đọc và nút Lùi).
 // Chặn cửa sổ trang tự mở: chỉ cho window.open ngay sau khi người xem chạm (1 giây), như Safari.
 // Trang tự đổi địa chỉ không tải lại (pushState, trang kiểu ứng dụng): báo app để nút Lùi sáng và ô địa chỉ đúng.
@@ -262,7 +260,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
   const [shots, setShots] = useState<Record<number, string>>({});
   const pageBox = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
   const [privView, setPrivView] = useState(false);
-  const [panel, setPanel] = useState<'' | 'menu' | 'hist' | 'set' | 'media' | 'dl'>('');
+  const [panel, setPanel] = useState<'' | 'menu' | 'hist' | 'set' | 'media' | 'dl' | 'bookq'>('');
   const [found, setFound] = useState<Record<number, Media[]>>({});
   const onMedia = useRef((id: number, l: Media[]) => setFound((f) => ({ ...f, [id]: l }))).current;
   const onFile = useRef((url: string, page: string) => {
@@ -538,7 +536,8 @@ export function Browser({ onBack }: { onBack: () => void }) {
             <Press label="Lùi" onPress={() => web()?.goBack()} style={st.tool}><SIco d={SAF.back} on={nav.back} /></Press>
             <Press label="Tới" onPress={() => web()?.goForward()} style={st.tool}><SIco d={SAF.fwd} on={nav.fwd} /></Press>
             <Press label="Chia sẻ" onPress={() => void Share.share({ url: tab.url, message: tab.url }).catch(() => {})} style={st.tool}><SIco d={SAF.share} /></Press>
-            <Press label="Lịch sử và dấu trang" onPress={() => setPanel('hist')} style={st.tool}><SIco d={SAF.book} /></Press>
+            {/* 4.2: bấm = Dấu trang và Lịch sử; giữ = menu nhanh thêm dấu trang (như Safari). */}
+            <Pressable accessibilityRole="button" accessibilityLabel="Lịch sử và dấu trang" onPress={() => (tap(), setPanel('hist'))} onLongPress={() => (tap(), setPanel('bookq'))} delayLongPress={380} style={({ pressed }) => [st.tool, pressed && { opacity: 0.6 }]}><SIco d={SAF.book} /></Pressable>
             <Press label="Các tab" onPress={openGrid} style={st.tool}><TabsIco /></Press>
           </View>
         </Animated.View>
@@ -659,6 +658,23 @@ export function Browser({ onBack }: { onBack: () => void }) {
         </View>
       )}
 
+      {panel === 'bookq' && (
+        <View style={[StyleSheet.absoluteFill, { zIndex: 45 }]}>
+          <Rise fill>
+            <Press label="Đóng menu" onPress={() => setPanel('')} style={StyleSheet.absoluteFill}><View /></Press>
+            <Glass r={16} style={{ position: 'absolute', right: 70, bottom: BOT + FULL + 6, width: 250 }}>
+              <Press label={marked ? 'Bỏ dấu trang' : 'Thêm dấu trang'} onPress={() => (mark(), setPanel(''))} style={ps.mline}>
+                <Text style={{ flex: 1, fontSize: 17, marginLeft: 16 }}>{marked ? 'Bỏ dấu trang' : 'Thêm dấu trang'}</Text>
+                <View style={{ marginRight: 16 }}><SIco d={SAF.book} /></View>
+              </Press>
+              <Press label="Mở lịch sử" onPress={() => setPanel('hist')} style={[ps.mline, ps.msep]}>
+                <Text style={{ flex: 1, fontSize: 17, marginLeft: 16 }}>Dấu trang và lịch sử</Text>
+                <View style={{ marginRight: 16 }}><Ico d={I.clock} size={22} color={BLUE} /></View>
+              </Press>
+            </Glass>
+          </Rise>
+        </View>
+      )}
       {panel === 'hist' && (
         <History
           top={insets.top}

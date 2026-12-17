@@ -1,6 +1,6 @@
 import { BlurView } from 'expo-blur';
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Animated, Image, ScrollView, Share, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { Alert, Animated, Easing, Image, PanResponder, ScrollView, Share, StyleSheet, Switch, TextInput, useWindowDimensions, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useGlass } from '../glass';
@@ -80,11 +80,72 @@ const hm = (t: number) => {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
 
-// Lịch sử: tìm, xóa từng trang, xóa theo khoảng thời gian.
+// 4.2: ô chữ cái màu thay biểu tượng trang (dùng chung cho thẻ tab, dấu trang, lịch sử).
+const TILES = ['#1e6fd9', '#d93025', '#188038', '#a142f4', '#e37400', '#12b5cb', '#c5221f', '#5f6368'];
+export const tile = (u: string) => TILES[[...hostOf(u)].reduce((n, c) => n + c.charCodeAt(0), 0) % TILES.length];
+export const Fav = ({ url, title, size: z = 30 }: { url: string; title?: string; size?: number }) => (
+  <View style={{ width: z, height: z, borderRadius: z * 0.24, backgroundColor: tile(url), alignItems: 'center', justifyContent: 'center' }}>
+    <Text style={{ fontSize: z * 0.5, fontWeight: '700' }}>{(hostOf(url).replace(/^(www|m)\./, '')[0] || title?.[0] || '•').toUpperCase()}</Text>
+  </View>
+);
+
+// 4.2: dòng vuốt sang trái để hiện nút Xóa đỏ (như Safari); vuốt hẳn qua là xóa luôn.
+function SwipeRow({ children, onDelete, onPress, label }: { children: ReactNode; onDelete: () => void; onPress: () => void; label: string }) {
+  const x = useRef(new Animated.Value(0)).current;
+  const at = useRef(0);
+  const { width } = useWindowDimensions();
+  const snap = (v: number) => {
+    at.current = v;
+    Animated.spring(x, { toValue: v, useNativeDriver: true, bounciness: 0, speed: 20 }).start();
+  };
+  const pan = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 10 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+      onPanResponderMove: (_, g) => x.setValue(Math.min(0, at.current + g.dx)),
+      onPanResponderRelease: (_, g) => {
+        const v = at.current + g.dx;
+        if (v < -width * 0.55) {
+          Animated.timing(x, { toValue: -width, duration: 160, useNativeDriver: true }).start(() => onDelete());
+        } else snap(v < -40 ? -84 : 0);
+      },
+      onPanResponderTerminate: () => snap(0),
+    }),
+  ).current;
+  return (
+    <View style={{ overflow: 'hidden' }}>
+      <Press label={`Xóa ${label}`} onPress={onDelete} style={HS.del}><Text style={{ fontSize: 16, fontWeight: '600' }}>Xóa</Text></Press>
+      <Animated.View {...pan.panHandlers} style={{ transform: [{ translateX: x }], backgroundColor: '#1c1c1e' }}>
+        <Press label={label} onPress={() => (at.current < 0 ? snap(0) : onPress())} style={HS.row}>{children}</Press>
+      </Animated.View>
+    </View>
+  );
+}
+
+let lastSide: 'mark' | 'hist' = 'hist';
+const BookI = 'M12 6.3C9.8 4.6 6.5 4 2.8 4.4v14.8c3.7-.4 7 .2 9.2 1.9 2.2-1.7 5.5-2.3 9.2-1.9V4.4C17.5 4 14.2 4.6 12 6.3zM12 6.3V21';
+
+// 4.2: Dấu trang và Lịch sử kiểu Safari: tấm trượt lên từ dưới, chọn bằng hai biểu tượng trên cùng,
+// lịch sử có ô tìm, nhóm theo ngày, vuốt trái để xóa, nút Xóa góc dưới; dấu trang có nút Sửa.
 export function History({ close, open, top, bottom }: { close: () => void; open: (url: string) => void; top: number; bottom: number }) {
   const b = useB();
+  const { height } = useWindowDimensions();
+  const [side, setSide] = useState(lastSide);
   const [q, setQ] = useState('');
   const [ask, setAsk] = useState(false);
+  const [edit, setEdit] = useState(false);
+  const y = useRef(new Animated.Value(height)).current;
+  useEffect(() => {
+    Animated.timing(y, { toValue: 0, duration: 320, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, []);
+  const shut = (then?: () => void) => {
+    Animated.timing(y, { toValue: height, duration: 260, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => (then ?? close)());
+  };
+  const pick = (v: 'mark' | 'hist') => {
+    lastSide = v;
+    setSide(v);
+    setAsk(false);
+    setEdit(false);
+  };
   const list = useMemo(() => {
     const k = q.trim().toLowerCase();
     return (k ? b.hist.filter((v) => v.title.toLowerCase().includes(k) || v.url.toLowerCase().includes(k)) : b.hist).slice(0, 400);
@@ -106,56 +167,116 @@ export function History({ close, open, top, bottom }: { close: () => void; open:
     ['Hôm nay và hôm qua', start(1)],
     ['Tất cả', 0],
   ];
+  const go = (url: string) => shut(() => open(url));
+  const sheetTop = top + 8;
   return (
-    <Screen title="Dấu trang và lịch sử" close={close} top={top} right={<Press label="Xóa lịch sử" onPress={() => setAsk(!ask)} style={{ padding: 8 }}><Text style={{ color: '#ff6b6b', fontSize: 15 }}>Xóa…</Text></Press>}>
-      <View style={[st.find, { marginHorizontal: 12 }]}>
-        <Ico d={I.search} size={16} color={GREY} />
-        <TextInput value={q} onChangeText={setQ} placeholder="Tìm trong lịch sử" placeholderTextColor={GREY} autoCapitalize="none" autoCorrect={false} style={{ flex: 1, color: '#fff', fontSize: 15 }} />
-      </View>
-      {ask && (
-        <View style={[st.group, { marginHorizontal: 12, marginTop: 10 }]}>
-          <Text style={st.note}>Xóa lịch sử trong khoảng:</Text>
-          {RANGES.map(([n, since]) => (
-            <Press key={n} label={`Xóa ${n}`} onPress={() => (forget(since), setAsk(false))} style={st.btn}><Text style={{ color: '#ff8a8a' }}>{n}</Text></Press>
-          ))}
-        </View>
-      )}
-      <ScrollView contentContainerStyle={{ padding: 12, paddingBottom: bottom + 30, gap: 6 }} keyboardShouldPersistTaps="handled">
-        {!q && !!b.marks.length && (
-          <View style={{ gap: 6, marginBottom: 6 }}>
-            <Text style={st.h}>Dấu trang</Text>
-            {b.marks.map((m) => (
-              <Press key={m.url} label={m.title} onPress={() => open(m.url)} style={st.row}>
-                <Ico d={I.book} size={16} color={ACC} />
-                <View style={{ flex: 1 }}>
-                  <Text numberOfLines={1} style={{ fontSize: 14.5 }}>{m.title}</Text>
-                  <Text numberOfLines={1} style={{ color: GREY, fontSize: 12 }}>{hostOf(m.url)}</Text>
-                </View>
-                <Press label="Bỏ dấu trang" onPress={() => setB({ marks: b.marks.filter((x) => x.url !== m.url) })} style={{ padding: 6 }}><Ico d={I.stop} size={14} color={GREY} /></Press>
+    <View style={[StyleSheet.absoluteFill, { zIndex: 40 }]}>
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#000', opacity: y.interpolate({ inputRange: [0, height], outputRange: [0.5, 0] }) }]}>
+        <Press label="Đóng" onPress={() => shut()} style={{ flex: 1 }}><View /></Press>
+      </Animated.View>
+      <Animated.View style={[HS.sheet, { top: sheetTop, transform: [{ translateY: y }] }]}>
+        <View style={HS.grab} />
+        <View style={HS.head}>
+          <View style={{ width: 70 }} />
+          <View style={HS.seg}>
+            {([['mark', BookI, 'Dấu trang'], ['hist', I.clock, 'Lịch sử']] as const).map(([k, d, n]) => (
+              <Press key={k} label={n} onPress={() => pick(k)} style={[HS.segI, side === k && HS.segOn]}>
+                <Svg width={22} height={22} viewBox="0 0 24 24"><Path d={d} stroke={side === k ? '#fff' : '#9a9aa0'} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" fill="none" /></Svg>
               </Press>
             ))}
+          </View>
+          <Press label="Xong" onPress={() => shut()} style={{ width: 70, alignItems: 'flex-end', paddingRight: 4 }}><Text style={{ color: '#0a84ff', fontWeight: '600', fontSize: 17 }}>Xong</Text></Press>
+        </View>
+        <Text style={HS.title}>{side === 'mark' ? 'Dấu trang' : 'Lịch sử'}</Text>
+        {side === 'hist' && (
+          <View style={[st.find, { marginHorizontal: 16, marginBottom: 6, height: 38, borderRadius: 10, backgroundColor: 'rgba(118,118,128,0.24)' }]}>
+            <Ico d={I.search} size={16} color={GREY} />
+            <TextInput value={q} onChangeText={setQ} placeholder="Tìm kiếm lịch sử" placeholderTextColor="#8e8e93" autoCapitalize="none" autoCorrect={false} style={{ flex: 1, color: '#fff', fontSize: 17 }} />
           </View>
         )}
-        {!list.length && <Text style={[st.note, { textAlign: 'center', marginTop: 30 }]}>{q ? 'Không có trang nào khớp' : 'Chưa có lịch sử. Tab riêng tư không ghi lịch sử.'}</Text>}
-        {groups.map(([g, vs]) => (
-          <View key={g} style={{ gap: 6 }}>
-            <Text style={st.h}>{g}</Text>
-            {vs.map((v) => (
-              <Press key={`${v.url}${v.at}`} label={v.title} onPress={() => open(v.url)} style={st.row}>
-                <Text style={{ color: GREY, fontSize: 12, width: 40 }}>{hm(v.at)}</Text>
-                <View style={{ flex: 1 }}>
-                  <Text numberOfLines={1} style={{ fontSize: 14.5 }}>{v.title}</Text>
-                  <Text numberOfLines={1} style={{ color: GREY, fontSize: 12 }}>{hostOf(v.url)}</Text>
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 20 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+          {side === 'mark' && (
+            <>
+              {!b.marks.length && <Text style={[st.note, { textAlign: 'center', marginTop: 40, fontSize: 15 }]}>Chưa có dấu trang. Giữ nút quyển sách hoặc vào aA để thêm.</Text>}
+              {b.marks.map((m) => (
+                <View key={m.url} style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  {edit && (
+                    <Press label={`Bỏ dấu trang ${m.title}`} onPress={() => setB({ marks: b.marks.filter((x) => x.url !== m.url) })} style={{ paddingLeft: 16, paddingRight: 4 }}>
+                      <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: '#ff453a', alignItems: 'center', justifyContent: 'center' }}><View style={{ width: 11, height: 2, backgroundColor: '#fff' }} /></View>
+                    </Press>
+                  )}
+                  <View style={{ flex: 1 }}>
+                    <SwipeRow label={m.title} onPress={() => (edit ? undefined : go(m.url))} onDelete={() => setB({ marks: b.marks.filter((x) => x.url !== m.url) })}>
+                      <Fav url={m.url} title={m.title} />
+                      <View style={HS.txt}>
+                        <Text numberOfLines={1} style={{ fontSize: 17 }}>{m.title}</Text>
+                        <Text numberOfLines={1} style={{ color: '#8e8e93', fontSize: 13 }}>{hostOf(m.url)}</Text>
+                      </View>
+                    </SwipeRow>
+                  </View>
                 </View>
-                <Press label="Xóa khỏi lịch sử" onPress={() => forgetOne(v)} style={{ padding: 6 }}><Ico d={I.stop} size={14} color={GREY} /></Press>
-              </Press>
+              ))}
+            </>
+          )}
+          {side === 'hist' && (
+            <>
+              {!list.length && <Text style={[st.note, { textAlign: 'center', marginTop: 40, fontSize: 15 }]}>{q ? 'Không có trang nào khớp' : 'Chưa có lịch sử. Tab riêng tư không ghi lịch sử.'}</Text>}
+              {groups.map(([g, vs]) => (
+                <View key={g}>
+                  <Text style={HS.day}>{g}</Text>
+                  {vs.map((v) => (
+                    <SwipeRow key={`${v.url}${v.at}`} label={v.title} onPress={() => go(v.url)} onDelete={() => forgetOne(v)}>
+                      <Fav url={v.url} title={v.title} />
+                      <View style={HS.txt}>
+                        <Text numberOfLines={1} style={{ fontSize: 17 }}>{v.title || hostOf(v.url)}</Text>
+                        <Text numberOfLines={1} style={{ color: '#8e8e93', fontSize: 13 }}>{hostOf(v.url)} · {hm(v.at)}</Text>
+                      </View>
+                    </SwipeRow>
+                  ))}
+                </View>
+              ))}
+            </>
+          )}
+        </ScrollView>
+        {ask && side === 'hist' && (
+          <View style={[HS.ask]}>
+            <Text style={{ color: '#8e8e93', fontSize: 13, textAlign: 'center', padding: 12 }}>Xóa lịch sử, cookie và dữ liệu duyệt web khác trong khoảng:</Text>
+            {RANGES.map(([n, since]) => (
+              <Press key={n} label={`Xóa ${n}`} onPress={() => (forget(since), setAsk(false))} style={HS.askRow}><Text style={{ color: '#ff453a', fontSize: 18 }}>{n}</Text></Press>
             ))}
+            <Press label="Hủy" onPress={() => setAsk(false)} style={[HS.askRow, { borderTopWidth: 0, marginTop: 8, backgroundColor: '#2c2c2e', borderRadius: 14 }]}><Text style={{ color: '#0a84ff', fontSize: 18, fontWeight: '600' }}>Hủy</Text></Press>
           </View>
-        ))}
-      </ScrollView>
-    </Screen>
+        )}
+        <View style={[HS.foot, { paddingBottom: Math.max(bottom, 12) }]}>
+          {side === 'hist' ? (
+            <Press label="Xóa lịch sử" onPress={() => setAsk(!ask)} style={{ padding: 6 }}><Text style={{ color: b.hist.length ? '#ff453a' : '#555', fontSize: 17 }}>Xóa</Text></Press>
+          ) : (
+            <View />
+          )}
+          {side === 'mark' && !!b.marks.length && (
+            <Press label={edit ? 'Xong sửa' : 'Sửa dấu trang'} onPress={() => setEdit(!edit)} style={{ padding: 6 }}><Text style={{ color: '#0a84ff', fontSize: 17, fontWeight: edit ? '600' : '400' }}>{edit ? 'Xong' : 'Sửa'}</Text></Press>
+          )}
+        </View>
+      </Animated.View>
+    </View>
   );
 }
+const HS = StyleSheet.create({
+  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#1c1c1e', borderTopLeftRadius: 14, borderTopRightRadius: 14, overflow: 'hidden' },
+  grab: { alignSelf: 'center', width: 36, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.25)', marginTop: 6 },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingTop: 8 },
+  seg: { flexDirection: 'row', backgroundColor: 'rgba(118,118,128,0.24)', borderRadius: 9, padding: 2 },
+  segI: { width: 72, height: 30, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
+  segOn: { backgroundColor: '#636366' },
+  title: { fontSize: 30, fontWeight: '700', marginHorizontal: 16, marginTop: 12, marginBottom: 10 },
+  day: { fontSize: 20, fontWeight: '700', marginHorizontal: 16, marginTop: 18, marginBottom: 6 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 16, height: 60 },
+  txt: { flex: 1, height: 60, justifyContent: 'center', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(84,84,88,0.65)', paddingRight: 16 },
+  del: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 84, backgroundColor: '#ff453a', alignItems: 'center', justifyContent: 'center' },
+  foot: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(84,84,88,0.65)', backgroundColor: '#1c1c1e' },
+  ask: { position: 'absolute', left: 10, right: 10, bottom: 70, zIndex: 5, backgroundColor: '#2c2c2e', borderRadius: 14, overflow: 'visible' },
+  askRow: { height: 56, alignItems: 'center', justifyContent: 'center', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(84,84,88,0.65)' },
+});
 
 // Bảng aA của trang (như Safari): cỡ chữ, bản máy tính, tắt chặn cho trang này, dấu trang, lịch sử.
 export function PageMenu({ url, desk, priv, close, onDesk, onHistory, onMark, onExit, onMedia, onSettings, marked, bottom }: { url: string; desk: boolean; priv: boolean; close: () => void; onDesk: () => void; onHistory: () => void; onMark: () => void; onExit: () => void; onMedia: () => void; onSettings: () => void; marked: boolean; bottom: number }) {
