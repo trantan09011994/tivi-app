@@ -1,6 +1,6 @@
 import { isPictureInPictureSupported, VideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Animated, Easing, AppState, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Easing, AppState, Linking, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 import { EdgeInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
@@ -275,7 +275,7 @@ export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull
             player={p}
             style={StyleSheet.absoluteFill}
             nativeControls={false}
-            contentFit={tall ? 'cover' : 'contain'}
+            contentFit="contain"
             allowsPictureInPicture={canPip}
             startsPictureInPictureAutomatically={canPip && focus && e.front === i && !e.web}
           />
@@ -356,12 +356,10 @@ export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull
                 <Text style={st.pillT}>{q ? `Nguồn · ${q}` : 'Nguồn'}</Text>
               </Press>
             </View>
-            {replayOn ? (
-              <ReplayCtl p={e.players[e.front]} act={act} on={ui} />
-            ) : (
-              // 2.8: người xem bỏ 2 nút mũi tên đổi kênh giữa khung, chỉ giữ 4 nút mặc định (đổi kênh vẫn vuốt ngang được).
-              <View pointerEvents="none" style={st.mid} />
-            )}
+            {/* 2.8: giữa khung để trống (đổi kênh vẫn vuốt ngang được). 4.0: video VTVgo+/xem lại cũng vậy, bỏ 2 nút lùi/tới 10 giây;
+                tua bằng thanh có chấm tròn kéo được ngay trên hàng nút. */}
+            <View pointerEvents="none" style={st.mid} />
+            {replayOn && <Seek p={e.players[e.front]} act={act} on={ui} side={side} bottom={(wide ? Math.max(insets.bottom, 10) : 8) + 44} />}
             <View pointerEvents="box-none" style={[st.bottom, { paddingHorizontal: side, paddingBottom: wide ? Math.max(insets.bottom, 10) : 8 }]}>
               <View style={{ flex: 1, justifyContent: 'center' }} pointerEvents="none">{vodName}</View>
               <RecButton ch={e.ch} ask={act(onRec)} box={sq} onNo={act(() => setSay('Kênh trang đài không ghi được'))} />
@@ -421,41 +419,71 @@ const mmss = (t: number) => {
   const ss = String(t % 60).padStart(2, '0');
   return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
 };
-// Điều khiển video xem lại: lùi 10 giây, dừng/phát, tới 10 giây; thanh thời gian chạm để tua.
-function ReplayCtl({ p, act, on }: { p: VideoPlayer; act: (f: () => void) => () => void; on: boolean }) {
+// 4.0: thanh tua kiểu app xem phim: vạch mảnh, chấm tròn kéo được (to ra khi đang kéo), vùng chạm cao 44 điểm.
+// Kéo thì hiện giờ đích ngay trên chấm; thả tay mới tua (một lần, nhanh). Chạm một chỗ trên vạch cũng tua tới đó.
+function Seek({ p, act, on, side, bottom }: { p: VideoPlayer; act: (f: () => void) => () => void; on: boolean; side: number; bottom: number }) {
   const [, setT] = useState(0);
   const [w, setW] = useState(1);
+  const [drag, setDrag] = useState<number | null>(null);
+  const live = useRef({ w: 1, dur: 0, x0: 0, f0: 0, f: 0 });
   useEffect(() => {
-    if (!on) return;
-    const t = setInterval(() => setT((x) => x + 1), 500);
+    if (!on || drag !== null) return;
+    const t = setInterval(() => setT((x) => x + 1), 250);
     return () => clearInterval(t);
-  }, [on]);
+  }, [on, drag !== null]);
   const dur = p.duration > 0 ? p.duration : 0;
   const now = p.currentTime;
-  const go = (t: number) => void (p.currentTime = Math.max(0, dur ? Math.min(dur - 1, t) : t));
+  live.current.w = w;
+  live.current.dur = dur;
+  const keep = useRef(act(() => undefined)).current;
+  const clamp = (f: number) => Math.max(0, Math.min(1, f));
+  const pan = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: (ev) => {
+        tap();
+        keep();
+        const f = clamp(ev.nativeEvent.locationX / live.current.w);
+        live.current.x0 = ev.nativeEvent.locationX;
+        live.current.f0 = f;
+        live.current.f = f;
+        setDrag(f);
+      },
+      onPanResponderMove: (_, g) => {
+        keep();
+        live.current.f = clamp((live.current.x0 + g.dx) / live.current.w);
+        setDrag(live.current.f);
+      },
+      onPanResponderRelease: () => {
+        // Tua tới đúng chỗ chấm tròn đang đứng lúc thả tay.
+        const f = live.current.f;
+        const d = live.current.dur;
+        if (d > 0) p.currentTime = Math.min(d - 1, f * d);
+        setDrag(null);
+      },
+      onPanResponderTerminate: () => setDrag(null),
+    }),
+  ).current;
+  if (!dur) return null;
+  const f = drag ?? clamp(now / dur);
+  const r = drag !== null ? 11 : 7;
   return (
-    <View pointerEvents="box-none" style={{ flex: 1 }}>
-      <View pointerEvents="box-none" style={st.mid}>
-        <Press label="Lùi 10 giây" onPress={act(() => go(p.currentTime - 10))} style={st.round}><Icon name="back10" /></Press>
-        <Press label={p.playing ? 'Tạm dừng' : 'Phát'} onPress={act(() => (p.playing ? p.pause() : p.play()))} style={[st.round, { width: 58, height: 58, borderRadius: 29 }]}><Icon name={p.playing ? 'pause' : 'play'} /></Press>
-        <Press label="Tới 10 giây" onPress={act(() => go(p.currentTime + 10))} style={st.round}><Icon name="fwd10" /></Press>
-      </View>
-      {dur > 0 && (
-        <View pointerEvents="box-none" style={{ position: 'absolute', left: 12, right: 12, bottom: -2, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Text style={st.tm}>{mmss(now)}</Text>
-          <Pressable
-            accessibilityLabel="Thanh thời gian"
-            onLayout={(ev) => setW(ev.nativeEvent.layout.width || 1)}
-            onPress={act(() => undefined)}
-            onPressIn={(ev) => go((ev.nativeEvent.locationX / w) * dur)}
-            style={{ flex: 1, height: 28, justifyContent: 'center' }}>
-            <View style={{ height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.25)' }}>
-              <View style={{ width: `${Math.min(100, (now / dur) * 100)}%`, height: 4, borderRadius: 2, backgroundColor: '#6cc49b' }} />
-            </View>
-          </Pressable>
-          <Text style={st.tm}>{mmss(dur)}</Text>
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: side, right: side, bottom, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <Text style={st.tm}>{mmss(f * dur)}</Text>
+      <View accessibilityLabel="Thanh tua" style={{ flex: 1, height: 44, justifyContent: 'center' }} onLayout={(ev) => setW(ev.nativeEvent.layout.width || 1)} {...pan.panHandlers}>
+        <View pointerEvents="none" style={{ height: drag !== null ? 5 : 3, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.28)' }}>
+          <View style={{ width: f * w, height: '100%', borderRadius: 3, backgroundColor: '#fff' }} />
         </View>
-      )}
+        <View pointerEvents="none" style={{ position: 'absolute', left: f * w - r, top: 22 - r, width: r * 2, height: r * 2, borderRadius: r, backgroundColor: '#fff', shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } }} />
+        {drag !== null && (
+          <View pointerEvents="none" style={{ position: 'absolute', left: Math.max(0, Math.min(w - 64, f * w - 32)), top: -22, width: 64, alignItems: 'center' }}>
+            <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: 'rgba(0,0,0,0.75)' }}><Text style={st.tm}>{mmss(f * dur)}</Text></View>
+          </View>
+        )}
+      </View>
+      <Text style={st.tm}>{mmss(dur)}</Text>
     </View>
   );
 }

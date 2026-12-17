@@ -1,9 +1,11 @@
 import { BlurView } from 'expo-blur';
 import { memo, useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Dimensions, PanResponder, Easing, Keyboard, LayoutAnimation, Linking, ScrollView, Share, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { Alert, Animated, Image, Dimensions, PanResponder, Easing, Keyboard, Linking, ScrollView, Share, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path, Rect } from 'react-native-svg';
+import { captureRef } from 'react-native-view-shot';
 import { WebView, WebViewNavigation } from 'react-native-webview';
+import { useGlass } from '../glass';
 import { Press, tap, Text } from '../ui';
 import { download, kindOf, Media, noDownload, SCAN_JS, size, useJobs } from './dl';
 import { ACC, Downloads, Glass, GREY, History, I, Ico, MediaList, PageMenu, Rise, Settings, Shield, st as ps } from './parts';
@@ -228,6 +230,9 @@ export function Browser({ onBack }: { onBack: () => void }) {
   const [navs, setNavs] = useState<Record<number, Nav>>({});
   const [edit, setEdit] = useState<string | null>(null);
   const [grid, setGrid] = useState(false);
+  // 4.0: ảnh chụp nội dung từng tab cho màn tab kiểu Safari (chụp lúc mở màn tab, chỉ giữ trong phiên).
+  const [shots, setShots] = useState<Record<number, string>>({});
+  const pageBox = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
   const [privView, setPrivView] = useState(false);
   const [panel, setPanel] = useState<'' | 'menu' | 'hist' | 'set' | 'media' | 'dl'>('');
   const [found, setFound] = useState<Record<number, Media[]>>({});
@@ -255,6 +260,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
   const [recent, setRecent] = useState<number[]>([]);
   const bar = useRef(new Animated.Value(1)).current;
   const [kb, setKb] = useState(0);
+  const kbA = useRef(new Animated.Value(0)).current;
   const back = useRef(onBack);
   back.current = onBack;
   const edge = useRef(
@@ -269,11 +275,16 @@ export function Browser({ onBack }: { onBack: () => void }) {
   const [typed, setTyped] = useState(false);
   useEffect(() => {
     // Ô gõ đi cùng bàn phím, đúng nhịp hoạt ảnh bàn phím của iOS.
-    const anim = (d?: number) => LayoutAnimation.configureNext(LayoutAnimation.create(d || 250, LayoutAnimation.Types.keyboard, LayoutAnimation.Properties.opacity));
-    const up = Keyboard.addListener('keyboardWillChangeFrame', (e) => (anim(e.duration), setKb(Math.max(0, Dimensions.get('window').height - e.endCoordinates.screenY))));
-    const show = Keyboard.addListener('keyboardDidShow', (e) => setKb(e.endCoordinates.height));
-    const hide = Keyboard.addListener('keyboardWillHide', () => setKb(0));
-    const hide2 = Keyboard.addListener('keyboardDidHide', () => setKb(0));
+    // 4.0: bỏ LayoutAnimation (kiến trúc mới của iOS làm sập app khi hoạt ảnh này chạy đúng lúc màn tab đóng lại
+    // và tab mới vừa mở: bấm + trong màn tab là thoát app). Ô gõ trượt theo bàn phím bằng Animated.
+    const to = (h: number, d?: number) => {
+      setKb(h);
+      Animated.timing(kbA, { toValue: h, duration: d || 250, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+    };
+    const up = Keyboard.addListener('keyboardWillChangeFrame', (e) => to(Math.max(0, Dimensions.get('window').height - e.endCoordinates.screenY), e.duration));
+    const show = Keyboard.addListener('keyboardDidShow', (e) => to(e.endCoordinates.height, 1));
+    const hide = Keyboard.addListener('keyboardWillHide', (e) => to(0, e?.duration));
+    const hide2 = Keyboard.addListener('keyboardDidHide', () => to(0, 1));
     return () => [up, show, hide, hide2].forEach((x) => x.remove());
   }, []);
   const shown = useRef(true);
@@ -335,7 +346,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
     Keyboard.dismiss();
     setEdit(null);
     const url = toUrl(t);
-    const w = web();
+    const w = tab.url === 'about:blank' ? null : web();
     if (w) w.injectJavaScript(`location.href=${JSON.stringify(url)};true;`);
     setTabBy(tab.id, { url });
   };
@@ -345,6 +356,18 @@ export function Browser({ onBack }: { onBack: () => void }) {
     setGrid(false);
   };
   // Tab mới theo Cài đặt: Mục ưa thích (trang trống + bảng gõ địa chỉ có Mục ưa thích), Google, hoặc trang trống.
+  const snap = () => {
+    const id = tab.id;
+    if (tab.url === 'about:blank' || !pageBox.current) return;
+    captureRef(pageBox, { format: 'jpg', quality: 0.7, width: 420, result: 'tmpfile' })
+      .then((uri) => setShots((x) => ({ ...x, [id]: uri })))
+      .catch(() => {});
+  };
+  const openGrid = () => {
+    snap();
+    setPrivView(!!tab.priv);
+    setGrid(true);
+  };
   const freshTab = () => {
     const k = bstate().newTab;
     newTab(k === 'home' ? HOME : 'about:blank', privView);
@@ -396,11 +419,25 @@ export function Browser({ onBack }: { onBack: () => void }) {
   return (
     <View style={{ flex: 1, backgroundColor: '#000' }}>
       <View style={{ height: TOP, backgroundColor: tab.priv ? '#14161c' : '#000' }} />
-      <View style={{ flex: 1 }}>
+      <View ref={pageBox} collapsable={false} style={{ flex: 1, backgroundColor: '#000' }}>
         {ready &&
-          live.map((t) => (
+          // 4.0: tab trống chưa tạo WebView (đỡ tốn bộ nhớ lúc mở tab mới); gõ địa chỉ xong mới tạo.
+          live.filter((t) => t.url !== 'about:blank').map((t) => (
             <Page key={`${t.id}-${b.block ? 1 : 0}-${t.desk || b.deskAll ? 1 : 0}-${b.allow.join(',')}`} tab={t} active={t.id === tab.id} block={b.block} zoom={b.zoom} popups={b.popups} bottomPad={FULL + BOT} set={setRef} onNav={onNav} onScrollY={onScrollY} onNewTab={onNewTab} autoplay={b.autoplay} deskAll={b.deskAll} onMedia={onMedia} onFile={onFile} />
           ))}
+        {ready && tab.url === 'about:blank' && (
+          <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 24, paddingBottom: FULL + BOT + 20 }}>
+            <Text style={st.h}>Mục ưa thích</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+              {favs.map((f) => (
+                <Press key={f.url} label={f.title} onPress={() => go(f.url)} style={{ width: '25%', alignItems: 'center', gap: 6, paddingVertical: 10 }}>
+                  <View style={[st.fav, { backgroundColor: tile(f.url) }]}><Text style={{ fontSize: 22 }}>{(f.title.trim()[0] ?? '?').toUpperCase()}</Text></View>
+                  <Text numberOfLines={1} style={{ fontSize: 12, color: '#d8dade', maxWidth: 76 }}>{f.title}</Text>
+                </Press>
+              ))}
+            </View>
+          </ScrollView>
+        )}
         {warming && <WebView key={warmKey} source={{ html: '<html></html>' }} applicationNameForUserAgent={`XTWeb XTNoAds ${UA_TAIL}`} style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }} />}
         {!ready && (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 }}>
@@ -456,7 +493,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
             <Press label="Tới" onPress={() => web()?.goForward()} style={st.tool}><SIco d={SAF.fwd} on={nav.fwd} /></Press>
             <Press label="Chia sẻ" onPress={() => void Share.share({ url: tab.url, message: tab.url }).catch(() => {})} style={st.tool}><SIco d={SAF.share} /></Press>
             <Press label="Lịch sử và dấu trang" onPress={() => setPanel('hist')} style={st.tool}><SIco d={SAF.book} /></Press>
-            <Press label="Các tab" onPress={() => (setPrivView(!!tab.priv), setGrid(true))} style={st.tool}><TabsIco /></Press>
+            <Press label="Các tab" onPress={openGrid} style={st.tool}><TabsIco /></Press>
           </View>
         </Animated.View>
         <Animated.View style={[st.mini, { opacity: bar.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }]} pointerEvents={up ? 'none' : 'auto'}>
@@ -497,7 +534,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
               </View>
             )}
           </ScrollView>
-          <View style={{ position: 'absolute', left: 0, right: 0, bottom: kb ? kb : insets.bottom, paddingHorizontal: 10, paddingVertical: 8 }}>
+          <Animated.View style={{ position: 'absolute', left: 0, right: 0, bottom: kbA.interpolate({ inputRange: [0, insets.bottom, insets.bottom + 1, 2000], outputRange: [insets.bottom, insets.bottom, insets.bottom + 1, 2000] }), paddingHorizontal: 10, paddingVertical: 8 }}>
             <Glass r={22} style={{ height: 50 }}>
               <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 12, paddingRight: 6 }}>
               <Ico d={I.search} size={17} color={GREY} />
@@ -520,7 +557,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
               <Press label="Hủy" onPress={() => (Keyboard.dismiss(), setEdit(null))} style={{ paddingHorizontal: 8, height: 44, justifyContent: 'center' }}><Text style={{ color: ACC, fontSize: 16, fontWeight: '600' }}>Hủy</Text></Press>
               </View>
             </Glass>
-          </View>
+          </Animated.View>
         </View>
       )}
 
@@ -547,18 +584,10 @@ export function Browser({ onBack }: { onBack: () => void }) {
       {grid && (
         <View style={[StyleSheet.absoluteFill, { backgroundColor: privView ? '#0c0d12' : '#000', paddingTop: insets.top + 8, zIndex: 20 }]}>
           <Rise from={0.9} fill>
-          <ScrollView contentContainerStyle={{ padding: 12, paddingBottom: insets.bottom + 90, flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+          <ScrollView contentContainerStyle={{ padding: 12, paddingBottom: insets.bottom + 90, flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 18 }}>
             {!shownTabs.length && <Text style={[ps.note, { width: '100%', textAlign: 'center', marginTop: 40 }]}>{privView ? 'Tab riêng tư không ghi lịch sử, cookie mất khi đóng tab. Bấm + để mở.' : 'Chưa có tab. Bấm + để mở.'}</Text>}
             {shownTabs.map(([t, i]) => (
-              <Press key={t.id} label={`Mở tab ${t.title}`} onPress={() => (setB({ cur: i }), setGrid(false))} style={[st.card, { width: (width - 36) / 2 }, i === b.cur && { borderColor: ACC }]}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <Text style={{ flex: 1, fontSize: 13 }} numberOfLines={1}>{t.title || hostOf(t.url)}</Text>
-                  <Press label="Đóng tab" onPress={() => closeTab(t.id)} style={{ padding: 4 }}><Ico d={I.stop} size={14} /></Press>
-                </View>
-                <View style={{ flex: 1, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.05)', alignItems: 'center', justifyContent: 'center', padding: 6 }}>
-                  <Text style={{ color: GREY, fontSize: 12, textAlign: 'center' }} numberOfLines={3}>{hostOf(t.url)}</Text>
-                </View>
-              </Press>
+              <TabCard key={t.id} t={t} w={(width - 36) / 2} h={((width - 36) / 2) * 1.32} cur={i === b.cur} shot={shots[t.id]} open={() => (setB({ cur: i }), setGrid(false))} close={() => closeTab(t.id)} />
             ))}
           </ScrollView>
           </Rise>
@@ -566,13 +595,15 @@ export function Browser({ onBack }: { onBack: () => void }) {
             <BlurView intensity={50} tint="dark" style={StyleSheet.absoluteFill} />
             <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(22,22,24,0.84)' }]} />
             <View style={st.hair} />
-            <Press label="Về Xem Tivi" onPress={onBack} style={[st.tool, { flex: 0, width: 62, flexDirection: 'row', gap: 4 }]}><TvIco /><Text style={{ color: GREY, fontSize: 13 }}>Tivi</Text></Press>
-            <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
-              <Press label="Tab riêng tư" onPress={() => setPrivView(true)} style={[ps.chip, privView && ps.chipOn]}><Text style={{ fontSize: 13 }}>Riêng tư</Text></Press>
-              <Press label="Tab thường" onPress={() => setPrivView(false)} style={[ps.chip, !privView && ps.chipOn]}><Text style={{ fontSize: 13 }}>{b.tabs.filter((t) => !t.priv).length} tab</Text></Press>
+            {/* 4.0: thanh dưới màn tab như Safari: Tivi bên trái, Riêng tư / số tab ở giữa, + và Xong bên phải. */}
+            <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+              <Press label="Tab riêng tư" onPress={() => setPrivView(true)} style={[ps.chip, privView && ps.chipOn]}><Text style={{ fontSize: 15 }}>Riêng tư</Text></Press>
+              <Press label="Tab thường" onPress={() => setPrivView(false)} style={[ps.chip, !privView && ps.chipOn]}><Text style={{ fontSize: 15 }}>{b.tabs.filter((t) => !t.priv).length} tab</Text></Press>
             </View>
-            <Press label="Tab mới" onPress={freshTab} style={[st.tool, { flex: 0, width: 44 }]}><Ico d={I.plus} /></Press>
-            <Press label="Xong" onPress={() => setGrid(false)} style={[st.tool, { flex: 0, width: 52 }]}><Text style={{ color: BLUE, fontWeight: '600', fontSize: 16 }}>Xong</Text></Press>
+            <Press label="Về Xem Tivi" onPress={onBack} style={{ height: 44, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 4 }}><TvIco /><Text style={{ color: BLUE, fontSize: 16 }}>Tivi</Text></Press>
+            <View style={{ flex: 1 }} />
+            <Press label="Tab mới" onPress={freshTab} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ico d={I.plus} /></Press>
+            <Press label="Xong" onPress={() => setGrid(false)} style={{ height: 44, paddingHorizontal: 6, justifyContent: 'center' }}><Text style={{ color: BLUE, fontWeight: '600', fontSize: 17 }}>Xong</Text></Press>
           </View>
         </View>
       )}
@@ -596,6 +627,53 @@ export function Browser({ onBack }: { onBack: () => void }) {
   );
 }
 
+// 4.0: thẻ tab kiểu Safari: ảnh chụp nội dung trang, nút X ở góc, tên trang + biểu tượng bên dưới;
+// vuốt ngang để đóng, chạm để mở (thẻ phóng lên rồi vào trang).
+function TabCard({ t, w, h, cur, shot, open, close }: { t: Tab; w: number; h: number; cur: boolean; shot?: string; open: () => void; close: () => void }) {
+  const x = useRef(new Animated.Value(0)).current;
+  const sc = useRef(new Animated.Value(1)).current;
+  const fns = useRef({ open, close });
+  fns.current = { open, close };
+  const pan = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > 10 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+      onPanResponderMove: (_e, g) => x.setValue(g.dx),
+      onPanResponderRelease: (_e, g) => {
+        if (Math.abs(g.dx) > 90 || Math.abs(g.vx) > 0.8) {
+          Animated.timing(x, { toValue: g.dx > 0 ? 500 : -500, duration: 180, useNativeDriver: true }).start(() => fns.current.close());
+        } else Animated.spring(x, { toValue: 0, useNativeDriver: true, damping: 18, stiffness: 240 }).start();
+      },
+      onPanResponderTerminate: () => Animated.spring(x, { toValue: 0, useNativeDriver: true }).start(),
+    }),
+  ).current;
+  const host = hostOf(t.url);
+  const name = t.title || host || 'Tab mới';
+  const deep = useGlass();
+  const go = () => {
+    tap();
+    Animated.timing(sc, { toValue: 1.08, duration: 140, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(() => fns.current.open());
+  };
+  return (
+    <Animated.View {...pan.panHandlers} style={{ width: w, opacity: x.interpolate({ inputRange: [-300, 0, 300], outputRange: [0.2, 1, 0.2] }), transform: [{ translateX: x }, { scale: sc }] }}>
+      <Press label={`Mở tab ${name}`} onPress={go} style={[st.card, { height: h }, deep && { borderRadius: 24, backgroundColor: 'rgba(0,0,0,0.72)' }, cur && { borderColor: BLUE, borderWidth: 3 }]}>
+        {shot ? (
+          <Image source={{ uri: shot }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+        ) : (
+          <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', padding: 10 }]}>
+            <View style={[st.fav, { backgroundColor: tile(t.url) }]}><Text style={{ fontSize: 24 }}>{(name.trim()[0] ?? '?').toUpperCase()}</Text></View>
+            <Text style={{ color: GREY, fontSize: 13, marginTop: 8, textAlign: 'center' }} numberOfLines={2}>{host || 'Trang trống'}</Text>
+          </View>
+        )}
+        <Press label="Đóng tab" onPress={() => (tap(), fns.current.close())} style={st.cardX}><Ico d={I.stop} size={11} color="#fff" /></Press>
+      </Press>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 7, paddingHorizontal: 4 }}>
+        <View style={[st.favS, { backgroundColor: tile(t.url) }]}><Text style={{ fontSize: 9, fontWeight: '700' }}>{(name.trim()[0] ?? '?').toUpperCase()}</Text></View>
+        <Text style={{ fontSize: 14, flexShrink: 1 }} numberOfLines={1}>{t.priv ? 'Riêng tư · ' : ''}{name}</Text>
+      </View>
+    </Animated.View>
+  );
+}
+
 const st = StyleSheet.create({
   pill: { position: 'absolute', alignSelf: 'center', zIndex: 15, flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: 'rgba(28,28,30,0.95)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
   dock: { position: 'absolute', left: 0, right: 0, bottom: 0, overflow: 'hidden', zIndex: 10 },
@@ -607,5 +685,7 @@ const st = StyleSheet.create({
   h: { fontSize: 20, fontWeight: '700', marginBottom: 8, marginTop: 4 },
   fav: { width: 60, height: 60, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   clear: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#8e8e93', alignItems: 'center', justifyContent: 'center' },
-  card: { height: 190, borderRadius: 16, padding: 8, gap: 6, backgroundColor: 'rgba(0,0,0,0.72)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.12)' },
+  card: { borderRadius: 18, overflow: 'hidden', backgroundColor: '#1c1c1e', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
+  cardX: { position: 'absolute', top: 8, right: 8, width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.6)', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.3)' },
+  favS: { width: 16, height: 16, borderRadius: 4, alignItems: 'center', justifyContent: 'center' },
 });
