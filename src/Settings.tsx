@@ -13,6 +13,7 @@ import { WebView } from 'react-native-webview';
 import { forgetAll } from './api';
 import { clearVtvgo, READ_SESSION, saveVtvgo, useVtvgo } from './vtvgo';
 import { G, useGlass } from './glass';
+import { clearErrors, ErrRow, readErrors } from './errlog';
 
 const GREY = '#8a8f94';
 const ROW = 52;
@@ -198,6 +199,9 @@ function Main({ close, bottom, onSort, onLinks, onAcct, onView }: { close: () =>
   const gone = p.hidden.length;
   const [trash, setTrash] = useState(() => junk().all);
   const [swept, setSwept] = useState(0);
+  const [errs, setErrs] = useState<ErrRow[]>([]);
+  const [errOpen, setErrOpen] = useState(false);
+  useEffect(() => void readErrors().then(setErrs), []);
   const tidy = () => {
     const j = junk();
     if (j.all < 1e6) return Alert.alert('Không có gì cần dọn', `Rác hiện chỉ ${size(j.all)}.`);
@@ -251,6 +255,13 @@ function Main({ close, bottom, onSort, onLinks, onAcct, onView }: { close: () =>
 
         <Group title="Thông tin">
           <Row icon="info" tint={TINT.grey} title="Phiên bản" right={<Text style={{ fontSize: 14, color: GREY }}>{app.expo.version} ({COMMIT})</Text>} />
+          <Row icon="file" tint={TINT.grey} title="Nhật ký lỗi" sub={errs.length ? `${errs.length} lỗi, lần cuối ${new Date(errs[0].at).toLocaleString('vi-VN')}` : 'Chưa có lỗi nào'} label="Nhật ký lỗi" onPress={errs.length ? () => setErrOpen(!errOpen) : undefined} />
+          {errOpen && errs.map((e) => (
+            <Text key={e.at} selectable style={{ color: GREY, fontSize: 11, paddingHorizontal: 16, paddingVertical: 6 }}>{new Date(e.at).toLocaleString('vi-VN')}{'\n'}{e.msg}</Text>
+          ))}
+          {errOpen && (
+            <Press label="Xóa nhật ký lỗi" onPress={() => (clearErrors(), setErrs([]), setErrOpen(false))} style={{ padding: 12, alignItems: 'center' }}><Text style={{ color: '#ff453a' }}>Xóa nhật ký</Text></Press>
+          )}
         </Group>
         <Text style={[st.note, { textAlign: 'center' }]}>{CHANNELS.length} kênh từ luồng miễn phí và trang chính thức của các đài. Bản ghi chỉ để xem riêng.</Text>
       </ScrollView>

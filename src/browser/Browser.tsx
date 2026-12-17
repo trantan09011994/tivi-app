@@ -36,6 +36,14 @@ const tile = (u: string) => TILES[[...hostOf(u)].reduce((n, c) => n + c.charCode
 // Chặn cửa sổ trang tự mở: chỉ cho window.open ngay sau khi người xem chạm (1 giây), như Safari.
 // Trang tự đổi địa chỉ không tải lại (pushState, trang kiểu ứng dụng): báo app để nút Lùi sáng và ô địa chỉ đúng.
 const NAV_JS = `(function(){function s(){setTimeout(function(){try{window.ReactNativeWebView.postMessage(JSON.stringify({xt:'nav',url:location.href,title:document.title}))}catch(e){}},50)}var p=history.pushState;history.pushState=function(){var r=p.apply(this,arguments);s();return r};window.addEventListener('popstate',s);window.addEventListener('hashchange',s);})();true;`;
+// 3.6: lớp ẩn QC dự phòng, chèn ngay khi trang bắt đầu tải (khi bật chặn QC). Dùng khi bộ luật của iPhone
+// chưa kịp dựng lại hoặc trang tự chèn khung QC bằng script. Chỉ ẩn khung QC đã biết, không đụng nội dung trang.
+// Trang tự thêm lớp ".show" kèm !important (độ ưu tiên cao hơn luật ẩn thường), nên vừa ẩn bằng CSS độ ưu tiên cao
+// vừa đặt display:none !important thẳng lên từng khung QC mỗi khi trang chèn/đổi lại (gộp nhịp, nhẹ máy).
+// Không gỡ khung khỏi trang, để script của trang không bị lỗi.
+const AD_SEL = '#xxHeaderAd,#xxTopAd,#xxUnderAd,#xxPopAd,#qcol,#catfishm,.xx-ads,.ads-wrap,.hiadu,.top-banner-stack,.pop-inner,a[href*="bit.ly/sexmup"]';
+const AD_CSS = AD_SEL.split(',').map((x) => `html body ${x}${x.startsWith('#') ? x.replace(/^#[\w-]+/, (m) => `[id="${m.slice(1)}"]`) : ''}`).join(',') + ',html body img[src*="vnsanstreamplay.xyz/qc/"]{display:none!important;visibility:hidden!important}';
+const AD_JS = `(function(){var S=${JSON.stringify(AD_SEL)},C=${JSON.stringify(AD_CSS)},q=0;function a(){var h=document.head||document.documentElement;if(!h||document.getElementById('xt-ad'))return;var s=document.createElement('style');s.id='xt-ad';s.textContent=C;h.appendChild(s)}function r(){q=0;a();try{document.querySelectorAll(S).forEach(function(e){if(e.style.getPropertyValue('display')!=='none')e.style.setProperty('display','none','important')})}catch(e){}}try{a()}catch(e){}document.addEventListener('DOMContentLoaded',function(){r();new MutationObserver(function(){if(!q)q=setTimeout(r,120)}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style']})});})();true;`;
 const POPUP_JS = `(function(){var t=0;['touchstart','pointerdown','click','keydown'].forEach(function(e){document.addEventListener(e,function(){t=Date.now()},true)});var o=window.open;window.open=function(){return Date.now()-t<1500?o.apply(window,arguments):null};})();true;`;
 
 const toUrl = (t: string) => {
@@ -49,10 +57,22 @@ const zoomJs = (z: number) => `try{document.documentElement.style.webkitTextSize
 
 // Xanh của nút Safari (chế độ tối).
 const BLUE = '#0a84ff';
+// 3.6: biểu tượng thanh dưới theo đúng tỉ lệ Safari: to (30 điểm), nét mảnh, chiếm gần hết ô.
+const SAF = {
+  back: 'M15.5 3L6.5 12l9 9',
+  fwd: 'M8.5 3l9 9-9 9',
+  share: 'M12 2.5v13M7.5 7L12 2.5 16.5 7M8 10H6.5A1.5 1.5 0 005 11.5v9A1.5 1.5 0 006.5 22h11a1.5 1.5 0 001.5-1.5v-9a1.5 1.5 0 00-1.5-1.5H16',
+  book: 'M12 6.3C9.8 4.6 6.5 4 2.8 4.4v14.8c3.7-.4 7 .2 9.2 1.9 2.2-1.7 5.5-2.3 9.2-1.9V4.4C17.5 4 14.2 4.6 12 6.3zM12 6.3V21',
+};
+const SIco = ({ d, on = true }: { d: string; on?: boolean }) => (
+  <Svg width={30} height={30} viewBox="0 0 24 24">
+    <Path d={d} stroke={on ? BLUE : 'rgba(235,235,245,0.3)'} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+  </Svg>
+);
 const TabsIco = () => (
-  <Svg width={26} height={26} viewBox="0 0 24 24">
-    <Rect x={4} y={7} width={13} height={13} rx={3} stroke={BLUE} strokeWidth={2} fill="none" />
-    <Path d="M8 4h9a3 3 0 013 3v9" stroke={BLUE} strokeWidth={2} fill="none" strokeLinecap="round" />
+  <Svg width={30} height={30} viewBox="0 0 24 24">
+    <Rect x={3} y={7.5} width={13.5} height={13.5} rx={3} stroke={BLUE} strokeWidth={1.6} fill="none" />
+    <Path d="M7.5 3.5h9.5a3.5 3.5 0 013.5 3.5v9.5" stroke={BLUE} strokeWidth={1.6} fill="none" strokeLinecap="round" />
   </Svg>
 );
 
@@ -145,7 +165,7 @@ const Page = memo(function Page({ tab, active, block, zoom, popups, bottomPad, s
         allowsPictureInPictureMediaPlayback
         allowsFullscreenVideo
         mediaPlaybackRequiresUserAction={!autoplay}
-        injectedJavaScriptBeforeContentLoaded={popups ? NAV_JS + POPUP_JS : NAV_JS}
+        injectedJavaScriptBeforeContentLoaded={(popups ? NAV_JS + POPUP_JS : NAV_JS) + (block ? AD_JS : '')}
         onMessage={(e) => {
           try {
             const m = JSON.parse(e.nativeEvent.data);
@@ -424,10 +444,10 @@ export function Browser({ onBack }: { onBack: () => void }) {
             {nav.loading && nav.pct < 1 && <View pointerEvents="none" style={{ position: 'absolute', left: 8, bottom: 0, height: 2.5, borderRadius: 2, width: `${Math.max(4, nav.pct * 96)}%`, backgroundColor: BLUE }} />}
           </View>
           <View style={st.tools}>
-            <Press label="Lùi" onPress={() => web()?.goBack()} style={st.tool}><Ico d={I.back} size={26} color={BLUE} on={nav.back} /></Press>
-            <Press label="Tới" onPress={() => web()?.goForward()} style={st.tool}><Ico d={I.fwd} size={26} color={BLUE} on={nav.fwd} /></Press>
-            <Press label="Chia sẻ" onPress={() => void Share.share({ url: tab.url, message: tab.url }).catch(() => {})} style={st.tool}><Ico d={I.share} size={26} color={BLUE} /></Press>
-            <Press label="Lịch sử và dấu trang" onPress={() => setPanel('hist')} style={st.tool}><Ico d={I.book} size={26} color={BLUE} /></Press>
+            <Press label="Lùi" onPress={() => web()?.goBack()} style={st.tool}><SIco d={SAF.back} on={nav.back} /></Press>
+            <Press label="Tới" onPress={() => web()?.goForward()} style={st.tool}><SIco d={SAF.fwd} on={nav.fwd} /></Press>
+            <Press label="Chia sẻ" onPress={() => void Share.share({ url: tab.url, message: tab.url }).catch(() => {})} style={st.tool}><SIco d={SAF.share} /></Press>
+            <Press label="Lịch sử và dấu trang" onPress={() => setPanel('hist')} style={st.tool}><SIco d={SAF.book} /></Press>
             <Press label="Các tab" onPress={() => (setPrivView(!!tab.priv), setGrid(true))} style={st.tool}><TabsIco /></Press>
           </View>
         </Animated.View>
@@ -538,13 +558,13 @@ export function Browser({ onBack }: { onBack: () => void }) {
             <BlurView intensity={50} tint="dark" style={StyleSheet.absoluteFill} />
             <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(22,22,24,0.84)' }]} />
             <View style={st.hair} />
-            <Press label="Về Xem Tivi" onPress={onBack} style={[st.tool, { width: 62, flexDirection: 'row', gap: 4 }]}><TvIco /><Text style={{ color: GREY, fontSize: 13 }}>Tivi</Text></Press>
+            <Press label="Về Xem Tivi" onPress={onBack} style={[st.tool, { flex: 0, width: 62, flexDirection: 'row', gap: 4 }]}><TvIco /><Text style={{ color: GREY, fontSize: 13 }}>Tivi</Text></Press>
             <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
               <Press label="Tab riêng tư" onPress={() => setPrivView(true)} style={[ps.chip, privView && ps.chipOn]}><Text style={{ fontSize: 13 }}>Riêng tư</Text></Press>
               <Press label="Tab thường" onPress={() => setPrivView(false)} style={[ps.chip, !privView && ps.chipOn]}><Text style={{ fontSize: 13 }}>{b.tabs.filter((t) => !t.priv).length} tab</Text></Press>
             </View>
-            <Press label="Tab mới" onPress={freshTab} style={st.tool}><Ico d={I.plus} /></Press>
-            <Press label="Xong" onPress={() => setGrid(false)} style={[st.tool, { width: 52 }]}><Text style={{ color: BLUE, fontWeight: '600', fontSize: 16 }}>Xong</Text></Press>
+            <Press label="Tab mới" onPress={freshTab} style={[st.tool, { flex: 0, width: 44 }]}><Ico d={I.plus} /></Press>
+            <Press label="Xong" onPress={() => setGrid(false)} style={[st.tool, { flex: 0, width: 52 }]}><Text style={{ color: BLUE, fontWeight: '600', fontSize: 16 }}>Xong</Text></Press>
           </View>
         </View>
       )}
@@ -574,8 +594,8 @@ const st = StyleSheet.create({
   hair: { position: 'absolute', top: 0, left: 0, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(255,255,255,0.18)' },
   mini: { position: 'absolute', top: 0, left: 0, right: 0 },
   url: { height: 46, marginTop: 8, marginHorizontal: 12, borderRadius: 12, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(118,118,128,0.24)', overflow: 'hidden' },
-  tools: { flexDirection: 'row', justifyContent: 'space-around', height: 52, alignItems: 'center', paddingHorizontal: 4 },
-  tool: { width: 44, height: 36, alignItems: 'center', justifyContent: 'center' },
+  tools: { flexDirection: 'row', height: 52, alignItems: 'center', paddingHorizontal: 6 },
+  tool: { flex: 1, height: 48, alignItems: 'center', justifyContent: 'center' },
   h: { fontSize: 20, fontWeight: '700', marginBottom: 8, marginTop: 4 },
   fav: { width: 60, height: 60, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   clear: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#8e8e93', alignItems: 'center', justifyContent: 'center' },

@@ -1,5 +1,6 @@
 import * as SplashScreen from 'expo-splash-screen';
 import { isVod } from './src/rec/ui';
+import { logError } from './src/errlog';
 import { StatusBar } from 'expo-status-bar';
 import { Component, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Animated, AppState, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -36,13 +37,14 @@ export default function App() {
   );
 }
 
-class Guard extends Component<{ children: ReactNode }, { bad: boolean }> {
-  state = { bad: false };
-  static getDerivedStateFromError() {
-    return { bad: true };
+class Guard extends Component<{ children: ReactNode }, { bad: boolean; msg: string; more: boolean }> {
+  state = { bad: false, msg: '', more: false };
+  static getDerivedStateFromError(e: unknown) {
+    return { bad: true, msg: e instanceof Error ? `${e.name}: ${e.message}\n${(e.stack ?? '').split('\n').slice(0, 8).join('\n')}` : String(e) };
   }
-  componentDidCatch() {
+  componentDidCatch(_e: unknown, info: { componentStack?: string | null }) {
     SplashScreen.hideAsync().catch(() => {});
+    logError(this.state.msg + '\n' + (info.componentStack ?? '').split('\n').slice(0, 8).join('\n'));
   }
   render() {
     if (!this.state.bad) return this.props.children;
@@ -52,6 +54,12 @@ class Guard extends Component<{ children: ReactNode }, { bad: boolean }> {
         <Press onPress={() => this.setState({ bad: false })} style={{ padding: 14, borderRadius: 20, backgroundColor: '#1c1d1f' }}>
           <Text style={{ fontWeight: '700' }}>Mở lại</Text>
         </Press>
+        <Press onPress={() => this.setState({ more: !this.state.more })} style={{ padding: 8 }}>
+          <Text style={{ color: '#8e8e93', fontSize: 13 }}>{this.state.more ? 'Ẩn chi tiết' : 'Chi tiết'}</Text>
+        </Press>
+        {this.state.more && (
+          <Text selectable style={{ color: '#8e8e93', fontSize: 11, marginHorizontal: 20 }}>{this.state.msg}</Text>
+        )}
       </View>
     );
   }
@@ -344,6 +352,9 @@ function Root() {
     lastH.current = boxH;
     lastTop.current = topY;
   }
+  // 3.6: khung con (frame) có dịch dọc chạy bằng luồng gốc (useNativeDriver) nên KHÔNG được gắn chiều cao động vào nó
+  // (iOS báo lỗi "height is not supported by native animated module" và app sập khi thoát toàn màn hình). Khung con giữ
+  // chiều cao cố định lớn nhất trong lúc co; chỉ khung ngoài và lớp trong (không có giá trị chạy luồng gốc) mới co giãn.
   const hFrame = fly ? flyV.interpolate({ inputRange: [0, 1], outputRange: [fly.h, boxH] }) : boxH;
   const yFrame = fly ? flyV.interpolate({ inputRange: [0, 1], outputRange: [fly.top, topY] }) : topY;
   const open = useRef(new Animated.Value(0)).current;
@@ -363,7 +374,7 @@ function Root() {
       <Animated.View key="player" style={{ marginTop: yFrame, height: big || !two ? hFrame : open.interpolate({ inputRange: [0, 1], outputRange: [boxH, tall * 2] }), width: W, backgroundColor: '#000', overflow: 'hidden' }}>
         {E.map((x, i) => (
           // Xem ngang chỉ còn khung có tiếng; khung kia vẫn giữ sẵn bên ngoài, về dọc là có ngay.
-          <Animated.View key={i} pointerEvents={i === main || dual ? 'auto' : 'none'} style={[frame, { height: split ? tall : hFrame, zIndex: i === main ? 2 : 1, opacity: i === main || (dual && !big) ? 1 : 0 }, !big && { transform: [{ translateY: slide[i].interpolate({ inputRange: [0, 1], outputRange: [0, tall] }) }] }]}>
+          <Animated.View key={i} pointerEvents={i === main || dual ? 'auto' : 'none'} style={[frame, { height: split ? tall : fly ? Math.max(fly.h, boxH) : boxH, zIndex: i === main ? 2 : 1, opacity: i === main || (dual && !big) ? 1 : 0 }, !big && { transform: [{ translateY: slide[i].interpolate({ inputRange: [0, 1], outputRange: [0, tall] }) }] }]}>
             <Animated.View style={{ height: split ? V : hFrame, overflow: 'hidden' }}>
               <Player e={x} wide={big} tall={upFull} insets={insets} title={i === main ? cur?.title : undefined} focus={i === main} aim={dual && i === aimI} dual={dual} onStep={(d) => step(i, d)} onSources={sources} onFull={full} onRec={recAt[i]} />
             </Animated.View>
