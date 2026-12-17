@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { memo, ReactNode, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Linking, NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, ScrollViewInstance, StyleSheet, View } from 'react-native';
+import { Animated, Easing, NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, ScrollViewInstance, StyleSheet, View } from 'react-native';
 import { chosen, hhmm, Program, vnDay } from './api';
 import { Area, AREAS, byId, Channel, GROUPS, hasEpg, hasStream, isFast, isReplay } from './channels';
 import { useEngine } from './engine';
@@ -52,12 +52,6 @@ export const Info = memo(function Info({ ch, cur, next, now, onRec }: { ch: Chan
           <Text style={{ fontSize: 13, fontWeight: '700', color: GREY }} numberOfLines={1}>{isReplay(ch) ? ch.tag : ch.name}</Text>
           <Marquee text={isReplay(ch) ? ch.name : cur?.title ?? (hasStream(ch) ? 'Đang phát trực tiếp' : 'Xem trên trang của đài')} style={{ fontSize: 17, fontWeight: '800' }} />
         </View>
-        {ch.group === 'VTV' && (
-          // Link chính thức của TV360: có cài app thì iPhone mở app, không thì mở trang web.
-          <Press onPress={() => void Linking.openURL('https://tv360.vn/tv').catch(() => {})} style={[st.tv360, glass && G.btn]}>
-            <Text style={{ fontSize: 12, fontWeight: '700' }}>Xem trên TV360</Text>
-          </Press>
-        )}
         <RecButton ch={ch} ask={onRec} box={glass ? [st.rec, G.btn] : st.rec} />
       </View>
       {cur && (
@@ -376,7 +370,6 @@ const st = StyleSheet.create({
   hold: { position: 'absolute', left: 0, bottom: 0, height: 3, opacity: 0.9 },
   glow: { position: 'absolute', left: 0, right: 0, top: 0 },
   btn: { paddingHorizontal: 18, height: 42, borderRadius: 21, backgroundColor: '#1c1d1f', alignItems: 'center', justifyContent: 'center' },
-  tv360: { paddingHorizontal: 10, height: 30, borderRadius: 15, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
   rec: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
   time: { fontSize: 12, color: GREY, fontVariant: ['tabular-nums'] },
   bar: { flex: 1, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.16)' },

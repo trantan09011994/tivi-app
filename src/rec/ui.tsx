@@ -80,25 +80,30 @@ export function RecBar({ open, two, hide }: { open: (c: Channel) => void; two?: 
 // Hàng dưới mỗi khung khi xem 2 kênh: loa, tên, chương trình, đang ghi, đóng.
 export const ROW2 = 46;
 // Hàng tên dưới mỗi khung: loa (khung có tiếng) và nút "Đổi kênh" (khung nhận kênh chọn trong danh sách) tách riêng.
-export function FrameRow({ ch, title, sound, aim, onAim, onSound, onClose }: { ch: Channel; title: string; sound: boolean; aim: boolean; onAim: () => void; onSound: () => void; onClose: () => void }) {
+// Ghi, Loa, Đổi kênh, Đóng: nút Ghi ghi đúng kênh của khung này; đang ghi thì thành ô vuông để dừng.
+export function FrameRow({ ch, title, sound, aim, onAim, onSound, onRec, onClose }: { ch: Channel; title: string; sound: boolean; aim: boolean; onAim: () => void; onSound: () => void; onRec: () => void; onClose: () => void }) {
   const r = useRec();
   const mine = r?.ch.id === ch.id ? r : null;
+  const ok = canRecord(ch);
   return (
     <View style={[st.row2, { opacity: 0.8 }]}>
       <Press label={`Chọn kênh ${ch.name} để đổi`} onPress={onAim} style={st.name}>
         <Logo ch={ch} size={24} />
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: 14, fontWeight: '700' }} numberOfLines={1}>{ch.name}</Text>
-          <Marquee text={title} style={{ fontSize: 12, color: GREY }} />
+          {mine ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+              <Dot on={!mine.saving && mine.stat.live} s={7} />
+              <Text style={{ fontSize: 12, fontWeight: '700', color: '#ff8a83', fontVariant: ['tabular-nums'] }} numberOfLines={1}>{mine.saving ? 'Đang lưu' : mine.stat.live ? `Đang ghi ${clock(mine.stat.seconds)}` : 'Ghi · chờ mạng'}</Text>
+            </View>
+          ) : (
+            <Marquee text={title} style={{ fontSize: 12, color: GREY }} />
+          )}
         </View>
       </Press>
-      {mine && (
-        <Press label="Dừng ghi ngay" onPress={askStop} style={st.rec2}>
-          <Dot on={!mine.saving && mine.stat.live} s={8} />
-          <Text style={{ fontSize: 12, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{mine.saving ? 'Đang lưu' : mine.stat.live ? `Ghi ${clock(mine.stat.seconds)}` : 'Chờ mạng'}</Text>
-          {!mine.saving && <View style={st.stop} />}
-        </Press>
-      )}
+      <Btn label={mine ? `Dừng ghi ${ch.name}` : ok ? `Ghi ${ch.name}` : `${ch.name} không ghi được`} on={!!mine} dim={!ok} onPress={mine ? askStop : ok ? onRec : noRec}>
+        <View style={[st.ring2, { borderColor: mine ? '#fff' : DIM }]}><View style={mine ? st.stop : st.disc2} /></View>
+      </Btn>
       {/* Loa và Đổi kênh: đang chọn thì biểu tượng trắng trên nền tròn mờ; không chọn thì trắng mờ, không nền. */}
       <Btn label={sound ? `${ch.name} đang có tiếng` : `Nghe tiếng ${ch.name}`} on={sound} onPress={onSound}><Icon name={sound ? 'sound' : 'mute'} size={20} color={sound ? '#fff' : DIM} /></Btn>
       <Btn label={aim ? `Chọn kênh trong danh sách sẽ đổi ở khung ${ch.name}` : `Đổi kênh ở khung ${ch.name}`} on={aim} onPress={onAim}><Icon name="swap" size={20} color={aim ? '#fff' : DIM} /></Btn>
@@ -108,7 +113,7 @@ export function FrameRow({ ch, title, sound, aim, onAim, onSound, onClose }: { c
 }
 
 // Nút dưới khung: chạm thì nhún nhẹ và rung rất nhẹ; vòng nền 36 hiện hay ẩn mờ dần khi đổi trạng thái chọn.
-function Btn({ label, on, onPress, children }: { label: string; on: boolean; onPress: () => void; children: ReactNode }) {
+function Btn({ label, on, dim, onPress, children }: { label: string; on: boolean; dim?: boolean; onPress: () => void; children: ReactNode }) {
   const k = useRef(new Animated.Value(1)).current;
   const o = useRef(new Animated.Value(on ? 1 : 0)).current;
   useEffect(() => {
@@ -116,7 +121,7 @@ function Btn({ label, on, onPress, children }: { label: string; on: boolean; onP
   }, [on]);
   const to = (v: number) => Animated.spring(k, { toValue: v, speed: 40, bounciness: v === 1 ? 8 : 0, useNativeDriver: true }).start();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={2} style={st.ear} onPressIn={() => to(0.9)} onPressOut={() => to(1)} onPress={() => { tap(); onPress(); }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={2} style={[st.ear, dim && { opacity: 0.4 }]} onPressIn={() => to(0.9)} onPressOut={() => to(1)} onPress={() => { tap(); onPress(); }}>
       <Animated.View style={{ transform: [{ scale: k }] }}>
         <Animated.View style={[st.dot, st.on, { position: 'absolute', opacity: o }]} />
         <View style={st.dot}>{children}</View>
@@ -184,6 +189,8 @@ const st = StyleSheet.create({
   cancel: { height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#121314', marginTop: 2 },
   ring: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   disc: { width: 12, height: 12, borderRadius: 6, backgroundColor: RED },
+  ring2: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  disc2: { width: 10, height: 10, borderRadius: 5, backgroundColor: RED },
   stop: { width: 9, height: 9, borderRadius: 2, backgroundColor: RED },
   bar: { height: 46, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(229,83,75,0.12)' },
   t: { fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
@@ -194,7 +201,6 @@ const st = StyleSheet.create({
   name: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, height: 46, paddingLeft: 8 },
   dot: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   on: { backgroundColor: 'rgba(255,255,255,0.09)' },
-  rec2: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: 'rgba(229,83,75,0.2)' },
   chip: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.6)' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 14, backgroundColor: '#1c1d1f' },
   msg: { color: GREY, paddingVertical: 12 },

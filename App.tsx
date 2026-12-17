@@ -79,6 +79,7 @@ function Root() {
   const [gear, setGear] = useState(false);
   const [toAcct, setToAcct] = useState(false); // mở Cài đặt thẳng vào trang Tài khoản VTVgo
   const [sheet, setSheet] = useState<'nguon' | 'ghi' | null>(null);
+  const [sheetI, setSheetI] = useState(0); // bảng nguồn/ghi mở cho khung nào (xem 2 kênh: khung có nút vừa bấm)
   // Ngăn ứng dụng (giữ nút bánh răng): mở toàn màn hình, khóa dọc. Tivi dừng hẳn cho đỡ tốn mạng và pin
   // (bản ghi đang chạy không bị ảnh hưởng); quay lại thì mở lại đúng các kênh đang xem, bắt kịp trực tiếp.
   const [apps, setApps] = useState(false);
@@ -260,9 +261,17 @@ function Root() {
   const { cur, next } = onAir(e.ch);
   at.current.cur = cur;
   // Bấm Ghi lúc nào cũng hỏi: ghi hết chương trình hay ghi đến khi dừng.
-  const record = useCallback(() => setSheet('ghi'), []);
+  // Xem 2 kênh: ghi đúng kênh của khung có nút vừa bấm, tiếng và khung kia giữ nguyên.
+  const record = useCallback((i?: unknown) => {
+    setSheetI(typeof i === 'number' ? i : at.current.main);
+    setSheet('ghi');
+  }, []);
+  const recAt = useRef([() => record(0), () => record(1)]).current;
   ask.current = record;
-  const sources = useCallback(() => setSheet('nguon'), []);
+  const sources = useCallback(() => {
+    setSheetI(at.current.main);
+    setSheet('nguon');
+  }, []);
   const gearOn = useCallback(() => setGear(true), []);
   const gearOff = useCallback(() => (setGear(false), setToAcct(false)), []);
   const onView = useCallback(() => at.current.E.forEach((x) => x.phase !== 'off' && !x.web && void x.tune(x.ch, { pick: x.idx })), []);
@@ -291,9 +300,9 @@ function Root() {
           // Xem ngang chỉ còn khung có tiếng; khung kia vẫn giữ sẵn bên ngoài, về dọc là có ngay.
           <Animated.View key={i} pointerEvents={i === main || dual ? 'auto' : 'none'} style={[frame, { height: split ? tall : boxH, zIndex: i === main ? 2 : 1, opacity: i === main || (dual && !wide) ? 1 : 0 }, !wide && { transform: [{ translateY: slide[i].interpolate({ inputRange: [0, 1], outputRange: [0, tall] }) }] }]}>
             <View style={{ height: split ? V : boxH, overflow: 'hidden' }}>
-              <Player e={x} wide={wide} insets={insets} title={i === main ? cur?.title : undefined} focus={i === main} aim={dual && i === aimI} dual={dual} onStep={(d) => step(i, d)} onSources={sources} onFull={full} onRec={record} />
+              <Player e={x} wide={wide} insets={insets} title={i === main ? cur?.title : undefined} focus={i === main} aim={dual && i === aimI} dual={dual} onStep={(d) => step(i, d)} onSources={sources} onFull={full} onRec={recAt[i]} />
             </View>
-            {split && (i === main || dual) && <FrameRow ch={x.ch} title={name(x.ch)} sound={i === main && !x.muted} aim={dual && i === aimI} onAim={() => setAim(i)} onSound={() => (i === main ? x.toggleMute() : focus(i))} onClose={() => shut(i)} />}
+            {split && (i === main || dual) && <FrameRow ch={x.ch} title={name(x.ch)} sound={i === main && !x.muted} aim={dual && i === aimI} onAim={() => setAim(i)} onSound={() => (i === main ? x.toggleMute() : focus(i))} onRec={recAt[i]} onClose={() => shut(i)} />}
           </Animated.View>
         ))}
         {two === 'chon' && !wide && (
@@ -319,7 +328,7 @@ function Root() {
         <Settings open={gear} close={gearOff} W={P} bottom={insets.bottom} onView={onView} toAcct={toAcct} />
         <VtvgoKeep />
       </View>
-      <Sheet open={sheet} close={() => setSheet(null)} e={e} cur={cur} wide={wide} bottom={insets.bottom} />
+      <Sheet open={sheet} close={() => setSheet(null)} e={E[sheetI]} cur={onAir(E[sheetI].ch).cur} wide={wide} bottom={insets.bottom} />
       {apps && (
         <View style={[StyleSheet.absoluteFill, { zIndex: 100 }]}>
           <Apps onBack={appsOff} />

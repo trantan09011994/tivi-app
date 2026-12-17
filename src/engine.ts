@@ -432,12 +432,8 @@ export function useEngine(first: string, idle = false) {
     const sub = AppState.addEventListener('change', (s) => {
       const was = state;
       state = s;
-      // Rời app khi đang xem trang đài: đưa video của trang vào cửa sổ nhỏ (khung có tiếng mới làm).
-      // Phải gọi lúc app còn trên màn hình, nên làm ngay khi app bắt đầu rời (inactive).
-      if (s === 'inactive' && was === 'active' && r.web && !r.quiet && r.phase === 'ok') {
-        r.auto = '';
-        js(r.web, 'window.__xtPip&&__xtPip(true)');
-      }
+      // 3.0: rời app khi đang xem trang đài thì KHÔNG tự bật toàn màn hình hay cửa sổ nhỏ nữa
+      // (kéo nhẹ thanh home làm khung bung toàn màn hình). Muốn cửa sổ nhỏ thì tự bấm nút Cửa sổ nhỏ.
       if (s === 'active') r.auto = '';
       if (s === 'active' && r.gone) {
         r.gone = false;
