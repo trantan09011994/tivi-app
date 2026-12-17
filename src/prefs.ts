@@ -10,13 +10,13 @@ export type Prefs = {
   view: 0 | 1080 | 720; // chất lượng khi xem, 0 là tự động
   skip: boolean; // tự bấm nút Bỏ qua của quảng cáo
   rec: 0 | 720 | 480; // chất lượng ghi, 0 là mức cao nhất của đài
-  end: 'hoi' | 'het' | 'dung'; // bấm Ghi thì hỏi, ghi hết chương trình, hay ghi đến khi bấm dừng
+  end: 'het' | 'dung'; // bấm Ghi là ghi luôn: hết chương trình (kênh chưa có lịch thì đến khi dừng) hay đến khi bấm dừng
   album: string;
   turn: boolean; // xoay máy thì màn hình xoay theo
   low: 1 | 2 | 5; // còn ít hơn bấy nhiêu GB thì cảnh báo
   glass: boolean; // chủ đề iOS 26: kính tối
 };
-const BASE: Prefs = { groups: GROUPS.map((g) => g[0]), order: [], hidden: [], view: 0, skip: true, rec: 0, end: 'hoi', album: 'Xem Tivi', turn: true, low: 2, glass: false };
+const BASE: Prefs = { groups: GROUPS.map((g) => g[0]), order: [], hidden: [], view: 0, skip: true, rec: 0, end: 'het', album: 'Xem Tivi', turn: true, low: 2, glass: false };
 const KEY = 'cai-dat';
 const LOCAL = CHANNELS.filter((c) => c.group === 'DP');
 
@@ -48,6 +48,7 @@ const ready = AsyncStorage.getItem(KEY)
   .then((s) => {
     if (!s) return;
     const old = JSON.parse(s);
+    if (old.end === 'hoi') delete old.end; // bản cũ: bấm Ghi thì hỏi
     const ok = Object.fromEntries(Object.entries(BASE).filter(([k, v]) => typeof old[k] === typeof v && Array.isArray(old[k]) === Array.isArray(v)).map(([k]) => [k, old[k]]));
     apply({ ...BASE, ...ok });
   })

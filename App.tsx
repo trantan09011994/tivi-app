@@ -3,14 +3,14 @@ import { StatusBar } from 'expo-status-bar';
 import { Component, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Animated, AppState, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { getEpg, Program, scan, vnDay, warm } from './src/api';
+import { getEpg, hhmm, Program, scan, vnDay, warm } from './src/api';
 import { Channel, replay } from './src/channels';
 import { useEngine } from './src/engine';
 import { loadFixes } from './src/fix';
 import { Day, Glow, Grid, Info, Pages, Schedule, Sheet, Tabs } from './src/Panels';
 import { Player } from './src/Player';
 import { beside, prefs } from './src/prefs';
-import { freeGB, recNow, recover, startRec, useRecCh } from './src/rec/store';
+import { canRecord, freeGB, recNow, recover, startRec, useRecCh } from './src/rec/store';
 import { FrameRow, RecBar, ROW2 } from './src/rec/ui';
 import { Plus } from './src/Plus';
 import { Settings } from './src/Settings';
@@ -79,7 +79,15 @@ function Root() {
   const [gear, setGear] = useState(false);
   const [toAcct, setToAcct] = useState(false); // mở Cài đặt thẳng vào trang Tài khoản VTVgo
   const [sheet, setSheet] = useState<'nguon' | 'ghi' | null>(null);
-  const [sheetI, setSheetI] = useState(0); // bảng nguồn/ghi mở cho khung nào (xem 2 kênh: khung có nút vừa bấm)
+  const [sheetI, setSheetI] = useState(0);
+  // Dòng báo nhỏ 2 giây (vd. vừa bấm Ghi).
+  const [note, setNote] = useState('');
+  const noteT = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const flash = useCallback((t: string) => {
+    clearTimeout(noteT.current);
+    setNote(t);
+    noteT.current = setTimeout(() => setNote(''), 2200);
+  }, []); // bảng nguồn/ghi mở cho khung nào (xem 2 kênh: khung có nút vừa bấm)
   // Ngăn ứng dụng (giữ nút bánh răng): mở toàn màn hình, khóa dọc. Tivi dừng hẳn cho đỡ tốn mạng và pin
   // (bản ghi đang chạy không bị ảnh hưởng); quay lại thì mở lại đúng các kênh đang xem, bắt kịp trực tiếp.
   const [apps, setApps] = useState(false);
@@ -147,7 +155,7 @@ function Root() {
     return { cur: list[i], next: i >= 0 ? list[i + 1] : list.find((p) => p.from > now) };
   }, [today, now]);
   // Mọi thao tác đọc trạng thái mới nhất ở đây nên các hàm bên dưới không đổi, danh sách khỏi vẽ lại.
-  const live = { e, o, E, main, aim: aimI, top, two, wide, cur: undefined as Program | undefined };
+  const live = { e, o, E, main, aim: aimI, top, two, wide, cur: undefined as Program | undefined, air: onAir };
   const at = useRef(live);
   at.current = live;
   const focus = useCallback((i: number) => {
@@ -246,9 +254,14 @@ function Root() {
   // Ghi từ lịch chiếu: ghi tới hết chương trình, kênh đang xem giữ nguyên.
   const ask = useRef(() => {});
   const recRow = useCallback((c: Channel, p: Program) => {
-    if (c.id === at.current.e.ch.id) return ask.current();
-    if (recNow() || freeGB() < prefs().low) return setSheet('ghi');
-    startRec(c, p.title, p.to, '');
+    const { E, main } = at.current;
+    if (recNow() || freeGB() < 0.7) {
+      setSheetI(main);
+      return setSheet('ghi');
+    }
+    const x = E.find((x) => x.ch.id === c.id);
+    startRec(c, p.title, p.to, x?.sources[x.idx]?.host ?? '');
+    flash(`Đang ghi ${c.name} · hết chương trình ${hhmm(p.to)}`);
   }, []);
   // Vuốt trên khung nào thì đổi kênh khung đó, bỏ qua kênh đang ở khung kia.
   const step = useCallback((i: number, d: number) => {
@@ -260,11 +273,20 @@ function Root() {
 
   const { cur, next } = onAir(e.ch);
   at.current.cur = cur;
-  // Bấm Ghi lúc nào cũng hỏi: ghi hết chương trình hay ghi đến khi dừng.
+  // 3.0: bấm Ghi là ghi luôn theo Cài đặt (hết chương trình hay đến khi dừng), báo nhẹ 2 giây.
+  // Bảng chỉ hiện khi không ghi ngay được: đang ghi kênh khác, máy hết chỗ, kênh trang đài.
   // Xem 2 kênh: ghi đúng kênh của khung có nút vừa bấm, tiếng và khung kia giữ nguyên.
   const record = useCallback((i?: unknown) => {
-    setSheetI(typeof i === 'number' ? i : at.current.main);
-    setSheet('ghi');
+    const k = typeof i === 'number' ? i : at.current.main;
+    const x = at.current.E[k];
+    if (recNow() || freeGB() < 0.7 || !canRecord(x.ch)) {
+      setSheetI(k);
+      return setSheet('ghi');
+    }
+    const cur = at.current.air(x.ch).cur;
+    const end = prefs().end === 'het' && cur ? cur.to : null;
+    startRec(x.ch, cur?.title ?? '', end, x.sources[x.idx]?.host ?? '');
+    flash(`Đang ghi ${x.ch.name} · ${end ? `hết chương trình ${hhmm(end)}` : 'đến khi bấm dừng'}${freeGB() < prefs().low ? ' · máy sắp hết chỗ' : ''}`);
   }, []);
   const recAt = useRef([() => record(0), () => record(1)]).current;
   ask.current = record;
@@ -328,6 +350,14 @@ function Root() {
         <Settings open={gear} close={gearOff} W={P} bottom={insets.bottom} onView={onView} toAcct={toAcct} />
         <VtvgoKeep />
       </View>
+      {!!note && (
+        <View pointerEvents="none" style={{ position: 'absolute', zIndex: 30, top: (wide ? 0 : insets.top) + 12, left: 0, right: 0, alignItems: 'center' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 12, height: 30, borderRadius: 15, backgroundColor: 'rgba(0,0,0,0.78)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' }}>
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#e5534b' }} />
+            <Text style={{ fontSize: 13, fontWeight: '700' }} numberOfLines={1}>{note}</Text>
+          </View>
+        </View>
+      )}
       <Sheet open={sheet} close={() => setSheet(null)} e={E[sheetI]} cur={onAir(E[sheetI].ch).cur} wide={wide} bottom={insets.bottom} />
       {apps && (
         <View style={[StyleSheet.absoluteFill, { zIndex: 100 }]}>

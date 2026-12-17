@@ -227,6 +227,7 @@ function Main({ close, bottom, onSort, onLinks, onAcct, onView }: { close: () =>
         </Group>
 
         <Group title="Ghi">
+          <Row icon="rec" tint={TINT.red} title="Bấm Ghi là ghi" sub="Ghi luôn, không hỏi" right={<Seg label="Bấm Ghi là ghi" k="end" items={[['het', 'Hết chương trình'], ['dung', 'Đến khi dừng']]} />} />
           <Row icon="rec" tint={TINT.red} title="Chất lượng" right={<Seg label="Chất lượng ghi" k="rec" items={[[0, 'Gốc'], [720, '720p'], [480, '480p']]} />} />
           <Row icon="photo" tint={TINT.teal} title="Album lưu" right={<TextInput accessibilityLabel="Tên album" value={album} onChangeText={setAlbum} onEndEditing={saveAlbum} onBlur={saveAlbum} maxLength={40} maxFontSizeMultiplier={1} returnKeyType="done" placeholder="Xem Tivi" placeholderTextColor="#6a6f74" style={st.input} />} />
           <Row icon="disk" tint={TINT.grey} title="Báo khi còn trống" sub={`Máy trống ${free.toFixed(1)} GB`} right={<Seg label="Cảnh báo khi còn trống dưới" k="low" items={[[1, '1 GB'], [2, '2 GB'], [5, '5 GB']]} />} />
