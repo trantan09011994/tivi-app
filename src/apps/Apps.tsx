@@ -7,6 +7,7 @@ import Svg, { Circle, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { BidaBai } from '../bida/BidaBai';
 import { Bida3D } from '../bida3d/Bida3D';
 import { Browser } from '../browser/Browser';
+import { TaiVideo } from '../taivideo/TaiVideo';
 import { LichViet } from '../lich/LichViet';
 import { News } from '../news/News';
 import { Press, Text } from '../ui';
@@ -16,6 +17,19 @@ import { C, EdgeBack, TiviBack } from './kit';
 // Thêm app mới: thêm một dòng vào APPS (tên, màu, biểu tượng, màn hình nhận onBack).
 type AppDef = { id: string; name: string; sub: string; colors: [string, string]; icon: () => ReactElement; Screen: ComponentType<{ onBack: () => void }> };
 export const APPS: AppDef[] = [
+  {
+    id: 'taivideo',
+    name: 'Tải Video',
+    sub: 'Dán link là tải',
+    colors: ['#e8382c', '#8f140c'],
+    icon: () => (
+      <Svg width={40} height={40} viewBox="0 0 40 40">
+        <Path d="M20 8v17M12.5 18.5L20 26l7.5-7.5" stroke="#fff" strokeWidth={3.6} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        <Path d="M10 31h20" stroke="#fff" strokeWidth={3.6} strokeLinecap="round" />
+      </Svg>
+    ),
+    Screen: TaiVideo,
+  },
   {
     id: 'bida',
     name: 'Bida Bài',

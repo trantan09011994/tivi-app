@@ -21,6 +21,9 @@ import { vtvgoNow } from './src/vtvgo';
 import Svg, { Circle as SvgCircle, Path as SvgPath } from 'react-native-svg';
 import { Apps } from './src/apps/Apps';
 import { EdgeHold } from './src/edgehold';
+import * as QuickActions from 'expo-quick-actions';
+import { Linking } from 'react-native';
+import { isSendUrl, pushSend, pushShared, sendDir, sharedOf } from './src/taivideo/inbox';
 import { followDevice, pin, turn } from './src/turn';
 import { Icon, Press, Text } from './src/ui';
 import { G, useGlass } from './src/glass';
@@ -120,6 +123,37 @@ function Root() {
       if (c) void x.tune(c);
     });
     paused.current = [];
+  }, []);
+  // 4.4: giữ biểu tượng Xem Tivi trên màn hình chính hiện menu các app gộp bên trong; chọn là mở thẳng app đó
+  // (cả khi Xem Tivi đang tắt hẳn). Link xemtivi://taivideo?url=... (Phím tắt "Tải Video" trong bảng Chia sẻ) mở Tải Video
+  // với link điền sẵn và tải luôn.
+  const appsNow = useRef(apps);
+  appsNow.current = apps;
+  const openApp = useCallback((id: string) => {
+    if (appsNow.current === false) appsOn(id);
+    else setApps(id);
+  }, []);
+  useEffect(() => {
+    void QuickActions.setItems([
+      { id: 'taivideo', title: 'Tải Video', subtitle: 'Dán link là tải', icon: 'symbol:arrow.down.circle' },
+      { id: 'web', title: 'Trình duyệt', subtitle: 'Không quảng cáo', icon: 'symbol:safari' },
+      { id: 'bida3d', title: 'Bida 3D', icon: 'symbol:circle.circle' },
+      { id: 'lich', title: 'Lịch Việt', icon: 'symbol:calendar' },
+    ]).catch(() => {});
+    const go = (a?: QuickActions.Action | null) => a?.id && openApp(a.id);
+    go(QuickActions.initial);
+    const qa = QuickActions.addListener(go);
+    sendDir();
+    const url = (u?: string | null) => {
+      if (isSendUrl(u)) return void (pushSend(), openApp('taivideo'));
+      const t = sharedOf(u);
+      if (t === null) return;
+      pushShared(t);
+      openApp('taivideo');
+    };
+    void Linking.getInitialURL().then(url).catch(() => {});
+    const ls = Linking.addEventListener('url', ({ url: u }) => url(u));
+    return () => (qa.remove(), ls.remove());
   }, []);
   // Đổi kênh xong rồi mới lấy sẵn link hai kênh kề bên.
   useEffect(() => {
@@ -422,7 +456,7 @@ function Root() {
       {apps === false && !big && !gear && <EdgeHold top={insets.top} bottom={insets.bottom} icon={<WebIco />} side="right" onDone={() => appsOn('web')} />}
       {apps !== false && (
         <View style={[StyleSheet.absoluteFill, { zIndex: 100 }]}>
-          <Apps onBack={appsOff} start={apps || undefined} />
+          <Apps key={apps || 'tray'} onBack={appsOff} start={apps || undefined} />
         </View>
       )}
     </View>
