@@ -29,6 +29,7 @@ export type BState = {
   rules: number;
   err: string;
   safe?: boolean; // đã phải dựng lại gói bản an toàn
+  tvHint?: boolean; // 4.1: đã hiện hướng dẫn vuốt mép trái giữ 1 giây về Tivi
   rv?: number; // phiên bản bộ luật riêng của app lúc dựng gói
   // 3.4: cài đặt thêm
   sugg: boolean; // gợi ý khi gõ

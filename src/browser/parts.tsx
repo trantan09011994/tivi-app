@@ -165,48 +165,38 @@ export function PageMenu({ url, desk, priv, close, onDesk, onHistory, onMark, on
   const deep = useGlass();
   return (
     <Press label="Đóng bảng" onPress={close} style={[StyleSheet.absoluteFill, { zIndex: 30, justifyContent: 'flex-end' }]}>
+      {/* 4.1: menu aA gọn kiểu Safari: thẻ nhỏ bám trên nút aA, hàng cỡ chữ, rồi các mục một dòng (cao 44). */}
       <Rise>
-      <Glass r={22} style={{ marginHorizontal: 10, marginBottom: bottom + 120, padding: 12, gap: 10 }}>
-        {/* 3.4: hai nút lớn trên cùng: về phần xem Tivi và Cài đặt trình duyệt. */}
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Press label="Về Xem Tivi" onPress={onExit} style={[st.big2, deep && DEEP.big]}>
-            <Ico d={I.tv} size={24} />
-            <Text style={{ fontSize: 17 }}>Về Tivi</Text>
-          </Press>
-          <Press label="Cài đặt trình duyệt" onPress={onSettings} style={[st.big2, deep && DEEP.big]}>
-            <Ico d={I.gear} size={24} />
-            <Text style={{ fontSize: 17 }}>Cài đặt</Text>
-          </Press>
+      <Glass r={20} style={{ marginLeft: 10, marginBottom: bottom + 112, width: 330, paddingHorizontal: 14, paddingVertical: 6 }}>
+        <View style={[st.mline, st.msep]}>
+          <Press label="Chữ nhỏ hơn" onPress={() => z(-10)} style={st.mz}><Text style={{ fontSize: 15 }}>A</Text></Press>
+          <Text style={{ flex: 1, textAlign: 'center', fontSize: 17 }}>{b.zoom}%</Text>
+          <Press label="Chữ lớn hơn" onPress={() => z(10)} style={st.mz}><Text style={{ fontSize: 21 }}>A</Text></Press>
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Press label="Chữ nhỏ hơn" onPress={() => z(-10)} style={[st.btn, { flex: 1 }]}><Text style={{ fontSize: 16 }}>A</Text></Press>
-          <Text style={{ width: 64, textAlign: 'center', fontSize: 19 }}>{b.zoom}%</Text>
-          <Press label="Chữ lớn hơn" onPress={() => z(10)} style={[st.btn, { flex: 1 }]}><Text style={{ fontSize: 23 }}>A</Text></Press>
-        </View>
-        <Press label={desk ? 'Yêu cầu trang di động' : 'Yêu cầu trang máy tính'} onPress={onDesk} style={st.line2}>
-          <Ico d={desk ? I.phone : I.desk} size={22} />
-          <Text style={{ flex: 1, fontSize: 19 }}>{desk ? 'Yêu cầu trang di động' : 'Yêu cầu trang máy tính'}</Text>
+        <Press label="Tải về trên trang này" onPress={onMedia} style={[st.mline, st.msep]}>
+          <Ico d={I.down} size={20} />
+          <Text style={st.mt}>Tải về trên trang này</Text>
+        </Press>
+        <Press label={marked ? 'Bỏ dấu trang' : 'Thêm dấu trang'} onPress={onMark} style={[st.mline, st.msep]}>
+          <Ico d={I.book} size={20} color={marked ? ACC : '#fff'} />
+          <Text style={st.mt}>{marked ? 'Bỏ dấu trang' : 'Thêm dấu trang'}</Text>
+        </Press>
+        <Press label={desk ? 'Xem bản di động' : 'Xem bản máy tính'} onPress={onDesk} style={[st.mline, st.msep]}>
+          <Ico d={desk ? I.phone : I.desk} size={20} />
+          <Text style={st.mt}>{desk ? 'Xem bản di động' : 'Xem bản máy tính'}</Text>
         </Press>
         {b.block && !!h && (
-          <View style={st.line2}>
-            <Shield on={!off} size={22} />
-            <Text style={{ flex: 1, fontSize: 19 }} numberOfLines={1}>Chặn quảng cáo trên {h}</Text>
+          <View style={[st.mline, st.msep]}>
+            <Shield on={!off} size={20} />
+            <Text style={st.mt} numberOfLines={1}>Chặn QC trang này</Text>
             <Switch value={!off} onValueChange={(v) => setAllow(h, !v)} />
           </View>
         )}
-        <Press label={marked ? 'Bỏ dấu trang' : 'Thêm dấu trang'} onPress={onMark} style={st.line2}>
-          <Ico d={I.book} size={22} color={marked ? ACC : '#fff'} />
-          <Text style={{ flex: 1, fontSize: 19 }}>{marked ? 'Bỏ dấu trang' : 'Thêm dấu trang'}</Text>
+        <Press label="Cài đặt trình duyệt" onPress={onSettings} style={st.mline}>
+          <Ico d={I.gear} size={20} />
+          <Text style={st.mt}>Cài đặt</Text>
+          {priv && <Text style={{ fontSize: 14, color: GREY }}>Riêng tư</Text>}
         </Press>
-        <Press label="Tải về trên trang này" onPress={onMedia} style={st.line2}>
-          <Ico d={I.down} size={22} />
-          <Text style={{ flex: 1, fontSize: 19 }}>Tải về trên trang này</Text>
-        </Press>
-        <Press label="Lịch sử" onPress={onHistory} style={st.line2}>
-          <Ico d={I.clock} size={22} />
-          <Text style={{ flex: 1, fontSize: 19 }}>Lịch sử</Text>
-        </Press>
-        {priv && <Text style={st.note2}>Tab riêng tư: không ghi lịch sử, cookie mất khi đóng tab.</Text>}
       </Glass>
       </Rise>
     </Press>
@@ -238,11 +228,43 @@ function Seg<T extends string | number>({ v, items, set }: { v: T; items: [T, st
 }
 
 // Một dòng cài đặt kiểu iOS: tên, mô tả 1 dòng, bên phải là công tắc hoặc chữ.
+// 4.1: Cài đặt rõ màu hơn: mỗi mục có ô biểu tượng màu đậm kiểu iOS, tên trắng sáng, mô tả và tiêu đề nhóm sáng hơn.
+const C = { blue: '#0a84ff', orange: '#ff9f0a', red: '#ff453a', green: '#30d158', purple: '#bf5af2', teal: '#40c8e0', indigo: '#5e5ce6', grey: '#8e8e93', pink: '#ff375f' };
+const ROW_ICON: Record<string, [string, string]> = {
+  'Công cụ tìm kiếm': [I.search, C.blue],
+  'Gợi ý khi gõ': [I.clock, C.indigo],
+  'Tab mới mở ra': [I.plus, C.blue],
+  'Giữ các tab khi mở lại': [I.book, C.teal],
+  'Link mở app khác': [I.share, C.purple],
+  'Tự đóng tab': [I.stop, C.grey],
+  'Số tab giữ sống': [I.phone, C.green],
+  'Chặn quảng cáo': [I.stop, C.red],
+  'Danh sách chặn': [I.book, C.orange],
+  'Chặn cửa sổ bật lên': [I.desk, C.pink],
+  'Cỡ chữ mặc định': [I.search, C.indigo],
+  'Trang máy tính cho mọi trang': [I.desk, C.blue],
+  'Tự phát video': [I.tv, C.orange],
+  'Lưu ảnh và video vào': [I.down, C.green],
+  'Hỏi trước khi tải': [I.down, C.orange],
+  'Mục đã tải': [I.down, C.blue],
+  'Cập nhật danh sách ngay': [I.reload, C.teal],
+  'Xóa lịch sử và dữ liệu trang web': [I.trash, C.red],
+};
+function RowIco({ t }: { t: string }) {
+  const x = ROW_ICON[t];
+  if (!x) return null;
+  return (
+    <View style={{ width: 32, height: 32, borderRadius: 8, backgroundColor: x[1], alignItems: 'center', justifyContent: 'center' }}>
+      <Ico d={x[0]} size={19} />
+    </View>
+  );
+}
 function Row({ t, d, v, set, right, onPress, last }: { t: string; d?: string; v?: boolean; set?: (x: boolean) => void; right?: ReactNode; onPress?: () => void; last?: boolean }) {
   const body = (
     <View style={[st.srow, !last && st.sep]}>
+      <RowIco t={t} />
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ fontSize: 19 }} numberOfLines={2}>{t}</Text>
+        <Text style={{ fontSize: 19, color: '#fff' }} numberOfLines={2}>{t}</Text>
         {!!d && <Text style={st.note2} numberOfLines={3}>{d}</Text>}
       </View>
       {set ? <Switch value={!!v} onValueChange={set} /> : right}
@@ -254,9 +276,12 @@ function Row({ t, d, v, set, right, onPress, last }: { t: string; d?: string; v?
 function Pick<T extends string | number>({ t, d, v, items, set, last }: { t: string; d?: string; v: T; items: [T, string][]; set: (x: T) => void; last?: boolean }) {
   return (
     <View style={[{ paddingVertical: 10, gap: 8 }, !last && st.sep]}>
-      <View style={{ gap: 2 }}>
-        <Text style={{ fontSize: 19 }}>{t}</Text>
-        {!!d && <Text style={st.note2}>{d}</Text>}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <RowIco t={t} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={{ fontSize: 19, color: '#fff' }}>{t}</Text>
+          {!!d && <Text style={st.note2}>{d}</Text>}
+        </View>
       </View>
       <Seg v={v} items={items} set={set} />
     </View>
@@ -266,7 +291,7 @@ function Sec({ h, children, foot }: { h: string; children: ReactNode; foot?: str
   const deep = useGlass();
   return (
     <View style={{ gap: 6 }}>
-      <Text style={[st.h, { fontSize: 15 }]}>{h.toUpperCase()}</Text>
+      <Text style={[st.h, { fontSize: 15, color: '#a0a0a5', fontWeight: '600' }]}>{h.toUpperCase()}</Text>
       <View style={[st.group2, deep && DEEP.group]}>
         {deep && <View pointerEvents="none" style={DEEP.shine} />}
         {children}
@@ -460,11 +485,15 @@ const DEEP = StyleSheet.create({
 export const st = StyleSheet.create({
   group: { borderRadius: 16, padding: 12, gap: 10, backgroundColor: 'rgba(0,0,0,0.72)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   line: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40 },
+  mline: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 48 },
+  msep: { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.16)' },
+  mt: { flex: 1, fontSize: 19 },
+  mz: { width: 64, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.1)' },
   line2: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50, paddingHorizontal: 6 },
   h: { fontSize: 13, color: GREY, marginLeft: 16 },
   note: { fontSize: 12, color: GREY, lineHeight: 17 },
   // 3.9: chữ trong Cài đặt trình duyệt to hơn (tên mục 19, mô tả 15, tiêu đề nhóm 15).
-  note2: { fontSize: 15, color: GREY, lineHeight: 20 },
+  note2: { fontSize: 15, color: '#b0b0b5', lineHeight: 20 },
   btn: { height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.82)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.72)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   find: { height: 40, borderRadius: 12, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(255,255,255,0.08)' },

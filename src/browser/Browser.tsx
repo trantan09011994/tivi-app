@@ -2,7 +2,7 @@ import { BlurView } from 'expo-blur';
 import { memo, useEffect, useRef, useState } from 'react';
 import { Alert, Animated, Image, Dimensions, PanResponder, Easing, Keyboard, Linking, ScrollView, Share, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { captureRef } from 'react-native-view-shot';
 import { WebView, WebViewNavigation } from 'react-native-webview';
 import { useGlass } from '../glass';
@@ -67,14 +67,14 @@ const SAF = {
   book: 'M12 6.3C9.8 4.6 6.5 4 2.8 4.4v14.8c3.7-.4 7 .2 9.2 1.9 2.2-1.7 5.5-2.3 9.2-1.9V4.4C17.5 4 14.2 4.6 12 6.3zM12 6.3V21',
 };
 const SIco = ({ d, on = true }: { d: string; on?: boolean }) => (
-  <Svg width={27} height={27} viewBox="0 0 24 24">
+  <Svg width={25} height={25} viewBox="0 0 24 24">
     <Path d={d} stroke={on ? BLUE : 'rgba(235,235,245,0.3)'} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" fill="none" />
   </Svg>
 );
 // 3.9: dải dưới 5 nút (vùng thanh Home): false = nền thanh kéo liền xuống đáy như Safari, true = dải đen như dải trên cùng.
 const FOOT_BLACK = true;
 const TabsIco = () => (
-  <Svg width={27} height={27} viewBox="0 0 24 24">
+  <Svg width={25} height={25} viewBox="0 0 24 24">
     <Rect x={3} y={7.5} width={13.5} height={13.5} rx={3} stroke={BLUE} strokeWidth={1.6} fill="none" />
     <Path d="M7.5 3.5h9.5a3.5 3.5 0 013.5 3.5v9.5" stroke={BLUE} strokeWidth={1.6} fill="none" strokeLinecap="round" />
   </Svg>
@@ -437,7 +437,17 @@ export function Browser({ onBack }: { onBack: () => void }) {
           </View>
         )}
       </View>
-      {/* 4.1: bỏ vuốt mép trái về Tivi (hay nhảy nhầm). Vuốt mép trái chỉ lùi trang; về Tivi bằng nút có chữ. */}
+      {/* 4.1: về Tivi: vuốt từ mép trái rồi GIỮ 1 giây (vòng tròn đầy thì thả tay). Thả sớm: còn trang thì lùi trang. */}
+      {ready && edit === null && !grid && !panel && (
+        <EdgeBack top={insets.top} bottom={insets.bottom + 120} canBack={nav.back} onPageBack={() => web()?.goBack()} onTv={() => back.current()} />
+      )}
+      {ready && !b.tvHint && edit === null && !grid && !panel && (
+        <Press label="Đã hiểu" onPress={() => setB({ tvHint: true })} style={[st.pill, { top: TOP + 12, bottom: undefined, gap: 8 }]}>
+          <TvIco />
+          <Text style={{ fontSize: 14 }}>Vuốt từ mép trái và giữ 1 giây để về Tivi</Text>
+          <Text style={{ fontSize: 14, color: BLUE }}>Đã hiểu</Text>
+        </Press>
+      )}
 
       {(going.length > 0 || !!toast) && edit === null && !grid && (
         <Rise>
@@ -460,21 +470,21 @@ export function Browser({ onBack }: { onBack: () => void }) {
         <Animated.View style={{ opacity: bar }} pointerEvents={up ? 'auto' : 'none'}>
           <View style={st.url}>
             <Press label="Bảng trang" onPress={() => setPanel('menu')} style={{ paddingRight: 4, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Text style={{ fontSize: 18, fontWeight: '600' }}>
-                a<Text style={{ fontSize: 24, fontWeight: '600' }}>A</Text>
+              <Text style={{ fontSize: 16.5, fontWeight: '600' }}>
+                a<Text style={{ fontSize: 22, fontWeight: '600' }}>A</Text>
               </Text>
-              <Shield size={18} on={b.block && !b.allow.includes(hostOf(tab.url))} />
+              <Shield size={16.5} on={b.block && !b.allow.includes(hostOf(tab.url))} />
             </Press>
             <Press label="Sửa địa chỉ" onPress={() => (setTyped(false), setEdit(tab.url))} style={{ flex: 1, height: 42, justifyContent: 'center' }}>
-              <Text style={{ fontSize: 20, textAlign: 'center' }} numberOfLines={1}>{tab.priv ? 'Riêng tư · ' : ''}{hostOf(tab.url) || (tab.url === 'about:blank' ? 'Tìm kiếm hoặc nhập tên trang web' : tab.url)}</Text>
+              <Text style={{ fontSize: 18.4, textAlign: 'center' }} numberOfLines={1}>{tab.priv ? 'Riêng tư · ' : ''}{hostOf(tab.url) || (tab.url === 'about:blank' ? 'Tìm kiếm hoặc nhập tên trang web' : tab.url)}</Text>
             </Press>
             {!!found[tab.id]?.length && !nav.loading && (
               <Press label={`Tải về: ${found[tab.id].length} mục trên trang`} onPress={() => setPanel('media')} style={{ padding: 4 }}>
-                <Ico d={I.down} size={20} color={BLUE} />
+                <Ico d={I.down} size={18.4} color={BLUE} />
               </Press>
             )}
             <Press label={nav.loading ? 'Dừng tải' : 'Tải lại'} onPress={() => (nav.loading ? web()?.stopLoading() : web()?.reload())} style={{ padding: 4 }}>
-              <Ico d={nav.loading ? I.stop : I.reload} size={24} />
+              <Ico d={nav.loading ? I.stop : I.reload} size={22} />
             </Press>
             {nav.loading && nav.pct < 1 && <View pointerEvents="none" style={{ position: 'absolute', left: 8, bottom: 0, height: 2.5, borderRadius: 2, width: `${Math.max(4, nav.pct * 96)}%`, backgroundColor: BLUE }} />}
           </View>
@@ -573,9 +583,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
 
       {grid && (
         <View style={[StyleSheet.absoluteFill, { backgroundColor: privView ? '#0c0d12' : '#000', paddingTop: insets.top + 4, zIndex: 20 }]}>
-          {/* 4.1: đầu màn tab: nút Về Tivi cố định, có chữ (chỗ duy nhất về Tivi ngoài menu aA). */}
-          <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, height: 48 }}>
-            <Press label="Về Xem Tivi" onPress={onBack} style={[ps.chip, { height: 38, borderRadius: 19, flexDirection: 'row', gap: 6, paddingHorizontal: 14 }]}><TvIco /><Text style={{ fontSize: 16 }}>Về Tivi</Text></Press>
+          <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, height: 40 }}>
             <Text style={{ flex: 1, textAlign: 'right', color: GREY, fontSize: 15 }}>{privView ? 'Riêng tư' : `${shownTabs.length} tab`}</Text>
           </View>
           {/* Như Safari: mở màn tab thì các thẻ thu từ to về đúng cỡ. */}
@@ -621,6 +629,73 @@ export function Browser({ onBack }: { onBack: () => void }) {
       {panel === 'media' && <MediaList list={found[tab.id] ?? null} page={tab.url} top={insets.top} bottom={insets.bottom} close={() => setPanel('')} onDownloads={() => setPanel('dl')} />}
       {panel === 'dl' && <Downloads top={insets.top} bottom={insets.bottom} close={() => setPanel('')} />}
     </View>
+  );
+}
+
+// 4.1: cử chỉ về Tivi: kéo từ mép trái hiện nút tròn có hình tivi đi theo ngón tay, vòng sáng đầy dần trong 1 giây
+// (rung nhẹ khi đầy). Đầy rồi thả tay thì về Tivi; thả sớm thì như Safari: còn trang để lùi thì lùi, hết trang thì thôi.
+const ACircle = Animated.createAnimatedComponent(Circle);
+const RING = 2 * Math.PI * 22;
+function EdgeBack({ top, bottom, canBack, onPageBack, onTv }: { top: number; bottom: number; canBack: boolean; onPageBack: () => void; onTv: () => void }) {
+  const x = useRef(new Animated.Value(0)).current;
+  const fill = useRef(new Animated.Value(0)).current;
+  const [y, setY] = useState(0);
+  const [on, setOn] = useState(false);
+  const st0 = useRef({ full: false, t: null as ReturnType<typeof setTimeout> | null });
+  const fns = useRef({ canBack, onPageBack, onTv });
+  fns.current = { canBack, onPageBack, onTv };
+  const end = () => {
+    if (st0.current.t) clearTimeout(st0.current.t);
+    st0.current.t = null;
+    fill.stopAnimation();
+    Animated.parallel([
+      Animated.timing(x, { toValue: 0, duration: 180, useNativeDriver: false }),
+      Animated.timing(fill, { toValue: 0, duration: 180, useNativeDriver: false }),
+    ]).start(() => setOn(false));
+  };
+  const pan = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: (e) => {
+        st0.current.full = false;
+        setY(e.nativeEvent.pageY);
+        setOn(true);
+        x.setValue(0);
+        fill.setValue(0);
+        Animated.timing(fill, { toValue: 1, duration: 1000, easing: Easing.linear, useNativeDriver: false }).start();
+        st0.current.t = setTimeout(() => {
+          st0.current.full = true;
+          tap();
+        }, 1000);
+      },
+      onPanResponderMove: (e, g) => {
+        x.setValue(Math.max(0, Math.min(90, g.dx)));
+        setY(e.nativeEvent.pageY);
+      },
+      onPanResponderRelease: (_e, g) => {
+        const full = st0.current.full;
+        end();
+        if (full) fns.current.onTv();
+        else if (g.dx > 60 && fns.current.canBack) fns.current.onPageBack();
+      },
+      onPanResponderTerminate: end,
+    }),
+  ).current;
+  return (
+    <>
+      <View style={{ position: 'absolute', left: 0, top, bottom, width: 18, zIndex: 4 }} {...pan.panHandlers} />
+      {on && (
+        <Animated.View pointerEvents="none" style={{ position: 'absolute', zIndex: 30, left: -40, top: y - 28, width: 56, height: 56, alignItems: 'center', justifyContent: 'center', transform: [{ translateX: x.interpolate({ inputRange: [0, 90], outputRange: [20, 110] }) }] }}>
+          <View style={{ position: 'absolute', width: 56, height: 56, borderRadius: 28, backgroundColor: 'rgba(0,0,0,0.82)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' }} />
+          <Svg width={56} height={56} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
+            <ACircle cx={28} cy={28} r={22} stroke={BLUE} strokeWidth={3.5} fill="none" strokeLinecap="round" strokeDasharray={`${RING} ${RING}`} strokeDashoffset={fill.interpolate({ inputRange: [0, 1], outputRange: [RING, 0] })} />
+          </Svg>
+          <TvIco />
+        </Animated.View>
+      )}
+    </>
   );
 }
 
