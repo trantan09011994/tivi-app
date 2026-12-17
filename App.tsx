@@ -2,7 +2,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { isVod } from './src/rec/ui';
 import { StatusBar } from 'expo-status-bar';
 import { Component, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Animated, AppState, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, Animated, AppState, Easing, LayoutAnimation, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getEpg, hhmm, Program, scan, vnDay, warm } from './src/api';
 import { Channel, replay } from './src/channels';
@@ -288,6 +288,13 @@ function Root() {
     if (wide || two || !isVod(e.ch)) setUpFull(false);
   }, [wide, !!two, e.ch.id]);
   const big = wide || upFull;
+  // 3.4: vào/ra toàn màn hình thì khung hình co giãn mượt (0,35 giây) theo nhịp xoay màn hình của iOS,
+  // không giật khung; video không nạp lại. Gọi ngay trong lần vẽ đổi trạng thái để iOS gắn hoạt ảnh vào đúng lần đổi đó.
+  const wasBig = useRef(big);
+  if (wasBig.current !== big) {
+    wasBig.current = big;
+    LayoutAnimation.configureNext({ duration: 350, update: { type: LayoutAnimation.Types.easeInEaseOut }, create: { type: LayoutAnimation.Types.easeInEaseOut, property: LayoutAnimation.Properties.opacity }, delete: { type: LayoutAnimation.Types.easeInEaseOut, property: LayoutAnimation.Properties.opacity } });
+  }
 
   const { cur, next } = onAir(e.ch);
   at.current.cur = cur;
