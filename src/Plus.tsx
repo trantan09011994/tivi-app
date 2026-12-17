@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Animated, Easing, FlatList, Image, Pressable, ScrollView, ScrollViewInstance, StyleSheet, TextInput, View } from 'react-native';
-import { isHidden, loadHidden, markVod, planOk, req, vodFree, vodPlays } from './api';
+import { isHidden, loadHidden, markVod, planOk, req, vodFree, vodPlays, warmVod } from './api';
 import { Channel, replay } from './channels';
 import { T } from './theme';
 import { G, useGlass } from './glass';
@@ -15,7 +15,7 @@ const API = 'https://api.vtvdigital.org/content/v21.0';
 // node: thẻ phim bộ (bấm vào ra danh sách tập của nhóm video này).
 // 3.4: người xem không muốn thấy các hàng này trong VTVgo+.
 const HIDE_ROWS = /hình sự đặc sắc|tâm lý xã hội|phim đề xuất/i;
-export type Vod = { id: string; t: string; img: string; d: number; q: string; isNew: boolean; row: string; node?: string; plans?: string[] };
+export type Vod = { id: string; t: string; img: string; d: number; q: string; isNew: boolean; row: string; node?: string; plans?: string[]; vert?: boolean };
 type Row = { title: string; items: Vod[]; film?: boolean };
 
 const CHIPS: [string, RegExp | null][] = [
@@ -43,7 +43,7 @@ export const mmss = (s: number) =>
 
 let shelf: Promise<Row[]> | null = null;
 let shelfAt = 0;
-const toVod = (v: any, row: string): Vod => ({ id: String(v.id), t: String(v.title).trim(), img: v.images?.horizontal || v.images?.horizontalBig || v.images?.background || '', d: v.durationSecond || 0, q: String(v.definition || 'hd').toUpperCase(), isNew: JSON.stringify(v.labels ?? '').includes('MỚI'), row, plans: Array.isArray(v.planIDs) && v.planIDs.length ? v.planIDs.map(String) : undefined });
+const toVod = (v: any, row: string): Vod => ({ id: String(v.id), t: String(v.title).trim(), img: v.images?.horizontal || v.images?.horizontalBig || v.images?.background || '', d: v.durationSecond || 0, q: String(v.definition || 'hd').toUpperCase(), isNew: JSON.stringify(v.labels ?? '').includes('MỚI'), row, plans: Array.isArray(v.planIDs) && v.planIDs.length ? v.planIDs.map(String) : undefined, vert: String(v.playScreenOrientation ?? '').toUpperCase() === 'VERTICAL' });
 // Tìm video trong cả kho VTVgo (2.7).
 export async function searchVod(q: string): Promise<Vod[]> {
   const r = await req(`${API}/search/vod?q=${encodeURIComponent(q)}&limit=40`, {}, 9000);
@@ -181,7 +181,9 @@ function useShelf(on: boolean) {
 // Video khóa bản quyền (2.7): không xin luồng, nhúng nguyên trang xem của VTVgo; trang tự phát bằng cơ chế của iPhone.
 export const vodChannel = (v: Vod, locked = false): Channel => {
   const c = replay(`vod-${v.id}`, locked ? '' : `vod:${v.id}`, v.t, `VTVgo+ · ${v.row}`, `https://vtvgo.vn/watch/${v.id}`);
-  return locked ? { ...c, plain: true } : c;
+  // 3.8: VTVgo ghi sẵn hướng phát của video (playScreenOrientation); video dọc thì bấm toàn màn hình giữ dọc.
+  const d = v.vert ? { ...c, vert: true } : c;
+  return locked ? { ...d, plain: true } : d;
 };
 
 const thumb = (u: string, w: number) => (u ? { uri: `${u}&w=${w}` } : undefined);
@@ -193,7 +195,7 @@ const Card = memo(function Card({ v, i, open }: { v: Vod; i: number; open: (v: V
   }, []);
   return (
     <Animated.View style={{ opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={v.t} onPress={() => (tap(), open(v))} style={({ pressed }) => [st.card, pressed && { opacity: 0.8 }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={v.t} onPressIn={() => warmVod(v.id)} onPress={() => (tap(), open(v))} style={({ pressed }) => [st.card, pressed && { opacity: 0.8 }]}>
         <View style={[st.img, useGlass() && { borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', borderRadius: 16 }]}>
           <Image source={thumb(v.img, 360)} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={200} />
           {v.isNew && <Text style={st.new}>MỚI</Text>}
@@ -294,7 +296,7 @@ export const Plus = memo(function Plus({ W, bottom, show, onPlay, onAcct }: Prop
         )}
         {find === null && Array.isArray(rows) && !list.length && <Text style={st.note}>Chủ đề này hôm nay chưa có video.</Text>}
         {!!hero && (
-          <Pressable accessibilityRole="button" accessibilityLabel={hero.t} onPress={() => (tap(), open(hero))} style={({ pressed }) => [st.hero, glass && G.card, { height: Math.round(((W - 32) * 9) / 16) }, pressed && { opacity: 0.85 }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={hero.t} onPressIn={() => warmVod(hero.id)} onPress={() => (tap(), open(hero))} style={({ pressed }) => [st.hero, glass && G.card, { height: Math.round(((W - 32) * 9) / 16) }, pressed && { opacity: 0.85 }]}>
             <Image source={thumb(hero.img, 900)} style={StyleSheet.absoluteFill} resizeMode="cover" />
             <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.85)']} style={st.heroShade} />
             <View style={st.heroIn}>

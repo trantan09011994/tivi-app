@@ -65,12 +65,12 @@ const SAF = {
   book: 'M12 6.3C9.8 4.6 6.5 4 2.8 4.4v14.8c3.7-.4 7 .2 9.2 1.9 2.2-1.7 5.5-2.3 9.2-1.9V4.4C17.5 4 14.2 4.6 12 6.3zM12 6.3V21',
 };
 const SIco = ({ d, on = true }: { d: string; on?: boolean }) => (
-  <Svg width={30} height={30} viewBox="0 0 24 24">
+  <Svg width={27} height={27} viewBox="0 0 24 24">
     <Path d={d} stroke={on ? BLUE : 'rgba(235,235,245,0.3)'} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" fill="none" />
   </Svg>
 );
 const TabsIco = () => (
-  <Svg width={30} height={30} viewBox="0 0 24 24">
+  <Svg width={27} height={27} viewBox="0 0 24 24">
     <Rect x={3} y={7.5} width={13.5} height={13.5} rx={3} stroke={BLUE} strokeWidth={1.6} fill="none" />
     <Path d="M7.5 3.5h9.5a3.5 3.5 0 013.5 3.5v9.5" stroke={BLUE} strokeWidth={1.6} fill="none" strokeLinecap="round" />
   </Svg>
@@ -378,7 +378,11 @@ export function Browser({ onBack }: { onBack: () => void }) {
 
   const H = 50;
   // Thanh Safari: cao FULL khi hiện, thu lại còn MINI (dòng tên trang) khi cuộn.
-  const FULL = 110;
+  // 3.8: ô địa chỉ to hơn 20%, 5 nút nhỏ hơn 10%, cả cụm hạ thấp ~15% (ăn bớt phần đệm thanh Home) để trang có thêm chỗ.
+  const FULL = 109;
+  const BOT = Math.max(0, insets.bottom - 16);
+  // Trên cùng: trang bắt đầu ngay dưới đảo động (đảo cao tới ~48 điểm, vùng an toàn 59-62), chừa 1 chút.
+  const TOP = insets.top >= 59 ? insets.top - 9 : insets.top;
   const MINI = 26;
   const lift = bar.interpolate({ inputRange: [0, 1], outputRange: [FULL - MINI, 0] });
   const sug = edit !== null && typed && b.sugg ? suggest(edit) : [];
@@ -388,11 +392,11 @@ export function Browser({ onBack }: { onBack: () => void }) {
 
   return (
     <View style={{ flex: 1, backgroundColor: '#000' }}>
-      <View style={{ height: insets.top, backgroundColor: tab.priv ? '#14161c' : '#000' }} />
+      <View style={{ height: TOP, backgroundColor: tab.priv ? '#14161c' : '#000' }} />
       <View style={{ flex: 1 }}>
         {ready &&
           live.map((t) => (
-            <Page key={`${t.id}-${b.block ? 1 : 0}-${t.desk || b.deskAll ? 1 : 0}-${b.allow.join(',')}`} tab={t} active={t.id === tab.id} block={b.block} zoom={b.zoom} popups={b.popups} bottomPad={FULL + insets.bottom} set={setRef} onNav={onNav} onScrollY={onScrollY} onNewTab={onNewTab} autoplay={b.autoplay} deskAll={b.deskAll} onMedia={onMedia} onFile={onFile} />
+            <Page key={`${t.id}-${b.block ? 1 : 0}-${t.desk || b.deskAll ? 1 : 0}-${b.allow.join(',')}`} tab={t} active={t.id === tab.id} block={b.block} zoom={b.zoom} popups={b.popups} bottomPad={FULL + BOT} set={setRef} onNav={onNav} onScrollY={onScrollY} onNewTab={onNewTab} autoplay={b.autoplay} deskAll={b.deskAll} onMedia={onMedia} onFile={onFile} />
           ))}
         {warming && <WebView key={warmKey} source={{ html: '<html></html>' }} applicationNameForUserAgent={`XTWeb XTNoAds ${UA_TAIL}`} style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }} />}
         {!ready && (
@@ -407,7 +411,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
 
       {(going.length > 0 || !!toast) && edit === null && !grid && (
         <Rise>
-          <Press label="Mục đã tải" onPress={() => setPanel('dl')} style={[st.pill, { bottom: insets.bottom + FULL + 10 }]}>
+          <Press label="Mục đã tải" onPress={() => setPanel('dl')} style={[st.pill, { bottom: BOT + FULL + 10 }]}>
             <Ico d={I.down} size={15} color={toast && !going.length ? '#30d158' : ACC} />
             <Text style={{ fontSize: 13 }}>
               {going.length ? `Đang tải ${going.length} mục · ${going.some((j) => j.total > 0) ? `${Math.round((going.reduce((a, j) => a + j.got, 0) / Math.max(1, going.reduce((a, j) => a + j.total, 0))) * 100)}%` : size(going.reduce((a, j) => a + j.got, 0))}` : toast}
@@ -418,28 +422,28 @@ export function Browser({ onBack }: { onBack: () => void }) {
 
       {/* 3.4: thanh dưới y như Safari: cố định sát đáy, tràn hết chiều ngang, ô địa chỉ trong thanh, 5 nút xanh bên dưới.
           Cuộn xuống thì thu lại còn dòng tên trang nhỏ; chạm dòng đó hoặc cuộn lên là hiện lại. */}
-      <Animated.View style={[st.dock, { height: FULL + insets.bottom, transform: [{ translateY: lift }], opacity: edit === null ? 1 : 0 }]} pointerEvents={edit === null ? 'box-none' : 'none'}>
+      <Animated.View style={[st.dock, { height: FULL + BOT, transform: [{ translateY: lift }], opacity: edit === null ? 1 : 0 }]} pointerEvents={edit === null ? 'box-none' : 'none'}>
         <BlurView intensity={50} tint="dark" style={StyleSheet.absoluteFill} />
         <View style={[StyleSheet.absoluteFill, { backgroundColor: tab.priv ? 'rgba(28,30,48,0.86)' : 'rgba(22,22,24,0.84)' }]} />
         <View style={st.hair} />
         <Animated.View style={{ opacity: bar }} pointerEvents={up ? 'auto' : 'none'}>
           <View style={st.url}>
             <Press label="Bảng trang" onPress={() => setPanel('menu')} style={{ paddingRight: 4, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Text style={{ fontSize: 15, fontWeight: '600' }}>
-                a<Text style={{ fontSize: 20, fontWeight: '600' }}>A</Text>
+              <Text style={{ fontSize: 18, fontWeight: '600' }}>
+                a<Text style={{ fontSize: 24, fontWeight: '600' }}>A</Text>
               </Text>
-              <Shield on={b.block && !b.allow.includes(hostOf(tab.url))} />
+              <Shield size={18} on={b.block && !b.allow.includes(hostOf(tab.url))} />
             </Press>
-            <Press label="Sửa địa chỉ" onPress={() => (setTyped(false), setEdit(tab.url))} style={{ flex: 1, height: 44, justifyContent: 'center' }}>
-              <Text style={{ fontSize: 17, textAlign: 'center' }} numberOfLines={1}>{tab.priv ? 'Riêng tư · ' : ''}{hostOf(tab.url) || (tab.url === 'about:blank' ? 'Tìm kiếm hoặc nhập tên trang web' : tab.url)}</Text>
+            <Press label="Sửa địa chỉ" onPress={() => (setTyped(false), setEdit(tab.url))} style={{ flex: 1, height: 53, justifyContent: 'center' }}>
+              <Text style={{ fontSize: 20, textAlign: 'center' }} numberOfLines={1}>{tab.priv ? 'Riêng tư · ' : ''}{hostOf(tab.url) || (tab.url === 'about:blank' ? 'Tìm kiếm hoặc nhập tên trang web' : tab.url)}</Text>
             </Press>
             {!!found[tab.id]?.length && !nav.loading && (
               <Press label={`Tải về: ${found[tab.id].length} mục trên trang`} onPress={() => setPanel('media')} style={{ padding: 4 }}>
-                <Ico d={I.down} size={17} color={BLUE} />
+                <Ico d={I.down} size={20} color={BLUE} />
               </Press>
             )}
             <Press label={nav.loading ? 'Dừng tải' : 'Tải lại'} onPress={() => (nav.loading ? web()?.stopLoading() : web()?.reload())} style={{ padding: 4 }}>
-              <Ico d={nav.loading ? I.stop : I.reload} size={20} />
+              <Ico d={nav.loading ? I.stop : I.reload} size={24} />
             </Press>
             {nav.loading && nav.pct < 1 && <View pointerEvents="none" style={{ position: 'absolute', left: 8, bottom: 0, height: 2.5, borderRadius: 2, width: `${Math.max(4, nav.pct * 96)}%`, backgroundColor: BLUE }} />}
           </View>
@@ -593,9 +597,9 @@ const st = StyleSheet.create({
   dock: { position: 'absolute', left: 0, right: 0, bottom: 0, overflow: 'hidden', zIndex: 10 },
   hair: { position: 'absolute', top: 0, left: 0, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(255,255,255,0.18)' },
   mini: { position: 'absolute', top: 0, left: 0, right: 0 },
-  url: { height: 46, marginTop: 8, marginHorizontal: 12, borderRadius: 12, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(118,118,128,0.24)', overflow: 'hidden' },
-  tools: { flexDirection: 'row', height: 52, alignItems: 'center', paddingHorizontal: 6 },
-  tool: { flex: 1, height: 48, alignItems: 'center', justifyContent: 'center' },
+  url: { height: 55, marginTop: 8, marginHorizontal: 12, borderRadius: 14, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(118,118,128,0.24)', overflow: 'hidden' },
+  tools: { flexDirection: 'row', height: 46, alignItems: 'center', paddingHorizontal: 6 },
+  tool: { flex: 1, height: 44, alignItems: 'center', justifyContent: 'center' },
   h: { fontSize: 20, fontWeight: '700', marginBottom: 8, marginTop: 4 },
   fav: { width: 60, height: 60, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   clear: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#8e8e93', alignItems: 'center', justifyContent: 'center' },

@@ -58,7 +58,17 @@ export function join(base: string, rel: string) {
 
 const host = (u: string) => u.split('/')[2] ?? '';
 
+// 3.8: đệm trước cho VTVgo+: link luồng và danh sách mức hình của video vừa được xem trước (mở thẻ phim, chạm thẻ)
+// giữ 60 giây, bấm Phát là dùng lại ngay, không phải xin lại. Chỉ áp cho video VTVgo+ (mã 'vod:'), kênh trực tiếp giữ nguyên.
+const VOD_TTL = 60e3;
+const vodLinks = new Map<string, { at: number; p: Promise<string[]> }>();
+const vodMasters = new Map<string, { at: number; p: Promise<{ url: string; v: Variant[] }> }>();
 export async function master(url: string) {
+  const hit = vodMasters.get(url);
+  if (hit && Date.now() - hit.at < VOD_TTL) return hit.p;
+  return master0(url);
+}
+async function master0(url: string) {
   const r = await req(url, {}, 5000);
   const v = parseMaster(r.text, r.url);
   // Vài đài tỉnh chỉ có một mức hình nên danh sách là các đoạn luôn.
@@ -79,7 +89,25 @@ function what(id: string) {
   return { channelId: id };
 }
 
-async function vtvgo(id: string): Promise<string[]> {
+function vtvgo(id: string): Promise<string[]> {
+  if (!id.startsWith('vod:')) return vtvgo0(id);
+  const hit = vodLinks.get(id);
+  if (hit && Date.now() - hit.at < VOD_TTL) return hit.p;
+  const p = vtvgo0(id);
+  vodLinks.set(id, { at: Date.now(), p });
+  p.then(
+    (urls) => urls.slice(0, 2).forEach((u) => {
+      const m = master0(u);
+      vodMasters.set(u, { at: Date.now(), p: m });
+      m.catch(() => vodMasters.delete(u));
+    }),
+    () => vodLinks.delete(id),
+  );
+  return p;
+}
+// Chạm thẻ phim / mở trang phim: xin sẵn link và danh sách mức hình (vài KB), không tải hình.
+export const warmVod = (id: string) => void vtvgo(`vod:${id}`).catch(() => {});
+async function vtvgo0(id: string): Promise<string[]> {
   const body = JSON.stringify({ ...what(id), platform: 'webPC', appVersion: '20261210', deviceId: await deviceId() });
   // Đã liên kết tài khoản VTVgo (gói VTV GO PLUS): gửi kèm phiên của người xem để máy chủ cấp thêm luồng 1080p.
   const token = await vtvgoToken();

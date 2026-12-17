@@ -289,7 +289,8 @@ function Root() {
     if (upRef.current) return setUpFull(false);
     const x = E[main];
     const sz = x.players[x.front]?.videoTrack?.size;
-    if (!wide && isVod(x.ch) && sz && sz.height > sz.width) return setUpFull(true);
+    // 3.8: nhận video dọc theo hướng VTVgo ghi sẵn (chắc chắn), hoặc theo cỡ hình khi đã đọc được.
+    if (!wide && isVod(x.ch) && (x.ch.vert || (sz && sz.height > sz.width))) return setUpFull(true);
     void turn(!wide);
   }, []);
   useEffect(() => {
