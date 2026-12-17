@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react';
 import { build, LISTS } from './rules';
 
 // Trạng thái Trình duyệt: tab, dấu trang, lịch sử, cài đặt, danh sách chặn.
-export type Tab = { id: number; url: string; title: string; priv?: boolean; desk?: boolean };
+export type Tab = { id: number; url: string; title: string; priv?: boolean; desk?: boolean; seen?: number };
 export type Visit = { url: string; title: string; at: number };
 export type Engine = 'google' | 'bing' | 'ddg' | 'coccoc';
 export const ENGINES: [Engine, string, string][] = [
@@ -29,6 +29,16 @@ export type BState = {
   rules: number;
   err: string;
   safe?: boolean; // đã phải dựng lại gói bản an toàn
+  // 3.4: cài đặt thêm
+  sugg: boolean; // gợi ý khi gõ
+  newTab: 'fav' | 'home' | 'blank'; // tab mới mở ra gì
+  restore: boolean; // mở lại Trình duyệt thì giữ các tab cũ
+  autoClose: number; // tự đóng tab không xem sau N ngày (0 = không)
+  live: number; // số tab giữ sống trong bộ nhớ
+  autoplay: boolean; // cho trang tự phát video
+  deskAll: boolean; // mọi trang dùng bản máy tính
+  dlAsk: boolean; // hỏi trước khi tải
+  dlDest: 'photos' | 'files'; // ảnh, video tải về lưu vào đâu
 };
 export const HOME = 'https://www.google.com/';
 const KEY = 'trinh-duyet';
@@ -49,6 +59,15 @@ let s: BState = {
   at: 0,
   rules: 0,
   err: '',
+  sugg: true,
+  newTab: 'fav',
+  restore: true,
+  autoClose: 0,
+  live: 3,
+  autoplay: false,
+  deskAll: false,
+  dlAsk: true,
+  dlDest: 'photos',
 };
 const subs = new Set<() => void>();
 export const bstate = () => s;
@@ -76,6 +95,13 @@ export const loaded = AsyncStorage.getItem(KEY)
     const o = JSON.parse(t);
     s = { ...s, ...o, lists: { ...s.lists, ...(o.lists ?? {}) }, hist: o.hist ?? [], allow: o.allow ?? [], err: '' };
     if (!s.tabs?.length) s.tabs = [{ id: 1, url: HOME, title: 'Google' }];
+    // 3.4: không giữ tab cũ, hoặc tự đóng tab lâu không xem.
+    if (!s.restore) s.tabs = [{ id: 1, url: HOME, title: 'Google' }];
+    else if (s.autoClose) {
+      const old = Date.now() - s.autoClose * 864e5;
+      const keep = s.tabs.filter((t) => (t.seen ?? Date.now()) >= old);
+      s.tabs = keep.length ? keep : [{ id: 1, url: HOME, title: 'Google' }];
+    }
     s.cur = Math.min(Math.max(0, s.cur), s.tabs.length - 1);
     subs.forEach((f) => f());
   })

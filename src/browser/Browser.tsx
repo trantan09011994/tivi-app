@@ -4,7 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { WebView, WebViewNavigation } from 'react-native-webview';
 import { Press, tap, Text } from '../ui';
-import { ACC, Glass, GREY, History, I, Ico, PageMenu, Rise, Settings, Shield, st as ps } from './parts';
+import { Media, SCAN_JS } from './dl';
+import { ACC, Downloads, Glass, GREY, History, I, Ico, MediaList, PageMenu, Rise, Settings, Shield, st as ps } from './parts';
 import { bstate, ENGINES, hasRules, healPacks, HOME, hostOf, loaded, packs, refresh, setB, suggest, Tab, useB, visit } from './store';
 
 // Trình duyệt (3.2): WKWebView thuần như Safari (không chèn mã chặn nào vào trang) + bộ chặn nội dung của chính iPhone.
@@ -31,7 +32,8 @@ const FAVS = [
 const TILES = ['#1e6fd9', '#d93025', '#188038', '#a142f4', '#e37400', '#12b5cb', '#c5221f', '#5f6368'];
 const tile = (u: string) => TILES[[...hostOf(u)].reduce((n, c) => n + c.charCodeAt(0), 0) % TILES.length];
 // Số tab giữ sống cùng lúc (đổi qua lại không tải lại, giữ nguyên chỗ đang đọc và nút Lùi).
-const LIVE = 3;
+// Chặn cửa sổ trang tự mở: chỉ cho window.open ngay sau khi người xem chạm (1 giây), như Safari.
+const POPUP_JS = `(function(){var t=0;['touchstart','pointerdown','click','keydown'].forEach(function(e){document.addEventListener(e,function(){t=Date.now()},true)});var o=window.open;window.open=function(){return Date.now()-t<1000?o.apply(window,arguments):null};})();true;`;
 
 const toUrl = (t: string) => {
   const x = t.trim();
@@ -93,11 +95,14 @@ type PageProps = {
   onNav: (id: number, n: Partial<Nav>, url?: string, title?: string) => void;
   onScrollY: (dy: number, y: number) => void;
   onNewTab: (url: string) => void;
+  autoplay: boolean;
+  deskAll: boolean;
+  onMedia: (list: Media[]) => void;
 };
 // Một tab: một WKWebView. Tab không xem thì ẩn nhưng vẫn sống (tối đa LIVE tab).
 // Tạo lại (ở địa chỉ đang xem) chỉ khi đổi bản máy tính/di động, bật/tắt chặn, đổi trang ngoại lệ. Danh sách chặn
 // cập nhật ngầm thì áp cho tab mở sau, không tải lại trang đang đọc.
-const Page = memo(function Page({ tab, active, block, zoom, popups, bottomPad, set, onNav, onScrollY, onNewTab }: PageProps) {
+const Page = memo(function Page({ tab, active, block, zoom, popups, bottomPad, set, onNav, onScrollY, onNewTab, autoplay, deskAll, onMedia }: PageProps) {
   const lastY = useRef(0);
   const ua = `XTWeb${block ? ' XTNoAds' : ''} ${UA_TAIL}`;
   const ref = useRef<WebView<object>>(null);
@@ -115,14 +120,21 @@ const Page = memo(function Page({ tab, active, block, zoom, popups, bottomPad, s
         }}
         source={{ uri: start }}
         applicationNameForUserAgent={ua}
-        userAgent={tab.desk ? `${DESK} ${ua}` : undefined}
+        userAgent={tab.desk || deskAll ? `${DESK} ${ua}` : undefined}
         incognito={!!tab.priv}
         style={{ flex: 1, backgroundColor: '#000' }}
         allowsBackForwardNavigationGestures
         allowsInlineMediaPlayback
         allowsPictureInPictureMediaPlayback
         allowsFullscreenVideo
-        mediaPlaybackRequiresUserAction
+        mediaPlaybackRequiresUserAction={!autoplay}
+        injectedJavaScriptBeforeContentLoaded={popups ? POPUP_JS : undefined}
+        onMessage={(e) => {
+          try {
+            const m = JSON.parse(e.nativeEvent.data);
+            if (m?.xt === 'media') onMedia(m.list ?? []);
+          } catch {}
+        }}
         allowsLinkPreview
         javaScriptCanOpenWindowsAutomatically={!popups}
         pullToRefreshEnabled
@@ -163,7 +175,9 @@ export function Browser({ onBack }: { onBack: () => void }) {
   const [edit, setEdit] = useState<string | null>(null);
   const [grid, setGrid] = useState(false);
   const [privView, setPrivView] = useState(false);
-  const [panel, setPanel] = useState<'' | 'menu' | 'hist' | 'set'>('');
+  const [panel, setPanel] = useState<'' | 'menu' | 'hist' | 'set' | 'media' | 'dl'>('');
+  const [media, setMedia] = useState<Media[] | null>(null);
+  const onMedia = useRef((l: Media[]) => setMedia(l)).current;
   const [recent, setRecent] = useState<number[]>([]);
   const bar = useRef(new Animated.Value(1)).current;
   const [kb, setKb] = useState(0);
@@ -194,7 +208,10 @@ export function Browser({ onBack }: { onBack: () => void }) {
   const web = () => refs.get(tab.id) ?? null;
 
   // Tab giữ sống: tab đang xem + vài tab vừa xem.
-  useEffect(() => setRecent((r) => [tab.id, ...r.filter((x) => x !== tab.id)].slice(0, LIVE)), [tab.id]);
+  useEffect(() => {
+    setRecent((r) => [tab.id, ...r.filter((x) => x !== tab.id)].slice(0, b.live || 3));
+    setTabBy(tab.id, { seen: Date.now() });
+  }, [tab.id, b.live]);
   const live = b.tabs.filter((t) => recent.includes(t.id) || t.id === tab.id);
 
   // Lần đầu mỗi phiên "làm nóng": một WebView ẩn nạp bộ luật vào bộ nhớ (lần đầu iPhone biên dịch mất 1-2 giây),
@@ -251,6 +268,12 @@ export function Browser({ onBack }: { onBack: () => void }) {
     setB({ tabs: [...bstate().tabs, { id, url, title: hostOf(url), priv }], cur: bstate().tabs.length });
     setGrid(false);
   };
+  // Tab mới theo Cài đặt: Mục ưa thích (trang trống + bảng gõ địa chỉ có Mục ưa thích), Google, hoặc trang trống.
+  const freshTab = () => {
+    const k = bstate().newTab;
+    newTab(k === 'home' ? HOME : 'about:blank', privView);
+    if (k === 'fav') setTimeout(() => (setTyped(false), setEdit('')), 50);
+  };
   const closeTab = (id: number) => {
     const all = bstate().tabs;
     const i = all.findIndex((t) => t.id === id);
@@ -281,7 +304,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
 
   const H = 50;
   const lift = bar.interpolate({ inputRange: [0, 1], outputRange: [H + 8, 0] });
-  const sug = edit !== null && typed ? suggest(edit) : [];
+  const sug = edit !== null && typed && b.sugg ? suggest(edit) : [];
   // Mục ưa thích: dấu trang trước, rồi vài trang hay dùng.
   const favs = [...b.marks, ...FAVS.filter((f) => !b.marks.some((m) => hostOf(m.url) === hostOf(f.url)))].slice(0, 16);
   const shownTabs = b.tabs.map((t, i) => [t, i] as const).filter(([t]) => !!t.priv === privView);
@@ -292,7 +315,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
       <View style={{ flex: 1 }}>
         {ready &&
           live.map((t) => (
-            <Page key={`${t.id}-${b.block ? 1 : 0}-${t.desk ? 1 : 0}-${b.allow.join(',')}`} tab={t} active={t.id === tab.id} block={b.block} zoom={b.zoom} popups={b.popups} bottomPad={H + insets.bottom + 8} set={setRef} onNav={onNav} onScrollY={onScrollY} onNewTab={onNewTab} />
+            <Page key={`${t.id}-${b.block ? 1 : 0}-${t.desk || b.deskAll ? 1 : 0}-${b.allow.join(',')}`} tab={t} active={t.id === tab.id} block={b.block} zoom={b.zoom} popups={b.popups} bottomPad={H + insets.bottom + 8} set={setRef} onNav={onNav} onScrollY={onScrollY} onNewTab={onNewTab} autoplay={b.autoplay} deskAll={b.deskAll} onMedia={onMedia} />
           ))}
         {warming && <WebView key={warmKey} source={{ html: '<html></html>' }} applicationNameForUserAgent={`XTWeb XTNoAds ${UA_TAIL}`} style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }} />}
         {!ready && (
@@ -403,6 +426,11 @@ export function Browser({ onBack }: { onBack: () => void }) {
           onMark={() => (mark(), setPanel(''))}
           onHistory={() => setPanel('hist')}
           onExit={onBack}
+          onMedia={() => {
+            setMedia(null);
+            setPanel('media');
+            web()?.injectJavaScript(SCAN_JS);
+          }}
         />
       )}
 
@@ -431,7 +459,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
               <Press label="Tab riêng tư" onPress={() => setPrivView(true)} style={[ps.chip, privView && ps.chipOn]}><Text style={{ fontSize: 13, fontWeight: '700' }}>Riêng tư</Text></Press>
               <Press label="Tab thường" onPress={() => setPrivView(false)} style={[ps.chip, !privView && ps.chipOn]}><Text style={{ fontSize: 13, fontWeight: '700' }}>{b.tabs.filter((t) => !t.priv).length} tab</Text></Press>
             </View>
-            <Press label="Tab mới" onPress={() => newTab(HOME, privView)} style={st.tool}><Ico d={I.plus} /></Press>
+            <Press label="Tab mới" onPress={freshTab} style={st.tool}><Ico d={I.plus} /></Press>
             <Press label="Xong" onPress={() => setGrid(false)} style={[st.tool, { width: 52 }]}><Text style={{ color: ACC, fontWeight: '700', fontSize: 15 }}>Xong</Text></Press>
           </Glass>
         </View>
@@ -449,7 +477,9 @@ export function Browser({ onBack }: { onBack: () => void }) {
           }}
         />
       )}
-      {panel === 'set' && <Settings top={insets.top} bottom={insets.bottom} close={() => setPanel('')} clearData={clearData} />}
+      {panel === 'set' && <Settings top={insets.top} bottom={insets.bottom} close={() => setPanel('')} clearData={clearData} onDownloads={() => setPanel('dl')} />}
+      {panel === 'media' && <MediaList list={media} page={tab.url} top={insets.top} bottom={insets.bottom} close={() => setPanel('')} onDownloads={() => setPanel('dl')} />}
+      {panel === 'dl' && <Downloads top={insets.top} bottom={insets.bottom} close={() => setPanel('')} />}
     </View>
   );
 }

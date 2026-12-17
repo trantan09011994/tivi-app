@@ -1,8 +1,9 @@
 import { BlurView } from 'expo-blur';
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Linking, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { Alert, Animated, Image, Linking, ScrollView, Share, StyleSheet, Switch, TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Press, Text } from '../ui';
+import { clearDone, download, Kind, Media, noDownload, pause, remove, resume, size, useJobs } from './dl';
 import { LISTS } from './rules';
 import { ENGINES, forget, forgetOne, hostOf, packs, refresh, setAllow, setB, useB, Visit } from './store';
 
@@ -28,6 +29,7 @@ export const I = {
   desk: 'M3 5h18v11H3zM8 20h8M12 16v4',
   phone: 'M8 3h8a1 1 0 011 1v16a1 1 0 01-1 1H8a1 1 0 01-1-1V4a1 1 0 011-1zM11 18h2',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
+  down: 'M12 3v12M7.5 10.5L12 15l4.5-4.5M5 19h14',
   gear: 'M12 15a3 3 0 100-6 3 3 0 000 6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1',
 };
 export const Shield = ({ on, size = 15 }: { on: boolean; size?: number }) => (
@@ -149,7 +151,7 @@ export function History({ close, open, top, bottom }: { close: () => void; open:
 }
 
 // Bảng aA của trang (như Safari): cỡ chữ, bản máy tính, tắt chặn cho trang này, dấu trang, lịch sử.
-export function PageMenu({ url, desk, priv, close, onDesk, onHistory, onMark, onExit, marked, bottom }: { url: string; desk: boolean; priv: boolean; close: () => void; onDesk: () => void; onHistory: () => void; onMark: () => void; onExit: () => void; marked: boolean; bottom: number }) {
+export function PageMenu({ url, desk, priv, close, onDesk, onHistory, onMark, onExit, onMedia, marked, bottom }: { url: string; desk: boolean; priv: boolean; close: () => void; onDesk: () => void; onHistory: () => void; onMark: () => void; onExit: () => void; onMedia: () => void; marked: boolean; bottom: number }) {
   const b = useB();
   const h = hostOf(url);
   const off = b.allow.includes(h);
@@ -177,6 +179,10 @@ export function PageMenu({ url, desk, priv, close, onDesk, onHistory, onMark, on
         <Press label={marked ? 'Bỏ dấu trang' : 'Thêm dấu trang'} onPress={onMark} style={st.line2}>
           <Ico d={I.book} size={19} color={marked ? ACC : '#fff'} />
           <Text style={{ flex: 1 }}>{marked ? 'Bỏ dấu trang' : 'Thêm dấu trang'}</Text>
+        </Press>
+        <Press label="Tải về trên trang này" onPress={onMedia} style={st.line2}>
+          <Ico d={I.down} size={19} />
+          <Text style={{ flex: 1 }}>Tải về trên trang này</Text>
         </Press>
         <Press label="Lịch sử" onPress={onHistory} style={st.line2}>
           <Ico d={I.clock} size={19} />
@@ -224,114 +230,221 @@ function Seg<T extends string | number>({ v, items, set }: { v: T; items: [T, st
   );
 }
 
-// Cài đặt Trình duyệt.
-export function Settings({ close, top, bottom, clearData }: { close: () => void; top: number; bottom: number; clearData: () => void }) {
+// Một dòng cài đặt kiểu iOS: tên, mô tả 1 dòng, bên phải là công tắc hoặc chữ.
+function Row({ t, d, v, set, right, onPress, last }: { t: string; d?: string; v?: boolean; set?: (x: boolean) => void; right?: ReactNode; onPress?: () => void; last?: boolean }) {
+  const body = (
+    <View style={[st.srow, !last && st.sep]}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={{ fontSize: 16 }}>{t}</Text>
+        {!!d && <Text style={st.note} numberOfLines={2}>{d}</Text>}
+      </View>
+      {set ? <Switch value={!!v} onValueChange={set} /> : right}
+    </View>
+  );
+  return onPress ? <Press label={t} onPress={onPress}>{body}</Press> : body;
+}
+// Chọn một trong vài giá trị, hiện dưới dòng tên.
+function Pick<T extends string | number>({ t, d, v, items, set, last }: { t: string; d?: string; v: T; items: [T, string][]; set: (x: T) => void; last?: boolean }) {
+  return (
+    <View style={[{ paddingVertical: 10, gap: 8 }, !last && st.sep]}>
+      <View style={{ gap: 2 }}>
+        <Text style={{ fontSize: 16 }}>{t}</Text>
+        {!!d && <Text style={st.note}>{d}</Text>}
+      </View>
+      <Seg v={v} items={items} set={set} />
+    </View>
+  );
+}
+const Sec = ({ h, children, foot }: { h: string; children: ReactNode; foot?: string }) => (
+  <View style={{ gap: 6 }}>
+    <Text style={st.h}>{h.toUpperCase()}</Text>
+    <View style={st.group2}>{children}</View>
+    {!!foot && <Text style={[st.note, { marginHorizontal: 8 }]}>{foot}</Text>}
+  </View>
+);
+
+// Cài đặt Trình duyệt (3.4): chia nhóm như Cài đặt › Safari, mỗi mục có mô tả ngắn.
+export function Settings({ close, top, bottom, clearData, onDownloads }: { close: () => void; top: number; bottom: number; clearData: () => void; onDownloads: () => void }) {
   const b = useB();
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState('');
+  const [lists, setLists] = useState(false);
+  const [dns, setDns] = useState(false);
   const upd = async () => {
     setBusy(true);
     await refresh(true);
     setBusy(false);
   };
   const when = b.at ? new Date(b.at + 7 * 3600e3).toISOString().slice(0, 16).replace('T', ' ') : 'chưa';
+  const p = packs();
+  const pk = !p.all ? '' : p.bad.length ? `iPhone chưa nạp được ${p.bad.length}/${p.all} gói, mở lại Trình duyệt để dùng bản an toàn` : p.wait ? `Đang nạp ${p.ok}/${p.all} gói` : `iPhone đã nạp ${p.ok}/${p.all} gói${b.safe ? ' (bản an toàn)' : ''}`;
+  const on = LISTS.filter((l) => b.lists[l.id]).length;
+  const chev = (x?: string) => (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      {!!x && <Text style={{ color: GREY, fontSize: 15 }}>{x}</Text>}
+      <Ico d={I.fwd} size={16} color={GREY} />
+    </View>
+  );
   return (
     <Screen title="Cài đặt trình duyệt" close={close} top={top}>
-      <ScrollView contentContainerStyle={{ padding: 12, paddingBottom: bottom + 30, gap: 14 }}>
-        <Text style={st.h}>Tìm kiếm</Text>
-        <View style={st.group}>
-          <Seg v={b.engine} items={ENGINES.map(([k, n]) => [k, n])} set={(engine) => setB({ engine })} />
-        </View>
-        <Text style={st.h}>Duyệt web</Text>
-        <View style={st.group}>
-          <View style={st.line}>
-            <Text style={{ flex: 1, fontSize: 15 }}>Chặn cửa sổ bật lên</Text>
-            <Switch value={b.popups} onValueChange={(v) => setB({ popups: v })} />
-          </View>
-          <View style={{ gap: 8 }}>
-            <Text style={{ fontSize: 15 }}>Link mở app khác (gọi điện, App Store, Zalo…)</Text>
-            <Seg v={b.ext} items={[['ask', 'Hỏi trước'], ['open', 'Mở luôn']]} set={(ext) => setB({ ext })} />
-          </View>
-          <View style={{ gap: 8 }}>
-            <Text style={{ fontSize: 15 }}>Cỡ chữ trang</Text>
-            <Seg v={b.zoom} items={[[85, '85%'], [100, '100%'], [115, '115%'], [130, '130%'], [150, '150%']]} set={(zoom) => setB({ zoom })} />
-          </View>
-          <Text style={st.note}>Video trong trang phát ngay trong trang; bấm toàn màn hình là trình phát iPhone, ra ngoài app thì chuyển cửa sổ nhỏ (khi trang cho phép). Không lưu mật khẩu, không tự điền.</Text>
-        </View>
-        <Text style={st.h}>Quyền riêng tư</Text>
-        <View style={st.group}>
-          <Press
-            label="Xóa lịch sử và dữ liệu trang web"
-            onPress={() => {
-              forget(0);
-              clearData();
-              setDone('Đã xóa lịch sử, bộ nhớ đệm và cookie của Trình duyệt (đăng nhập VTVgo bên Tivi giữ nguyên).');
-            }}
-            style={st.btn}
-          >
-            <Text style={{ fontWeight: '700', color: '#ff8a8a' }}>Xóa lịch sử và dữ liệu trang web</Text>
-          </Press>
-          {!!done && <Text style={st.note}>{done}</Text>}
-          <Text style={st.note}>Muốn không ghi lịch sử: mở tab Riêng tư ở màn tab.</Text>
-        </View>
-        <Text style={st.h}>Chặn quảng cáo</Text>
-        <View style={st.group}>
-          <View style={st.line}>
-            <Shield on={b.block} />
-            <Text style={{ flex: 1, fontSize: 15 }}>Chặn quảng cáo</Text>
-            <Switch value={b.block} onValueChange={(v) => setB({ block: v })} />
-          </View>
-          <Text style={st.note}>{b.rules ? `${b.rules.toLocaleString('vi-VN')} luật · cập nhật ${when}` : 'Chưa có danh sách'}{b.err ? ` · ${b.err}` : ''}</Text>
-          {(() => {
-            // Bộ chặn có chạy thật trên iPhone không (phần iOS báo từng gói).
-            const p = packs();
-            const t = !p.all ? '' : p.bad.length ? `iPhone chưa nạp được ${p.bad.length}/${p.all} gói, mở lại Trình duyệt để dùng bản an toàn` : p.wait ? `Đang nạp ${p.ok}/${p.all} gói` : `Đang chặn: iPhone đã nạp ${p.ok}/${p.all} gói${b.safe ? ' (bản an toàn)' : ''}`;
-            return t ? <Text style={[st.note, { color: p.bad.length ? '#ff9f0a' : p.wait ? GREY : '#30d158' }]}>{t}</Text> : null;
-          })()}
-          <Press label="Cập nhật danh sách ngay" onPress={() => void upd()} style={st.btn}><Text style={{ fontWeight: '700' }}>{busy ? 'Đang cập nhật…' : 'Cập nhật danh sách'}</Text></Press>
+      <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: bottom + 30, gap: 18 }}>
+        <Sec h="Tìm kiếm">
+          <Pick t="Công cụ tìm kiếm" d="Gõ chữ không phải địa chỉ web thì tìm bằng công cụ này" v={b.engine} items={ENGINES.map(([k, n]) => [k, n])} set={(engine) => setB({ engine })} />
+          <Row t="Gợi ý khi gõ" d="Gợi ý từ dấu trang và lịch sử, không gửi đi đâu" v={b.sugg} set={(sugg) => setB({ sugg })} last />
+        </Sec>
+
+        <Sec h="Chung">
+          <Pick t="Tab mới mở ra" d="Trang hiện ra khi bấm dấu + ở màn tab" v={b.newTab} items={[['fav', 'Mục ưa thích'], ['home', 'Google'], ['blank', 'Trang trống']]} set={(newTab) => setB({ newTab })} />
+          <Row t="Giữ các tab khi mở lại" d="Tắt thì mỗi lần vào Trình duyệt bắt đầu bằng một tab mới" v={b.restore} set={(restore) => setB({ restore })} />
+          <Pick t="Link mở app khác" d="Gọi điện, App Store, Zalo… hỏi trước hay mở luôn" v={b.ext} items={[['ask', 'Hỏi trước'], ['open', 'Mở luôn']]} set={(ext) => setB({ ext })} last />
+        </Sec>
+
+        <Sec h="Tab" foot="Tab không xem quá số này vẫn giữ địa chỉ, khi mở lại sẽ tải lại trang. Ít tab sống thì máy mát và mượt hơn.">
+          <Pick t="Tự đóng tab" d="Đóng tab lâu không xem khi mở lại Trình duyệt" v={b.autoClose} items={[[0, 'Không'], [1, 'Sau 1 ngày'], [7, 'Sau 1 tuần'], [30, 'Sau 1 tháng']]} set={(autoClose) => setB({ autoClose })} />
+          <Pick t="Số tab giữ sống" d="Số tab nạp sẵn trong bộ nhớ để chuyển tab tức thì" v={b.live} items={[[2, '2'], [3, '3'], [5, '5']]} set={(live) => setB({ live })} last />
+        </Sec>
+
+        <Sec h="Quyền riêng tư & bảo mật">
+          <Row t="Chặn quảng cáo" d={b.rules ? `${b.rules.toLocaleString('vi-VN')} luật · ${on} danh sách · cập nhật ${when}` : 'Chưa có danh sách'} v={b.block} set={(v) => setB({ block: v })} />
+          {!!pk && <Text style={[st.note, { paddingVertical: 6, color: p.bad.length ? '#ff9f0a' : p.wait ? GREY : '#30d158' }]}>{pk}</Text>}
+          <Row t="Danh sách chặn" d="Chọn kho danh sách, nguồn và giấy phép" right={chev(`${on}/${LISTS.length}`)} onPress={() => setLists(!lists)} />
+          {lists && (
+            <View style={{ paddingLeft: 8 }}>
+              {LISTS.map((l) => (
+                <Row key={l.id} t={l.name} d={`${l.note ?? 'Mặc định'} · ${l.license}`} v={!!b.lists[l.id]} set={(v) => setB({ lists: { ...b.lists, [l.id]: v } })} />
+              ))}
+              <Text style={[st.note, { paddingVertical: 6 }]}>Đổi danh sách xong bấm Cập nhật ngay. Bật nhiều danh sách chặn được nhiều hơn nhưng dễ làm hỏng vài trang.</Text>
+            </View>
+          )}
+          <Row t={busy ? 'Đang cập nhật…' : 'Cập nhật danh sách ngay'} d="Tự cập nhật 3 ngày một lần" right={chev()} onPress={() => void upd()} />
+          <Row t="Chặn cửa sổ bật lên" d="Chặn tab, cửa sổ trang tự mở khi bạn không bấm" v={b.popups} set={(v) => setB({ popups: v })} />
           {!!b.allow.length && (
-            <View style={{ gap: 6 }}>
-              <Text style={{ fontSize: 15 }}>Trang đã tắt chặn</Text>
+            <View style={[{ paddingVertical: 8, gap: 4 }, st.sep]}>
+              <Text style={{ fontSize: 16 }}>Trang đã tắt chặn</Text>
               {b.allow.map((h) => (
                 <View key={h} style={st.line}>
-                  <Text style={{ flex: 1 }}>{h}</Text>
+                  <Text style={{ flex: 1, color: GREY }}>{h}</Text>
                   <Press label={`Bật lại chặn cho ${h}`} onPress={() => setAllow(h, false)} style={{ padding: 6 }}><Text style={{ color: ACC, fontWeight: '700' }}>Bật lại</Text></Press>
                 </View>
               ))}
             </View>
           )}
-        </View>
-        <Text style={st.h}>Danh sách chặn</Text>
-        <View style={st.group}>
-          {LISTS.map((l) => (
-            <View key={l.id} style={st.line}>
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: 15 }}>{l.name}</Text>
-                <Text style={st.note}>{l.note ?? 'Mặc định'} · {l.license}</Text>
-              </View>
-              <Switch value={!!b.lists[l.id]} onValueChange={(v) => setB({ lists: { ...b.lists, [l.id]: v } })} />
+          <Row t="DNS 1.1.1.1" d="Cách bật DNS nhanh, riêng tư cho cả máy" right={chev()} onPress={() => setDns(!dns)} />
+          {dns && (
+            <View style={{ gap: 8, paddingVertical: 8 }}>
+              <Text style={st.note}>iPhone không cho app tự đổi DNS. Bật cho cả máy bằng app 1.1.1.1 hoặc hồ sơ DNS (chỉ dùng một cách).</Text>
+              <Text style={[st.note, { color: '#ffd60a' }]}>Nhiều trang báo "không kết nối được máy chủ": trong app 1.1.1.1 chọn chế độ "1.1.1.1" (chỉ DNS), đừng chọn WARP vì hay bị nhà mạng chặn. Vẫn lỗi thì tắt 1.1.1.1.</Text>
+              <Press label="Mở app 1.1.1.1 trên App Store" onPress={() => void Linking.openURL(WARP).catch(() => {})} style={st.btn}><Text style={{ fontWeight: '700' }}>App 1.1.1.1 (App Store)</Text></Press>
+              {DNS.map(([n, f]) => (
+                <Press key={f} label={`Cài hồ sơ ${n}`} onPress={() => void Linking.openURL(`${PROFILE}${f}.mobileconfig`).catch(() => {})} style={st.btn}><Text style={{ fontWeight: '700' }}>Hồ sơ {n}</Text></Press>
+              ))}
+              <Text style={st.note}>Hồ sơ: Cài đặt › Đã tải hồ sơ › Cài đặt. Gỡ ở Cài đặt chung › VPN & Quản lý thiết bị.</Text>
             </View>
-          ))}
-          <Text style={st.note}>Đổi danh sách xong bấm Cập nhật danh sách. Bật thêm nhiều danh sách chặn được nhiều hơn nhưng dễ làm hỏng vài trang.</Text>
-        </View>
-        <Text style={st.h}>DNS 1.1.1.1</Text>
-        <View style={st.group}>
-          <Text style={[st.note, { fontSize: 13 }]}>iPhone không cho app tự đổi DNS riêng cho trang web. Muốn dùng DNS 1.1.1.1 của Cloudflare (nhanh, riêng tư) thì bật cho cả máy bằng một trong hai cách dưới; app 1.1.1.1 cài từ App Store nên không tính vào số app tự cài.</Text>
-          <Text style={[st.note, { fontSize: 13, color: '#ffd60a' }]}>Bật 1.1.1.1 mà nhiều trang báo "không kết nối được máy chủ": trong app 1.1.1.1 chọn chế độ "1.1.1.1" (chỉ DNS), đừng chọn "1.1.1.1 with WARP" vì WARP hay bị nhà mạng chặn ở Việt Nam. Không bật cùng lúc app 1.1.1.1 và hồ sơ DNS bên dưới (chỉ dùng một). Vẫn lỗi thì tắt 1.1.1.1, trang web vào bình thường.</Text>
-          <Press label="Mở app 1.1.1.1 trên App Store" onPress={() => void Linking.openURL(WARP).catch(() => {})} style={st.btn}><Text style={{ fontWeight: '700' }}>Cách 1: app 1.1.1.1 (App Store)</Text></Press>
-          <Text style={[st.note, { fontSize: 13 }]}>Cách 2, không cần app: cài hồ sơ DNS mã hóa của Cloudflare (Cài đặt › Đã tải hồ sơ › Cài đặt). Gỡ ở Cài đặt › Cài đặt chung › VPN & Quản lý thiết bị.</Text>
-          {DNS.map(([n, f]) => (
-            <Press key={f} label={`Cài hồ sơ ${n}`} onPress={() => void Linking.openURL(`${PROFILE}${f}.mobileconfig`).catch(() => {})} style={st.btn}><Text style={{ fontWeight: '700' }}>{n}</Text></Press>
-          ))}
-        </View>
-        <Text style={st.h}>Giới thiệu</Text>
-        <View style={st.group}>
-          <Text style={[st.note, { fontSize: 13 }]}>Chặn bằng bộ chặn nội dung có sẵn của iPhone (cùng loại Safari dùng), không chèn mã vào trang nên mượt như Safari. Chỉ áp cho Trình duyệt, không áp cho phần xem Tivi. Trình duyệt có kho cookie riêng, không lẫn với phần Tivi. Danh sách tải thẳng từ kho gốc, tự cập nhật 3 ngày một lần.</Text>
+          )}
+          <Row
+            t="Xóa lịch sử và dữ liệu trang web"
+            d={done || 'Lịch sử, bộ nhớ đệm, cookie của Trình duyệt (phần Tivi giữ nguyên)'}
+            right={<Text style={{ color: '#ff6b6b', fontWeight: '700' }}>Xóa</Text>}
+            onPress={() => {
+              forget(0);
+              clearData();
+              setDone('Đã xóa xong');
+            }}
+            last
+          />
+        </Sec>
+
+        <Sec h="Trang web" foot="Không lưu mật khẩu, không tự điền. Muốn không ghi lịch sử thì mở tab Riêng tư.">
+          <Pick t="Cỡ chữ mặc định" d="Áp cho mọi trang; từng trang chỉnh nhanh ở nút aA" v={b.zoom} items={[[85, '85%'], [100, '100%'], [115, '115%'], [130, '130%'], [150, '150%']]} set={(zoom) => setB({ zoom })} />
+          <Row t="Trang máy tính cho mọi trang" d="Tắt thì chọn riêng từng trang ở nút aA" v={b.deskAll} set={(deskAll) => setB({ deskAll })} />
+          <Row t="Tự phát video" d="Cho trang phát video ngay khi mở (tốn mạng hơn)" v={b.autoplay} set={(autoplay) => setB({ autoplay })} last />
+        </Sec>
+
+        <Sec h="Tải về" foot="Chỉ tải tệp có sẵn trên trang (ảnh, video mp4, nhạc mp3…). Không tải video có bản quyền khóa (DRM), không hỗ trợ YouTube, Facebook, Instagram, TikTok vì điều khoản các trang đó cấm.">
+          <Pick t="Lưu ảnh và video vào" d="Nhạc, tài liệu luôn nằm trong mục Tải về của app" v={b.dlDest} items={[['photos', 'Ảnh · album Trình duyệt'], ['files', 'Tải về trong app']]} set={(dlDest) => setB({ dlDest })} />
+          <Row t="Hỏi trước khi tải" d="Hiện tên, cỡ tệp rồi mới tải" v={b.dlAsk} set={(dlAsk) => setB({ dlAsk })} />
+          <Row t="Mục đã tải" d="Xem tiến độ, tạm dừng, chia sẻ hoặc xóa" right={chev()} onPress={onDownloads} last />
+        </Sec>
+
+        <Sec h="Giới thiệu">
+          <Text style={[st.note, { paddingVertical: 8 }]}>Xem Tivi · Trình duyệt 3.4. Chặn bằng bộ chặn nội dung có sẵn của iPhone (cùng loại Safari dùng), chỉ áp cho Trình duyệt, không áp cho phần xem Tivi. Trình duyệt có kho cookie riêng.</Text>
           {LISTS.map((l) => (
             <Text key={l.id} style={st.note}>{l.name} · {l.home} · {l.license}</Text>
           ))}
-          <Text style={st.note}>Hồ sơ DNS · github.com/paulmillr/encrypted-dns · MIT</Text>
-        </View>
+          <Text style={[st.note, { paddingBottom: 8 }]}>Hồ sơ DNS · github.com/paulmillr/encrypted-dns · MIT</Text>
+        </Sec>
+      </ScrollView>
+    </Screen>
+  );
+}
+
+// Phương tiện có trên trang (ảnh, video, nhạc, tệp): chọn để tải.
+export function MediaList({ list, page, close, top, bottom, onDownloads }: { list: Media[] | null; page: string; close: () => void; top: number; bottom: number; onDownloads: () => void }) {
+  const [kind, setKind] = useState<Kind | 'all'>('all');
+  const [got, setGot] = useState<string[]>([]);
+  const b = useB();
+  if (noDownload(page))
+    return (
+      <Screen title="Tải về" close={close} top={top}>
+        <Text style={[st.note, { padding: 16, fontSize: 14 }]}>Trang {hostOf(page)} không cho tải video, ảnh ra ngoài trong điều khoản sử dụng nên Trình duyệt không hỗ trợ tải ở đây.</Text>
+      </Screen>
+    );
+  const shown = (list ?? []).filter((m) => kind === 'all' || m.kind === kind);
+  const name = { image: 'Ảnh', video: 'Video', audio: 'Nhạc', file: 'Tệp' };
+  const get = (m: Media) => {
+    const go = () => (setGot((g) => [...g, m.url]), void download(m, page));
+    if (!b.dlAsk) return go();
+    Alert.alert(`Tải ${name[m.kind].toLowerCase()} này?`, `${m.name || m.url.split('/').pop()?.split('?')[0]}\nTừ ${hostOf(m.url)}`, [{ text: 'Thôi', style: 'cancel' }, { text: 'Tải', onPress: go }]);
+  };
+  return (
+    <Screen title="Tải về trên trang này" close={close} top={top} right={<Press label="Mục đã tải" onPress={onDownloads} style={{ padding: 8 }}><Text style={{ color: ACC, fontWeight: '700' }}>Đã tải</Text></Press>}>
+      <View style={{ paddingHorizontal: 12, paddingBottom: 8 }}>
+        <Seg v={kind} items={[['all', `Tất cả ${list?.length ?? ''}`], ['video', 'Video'], ['image', 'Ảnh'], ['audio', 'Nhạc'], ['file', 'Tệp']]} set={setKind} />
+      </View>
+      <ScrollView contentContainerStyle={{ padding: 12, paddingBottom: bottom + 30, gap: 8 }}>
+        {!list && <Text style={st.note}>Đang tìm trên trang…</Text>}
+        {!!list && !shown.length && <Text style={st.note}>Không thấy tệp nào tải được. Video phát dạng luồng (có khóa hoặc trực tiếp) không tải được.</Text>}
+        {shown.map((m) => (
+          <View key={m.url} style={st.row}>
+            {m.kind === 'image' ? <Image source={{ uri: m.url }} style={{ width: 54, height: 54, borderRadius: 8, backgroundColor: '#111' }} /> : <View style={st.mtile}><Text style={{ fontSize: 12, fontWeight: '800', color: GREY }}>{name[m.kind].toUpperCase()}</Text></View>}
+            <View style={{ flex: 1 }}>
+              <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: '600' }}>{m.name || m.url.split('/').pop()?.split('?')[0] || 'Không tên'}</Text>
+              <Text numberOfLines={1} style={st.note}>{name[m.kind]}{(/\.([a-z0-9]{2,4})(\?|#|$)/i.exec(m.url)?.[1] ?? '').replace(/^./, (x) => ` ${x}`).toUpperCase()}{m.w ? ` · ${m.w}×${m.h}` : ''} · {hostOf(m.url)}</Text>
+            </View>
+            <Press label={`Tải ${m.name}`} onPress={() => get(m)} style={[st.chip, got.includes(m.url) && st.chipOn]}><Text style={{ fontSize: 13, fontWeight: '700', color: got.includes(m.url) ? GREY : ACC }}>{got.includes(m.url) ? 'Đã thêm' : 'Tải'}</Text></Press>
+          </View>
+        ))}
+      </ScrollView>
+    </Screen>
+  );
+}
+
+// Mục đã tải: tiến độ, tạm dừng / tiếp, chia sẻ (lưu vào Tệp), xóa.
+export function Downloads({ close, top, bottom }: { close: () => void; top: number; bottom: number }) {
+  const jobs = useJobs();
+  return (
+    <Screen title="Mục đã tải" close={close} top={top} right={jobs.some((j) => j.state === 'xong' || j.state === 'loi') ? <Press label="Xóa mục đã xong" onPress={() => void clearDone()} style={{ padding: 8 }}><Text style={{ color: ACC, fontWeight: '700' }}>Xóa hết</Text></Press> : undefined}>
+      <ScrollView contentContainerStyle={{ padding: 12, paddingBottom: bottom + 30, gap: 8 }}>
+        {!jobs.length && <Text style={st.note}>Chưa tải gì. Mở một trang, bấm aA › Tải về trên trang này.</Text>}
+        {jobs.map((j) => {
+          const pct = j.total > 0 ? j.got / j.total : 0;
+          const line = j.state === 'tai' ? `${size(j.got)}${j.total > 0 ? ` / ${size(j.total)}` : ''}` : j.state === 'dung' ? `Tạm dừng · ${size(j.got)}` : j.state === 'loi' ? `Lỗi: ${j.err}` : j.where === 'photos' ? 'Đã lưu vào Ảnh · album Trình duyệt' : j.err ?? 'Đã tải · bấm Chia sẻ để lưu vào Tệp';
+          return (
+            <View key={j.id} style={[st.row, { flexDirection: 'column', alignItems: 'stretch', gap: 6 }]}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Text numberOfLines={1} style={{ flex: 1, fontSize: 14, fontWeight: '600' }}>{j.name || j.url.split('/').pop()?.split('?')[0]}</Text>
+                {j.state === 'tai' && <Press label="Tạm dừng" onPress={() => void pause(j.id)} style={st.chip}><Text style={{ fontSize: 13, fontWeight: '700' }}>Dừng</Text></Press>}
+                {j.state === 'dung' && <Press label="Tải tiếp" onPress={() => void resume(j.id)} style={st.chip}><Text style={{ fontSize: 13, fontWeight: '700', color: ACC }}>Tiếp</Text></Press>}
+                {j.state === 'xong' && !!j.path && <Press label="Chia sẻ" onPress={() => void Share.share({ url: j.path! }).catch(() => {})} style={st.chip}><Ico d={I.share} size={16} /></Press>}
+                <Press label="Xóa" onPress={() => void remove(j.id)} style={{ padding: 6 }}><Ico d={I.trash} size={18} color={GREY} /></Press>
+              </View>
+              {(j.state === 'tai' || j.state === 'dung') && (
+                <View style={{ height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.12)' }}><View style={{ width: `${Math.round(pct * 100)}%`, height: 4, borderRadius: 2, backgroundColor: ACC }} /></View>
+              )}
+              <Text style={[st.note, j.state === 'loi' && { color: '#ff8a8a' }]} numberOfLines={2}>{line}</Text>
+            </View>
+          );
+        })}
       </ScrollView>
     </Screen>
   );
@@ -347,5 +460,9 @@ export const st = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.72)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   find: { height: 40, borderRadius: 12, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(255,255,255,0.08)' },
   chip: { height: 34, paddingHorizontal: 14, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.82)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
+  group2: { borderRadius: 16, paddingHorizontal: 14, backgroundColor: 'rgba(28,28,30,0.92)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
+  srow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingVertical: 8 },
+  sep: { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.16)' },
+  mtile: { width: 54, height: 54, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
   chipOn: { backgroundColor: 'rgba(255,255,255,0.14)', borderColor: 'rgba(255,255,255,0.4)' },
 });
