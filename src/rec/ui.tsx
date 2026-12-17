@@ -80,7 +80,8 @@ export function RecBar({ open, two, hide }: { open: (c: Channel) => void; two?: 
 // Hàng dưới mỗi khung khi xem 2 kênh: loa, tên, chương trình, đang ghi, đóng.
 export const ROW2 = 46;
 // Hàng tên dưới mỗi khung: loa (khung có tiếng) và nút "Đổi kênh" (khung nhận kênh chọn trong danh sách) tách riêng.
-// Ghi, Loa, Đổi kênh, Đóng: nút Ghi ghi đúng kênh của khung này; đang ghi thì thành ô vuông để dừng.
+// Ghi, Loa, Đổi kênh, Đóng: nút Ghi cùng tông 3 nút kia (trắng mờ, không đỏ), ghi đúng kênh của khung này;
+// đang ghi thì có nền tròn như nút đang chọn và ô vuông đỏ nhỏ để dừng.
 export function FrameRow({ ch, title, sound, aim, onAim, onSound, onRec, onClose }: { ch: Channel; title: string; sound: boolean; aim: boolean; onAim: () => void; onSound: () => void; onRec: () => void; onClose: () => void }) {
   const r = useRec();
   const mine = r?.ch.id === ch.id ? r : null;
@@ -102,7 +103,7 @@ export function FrameRow({ ch, title, sound, aim, onAim, onSound, onRec, onClose
         </View>
       </Press>
       <Btn label={mine ? `Dừng ghi ${ch.name}` : ok ? `Ghi ${ch.name}` : `${ch.name} không ghi được`} on={!!mine} dim={!ok} onPress={mine ? askStop : ok ? onRec : noRec}>
-        <View style={[st.ring2, { borderColor: mine ? '#fff' : DIM }]}><View style={mine ? st.stop : st.disc2} /></View>
+        <View style={[st.ring2, { borderColor: mine ? '#fff' : DIM }]}><View style={mine ? st.stop : [st.disc2, { backgroundColor: DIM }]} /></View>
       </Btn>
       {/* Loa và Đổi kênh: đang chọn thì biểu tượng trắng trên nền tròn mờ; không chọn thì trắng mờ, không nền. */}
       <Btn label={sound ? `${ch.name} đang có tiếng` : `Nghe tiếng ${ch.name}`} on={sound} onPress={onSound}><Icon name={sound ? 'sound' : 'mute'} size={20} color={sound ? '#fff' : DIM} /></Btn>
