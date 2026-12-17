@@ -54,6 +54,7 @@ export function useEngine(first: string, idle = false) {
   const [cinema, setCinema] = useState(false); // hình của trang đã đầy khung
   const [ad, setAdOn] = useState(false); // đang có quảng cáo
   const [res, setRes] = useState(0); // độ phân giải video trang đài đang phát
+  const pageBars = useRef<((b: number) => void) | null>(null); // số đo dải đen từ trang, gửi cho khung phát
   useEffect(() => setRes(0), [web, ch]);
   const [pipSay, setPipSay] = useState(''); // kết quả lần bấm cửa sổ nhỏ trong trang đài
   const [halt, setHaltOn] = useState(false); // video trong trang đài đang đứng (iPhone dừng khi ra nền...)
@@ -197,6 +198,8 @@ export function useEngine(first: string, idle = false) {
       }
     } else if (m.startsWith('res:')) {
       if (key === r.web) setRes(Number(m.slice(4)) || 0);
+    } else if (m.startsWith('bars:')) {
+      if (key === r.web) pageBars.current?.(Number(m.slice(5)));
     } else if (m.startsWith('pipauto:')) {
       // Kết quả tự mở cửa sổ nhỏ lúc rời app (kênh trang đài): không được thì lúc quay lại nhắc dùng nút Cửa sổ nhỏ.
       if (key === r.web && AppState.currentState !== 'active') r.auto = m.slice(8);
@@ -515,5 +518,5 @@ export function useEngine(first: string, idle = false) {
   const resume = useCallback(() => void (r.web && js(r.web, 'window.__xtResume&&__xtResume()')), []);
   const pip = useCallback(() => void (r.web && js(r.web, 'window.__xtPip&&__xtPip(true)')), []);
 
-  return { players: [a, b], op, ch, front, phase, web, pages, cinema, ad, halt, resume, pip, pipSay, res: web ? res : 0, adClock: adClock.current, refs, pageSays, js, sources, idx, trying, health, muted, retryIn, tune, webFailed, webGone, toggleMute, setQuiet, stop };
+  return { players: [a, b], op, ch, front, phase, web, pages, cinema, ad, halt, resume, pip, pipSay, res: web ? res : 0, pageBars, adClock: adClock.current, refs, pageSays, js, sources, idx, trying, health, muted, retryIn, tune, webFailed, webGone, toggleMute, setQuiet, stop };
 }

@@ -119,7 +119,7 @@ patch('expo-video', 'VideoModule.swift', [
         var bot = 0
         while bot < lim && dark(h - 1 - bot) { bot += 1 }
         if top >= lim || bot >= lim { return -2 }
-        if abs(top - bot) > h / 40 { return 0 }
+        // 3.0: lấy dải hẹp hơn: phụ đề hay chữ nằm trên dải đen dưới làm hai dải lệch nhau, trước đây bỏ luôn.
         return Double(min(top, bot)) / Double(h)
       }
 

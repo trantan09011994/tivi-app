@@ -66,57 +66,96 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
   useEffect(() => {
     if (e.web) e.js(e.web, `window.__xtBig&&__xtBig(${big})`);
   }, [big, e.web]);
-  // Phim màn ảnh rộng (2.7): đài chiếu phim có dải đen trên/dưới, xem toàn màn hình bị viền đen 4 phía.
-  // Đo dải đen mỗi 2,5 giây (3 lần liền giống nhau mới tin, tránh nhầm cảnh tối); chỉ lúc đó mới có nút Phóng to.
+  // Phim màn ảnh rộng: đài chiếu phim có dải đen trên/dưới nằm sẵn trong hình, xem ngang bị viền đen 4 phía.
+  // 3.0: không còn nút. Xem ngang thì app tự đo dải đen mỗi 2,5 giây (3 lần liền giống nhau mới tin, tránh nhầm cảnh tối),
+  // thấy dải đen là tự phóng cho kín khung, hết dải đen (quảng cáo, chương trình 16:9) thì tự trả về. Cầm dọc để nguyên.
+  // Kéo 2 ngón ra là phóng kín, chụm 2 ngón vào là về hình gốc; đã tự chọn thì giữ tới khi đổi kênh.
   const [bars, setBars] = useState(0);
-  const [zoom, setZoom] = useState(false);
+  const [user, setUser] = useState<boolean | null>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
   const zs = useRef(new Animated.Value(1)).current;
   const front = e.players[e.front];
-  const scan = wide && focus && !e.web && e.phase === 'ok';
+  const live = wide && focus && e.phase === 'ok';
+  const scan = live && !e.web;
+  const scanPage = live && !!e.web && e.cinema && !plain;
   useEffect(() => {
     setBars(0);
-    setZoom(false);
+    setUser(null);
   }, [e.ch.id, e.front]);
+  // Lọc số đo: dải đen từ 4% tới 30% chiều cao, 3 lần liền gần bằng nhau mới nhận; 3 lần liền không có thì bỏ.
+  const feed = useRef<(b: number) => void>(() => {});
   useEffect(() => {
-    if (!scan) return;
     const seen: number[] = [];
     let none = 0;
-    const tick = () => {
-      let b = -1;
-      try {
-        b = (front as unknown as { xtBars?: () => number }).xtBars?.() ?? -1;
-      } catch {}
-      if (b < 0) return;
+    feed.current = (b: number) => {
+      if (b < 0) return; // -1: không đọc được hình, -2: cả khung tối (cảnh đêm, chuyển cảnh)
       if (b < 0.03) {
         seen.length = 0;
         if (++none >= 3) setBars(0);
         return;
       }
       none = 0;
-      if (b < 0.07 || b > 0.3) return void (seen.length = 0);
+      if (b < 0.04 || b > 0.3) return void (seen.length = 0);
       seen.push(b);
       if (seen.length > 3) seen.shift();
       if (seen.length === 3 && Math.max(...seen) - Math.min(...seen) < 0.015) setBars([...seen].sort()[1]);
+    };
+  }, [e.ch.id, e.front, wide]);
+  useEffect(() => {
+    if (!scan) return;
+    const tick = () => {
+      try {
+        feed.current((front as unknown as { xtBars?: () => number }).xtBars?.() ?? -1);
+      } catch {}
     };
     tick();
     const t = setInterval(tick, 2500);
     return () => clearInterval(t);
   }, [scan, front]);
+  // Trang đài: trang tự đo (nếu trang cho đọc hình) rồi báo về.
   useEffect(() => {
-    if (!bars) setZoom(false);
-  }, [bars]);
-  const zoomOk = scan && bars > 0;
+    if (!e.web) return;
+    e.pageBars.current = scanPage ? (b: number) => feed.current(b) : null;
+    e.js(e.web, `window.__xtScan&&__xtScan(${scanPage})`);
+  }, [scanPage, e.web]);
+  const zoom = wide && (user ?? bars > 0);
   // Phóng để phần phim lấp đầy màn hình (cắt dải đen và chút mép hai bên). Video đài là khung 16:9.
+  // Phóng tay khi không có dải đen thì phủ kín ngang màn hình.
   const fill = (() => {
-    if (!box.w || !box.h || !bars) return 1;
+    if (!box.w || !box.h) return 1;
     const dw = Math.min(box.w, (box.h * 16) / 9);
     const dh = (dw * 9) / 16;
     return Math.max(box.w / dw, box.h / (dh * (1 - 2 * bars)));
   })();
   useEffect(() => {
-    Animated.timing(zs, { toValue: zoom && zoomOk ? fill : 1, duration: 300, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-  }, [zoom, zoomOk, fill]);
+    Animated.timing(zs, { toValue: zoom && !e.web ? fill : 1, duration: 350, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [zoom, !!e.web, fill]);
+  useEffect(() => {
+    if (e.web) e.js(e.web, `window.__xtZoom&&__xtZoom(${zoom ? fill : 1})`);
+  }, [zoom, fill, e.web]);
+  // Hai ngón tay: kéo ra phóng kín, chụm vào về hình gốc (chỉ khi xem ngang).
+  type Touches = { nativeEvent: { touches: readonly { pageX: number; pageY: number }[] } };
+  const pinch = useRef(0);
+  const gap = (t: readonly { pageX: number; pageY: number }[]) => Math.hypot(t[0].pageX - t[1].pageX, t[0].pageY - t[1].pageY) || 1;
+  const pinchProps = wide
+    ? {
+        onTouchStart: (ev: Touches) => {
+          const t = ev.nativeEvent.touches;
+          if (t.length === 2) pinch.current = gap(t);
+        },
+        onTouchMove: (ev: Touches) => {
+          const t = ev.nativeEvent.touches;
+          if (t.length !== 2 || !pinch.current) return;
+          const r = gap(t) / pinch.current;
+          if (r > 1.15 || r < 0.87) {
+            pinch.current = 0;
+            setUser(r > 1);
+            tap();
+          }
+        },
+        onTouchEnd: () => void (pinch.current = 0),
+      }
+    : {};
   // Người xem không muốn dòng chữ nhắc nào về cửa sổ nhỏ (2.5): kết quả chỉ ghi lại, không hiện.
   const pipNote = '';
   const [slow, setSlow] = useState(false);
@@ -154,7 +193,7 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
   stepOk.current = !replayOn;
   const pan = useRef(
     PanResponder.create({
-      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 14 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+      onMoveShouldSetPanResponder: (_, g) => g.numberActiveTouches === 1 && Math.abs(g.dx) > 14 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
       onPanResponderRelease: (_, g) => {
         if (Math.abs(g.dx) < 45) return;
         tap();
@@ -172,11 +211,6 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
   const side = wide ? Math.max(insets.left, insets.right, 16) : 10;
   const q0 = e.sources[e.idx] && chosen(e.sources[e.idx]).q;
   const q = e.web && e.res ? `${q0 || 'Trang đài'} · ${e.res}p` : q0;
-  const zoomBtn = zoomOk ? (
-    <Press label={zoom ? 'Hình gốc' : 'Phóng to phim'} onPress={act(() => setZoom((z) => !z))} style={sq}>
-      <Icon name={zoom ? 'fit' : 'fill'} size={20} />
-    </Press>
-  ) : null;
   const sizeBtn = iphone ? (
     // Chỉ là hình vẽ: chạm xuyên xuống nút trong suốt của trang để mở trình phát iPhone.
     <View pointerEvents="none" accessibilityLabel="Toàn màn hình" style={sq}><Icon name="full" size={20} /></View>
@@ -248,7 +282,7 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
           </View>
         </View>
       ) : (
-        <View pointerEvents={hole ? 'box-none' : 'auto'} style={[StyleSheet.absoluteFill, { zIndex: 5 }]} {...pan.panHandlers}>
+        <View pointerEvents={hole ? 'box-none' : 'auto'} style={[StyleSheet.absoluteFill, { zIndex: 5 }]} {...pan.panHandlers} {...pinchProps}>
           {(hole
             ? [
                 { left: 0, top: 0, bottom: 0, right: PR + 42 },
@@ -293,7 +327,6 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
                 <View pointerEvents="none" accessibilityLabel="Cửa sổ nhỏ" style={sq}><Icon name="pip" size={20} /></View>
               )}
               <Press label={e.muted ? 'Bật tiếng' : 'Tắt tiếng'} onPress={act(e.toggleMute)} style={sq}><Icon name={e.muted ? 'mute' : 'sound'} size={20} /></Press>
-              {zoomBtn}
               {sizeBtn}
             </View>
           </Animated.View>
