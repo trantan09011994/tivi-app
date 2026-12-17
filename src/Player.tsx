@@ -20,8 +20,9 @@ type Props = { e: ReturnType<typeof useEngine>; wide: boolean; tall?: boolean; i
 
 export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull, onRec, focus, aim, dual }: Props) {
   const glass = useGlass();
-  const sq = glass ? [st.sq, G.btn] : st.sq;
-  const pill = glass ? [st.pill, G.btn] : st.pill;
+  // 3.4: 4 nút trong khung và nút Nguồn cùng một kiểu: nền đen trong suốt, viền mảnh, hình trắng.
+  const sq = st.sq;
+  const pill = st.pill;
   const { skip, view } = usePrefs();
   const [ui, setUi] = useState(false);
   const [poke, setPoke] = useState(0);
@@ -480,8 +481,8 @@ const st = StyleSheet.create({
   mid: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 70 },
   bottom: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   round: { width: 50, height: 50, borderRadius: 25, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
-  sq: { width: 42, height: 42, borderRadius: 13, backgroundColor: 'rgba(40,42,46,0.85)', alignItems: 'center', justifyContent: 'center' },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: 'rgba(40,42,46,0.85)' },
+  sq: { width: 42, height: 42, borderRadius: 13, backgroundColor: 'rgba(0,0,0,0.45)', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: 'rgba(0,0,0,0.45)', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.12)' },
   pillT: { fontSize: 13, fontWeight: '700' },
   tm: { fontSize: 12, fontWeight: '600', color: '#eceef0', fontVariant: ['tabular-nums'] },
   webBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(30,32,35,0.6)', alignItems: 'center', justifyContent: 'center' },
