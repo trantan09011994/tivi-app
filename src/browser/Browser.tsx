@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { WebView, WebViewNavigation } from 'react-native-webview';
 import { Press, tap, Text } from '../ui';
-import { Media, SCAN_JS } from './dl';
+import { Media, noDownload, SCAN_JS, size, useJobs } from './dl';
 import { ACC, Downloads, Glass, GREY, History, I, Ico, MediaList, PageMenu, Rise, Settings, Shield, st as ps } from './parts';
 import { bstate, ENGINES, hasRules, healPacks, HOME, hostOf, loaded, packs, refresh, setB, suggest, Tab, useB, visit } from './store';
 
@@ -97,13 +97,14 @@ type PageProps = {
   onNewTab: (url: string) => void;
   autoplay: boolean;
   deskAll: boolean;
-  onMedia: (list: Media[]) => void;
+  onMedia: (id: number, list: Media[]) => void;
 };
 // Một tab: một WKWebView. Tab không xem thì ẩn nhưng vẫn sống (tối đa LIVE tab).
 // Tạo lại (ở địa chỉ đang xem) chỉ khi đổi bản máy tính/di động, bật/tắt chặn, đổi trang ngoại lệ. Danh sách chặn
 // cập nhật ngầm thì áp cho tab mở sau, không tải lại trang đang đọc.
 const Page = memo(function Page({ tab, active, block, zoom, popups, bottomPad, set, onNav, onScrollY, onNewTab, autoplay, deskAll, onMedia }: PageProps) {
   const lastY = useRef(0);
+  const lastPct = useRef(0);
   const ua = `XTWeb${block ? ' XTNoAds' : ''} ${UA_TAIL}`;
   const ref = useRef<WebView<object>>(null);
   // Địa chỉ nạp chỉ lấy lúc tạo tab; sau đó trang tự đi, app chỉ đọc địa chỉ để hiện (đổi source là WebView tải lại).
@@ -132,7 +133,7 @@ const Page = memo(function Page({ tab, active, block, zoom, popups, bottomPad, s
         onMessage={(e) => {
           try {
             const m = JSON.parse(e.nativeEvent.data);
-            if (m?.xt === 'media') onMedia(m.list ?? []);
+            if (m?.xt === 'media') onMedia(tab.id, m.list ?? []);
           } catch {}
         }}
         allowsLinkPreview
@@ -141,7 +142,15 @@ const Page = memo(function Page({ tab, active, block, zoom, popups, bottomPad, s
         decelerationRate="normal"
         injectedJavaScript={zoom !== 100 ? zoomJs(zoom) : undefined}
         onNavigationStateChange={(n: WebViewNavigation) => onNav(tab.id, { back: n.canGoBack, fwd: n.canGoForward, loading: n.loading }, n.loading ? undefined : n.url, n.loading ? undefined : n.title)}
-        onLoadProgress={(e) => onNav(tab.id, { pct: e.nativeEvent.progress })}
+        onLoadProgress={(e) => {
+          // Thanh tiến độ chỉ cập nhật mỗi bước 15% (đỡ vẽ lại cả màn hình hàng chục lần mỗi trang).
+          const p = e.nativeEvent.progress;
+          if (p >= 1 || p - lastPct.current >= 0.15 || p < lastPct.current) (lastPct.current = p), onNav(tab.id, { pct: p });
+        }}
+        onLoadEnd={() => {
+          // Trang xong: tìm sẵn ảnh, video, nhạc tải được (mã nhỏ, chạy 1 lần) để nút Tải mở ra tức thì.
+          if (!noDownload(tab.url)) setTimeout(() => ref.current?.injectJavaScript(SCAN_JS), 600);
+        }}
         onScroll={(e: { nativeEvent: { contentOffset: { y: number } } }) => {
           const y = e.nativeEvent.contentOffset.y;
           onScrollY(y - lastY.current, y);
@@ -176,8 +185,21 @@ export function Browser({ onBack }: { onBack: () => void }) {
   const [grid, setGrid] = useState(false);
   const [privView, setPrivView] = useState(false);
   const [panel, setPanel] = useState<'' | 'menu' | 'hist' | 'set' | 'media' | 'dl'>('');
-  const [media, setMedia] = useState<Media[] | null>(null);
-  const onMedia = useRef((l: Media[]) => setMedia(l)).current;
+  const [found, setFound] = useState<Record<number, Media[]>>({});
+  const onMedia = useRef((id: number, l: Media[]) => setFound((f) => ({ ...f, [id]: l }))).current;
+  const jobs = useJobs();
+  const going = jobs.filter((j) => j.state === 'tai');
+  const [toast, setToast] = useState('');
+  const doneN = useRef(0);
+  useEffect(() => {
+    const n = jobs.filter((j) => j.state === 'xong').length;
+    if (n > doneN.current) {
+      const j = jobs.find((x) => x.state === 'xong');
+      setToast(j?.where === 'photos' ? 'Đã lưu vào Ảnh' : 'Đã tải xong');
+      setTimeout(() => setToast(''), 2200);
+    }
+    doneN.current = n;
+  }, [jobs]);
   const [recent, setRecent] = useState<number[]>([]);
   const bar = useRef(new Animated.Value(1)).current;
   const [kb, setKb] = useState(0);
@@ -329,6 +351,17 @@ export function Browser({ onBack }: { onBack: () => void }) {
       {ready && !nav.back && edit === null && !grid && !panel && <View style={{ position: 'absolute', left: 0, top: insets.top, bottom: insets.bottom + 120, width: 16, zIndex: 4 }} {...edge.panHandlers} />}
       {nav.loading && nav.pct < 1 && <View style={{ position: 'absolute', top: insets.top, left: 0, height: 2, width: `${Math.max(6, nav.pct * 100)}%`, backgroundColor: ACC }} />}
 
+      {(going.length > 0 || !!toast) && edit === null && !grid && (
+        <Rise>
+          <Press label="Mục đã tải" onPress={() => setPanel('dl')} style={[st.pill, { bottom: insets.bottom + H * 2 + 28 }]}>
+            <Ico d={I.down} size={15} color={toast && !going.length ? '#30d158' : ACC} />
+            <Text style={{ fontSize: 13, fontWeight: '700' }}>
+              {going.length ? `Đang tải ${going.length} mục · ${going.some((j) => j.total > 0) ? `${Math.round((going.reduce((a, j) => a + j.got, 0) / Math.max(1, going.reduce((a, j) => a + j.total, 0))) * 100)}%` : size(going.reduce((a, j) => a + j.got, 0))}` : toast}
+            </Text>
+          </Press>
+        </Rise>
+      )}
+
       {/* Thanh dưới kiểu Safari: ô địa chỉ nổi + hàng nút. */}
       <Animated.View style={{ position: 'absolute', left: 10, right: 10, bottom: insets.bottom + 6, transform: [{ translateY: lift }], opacity: edit === null ? 1 : 0 }} pointerEvents={edit === null ? 'auto' : 'none'}>
         <Glass r={24} style={[{ paddingVertical: 6, paddingHorizontal: 8, gap: 6 }, tab.priv && { borderColor: 'rgba(150,160,255,0.35)' }]}>
@@ -342,6 +375,11 @@ export function Browser({ onBack }: { onBack: () => void }) {
               <Press label="Sửa địa chỉ" onPress={() => (setTyped(false), setEdit(tab.url))} style={{ flex: 1, height: 42, justifyContent: 'center' }}>
                 <Text style={{ fontSize: 15, fontWeight: '600', textAlign: 'center' }} numberOfLines={1}>{tab.priv ? 'Riêng tư · ' : ''}{hostOf(tab.url) || tab.url}</Text>
               </Press>
+              {!!found[tab.id]?.length && !nav.loading && (
+                <Press label={`Tải về: ${found[tab.id].length} mục trên trang`} onPress={() => setPanel('media')} style={{ padding: 4 }}>
+                  <Ico d={I.down} size={17} color={ACC} />
+                </Press>
+              )}
               <Press label={nav.loading ? 'Dừng tải' : 'Tải lại'} onPress={() => (nav.loading ? web()?.stopLoading() : web()?.reload())} style={{ padding: 4 }}>
                 <Ico d={nav.loading ? I.stop : I.reload} size={17} />
               </Press>
@@ -427,7 +465,6 @@ export function Browser({ onBack }: { onBack: () => void }) {
           onHistory={() => setPanel('hist')}
           onExit={onBack}
           onMedia={() => {
-            setMedia(null);
             setPanel('media');
             web()?.injectJavaScript(SCAN_JS);
           }}
@@ -478,13 +515,14 @@ export function Browser({ onBack }: { onBack: () => void }) {
         />
       )}
       {panel === 'set' && <Settings top={insets.top} bottom={insets.bottom} close={() => setPanel('')} clearData={clearData} onDownloads={() => setPanel('dl')} />}
-      {panel === 'media' && <MediaList list={media} page={tab.url} top={insets.top} bottom={insets.bottom} close={() => setPanel('')} onDownloads={() => setPanel('dl')} />}
+      {panel === 'media' && <MediaList list={found[tab.id] ?? null} page={tab.url} top={insets.top} bottom={insets.bottom} close={() => setPanel('')} onDownloads={() => setPanel('dl')} />}
       {panel === 'dl' && <Downloads top={insets.top} bottom={insets.bottom} close={() => setPanel('')} />}
     </View>
   );
 }
 
 const st = StyleSheet.create({
+  pill: { position: 'absolute', alignSelf: 'center', zIndex: 15, flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: 'rgba(28,28,30,0.95)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
   url: { height: 42, borderRadius: 14, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(255,255,255,0.08)' },
   tools: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 6 },
   tool: { width: 44, height: 36, alignItems: 'center', justifyContent: 'center' },
