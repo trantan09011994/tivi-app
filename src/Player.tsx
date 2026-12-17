@@ -13,6 +13,9 @@ import { G, useGlass } from './glass';
 import { RecButton, RecChip } from './rec/ui';
 import { Icon, Press, tap, Text } from './ui';
 
+// Tự phóng khi phim có viền đen (xem ngang). Chỉnh số ở đây.
+export const ZOOM = { scanMs: 1500, inMs: 10000, outMs: 5000, gapMs: 60000 };
+
 type Props = { e: ReturnType<typeof useEngine>; wide: boolean; insets: EdgeInsets; title?: string; onStep: (d: number) => void; onSources: () => void; onFull: () => void; onRec: () => void; focus: boolean; aim?: boolean; dual: boolean };
 
 export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRec, focus, aim, dual }: Props) {
@@ -82,25 +85,54 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
     setBars(0);
     setUser(null);
   }, [e.ch.id, e.front]);
-  // Lọc số đo: dải đen từ 4% tới 30% chiều cao, 3 lần liền gần bằng nhau mới nhận; 3 lần liền không có thì bỏ.
+  // Lọc số đo, chống khung nhảy ra vào khi đang xem (số chỉnh ở ZOOM, đầu file).
+  // Cùng một kênh lúc có phim viền đen, lúc chương trình 16:9 hay quảng cáo:
+  // - vào phóng: dải đen 4-30% chiều cao, mép thẳng, đứng yên (lệch < 1,5%) suốt ZOOM.inMs;
+  // - về gốc: hàng trên cùng có hình liên tục ZOOM.outMs (về luôn, không để cắt mất hình 16:9);
+  // - sau một lần tự đổi, phải qua ZOOM.gapMs mới tự phóng lại; đổi kênh/khung thì tính lại từ đầu;
+  // - cảnh tối, chuyển cảnh đen, không đọc được hình: giữ nguyên. Kéo 2 ngón chỉnh tay luôn được ưu tiên.
   const feed = useRef<(b: number) => void>(() => {});
   useEffect(() => {
-    const seen: number[] = [];
-    let none = 0;
+    let since = 0; // lúc bắt đầu thấy viền đứng yên
+    let lo = 0, hi = 0;
+    let gone = 0; // lúc bắt đầu thấy hết viền
+    let last = -Infinity; // lần tự đổi gần nhất
+    let cur = 0;
+    const set = (v: number) => {
+      if (v === cur) return;
+      cur = v;
+      last = Date.now();
+      setBars(v);
+    };
     feed.current = (b: number) => {
-      if (b < 0) return; // -1: không đọc được hình, -2: cả khung tối (cảnh đêm, chuyển cảnh)
+      const now = Date.now();
+      // -1: không đọc được hình, -2: cả khung tối (chuyển cảnh): giữ nguyên.
+      // -3-x: dải tối cao x nhưng không có mép thẳng. Đang phóng mà x vẫn bằng viền phim là cảnh tối trong phim: giữ;
+      // x khác hẳn là phim đã hết, sang chương trình 16:9 có phần trên tối (trời đêm): tính như hết viền.
+      if (b <= -3 && cur && Math.abs(-3 - b - cur) > 0.012) b = 0;
+      if (b < 0) return;
       if (b < 0.03) {
-        seen.length = 0;
-        if (++none >= 3) setBars(0);
+        since = 0;
+        if (!gone) gone = now;
+        if (cur && now - gone >= ZOOM.outMs) set(0);
         return;
       }
-      none = 0;
-      if (b < 0.04 || b > 0.3) return void (seen.length = 0);
-      seen.push(b);
-      if (seen.length > 3) seen.shift();
-      if (seen.length === 3 && Math.max(...seen) - Math.min(...seen) < 0.015) setBars([...seen].sort()[1]);
+      gone = 0;
+      if (b < 0.04 || b > 0.3) return void (since = 0);
+      if (!since || Math.max(hi, b) - Math.min(lo, b) >= 0.015) {
+        since = now;
+        lo = hi = b;
+        return;
+      }
+      lo = Math.min(lo, b);
+      hi = Math.max(hi, b);
+      if (now - since < ZOOM.inMs) return;
+      const v = (lo + hi) / 2;
+      if (cur && Math.abs(v - cur) < 0.02) return; // đang phóng đúng cỡ rồi
+      if (!cur && now - last < ZOOM.gapMs) return;
+      set(v);
     };
-  }, [e.ch.id, e.front, wide]);
+  }, [e.ch.id, e.front]);
   useEffect(() => {
     if (!scan) return;
     const tick = () => {
@@ -109,7 +141,7 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
       } catch {}
     };
     tick();
-    const t = setInterval(tick, 2500);
+    const t = setInterval(tick, ZOOM.scanMs);
     return () => clearInterval(t);
   }, [scan, front]);
   // Trang đài: trang tự đo (nếu trang cho đọc hình) rồi báo về.

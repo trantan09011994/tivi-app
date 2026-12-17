@@ -5,6 +5,7 @@ import { Channel } from '../channels';
 import { prefs } from '../prefs';
 import { Icon, Logo, Marquee, Press, tap, Text } from '../ui';
 import { canRecord, freeGB, Rec, recNow, startRec, stopRec, useRec, useRecCh } from './store';
+import { G } from '../glass';
 
 const RED = '#e5534b';
 const GREY = '#8a8f94';
@@ -70,7 +71,7 @@ export function RecBar({ open, two, hide }: { open: (c: Channel) => void; two?: 
           <Text style={st.t} numberOfLines={1}>{state(x)} {x.ch.name} · {clock(x.stat.seconds)} · {size(x.stat.bytes)}</Text>
           <Text style={{ fontSize: 11, color: GREY }} numberOfLines={1}>{x.until ? `Tự dừng lúc ${hhmm(x.until)}` : 'Ghi đến khi bấm dừng'}</Text>
         </Press>
-        {two && !x.saving && <Press label="Xem 2 kênh cùng kênh đang ghi" onPress={two} style={st.two}><Icon name="two" size={17} /></Press>}
+        {two && !x.saving && <Press label="Xem 2 kênh cùng kênh đang ghi" onPress={two} style={[st.two, prefs().glass && G.pill]}><Icon name="two" size={17} /></Press>}
         {!x.saving && <Press label="Dừng ghi ngay" onPress={askStop} style={st.btn}><Text style={{ fontSize: 13, fontWeight: '800' }}>Dừng</Text></Press>}
       </View>
     </Animated.View>
@@ -87,7 +88,7 @@ export function FrameRow({ ch, title, sound, aim, onAim, onSound, onRec, onClose
   const mine = r?.ch.id === ch.id ? r : null;
   const ok = canRecord(ch);
   return (
-    <View style={[st.row2, { opacity: 0.8 }]}>
+    <View style={[st.row2, prefs().glass && { backgroundColor: 'rgba(0,0,0,0.9)', borderTopWidth: 1, borderColor: 'rgba(255,255,255,0.08)' }, { opacity: 0.8 }]}>
       <Press label={`Chọn kênh ${ch.name} để đổi`} onPress={onAim} style={st.name}>
         <Logo ch={ch} size={24} />
         <View style={{ flex: 1 }}>
@@ -144,7 +145,7 @@ export function RecChip() {
 }
 
 const Choice = ({ a, b, onPress, off }: { a: string; b: string; onPress: () => void; off?: boolean }) => (
-  <Press label={a} onPress={onPress} style={[st.row, off && { opacity: 0.4 }]}>
+  <Press label={a} onPress={onPress} style={[st.row, prefs().glass && G.card, off && { opacity: 0.4 }]}>
     <View style={st.ring}><View style={st.disc} /></View>
     <View style={{ flex: 1 }}>
       <Text style={{ fontSize: 15, fontWeight: '700' }}>{a}</Text>
@@ -181,7 +182,7 @@ export function RecSheet({ ch, cur, server, close }: { ch: Channel; cur?: Progra
           <Text style={st.note}>Khóa máy hay ra ngoài app vẫn ghi khi còn một kênh thường đang phát. Bản ghi chỉ để xem riêng.</Text>
         </>
       )}
-      <Press label="Hủy" onPress={close} style={st.cancel}><Text style={{ fontSize: 15, fontWeight: '600', color: GREY }}>Hủy</Text></Press>
+      <Press label="Hủy" onPress={close} style={[st.cancel, prefs().glass && G.pill]}><Text style={{ fontSize: 15, fontWeight: '600', color: GREY }}>Hủy</Text></Press>
     </View>
   );
 }

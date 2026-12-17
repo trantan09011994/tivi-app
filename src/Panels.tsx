@@ -193,7 +193,7 @@ export const Grid = memo(function Grid({ W, bottom, active, other, show, onAir, 
   const w = Math.floor((W - 16 - 10) / 3);
   const [area, setArea] = useState<Area | null>(null);
   const all = useChannels();
-  const { groups } = usePrefs();
+  const { groups, glass } = usePrefs();
   const vg = useVtvgo();
   const linked = !!vg.token && vg.exp > Date.now();
   const win = useWindow();
@@ -212,7 +212,7 @@ export const Grid = memo(function Grid({ W, bottom, active, other, show, onAir, 
             {g === 'DP' && (
               <View style={{ flexDirection: 'row', gap: 7, marginBottom: 8, marginHorizontal: 4 }}>
                 {[null, ...AREAS].map((a) => (
-                  <Press key={a ?? 'all'} label={a ? `Miền ${a}` : 'Tất cả các miền'} onPress={() => setArea(a)} style={[st.chip, { flex: 1, height: 30, paddingHorizontal: 0 }, area === a && { backgroundColor: '#26282b' }]}>
+                  <Press key={a ?? 'all'} label={a ? `Miền ${a}` : 'Tất cả các miền'} onPress={() => setArea(a)} style={[st.chip, { flex: 1, height: 30, paddingHorizontal: 0 }, glass && G.pill, area === a && (glass ? G.sel : { backgroundColor: '#26282b' })]}>
                     <Text style={st.chipT}>{a ? `Miền ${a}` : 'Tất cả'}</Text>
                   </Press>
                 ))}
@@ -249,7 +249,7 @@ const Row = memo(function Row({ p, ch, on, past, live, onRec, onReplay }: RowPro
       {on && <View style={st.live}><Text style={{ fontSize: 10, fontWeight: '800' }}>ĐANG CHIẾU</Text></View>}
       {on && canRecord(ch) && <RecButton ch={ch} ask={() => onRec(ch, p)} box={{ padding: 4 }} />}
       {back && (
-        <Press label={`Xem lại ${p.title}`} onPress={() => (tap(), onReplay!(ch, p))} style={st.replay}>
+        <Press label={`Xem lại ${p.title}`} onPress={() => (tap(), onReplay!(ch, p))} style={[st.replay, glass && G.pill]}>
           <Text style={{ fontSize: 12, fontWeight: '700', color: '#c8ccd0' }}>↺ Xem lại</Text>
         </Press>
       )}
@@ -267,6 +267,7 @@ const dayName = (off: number) => {
 };
 export const Schedule = memo(function Schedule({ epg, load, active, now, bottom, show, onRec, onReplay }: { show: boolean; onRec: (c: Channel, p: Program) => void; onReplay: (c: Channel, p: Program) => void; epg: Record<string, Day>; load: (d: string) => void; active: Channel; now: number; bottom: number }) {
   const all = useChannels();
+  const glass = useGlass();
   const vg = useVtvgo();
   const linked = !!vg.token && vg.exp > Date.now();
   const offs = linked ? [-7, -6, -5, -4, -3, -2, -1, 0, 1] : [-1, 0, 1];
@@ -300,13 +301,13 @@ export const Schedule = memo(function Schedule({ epg, load, active, now, bottom,
         {linked ? (
           <ScrollView ref={daysRef} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[st.chips, { paddingTop: 8 }]} onContentSizeChange={(w) => daysRef.current?.scrollTo({ x: w, animated: false })}>
             {offs.map((o) => (
-              <Press key={o} onPress={() => setOff(o)} style={[st.chip, off === o && { backgroundColor: '#26282b' }]}><Text style={st.chipT}>{dayName(o)}</Text></Press>
+              <Press key={o} onPress={() => setOff(o)} style={[st.chip, glass && G.pill, off === o && (glass ? G.sel : { backgroundColor: '#26282b' })]}><Text style={st.chipT}>{dayName(o)}</Text></Press>
             ))}
           </ScrollView>
         ) : (
           <View style={[st.chips, { flexDirection: 'row', paddingTop: 8 }]}>
             {DAYS.map((d, i) => (
-              <Press key={d} onPress={() => setOff(i - 1)} style={[st.chip, { flex: 1 }, off === i - 1 && { backgroundColor: '#26282b' }]}><Text style={st.chipT}>{d}</Text></Press>
+              <Press key={d} onPress={() => setOff(i - 1)} style={[st.chip, { flex: 1 }, glass && G.pill, off === i - 1 && (glass ? G.sel : { backgroundColor: '#26282b' })]}><Text style={st.chipT}>{d}</Text></Press>
             ))}
           </View>
         )}
@@ -315,7 +316,7 @@ export const Schedule = memo(function Schedule({ epg, load, active, now, bottom,
         {!list.length && (
           <View style={{ alignItems: 'center', gap: 12, paddingTop: 30 }}>
             <Text style={{ color: GREY, fontSize: 14 }}>{note}</Text>
-            {data === 'lỗi' && hasEpg(ch) && <Press onPress={() => load(day)} style={st.btn}><Text style={{ fontWeight: '700' }}>Tải lại</Text></Press>}
+            {data === 'lỗi' && hasEpg(ch) && <Press onPress={() => load(day)} style={[st.btn, glass && G.pill]}><Text style={{ fontWeight: '700' }}>Tải lại</Text></Press>}
           </View>
         )}
         {list.map((p, i) => <Row key={i} p={p} ch={ch} on={i === cur} past={p.to <= now} live={show && win.seen(i * ROW)} onRec={onRec} onReplay={canReplay(p) ? onReplay : undefined} />)}
@@ -326,6 +327,7 @@ export const Schedule = memo(function Schedule({ epg, load, active, now, bottom,
 
 type SheetProps = { open: 'nguon' | 'ghi' | null; close: () => void; e: ReturnType<typeof useEngine>; cur?: Program; wide: boolean; bottom: number };
 export function Sheet({ open, close, e, cur, wide, bottom }: SheetProps) {
+  const glass = useGlass();
   // Giữ nội dung cũ trong lúc bảng trượt xuống.
   const [kind, setKind] = useState(open);
   useEffect(() => {
@@ -337,7 +339,7 @@ export function Sheet({ open, close, e, cur, wide, bottom }: SheetProps) {
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.55)', opacity: v }]}>
         <Pressable accessibilityLabel="Đóng" style={{ flex: 1 }} onPress={close} />
       </Animated.View>
-      <Animated.View style={[st.sheet, { width: wide ? 440 : '100%', paddingBottom: bottom + 14, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [460, 0] }) }] }]}>
+      <Animated.View style={[st.sheet, glass && G.sheet, { width: wide ? 440 : '100%', paddingBottom: bottom + 14, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [460, 0] }) }] }]}>
         {kind === 'ghi' && <RecSheet key={String(!!open)} ch={e.ch} cur={cur} server={e.sources[e.idx]?.host ?? ''} close={close} />}
         {kind !== 'ghi' && <Text style={{ fontSize: 17, fontWeight: '800', marginBottom: 6 }}>Nguồn phát {e.ch.name}</Text>}
         {kind !== 'ghi' && !e.sources.length && <Text style={{ color: GREY, paddingVertical: 12 }}>Đang tìm nguồn…</Text>}
@@ -349,7 +351,7 @@ export function Sheet({ open, close, e, cur, wide, bottom }: SheetProps) {
             if (!on) e.tune(e.ch, { pick: i, page: s.kind === 'web' });
           };
           return (
-            <Press key={i} onPress={pick} style={[st.src, on && { backgroundColor: '#1c1d1f' }]}>
+            <Press key={i} onPress={pick} style={[st.src, on && (glass ? G.sel : { backgroundColor: '#1c1d1f' })]}>
               <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: on || h ? '#41d67c' : h === false ? '#ff4d5a' : '#4a4d52' }} />
               <View style={{ flex: 1 }}>
                 <Text style={{ fontSize: 15, fontWeight: '700' }}>Nguồn {i + 1}{on ? ' · đang xem' : ''}</Text>

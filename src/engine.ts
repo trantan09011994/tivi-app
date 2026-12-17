@@ -78,6 +78,8 @@ export function useEngine(first: string, idle = false) {
 
   const token = useRef(0);
   const fading = useRef<ReturnType<typeof setInterval> | null>(null);
+  const fadeFrom = useRef<number | null>(null); // trình phát đang nhỏ dần trong lần mờ chéo đang chạy
+  const soundT = useRef<ReturnType<typeof setTimeout> | undefined>(undefined); // hẹn bật/tắt tiếng trang đài giữa lúc mờ chéo
   const lastTune = useRef(0);
   const r = useRef({ ch, front: 0, idx: 0, muted: false, web: 0, shown: false, pages: [] as Page[], key: 0, on: {} as Record<number, (ok: boolean) => void>, full: {} as Record<number, boolean>, phase: (idle ? 'off' : 'loading') as Phase, quiet: idle, cap: 0, move: Date.now(), last: -1, revived: 0, good: {} as Record<string, { i: number; at: number }>, bad: {} as Record<string, number>, host: '', halt: 0, kick: 0, gone: false, back: 0, auto: '', hints: 0, weak: false }).current;
   const phaseTo = (p: Phase) => setPhase((r.phase = p));
@@ -86,14 +88,15 @@ export function useEngine(first: string, idle = false) {
   const probe = useCallback(async (url: string, tk: number, wait: number) => {
     const slot = r.front === 0 ? 1 : 0;
     const p = players.current[slot];
-    // Đang mờ chéo dở mà đổi tiếp: cho kênh đang hiện đứng hẳn rồi mới dùng lại trình phát ẩn.
+    // Đang mờ chéo dở mà đổi tiếp: chờ tiếng kênh cũ nhỏ hết (tối đa 0,38 giây) rồi mới dùng lại trình phát của nó.
+    // 3.1: trước đây cắt ngang (tiếng đang 60% tắt phụt, kênh đang hiện nhảy lên 100%), nghe giựt một cái.
+    for (const until = Date.now() + FADE + 60; fading.current && Date.now() < until; ) await sleep(30);
+    if (tk !== token.current) return -1;
     if (fading.current) {
       clearInterval(fading.current);
       fading.current = null;
-      if (!r.web) {
-        players.current[r.front].volume = 1;
-        players.current[r.front].muted = mute();
-      } else players.current[r.front].muted = true;
+      if (fadeFrom.current != null && fadeFrom.current !== r.front) players.current[fadeFrom.current].muted = true;
+      if (!r.web) players.current[r.front].volume = 1;
     }
     op[r.front].stopAnimation();
     if (r.shown && !r.web) op[r.front].setValue(1);
@@ -128,17 +131,25 @@ export function useEngine(first: string, idle = false) {
     const pa = from == null ? null : players.current[from];
     const pb = to == null ? null : players.current[to];
     const v0 = pa && !pa.muted ? pa.volume : 0;
+    // Kênh mới đang có tiếng dở (lần mờ trước bị ngắt) thì lớn tiếp từ mức đó, không tụt về 0.
+    const b0 = pb && !pb.muted ? pb.volume : 0;
     if (pb) {
-      pb.volume = 0;
+      pb.volume = b0;
       pb.muted = mute();
     }
-    const t0 = Date.now();
+    fadeFrom.current = from;
+    // Tiến theo thời gian nhưng mỗi nhịp tối đa 45 ms: máy khựng (đang mở trang mới) thì tiếng vẫn đổi đều, không nhảy bậc.
+    let k = 0;
+    let t = Date.now();
     const step = () => {
-      const k = Math.min(1, (Date.now() - t0) / FADE);
-      if (pb) pb.volume = Math.sin((k * Math.PI) / 2);
+      const now = Date.now();
+      k = Math.min(1, k + Math.min(now - t, 45) / FADE);
+      t = now;
+      if (pb) pb.volume = b0 + (1 - b0) * Math.sin((k * Math.PI) / 2);
       if (pa) pa.volume = v0 * Math.cos((k * Math.PI) / 2);
       if (k < 1) return;
       if (pa) pa.muted = true;
+      fadeFrom.current = null;
       if (fading.current) clearInterval(fading.current);
       fading.current = null;
     };
@@ -172,9 +183,16 @@ export function useEngine(first: string, idle = false) {
     setAd(null);
     setHalt(false);
     setCinema(!!r.full[page.key]);
-    if (was) js(was, 'window.__xtSound&&__xtSound(false)');
-    else fadeAudio(old, null);
-    js(page.key, `window.__xtSound&&__xtSound(${!mute()})`);
+    // Trang đài không chỉnh được âm lượng (iPhone chỉ cho bật/tắt): tiếng kênh cũ nhỏ dần, tới giữa chừng mới bật tiếng trang,
+    // khỏi hai tiếng chồng nhau lúc đầu (3.1). Trang sang trang thì đổi ngay như cũ.
+    clearTimeout(soundT.current);
+    if (was) {
+      js(was, 'window.__xtSound&&__xtSound(false)');
+      js(page.key, `window.__xtSound&&__xtSound(${!mute()})`);
+    } else {
+      fadeAudio(old, null);
+      soundT.current = setTimeout(() => r.web === page.key && js(page.key, `window.__xtSound&&__xtSound(${!mute()})`), FADE / 2);
+    }
     Animated.timing(page.op, { toValue: 1, duration: FADE, easing: Easing.out(Easing.quad), useNativeDriver: true }).start(() => {
       if (r.web !== page.key) return;
       keep(r.pages.filter((p) => p.key >= page.key));
@@ -227,8 +245,9 @@ export function useEngine(first: string, idle = false) {
     setHalt(false);
     fadeAudio(old, slot);
     if (page) {
-      // Hình mới nằm sẵn bên dưới, trang đài mờ dần đi.
-      js(page.key, 'window.__xtSound&&__xtSound(false)');
+      // Hình mới nằm sẵn bên dưới, trang đài mờ dần đi; tiếng trang tắt khi tiếng kênh mới đã lên nửa chừng.
+      clearTimeout(soundT.current);
+      soundT.current = setTimeout(() => js(page.key, 'window.__xtSound&&__xtSound(false)'), FADE / 2);
       op[old].setValue(0);
       op[slot].setValue(1);
       Animated.timing(page.op, { toValue: 0, duration: FADE, easing: Easing.out(Easing.quad), useNativeDriver: true }).start(() => {

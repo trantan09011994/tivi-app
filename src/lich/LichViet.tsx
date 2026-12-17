@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, EdgeBack, TiviBack } from '../apps/kit';
 import { Icon, Press, tap, Text } from '../ui';
 import { dayName, holidays, lunar, monthName, yearName } from './lunar';
+import { G, useGlass } from '../glass';
 
 // Lịch Việt: thẻ ngày lớn ở trên (dương lịch, âm lịch, Can Chi, ngày lễ), dưới là lịch tháng
 // giống widget. Chạm một ngày để xem ngày đó; vuốt ngang lịch hoặc bấm mũi tên để đổi tháng.
@@ -36,6 +37,7 @@ function cells(y: number, m: number) {
 }
 
 export function LichViet({ onBack }: { onBack: () => void }) {
+  const glass = useGlass();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const today = useMemo(vnToday, []);
@@ -79,12 +81,12 @@ export function LichViet({ onBack }: { onBack: () => void }) {
         <TiviBack onBack={onBack} />
         <Text style={st.title}>Lịch Việt</Text>
         {!isToday || view.y !== today.y || view.m !== today.m ? (
-          <Press label="Về hôm nay" onPress={backToday} style={st.pill}><Text style={{ fontSize: 13, fontWeight: '700', color: C.accent }}>Hôm nay</Text></Press>
+          <Press label="Về hôm nay" onPress={backToday} style={[st.pill, glass && G.pill]}><Text style={{ fontSize: 13, fontWeight: '700', color: C.accent }}>Hôm nay</Text></Press>
         ) : <View style={{ width: 44 }} />}
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 24, gap: 14 }}>
         {/* Thẻ ngày lớn */}
-        <View style={st.card}>
+        <View style={[st.card, glass && G.card]}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <View style={{ flex: 1.1, alignItems: 'center' }}>
               <Text style={st.small}>{`Tháng ${sel.m}, ${sel.y}`}</Text>
@@ -113,7 +115,7 @@ export function LichViet({ onBack }: { onBack: () => void }) {
         </View>
 
         {/* Lịch tháng */}
-        <View style={[st.card, { paddingHorizontal: 0, paddingTop: 10 }]} {...pan.panHandlers}>
+        <View style={[st.card, glass && G.card, { paddingHorizontal: 0, paddingTop: 10 }]} {...pan.panHandlers}>
           <View style={st.mhead}>
             <Press label="Tháng trước" onPress={() => go(-1)} style={st.arrow}><Icon name="prev" size={18} /></Press>
             <Text style={{ flex: 1, textAlign: 'center', fontSize: 16, fontWeight: '600' }}>{`Tháng ${view.m}, ${view.y}`}</Text>
@@ -146,7 +148,7 @@ export function LichViet({ onBack }: { onBack: () => void }) {
         </View>
 
         {monthFests.length > 0 && (
-          <View style={st.card}>
+          <View style={[st.card, glass && G.card]}>
             <Text style={[st.small, { fontWeight: '700' }]}>{`Ngày lễ tháng ${view.m}`}</Text>
             {monthFests.map(({ c, h }) => {
               const cl = lunar(c.d, c.m, c.y);

@@ -4,6 +4,7 @@ import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-n
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { BidaBai } from '../bida/BidaBai';
+import { Browser } from '../browser/Browser';
 import { LichViet } from '../lich/LichViet';
 import { News } from '../news/News';
 import { Press, Text } from '../ui';
@@ -56,6 +57,20 @@ export const APPS: AppDef[] = [
       </Svg>
     ),
     Screen: LichViet,
+  },
+  {
+    id: 'web',
+    name: 'Trình duyệt',
+    sub: 'Không quảng cáo',
+    colors: ['#2b6fd6', '#0d2350'],
+    icon: () => (
+      <Svg width={40} height={40} viewBox="0 0 40 40">
+        <Circle cx={20} cy={20} r={14} fill="none" stroke="#fff" strokeWidth={2.4} />
+        <Path d="M6 20h28M20 6c-5 4-5 24 0 28M20 6c5 4 5 24 0 28" stroke="#fff" strokeWidth={2} fill="none" />
+        <Path d="M27 25l4 1.6v3c0 2.6-1.7 4.4-4 5.4-2.3-1-4-2.8-4-5.4v-3z" fill="#41d67c" stroke="#0d2350" strokeWidth={1.2} />
+      </Svg>
+    ),
+    Screen: Browser,
   },
 ];
 

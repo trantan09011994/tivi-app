@@ -1,7 +1,7 @@
 // Sửa vài chỗ trong mã iOS của thư viện. Thư viện đổi mã thì dừng lại báo, không vá ẩu.
 const fs = require('fs');
-function patch(pkg, file, pairs) {
-  const f = require.resolve(`${pkg}/package.json`).replace('package.json', `ios/${file}`);
+function patch(pkg, file, pairs, dir = 'ios') {
+  const f = require.resolve(`${pkg}/package.json`).replace('package.json', `${dir}/${file}`);
   let s = fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
   for (const [a, b] of pairs) {
     if (s.includes(b)) continue;
@@ -113,17 +113,88 @@ patch('expo-video', 'VideoModule.swift', [
           }
           return n * 100 >= all * 96
         }
+        func luma(_ y: Int) -> Int {
+          var s = 0, all = 0, x = w / 4
+          let step = max(1, w / 96)
+          while x < w * 3 / 4 {
+            let o = y * rb + x * 4
+            s += (Int(px[o]) + 2 * Int(px[o + 1]) + Int(px[o + 2])) / 4
+            all += 1
+            x += step
+          }
+          return s / max(1, all)
+        }
         let lim = h / 3
         var top = 0
         while top < lim && dark(top) { top += 1 }
         var bot = 0
         while bot < lim && dark(h - 1 - bot) { bot += 1 }
         if top >= lim || bot >= lim { return -2 }
-        // 3.0: lấy dải hẹp hơn: phụ đề hay chữ nằm trên dải đen dưới làm hai dải lệch nhau, trước đây bỏ luôn.
-        return Double(min(top, bot)) / Double(h)
+        // 3.1: hàng trên cùng có hình là chắc chắn không có viền (chương trình 16:9, quảng cáo).
+        if top * 100 < h * 3 { return 0 }
+        // Viền thật là dải đen phẳng cắt ngang thẳng: ngay dưới mép dải phải sáng hẳn lên. Cảnh tối (đêm, trời tối,
+        // chuyển cảnh) tối dần không có mép thì báo "không chắc" = -3 - độ cao dải tối (app so với viền đang phóng).
+        let band = luma(top / 2), edge = max(luma(min(h - 1, top + 1)), luma(min(h - 1, top + 2)))
+        let unsure = -3 - Double(top) / Double(h)
+        if edge < 34 || edge < band * 3 + 12 { return unsure }
+        // Dải dưới hay bị phụ đề, chữ chạy đè lên nên lấy dải trên; dải dưới chỉ cần có (ít nhất 1/3 dải trên).
+        if bot * 3 < top { return unsure }
+        return Double(top) / Double(h)
       }
 
       Property("playing") { player -> Bool in
 `,
   ],
 ]);
+
+// Trình duyệt (3.1): gắn bộ chặn quảng cáo của iPhone (WKContentRuleList) cho đúng WebView của Trình duyệt.
+// Trình duyệt đánh dấu bằng applicationNameForUserAgent có chữ "XTNoAds"; trang đài, VTVgo và các phần khác không có dấu này
+// nên không bị chặn gì. Luật là các file JSON app ghi vào Documents/xt-block (đổi từ danh sách công khai lúc chạy);
+// biên dịch một lần rồi iPhone giữ sẵn theo tên file, lần sau mở tức thì.
+patch('react-native-webview', 'RNCWebViewImpl.m', [
+  [
+    '  if (_applicationNameForUserAgent) {\n    wkWebViewConfig.applicationNameForUserAgent',
+    `  if (_applicationNameForUserAgent && [_applicationNameForUserAgent containsString:@"XTNoAds"]) {
+    WKUserContentController *xtUcc = wkWebViewConfig.userContentController;
+    NSString *xtDir = [NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject stringByAppendingPathComponent:@"xt-block"];
+    NSArray<NSString *> *xtFiles = [[NSFileManager defaultManager] contentsOfDirectoryAtPath:xtDir error:nil] ?: @[];
+    // Luật đã nạp giữ trong bộ nhớ: tab mới, tải lại gắn ngay, không chờ (trang không kịp lọt quảng cáo).
+    static NSMutableDictionary<NSString *, WKContentRuleList *> *xtCache;
+    if (!xtCache) xtCache = [NSMutableDictionary new];
+    NSMutableSet<NSString *> *xtIds = [NSMutableSet new];
+    for (NSString *xtFile in xtFiles) {
+      if ([xtFile hasSuffix:@".json"]) [xtIds addObject:[xtFile stringByDeletingPathExtension]];
+    }
+    // Bản cũ (sau khi danh sách cập nhật) thì xóa khỏi kho luật của iPhone cho nhẹ máy.
+    [WKContentRuleListStore.defaultStore getAvailableContentRuleListIdentifiers:^(NSArray<NSString *> *xtAll) {
+      for (NSString *xtOld in xtAll) {
+        if ([xtOld hasPrefix:@"ads-"] && ![xtIds containsObject:xtOld]) {
+          [WKContentRuleListStore.defaultStore removeContentRuleListForIdentifier:xtOld completionHandler:^(NSError *xtE) {}];
+          dispatch_async(dispatch_get_main_queue(), ^{ [xtCache removeObjectForKey:xtOld]; });
+        }
+      }
+    }];
+    for (NSString *xtId in xtIds) {
+      NSString *xtPath = [xtDir stringByAppendingPathComponent:[xtId stringByAppendingString:@".json"]];
+      WKContentRuleList *xtHave = xtCache[xtId];
+      if (xtHave) {
+        [xtUcc addContentRuleList:xtHave];
+        continue;
+      }
+      [WKContentRuleListStore.defaultStore lookUpContentRuleListForIdentifier:xtId completionHandler:^(WKContentRuleList *xtList, NSError *xtErr) {
+        if (xtList) {
+          dispatch_async(dispatch_get_main_queue(), ^{ xtCache[xtId] = xtList; [xtUcc addContentRuleList:xtList]; });
+          return;
+        }
+        NSString *xtJson = [NSString stringWithContentsOfFile:xtPath encoding:NSUTF8StringEncoding error:nil];
+        if (!xtJson) return;
+        [WKContentRuleListStore.defaultStore compileContentRuleListForIdentifier:xtId encodedContentRuleList:xtJson completionHandler:^(WKContentRuleList *xtNew, NSError *xtErr2) {
+          if (xtNew) dispatch_async(dispatch_get_main_queue(), ^{ xtCache[xtId] = xtNew; [xtUcc addContentRuleList:xtNew]; });
+        }];
+      }];
+    }
+  }
+  if (_applicationNameForUserAgent) {
+    wkWebViewConfig.applicationNameForUserAgent`,
+  ],
+], 'apple');

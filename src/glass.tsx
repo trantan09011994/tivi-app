@@ -13,6 +13,12 @@ export const G = {
   thumb: { backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
   faux: { backgroundColor: 'rgba(0,0,0,0.72)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', borderRadius: 16 },
   on: { borderColor: 'rgba(108,196,155,0.6)', backgroundColor: 'rgba(255,255,255,0.07)' },
+  // 3.1: chủ đề iOS 26 cho mọi mục còn lại: thẻ, nhóm Cài đặt, bảng trượt, nút phụ, mục đang chọn.
+  card: { backgroundColor: 'rgba(0,0,0,0.72)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  pill: { backgroundColor: 'rgba(0,0,0,0.82)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
+  sel: { backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.24)' },
+  sheet: { backgroundColor: 'rgba(8,9,10,0.97)', borderTopWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
+  line: { backgroundColor: 'rgba(255,255,255,0.1)' },
 };
 
 // Lớp kính đặt làm con đầu tiên của nút: mờ phía sau, ánh chéo nhẹ và một đường sáng 1px ở mép trên.

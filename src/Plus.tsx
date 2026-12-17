@@ -225,7 +225,7 @@ export const Plus = memo(function Plus({ W, bottom, show, onPlay, onAcct }: Prop
   if (!linked)
     return (
       <View style={{ flex: 1, alignItems: 'center', paddingTop: 40, paddingHorizontal: 28, gap: 12 }}>
-        <View style={st.badge}><Text style={{ fontSize: 22, fontWeight: '800' }}>VTVgo<Text style={{ color: T.green, fontSize: 22, fontWeight: '800' }}>+</Text></Text></View>
+        <View style={[st.badge, glass && G.card]}><Text style={{ fontSize: 22, fontWeight: '800' }}>VTVgo<Text style={{ color: T.green, fontSize: 22, fontWeight: '800' }}>+</Text></Text></View>
         <Text style={{ fontSize: 17, fontWeight: '700', textAlign: 'center' }}>Phim, thời sự, thể thao, ca nhạc của VTVgo</Text>
         <Text style={{ fontSize: 14, color: T.grey, textAlign: 'center', lineHeight: 20 }}>Liên kết tài khoản VTVgo có gói VTV GO PLUS để xem kho video FHD và xem lại chương trình 8 ngày qua ngay trong app.</Text>
         <Press label="Liên kết tài khoản VTVgo" onPress={onAcct} style={st.cta}><Text style={{ fontSize: 15, fontWeight: '800', color: '#04140c' }}>Liên kết tài khoản VTVgo</Text></Press>
@@ -247,7 +247,7 @@ export const Plus = memo(function Plus({ W, bottom, show, onPlay, onAcct }: Prop
         </ScrollView>
         {find !== null && (
           <View>
-            <TextInput autoFocus value={find} onChangeText={setFind} placeholder="Tìm phim, chương trình, ca sĩ…" placeholderTextColor={T.grey} returnKeyType="search" style={st.find} />
+            <TextInput autoFocus value={find} onChangeText={setFind} placeholder="Tìm phim, chương trình, ca sĩ…" placeholderTextColor={T.grey} returnKeyType="search" style={[st.find, glass && G.pill]} />
             {found === 'đang' && <Text style={st.note}>Đang tìm…</Text>}
             {Array.isArray(found) && !found.length && <Text style={st.note}>Không thấy video nào.</Text>}
             {Array.isArray(found) && !!found.length && <Rail row={{ title: `Kết quả cho "${find.trim()}"`, items: found }} open={open} />}
@@ -257,12 +257,12 @@ export const Plus = memo(function Plus({ W, bottom, show, onPlay, onAcct }: Prop
         {rows === 'lỗi' && (
           <View style={{ alignItems: 'center', gap: 12, paddingTop: 30 }}>
             <Text style={{ color: T.grey }}>Chưa tải được kho video.</Text>
-            <Press onPress={() => load(true)} style={st.retry}><Text style={{ fontWeight: '700' }}>Tải lại</Text></Press>
+            <Press onPress={() => load(true)} style={[st.retry, glass && G.pill]}><Text style={{ fontWeight: '700' }}>Tải lại</Text></Press>
           </View>
         )}
         {find === null && Array.isArray(rows) && !list.length && <Text style={st.note}>Chủ đề này hôm nay chưa có video.</Text>}
         {!!hero && (
-          <Pressable accessibilityRole="button" accessibilityLabel={hero.t} onPress={() => (tap(), open(hero))} style={({ pressed }) => [st.hero, { height: Math.round(((W - 32) * 9) / 16) }, pressed && { opacity: 0.85 }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={hero.t} onPress={() => (tap(), open(hero))} style={({ pressed }) => [st.hero, glass && G.card, { height: Math.round(((W - 32) * 9) / 16) }, pressed && { opacity: 0.85 }]}>
             <Image source={thumb(hero.img, 900)} style={StyleSheet.absoluteFill} resizeMode="cover" />
             <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.85)']} style={st.heroShade} />
             <View style={st.heroIn}>
@@ -280,6 +280,7 @@ export const Plus = memo(function Plus({ W, bottom, show, onPlay, onAcct }: Prop
 
 // Trang chi tiết trượt lên trong tab: ảnh lớn, tên, thời lượng, chất lượng, nút Phát, mô tả, hàng cùng chủ đề.
 function Detail({ v, rows, close, open, play, bottom }: { v: Vod | null; rows: Row[]; close: () => void; open: (v: Vod) => void; play: (v: Vod, locked: boolean) => void; bottom: number }) {
+  const glass = useGlass();
   const [keep, setKeep] = useState(v);
   const [desc, setDesc] = useState('');
   const [lock, setLock] = useState('');
@@ -315,7 +316,7 @@ function Detail({ v, rows, close, open, play, bottom }: { v: Vod | null; rows: R
         <ScrollView contentContainerStyle={{ paddingBottom: bottom + 28 }} showsVerticalScrollIndicator={false}>
           <View style={{ aspectRatio: 16 / 9, backgroundColor: T.card }}>
             <Image source={thumb(x.img, 900)} style={StyleSheet.absoluteFill} resizeMode="cover" />
-            <Press label="Đóng" onPress={close} style={st.close}><Icon name="close" size={18} /></Press>
+            <Press label="Đóng" onPress={close} style={[st.close, glass && G.pill]}><Icon name="close" size={18} /></Press>
           </View>
           <View style={{ padding: 16 }}>
             <Text style={{ fontSize: 19, fontWeight: '800' }} numberOfLines={3}>{x.t}</Text>

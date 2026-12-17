@@ -8,6 +8,8 @@ import { C, EdgeBack, TiviBack } from '../apps/kit';
 import { Icon, Press, tap, Text } from '../ui';
 import { addPictures, load, type MonthCache, type Period, type Story } from './feed';
 import seed from './seed.json';
+import { G, useGlass } from '../glass';
+import { prefs } from '../prefs';
 
 // Tin tức (từ app "10 Tin Hot"): 10 tin nổi bật theo Google Tin tức, ảnh lấy từ RSS chính thức của báo.
 // Bấm tin thì mở bài ngay trong app; muốn thì mở tiếp bằng Safari.
@@ -74,7 +76,7 @@ const Pic = ({ s, style, big }: { s: Story; style: object; big?: boolean }) => {
 const Item = memo(function Item({ s, i, w, open }: { s: Story; i: number; w: number; open: (s: Story) => void }) {
   if (i === 0)
     return (
-      <Press label={s.title} onPress={() => open(s)} style={st.hero}>
+      <Press label={s.title} onPress={() => open(s)} style={[st.hero, prefs().glass && G.card]}>
         <Pic s={s} big style={{ width: w, height: Math.round((w * 9) / 16) }} />
         <LinearGradient colors={['transparent', 'rgba(0,0,0,0.92)']} style={st.heroFade} pointerEvents="none" />
         <View style={st.heroText}>
@@ -85,7 +87,7 @@ const Item = memo(function Item({ s, i, w, open }: { s: Story; i: number; w: num
       </Press>
     );
   return (
-    <Press label={s.title} onPress={() => open(s)} style={st.row}>
+    <Press label={s.title} onPress={() => open(s)} style={[st.row, prefs().glass && G.card]}>
       <Text style={[st.rank, i < 3 && { color: C.accent }]}>{i + 1}</Text>
       <View style={{ flex: 1, gap: 8 }}>
         <Text style={st.title} numberOfLines={3}>{s.title}</Text>
@@ -97,6 +99,7 @@ const Item = memo(function Item({ s, i, w, open }: { s: Story; i: number; w: num
 });
 
 export function News({ onBack }: { onBack: () => void }) {
+  const glass = useGlass();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [tab, setTab] = useState<Period>('day');
@@ -154,7 +157,7 @@ export function News({ onBack }: { onBack: () => void }) {
             </View>
             <View style={st.tabs}>
               {TABS.map((t) => (
-                <Press key={t.id} label={t.label} onPress={() => setTab(t.id)} style={[st.tab, t.id === tab && st.tabOn]}>
+                <Press key={t.id} label={t.label} onPress={() => setTab(t.id)} style={[st.tab, glass && G.pill, t.id === tab && st.tabOn]}>
                   <Text style={[st.tabT, { color: t.id === tab ? '#000' : C.grey }]}>{t.label}</Text>
                 </Press>
               ))}

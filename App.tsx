@@ -19,6 +19,7 @@ import { vtvgoNow } from './src/vtvgo';
 import { Apps } from './src/apps/Apps';
 import { followDevice, pin, turn } from './src/turn';
 import { Icon, Press, Text } from './src/ui';
+import { G, useGlass } from './src/glass';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 const bg = { flex: 1, backgroundColor: '#000', overflow: 'hidden' } as const;
@@ -73,6 +74,7 @@ function Root() {
   const dual = two === 'mo';
   const aimI = dual ? aim : main;
   const recCh = useRecCh();
+  const glassOn = useGlass();
   const [tab, setTab] = useState(0);
   const [epg, setEpg] = useState<Record<string, Day>>({});
   const [now, setNow] = useState(Date.now());
@@ -328,11 +330,11 @@ function Root() {
           </Animated.View>
         ))}
         {two === 'chon' && !wide && (
-          <View style={[frame, { top: tall, height: V, zIndex: 3, alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#11151d' }]}>
+          <View style={[frame, { top: tall, height: V, zIndex: 3, alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: glassOn ? '#050607' : '#11151d' }]}>
             <Icon name="two" size={30} />
             <Text style={{ fontSize: 16, fontWeight: '800' }}>Chọn kênh cho khung dưới</Text>
             <Text style={{ fontSize: 13, color: '#8a8f94' }}>Chạm một kênh trong danh sách bên dưới</Text>
-            <Press label="Thôi xem 2 kênh" onPress={() => shut(1 - main)} style={{ marginTop: 4, height: 32, paddingHorizontal: 16, borderRadius: 16, justifyContent: 'center', backgroundColor: '#1c1d1f' }}><Text style={{ fontSize: 13, fontWeight: '700' }}>Thôi</Text></Press>
+            <Press label="Thôi xem 2 kênh" onPress={() => shut(1 - main)} style={[{ marginTop: 4, height: 32, paddingHorizontal: 16, borderRadius: 16, justifyContent: 'center', backgroundColor: '#1c1d1f' }, glassOn && G.pill]}><Text style={{ fontSize: 13, fontWeight: '700' }}>Thôi</Text></Press>
           </View>
         )}
       </Animated.View>

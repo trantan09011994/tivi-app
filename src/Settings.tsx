@@ -12,6 +12,7 @@ import { Icon, Logo, Press, Text } from './ui';
 import { WebView } from 'react-native-webview';
 import { forgetAll } from './api';
 import { clearVtvgo, READ_SESSION, saveVtvgo, useVtvgo } from './vtvgo';
+import { G, useGlass } from './glass';
 
 const GREY = '#8a8f94';
 const ROW = 52;
@@ -105,14 +106,15 @@ const Note = ({ children }: { children: ReactNode }) => <Text style={st.note}>{c
 
 // Kiểu Cài đặt của iPhone: nhóm có tiêu đề nhỏ, mỗi dòng một ô biểu tượng màu dịu, chữ ngắn một dòng.
 const Group = ({ title, children }: { title: string; children: ReactNode[] | ReactNode }) => {
+  const glass = useGlass();
   const rows = (Array.isArray(children) ? children : [children]).filter(Boolean);
   return (
     <View style={{ marginBottom: 18 }}>
       <Text style={st.gh}>{title}</Text>
-      <View style={st.list}>
+      <View style={[st.list, glass && G.card]}>
         {rows.map((r, i) => (
           <View key={i}>
-            {i > 0 && <View style={st.sep} />}
+            {i > 0 && <View style={[st.sep, glass && G.line]} />}
             {r}
           </View>
         ))}
@@ -139,7 +141,7 @@ function Row({ icon, tint, title, sub, right, onPress, label }: { icon: IconName
 function Seg<K extends keyof Prefs>({ label, k, items, after }: { label: string; k: K; items: [Prefs[K], string][]; after?: () => void }) {
   const p = usePrefs();
   return (
-    <View style={st.seg}>
+    <View style={[st.seg, p.glass && G.pill]}>
       {items.map(([v, t]) => (
         <Press
           key={t}
@@ -149,7 +151,7 @@ function Seg<K extends keyof Prefs>({ label, k, items, after }: { label: string;
             setPrefs({ [k]: v } as Partial<Prefs>);
             after?.();
           }}
-          style={[st.opt, p[k] === v && { backgroundColor: '#2a2c2f' }]}>
+          style={[st.opt, p[k] === v && (p.glass ? G.sel : { backgroundColor: '#2a2c2f' })]}>
           <Text style={{ fontSize: 12.5, fontWeight: '600', color: p[k] === v ? '#eceef0' : GREY }} numberOfLines={1}>{t}</Text>
         </Press>
       ))}
@@ -165,6 +167,7 @@ const hm = (t: number) => { const d = new Date(t); return `${String(d.getHours()
 const TINT = { blue: '#3d6ea8', amber: '#a87a2f', violet: '#6a5aa8', red: '#a8463f', teal: '#2f8291', green: '#3f8a63', grey: '#4a4d52' };
 
 function Main({ close, bottom, onSort, onLinks, onAcct, onView }: { close: () => void; bottom: number; onSort: () => void; onLinks: () => void; onAcct: () => void; onView: () => void }) {
+  const glass = useGlass();
   const chk = useCheck();
   const vg = useVtvgo();
   const marks = Object.values(chk.marks);
@@ -240,9 +243,9 @@ function Main({ close, bottom, onSort, onLinks, onAcct, onView }: { close: () =>
         </Group>
 
         <Group title="Bộ nhớ">
-          <Row icon="trash" tint={TINT.grey} title="Dọn rác" sub={swept ? `Vừa giải phóng ${size(swept)}` : undefined} right={<Press label="Dọn rác" onPress={tidy} style={st.btn}><Text style={st.btnT}>{size(trash)}</Text></Press>} />
+          <Row icon="trash" tint={TINT.grey} title="Dọn rác" sub={swept ? `Vừa giải phóng ${size(swept)}` : undefined} right={<Press label="Dọn rác" onPress={tidy} style={[st.btn, glass && G.pill]}><Text style={st.btnT}>{size(trash)}</Text></Press>} />
           {temp.bytes > 0 && (
-            <Row icon="file" tint={TINT.grey} title="File ghi tạm" sub={rec ? 'Đang ghi nên chưa xóa được' : temp.pending ? `${temp.pending} bản ghi chờ lưu vào Ảnh` : 'Phần ghi dở lần trước'} right={!rec && <Press label="Xóa file tạm" onPress={clean} style={st.btn}><Text style={st.btnT}>{size(temp.bytes)}</Text></Press>} />
+            <Row icon="file" tint={TINT.grey} title="File ghi tạm" sub={rec ? 'Đang ghi nên chưa xóa được' : temp.pending ? `${temp.pending} bản ghi chờ lưu vào Ảnh` : 'Phần ghi dở lần trước'} right={!rec && <Press label="Xóa file tạm" onPress={clean} style={[st.btn, glass && G.pill]}><Text style={st.btnT}>{size(temp.bytes)}</Text></Press>} />
           )}
         </Group>
 
@@ -259,6 +262,7 @@ const MARK: Record<Mark, [string, string]> = { cho: ['Chờ', '#6a6f74'], do: ['
 
 // Một nút: dò mọi kênh đang hiện trong danh sách, kênh lỗi tự tìm link mới.
 function Links({ close, bottom }: { close: () => void; bottom: number }) {
+  const glass = useGlass();
   const c = useCheck();
   const list = useChannels();
   const ids = Object.keys(c.marks);
@@ -271,7 +275,7 @@ function Links({ close, bottom }: { close: () => void; bottom: number }) {
     <View style={{ flex: 1 }}>
       <Head title="Kiểm tra và sửa link" back="Về cài đặt" close={close} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: bottom + 24, gap: 12 }}>
-        <View style={st.box}>
+        <View style={[st.box, glass && G.card]}>
           <Note>App mở thử từng kênh. Kênh không phát được thì app cố sửa: xin link mới từ nguồn chính thức của đài, thử mọi máy chủ và mọi mức hình (thử lại 3 lần, cách nhau vài giây), tải bảng sửa link chung mới nhất, bỏ link sửa cũ đã hỏng, rồi tìm link phát công khai trên trang của đài. Link sửa được lưu lại cho lần sau. Đang xem mà kênh đứt hẳn thì app cũng tự làm việc này, không cần bấm.</Note>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Press label={c.run ? 'Đang kiểm tra' : 'Kiểm tra và sửa tất cả'} onPress={() => void (!c.run && checkAll(list))} style={[st.big, { flex: 1 }, c.run && { opacity: 0.6 }]}>
@@ -290,7 +294,7 @@ function Links({ close, bottom }: { close: () => void; bottom: number }) {
           )}
         </View>
         {rows.length > 0 && (
-          <View style={st.list}>
+          <View style={[st.list, glass && G.card]}>
             {rows.map((ch) => {
               const [t, color] = MARK[c.marks[ch.id]];
               return (
@@ -312,6 +316,7 @@ function Links({ close, bottom }: { close: () => void; bottom: number }) {
 }
 
 function Sort({ close, bottom }: { close: () => void; bottom: number }) {
+  const glass = useGlass();
   const p = usePrefs();
   const [lock, setLock] = useState(false);
   const ref = useRef<ScrollViewInstance>(null);
@@ -345,11 +350,11 @@ function Sort({ close, bottom }: { close: () => void; bottom: number }) {
           }}
           contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: bottom + 24 }}>
           <Text style={st.h}>Thứ tự nhóm</Text>
-          <View style={st.list}>
+          <View style={[st.list, glass && G.card]}>
             <DragList ids={p.groups} h={ROW} scroller={scroller} onChange={(groups) => setPrefs({ groups })} name={(g) => GROUPS.find((x) => x[0] === g)![1]} row={(g) => <Text style={[st.label, { paddingLeft: 14 }]} numberOfLines={1}>{GROUPS.find((x) => x[0] === g)![1]}</Text>} />
           </View>
           <Text style={st.h}>Đài địa phương ({shown.length})</Text>
-          <View style={st.list}>
+          <View style={[st.list, glass && G.card]}>
             <DragList
               ids={shown}
               h={ROW}
@@ -372,9 +377,9 @@ function Sort({ close, bottom }: { close: () => void; bottom: number }) {
             <>
               <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
                 <Text style={[st.h, { flex: 1 }]}>Đã xóa ({p.hidden.length})</Text>
-                <Press label="Khôi phục tất cả" onPress={() => setPrefs({ hidden: [] })} style={[st.btn, { marginBottom: 6 }]}><Text style={{ fontSize: 13, fontWeight: '700' }}>Khôi phục tất cả</Text></Press>
+                <Press label="Khôi phục tất cả" onPress={() => setPrefs({ hidden: [] })} style={[st.btn, glass && G.pill, { marginBottom: 6 }]}><Text style={{ fontSize: 13, fontWeight: '700' }}>Khôi phục tất cả</Text></Press>
               </View>
-              <View style={st.list}>
+              <View style={[st.list, glass && G.card]}>
                 {p.hidden.map((id) => (
                   <View key={id} style={{ height: ROW, flexDirection: 'row', alignItems: 'center', gap: 11, paddingLeft: 10 }}>
                     <Press label={`Thêm lại ${byId(id).name}`} onPress={() => setPrefs({ hidden: p.hidden.filter((x) => x !== id) })} style={[st.round, { backgroundColor: '#23a45a' }]}>
@@ -387,7 +392,7 @@ function Sort({ close, bottom }: { close: () => void; bottom: number }) {
               </View>
             </>
           )}
-          <Press label="Về thứ tự gốc" onPress={resetOrder} style={[st.btn, { alignSelf: 'center', marginTop: 18 }]}><Text style={{ fontSize: 13, fontWeight: '700' }}>Về thứ tự gốc</Text></Press>
+          <Press label="Về thứ tự gốc" onPress={resetOrder} style={[st.btn, glass && G.pill, { alignSelf: 'center', marginTop: 18 }]}><Text style={{ fontSize: 13, fontWeight: '700' }}>Về thứ tự gốc</Text></Press>
         </ScrollView>
       </View>
     </View>
@@ -397,6 +402,7 @@ function Sort({ close, bottom }: { close: () => void; bottom: number }) {
 // Tài khoản VTVgo: trang vtvgo.vn thật, người xem tự đăng nhập (số điện thoại, mã OTP tự gõ).
 // App chỉ lấy phiên đăng nhập trang để lại, cất trong Keychain, dùng để xin link 1080p của gói đã mua.
 function Account({ close, bottom }: { close: () => void; bottom: number }) {
+  const glass = useGlass();
   const vg = useVtvgo();
   const ok = !!vg.token && vg.exp > Date.now();
   const d = new Date(vg.exp);
@@ -420,7 +426,7 @@ function Account({ close, bottom }: { close: () => void; bottom: number }) {
           <Text style={{ fontSize: 14, fontWeight: '700', color: ok ? '#41d67c' : GREY }}>{ok ? `Đã liên kết · VTV 1080p tới ${until}` : 'Chưa liên kết'}</Text>
           <Note>{ok ? 'Phiên tự gia hạn khi bạn mở app. Hết hạn thì mở lại trang này.' : 'Đăng nhập tài khoản có gói VTV GO PLUS ở trang dưới. App tự liên kết khi bạn đăng nhập xong.'}</Note>
         </View>
-        {!!vg.token && <Press label="Bỏ liên kết VTVgo" onPress={unlink} style={st.btn}><Text style={st.btnT}>Bỏ liên kết</Text></Press>}
+        {!!vg.token && <Press label="Bỏ liên kết VTVgo" onPress={unlink} style={[st.btn, glass && G.pill]}><Text style={st.btnT}>Bỏ liên kết</Text></Press>}
       </View>
       <View style={{ flex: 1, paddingBottom: bottom }}>
         <WebView source={{ uri: 'https://vtvgo.vn/' }} injectedJavaScript={READ_SESSION} onMessage={onMessage} sharedCookiesEnabled style={{ flex: 1, backgroundColor: '#000' }} />

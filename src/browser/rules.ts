@@ -1,0 +1,92 @@
+// Trình duyệt (3.1): đổi danh sách chặn quảng cáo công khai (hosts, ABP/AdGuard) sang luật chặn của iPhone
+// (WKContentRuleList, cùng loại Safari dùng cho bộ chặn quảng cáo). Danh sách tải thẳng từ kho gốc lúc chạy,
+// app không mang theo bản sao nào. Chỉ dùng cho Trình duyệt, không áp cho phần Tivi.
+
+export type ListDef = { id: string; name: string; url: string; license: string; home: string; on: boolean; note?: string };
+
+// Bộ mặc định gọn (ít chặn nhầm, trang mở nhanh) + vài tùy chọn bật thêm trong Cài đặt của Trình duyệt.
+export const LISTS: ListDef[] = [
+  { id: 'hostsvn', name: 'hostsVN', url: 'https://raw.githubusercontent.com/bigdargon/hostsVN/master/filters/adservers-all.txt', license: 'MIT', home: 'github.com/bigdargon/hostsVN', on: true },
+  { id: 'abpvn', name: 'ABPVN', url: 'https://raw.githubusercontent.com/abpvn/abpvn/master/filter/abpvn_content_blocker.txt', license: 'GPL-3.0', home: 'github.com/abpvn/abpvn', on: true },
+  { id: 'fmsf', name: 'FMSF 2.0', url: 'https://raw.githubusercontent.com/nmtrung/FMSF-2.0/master/fmsf_2.0.txt', license: 'GPL-3.0', home: 'github.com/nmtrung/FMSF-2.0', on: true },
+  { id: 'agmobile', name: 'AdGuard Mobile Ads', url: 'https://filters.adtidy.org/extension/ublock/filters/11.txt', license: 'GPL-3.0', home: 'github.com/AdguardTeam/AdguardFilters', on: true },
+  { id: 'pgl', name: "Peter Lowe's list", url: 'https://pgl.yoyo.org/adservers/serverlist.php?hostformat=adblockplus&showintro=0&mimetype=plaintext', license: 'Dùng tự do', home: 'pgl.yoyo.org/adservers', on: true },
+  { id: 'easylist', name: 'EasyList', url: 'https://easylist.to/easylist/easylist.txt', license: 'GPL-3.0 / CC BY-SA 3.0', home: 'easylist.to', on: false, note: 'Chặn mạnh hơn trang nước ngoài' },
+  { id: 'easyprivacy', name: 'EasyPrivacy', url: 'https://easylist.to/easylist/easyprivacy.txt', license: 'GPL-3.0 / CC BY-SA 3.0', home: 'easylist.to', on: false, note: 'Chặn theo dõi' },
+  { id: 'cookie', name: 'Fanboy Cookie Monster', url: 'https://secure.fanboy.co.nz/fanboy-cookiemonster.txt', license: 'GPL-3.0 / CC BY-SA 3.0', home: 'easylist.to', on: false, note: 'Ẩn bảng hỏi cookie' },
+];
+
+type Rule = { trigger: { 'url-filter': string; 'if-domain'?: string[]; 'unless-domain'?: string[]; 'load-type'?: string[] }; action: { type: 'block' | 'css-display-none' | 'ignore-previous-rules'; selector?: string } };
+
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+// Cùng mẫu bộ chuyển của AdGuard cho Safari: khớp tên miền và mọi tên miền con.
+const host = (d: string) => `^[^:]+://+([^:/]+\\.)?${esc(d)}[/:]`;
+const okHost = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/;
+// Bộ chọn CSS iPhone hiểu được (bỏ các kiểu riêng của uBlock/AdGuard).
+const okSel = (s: string) => !!s && !/:-abp-|:has-text|:contains|:matches-|:xpath|:upward|:remove|:style|:watch-attr|:min-text|:others|\{/.test(s);
+const doms = (list: string) =>
+  list
+    .split(/[,|]/)
+    .map((d) => d.trim().toLowerCase())
+    .filter(Boolean);
+
+// Một dòng danh sách thành 0 hoặc 1 luật. Dòng không hiểu được thì bỏ (thà sót còn hơn làm hỏng trang).
+export function line(raw: string): Rule | null {
+  const l = raw.trim();
+  if (!l || l[0] === '!' || l[0] === '[' || l[0] === '#' && !l.startsWith('##')) return null;
+  // hosts: "0.0.0.0 domain"
+  const h = /^(?:0\.0\.0\.0|127\.0\.0\.1)\s+([^\s#]+)/.exec(l);
+  if (h) return okHost.test(h[1]) && h[1] !== 'localhost' ? { trigger: { 'url-filter': host(h[1]) }, action: { type: 'block' } } : null;
+  if (/#[@$?%]#|#\+js|\$\$|##\+js|##\^/.test(l)) return null; // ngoại lệ ẩn, kịch bản, lọc HTML: iPhone không làm được
+  const c = l.indexOf('##');
+  if (c >= 0) {
+    const sel = l.slice(c + 2);
+    if (!okSel(sel)) return null;
+    const ds = doms(l.slice(0, c));
+    const inc = ds.filter((d) => d[0] !== '~').map((d) => `*${d}`);
+    const exc = ds.filter((d) => d[0] === '~').map((d) => `*${d.slice(1)}`);
+    const t: Rule['trigger'] = { 'url-filter': '.*' };
+    if (inc.length) t['if-domain'] = inc;
+    else if (exc.length) t['unless-domain'] = exc;
+    return { trigger: t, action: { type: 'css-display-none', selector: sel } };
+  }
+  const allow = l.startsWith('@@');
+  const body = allow ? l.slice(2) : l;
+  // Chỉ nhận luật chặn theo tên miền "||ten.mien^" (đa số các danh sách), có thể kèm $third-party / $domain=.
+  const m = /^\|\|([a-z0-9.-]+)\^?(?:\$(.*))?$/i.exec(body);
+  if (!m || !okHost.test(m[1].toLowerCase())) return null;
+  const t: Rule['trigger'] = { 'url-filter': host(m[1].toLowerCase()) };
+  for (const o of (m[2] ?? '').split(',').filter(Boolean)) {
+    if (o === 'third-party' || o === '3p') t['load-type'] = ['third-party'];
+    else if (o === '~third-party' || o === '1p' || o === 'first-party') t['load-type'] = ['first-party'];
+    else if (o.startsWith('domain=')) {
+      const ds = doms(o.slice(7));
+      const inc = ds.filter((d) => d[0] !== '~').map((d) => `*${d}`);
+      const exc = ds.filter((d) => d[0] === '~').map((d) => `*${d.slice(1)}`);
+      if (inc.length) t['if-domain'] = inc;
+      else if (exc.length) t['unless-domain'] = exc;
+    } else if (!/^(script|image|stylesheet|subdocument|xmlhttprequest|media|font|other|popup|important|all|document|ping|websocket)$/.test(o)) return null;
+  }
+  return { trigger: t, action: { type: allow ? 'ignore-previous-rules' : 'block' } };
+}
+
+// Gộp nhiều danh sách, bỏ trùng; luật cho phép (@@) để cuối như iPhone yêu cầu. Cắt thành từng gói tối đa `max` luật.
+export function build(texts: string[], max = 60000): Rule[][] {
+  const seen = new Set<string>();
+  const block: Rule[] = [];
+  const allow: Rule[] = [];
+  for (const text of texts)
+    for (const raw of text.split('\n')) {
+      const r = line(raw);
+      if (!r) continue;
+      const k = JSON.stringify(r);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      (r.action.type === 'ignore-previous-rules' ? allow : block).push(r);
+    }
+  const out: Rule[][] = [];
+  for (let i = 0; i < block.length; i += max) out.push(block.slice(i, i + max));
+  if (!out.length) out.push([]);
+  // Mỗi gói biên dịch riêng nên luật cho phép phải có ở mọi gói.
+  return out.map((p) => [...p, ...allow]);
+}
