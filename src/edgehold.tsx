@@ -10,7 +10,7 @@ const BLUE = '#0a84ff';
 const ACircle = Animated.createAnimatedComponent(Circle);
 const RING = 2 * Math.PI * 22;
 // 4.3: `side` = mép nào: Trình duyệt về Tivi kéo từ mép trái, Tivi sang Trình duyệt kéo từ mép phải.
-export function EdgeHold({ top, bottom, icon, canBack = false, onPageBack, onDone, side = 'left' }: { top: number; bottom: number; icon: ReactNode; canBack?: boolean; onPageBack?: () => void; onDone: () => void; side?: 'left' | 'right' }) {
+export function EdgeHold({ top, bottom, icon, canBack = false, onPageBack, onDone, side = 'left', z = 4 }: { z?: number; top: number; bottom: number; icon: ReactNode; canBack?: boolean; onPageBack?: () => void; onDone: () => void; side?: 'left' | 'right' }) {
   const sgn = side === 'left' ? 1 : -1;
   const x = useRef(new Animated.Value(0)).current;
   const fill = useRef(new Animated.Value(0)).current;
@@ -61,9 +61,9 @@ export function EdgeHold({ top, bottom, icon, canBack = false, onPageBack, onDon
   ).current;
   return (
     <>
-      <View style={{ position: 'absolute', [side]: 0, top, bottom, width: 18, zIndex: 4 }} {...pan.panHandlers} />
+      <View style={{ position: 'absolute', [side]: 0, top, bottom, width: 18, zIndex: z }} {...pan.panHandlers} />
       {on && (
-        <Animated.View pointerEvents="none" style={{ position: 'absolute', zIndex: 30, [side]: -40, top: y - 28, width: 56, height: 56, alignItems: 'center', justifyContent: 'center', transform: [{ translateX: x.interpolate({ inputRange: [0, 90, 200], outputRange: [20 * sgn, 110 * sgn, 137.5 * sgn] }) }, { scale: fill.interpolate({ inputRange: [0, 0.97, 1], outputRange: [0.9, 1, 1.12] }) }] }}>
+        <Animated.View pointerEvents="none" style={{ position: 'absolute', zIndex: Math.max(30, z + 1), [side]: -40, top: y - 28, width: 56, height: 56, alignItems: 'center', justifyContent: 'center', transform: [{ translateX: x.interpolate({ inputRange: [0, 90, 200], outputRange: [20 * sgn, 110 * sgn, 137.5 * sgn] }) }, { scale: fill.interpolate({ inputRange: [0, 0.97, 1], outputRange: [0.9, 1, 1.12] }) }] }}>
           <View style={{ position: 'absolute', width: 56, height: 56, borderRadius: 28, backgroundColor: 'rgba(0,0,0,0.82)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' }} />
           <Svg width={56} height={56} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
             <ACircle cx={28} cy={28} r={22} stroke={BLUE} strokeWidth={3.5} fill="none" strokeLinecap="round" strokeDasharray={`${RING} ${RING}`} strokeDashoffset={fill.interpolate({ inputRange: [0, 1], outputRange: [RING, 0] })} />

@@ -108,6 +108,12 @@ export function betRules(): Rule[] {
   // mà danh sách chung chưa có; ảnh QC lấy từ thư mục /qc/ của máy chủ riêng.
   out.push({ trigger: { 'url-filter': 'vnsanstreamplay\\.xyz/qc/' }, action: { type: 'block' } });
   out.push({ trigger: { 'url-filter': '.*' }, action: { type: 'css-display-none', selector: '#xxHeaderAd, #xxTopAd, #xxUnderAd, #xxPopAd, #qcol, .xx-ads, .ads-wrap, .hiadu, .top-banner-stack, .pop-inner' } });
+  // 4.4: QC video trước phim (nút "Bỏ qua") của trình phát dùng chung (vd. sanplaystream, nhúng ở xxsexhihi.cc và trang cùng
+  // nhóm): trình phát hỏi cấu hình QC ở /video/vast và lấy tệp QC qua /api/vast-xml NGAY TRÊN máy chủ phát phim, nên danh sách
+  // chặn theo tên miền không bắt được (chặn cả miền thì mất phim). Chặn đúng hai đường này: trình phát báo "không có QC" rồi
+  // phát phim luôn.
+  out.push({ trigger: { 'url-filter': '^[^:]+://[^/]+/video/vast\\?' }, action: { type: 'block' } });
+  out.push({ trigger: { 'url-filter': '^[^:]+://[^/]+/api/vast-xml\\?' }, action: { type: 'block' } });
   return out;
 }
 

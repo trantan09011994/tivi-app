@@ -18,6 +18,8 @@ export type BState = {
   tabs: Tab[];
   cur: number;
   marks: { url: string; title: string }[];
+  // 4.4: Mục ưa thích do người dùng sửa (đổi tên, xóa, đưa lên đầu). Chưa sửa lần nào thì là dấu trang + trang mặc định.
+  favs?: { url: string; title: string }[];
   hist: Visit[];
   lists: Record<string, boolean>;
   block: boolean;
@@ -245,7 +247,7 @@ export function setAllow(host: string, off: boolean) {
 }
 
 // Tăng số này khi đổi luật riêng của app (rules.ts) để máy dựng lại gói ngay lần mở sau, không chờ 3 ngày.
-const RV = 35;
+const RV = 36;
 let busy: Promise<void> | null = null;
 // Tải các danh sách đang bật từ kho gốc, đổi sang luật của iPhone, ghi bản gốc rồi bản nạp.
 // Tên file đổi mỗi lần để iPhone biên dịch lại đúng bản mới; WebView mở sau đó mới dùng bản mới.

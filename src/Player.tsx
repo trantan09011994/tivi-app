@@ -18,9 +18,9 @@ import { Icon, Marquee, Press, tap, Text } from './ui';
 export const BTN_DARK = 0.4;
 export const ZOOM = { scanMs: 1500, inMs: 10000, outMs: 5000, gapMs: 60000 };
 
-type Props = { e: ReturnType<typeof useEngine>; wide: boolean; tall?: boolean; insets: EdgeInsets; title?: string; onStep: (d: number) => void; onSources: () => void; onFull: () => void; onRec: () => void; focus: boolean; aim?: boolean; dual: boolean };
+type Props = { e: ReturnType<typeof useEngine>; wide: boolean; tall?: boolean; insets: EdgeInsets; title?: string; onStep: (d: number) => void; onSources: () => void; onFull: () => void; onRec: () => void; focus: boolean; aim?: boolean; dual: boolean; wake?: number };
 
-export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull, onRec, focus, aim, dual }: Props) {
+export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull, onRec, focus, aim, dual, wake = 0 }: Props) {
   const glass = useGlass();
   // 3.4: 4 nút trong khung và nút Nguồn cùng một kiểu: nền đen trong suốt, viền mảnh, hình trắng.
   const sq = st.sq;
@@ -269,7 +269,9 @@ export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull
   return (
     <View style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]} onLayout={(v) => setBox({ w: v.nativeEvent.layout.width, h: v.nativeEvent.layout.height })}>
       {e.players.map((p, i) => (
-        <Animated.View key={i} pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: e.op[i], zIndex: e.front === i ? 2 : 1 }, e.front === i && { transform: [{ scale: zs }] }]}>
+        // 4.4: `wake` đổi mỗi lần từ Trình duyệt/ứng dụng về Tivi: dựng lại khung video. Khung bị che lâu đôi khi đứng hình
+        // (xoay máy thì hết, vì xoay buộc dựng lại khung); giờ tự làm việc đó lúc về.
+        <Animated.View key={`${i}-${wake}`} pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: e.op[i], zIndex: e.front === i ? 2 : 1 }, e.front === i && { transform: [{ scale: zs }] }]}>
           <VideoView
             ref={(v) => void (views.current[i] = v)}
             player={p}

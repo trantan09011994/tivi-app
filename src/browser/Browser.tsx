@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { captureRef } from 'react-native-view-shot';
 import { WebView, WebViewNavigation } from 'react-native-webview';
+import * as Clipboard from 'expo-clipboard';
 import { EdgeHold } from '../edgehold';
 import { SMOOTH, SNAPPY, spring } from '../spring';
 import { useGlass } from '../glass';
@@ -390,10 +391,32 @@ export function Browser({ onBack }: { onBack: () => void }) {
   type Meas = { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void };
   const cardRefs = useRef<Record<number, Meas | null>>({});
   const zoomBusy = useRef(false);
-  const full = { x: 0, y: 0, w: width, h: Dimensions.get('window').height };
-  const openGrid = () => {
-    if (zoomBusy.current) return;
+  // 4.4: chốt chặn: hoạt cảnh nào kẹt (đo thẻ không trả lời, app xuống nền giữa chừng, chụp trang treo) thì sau 1,6 giây
+  // tự mở khóa và bỏ lớp phủ, để thẻ không bị ẩn mãi và màn tab không "đơ".
+  const busyT = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lock = () => {
     zoomBusy.current = true;
+    if (busyT.current) clearTimeout(busyT.current);
+    busyT.current = setTimeout(() => {
+      if (!zoomBusy.current) return;
+      zA.stopAnimation();
+      zFade.stopAnimation();
+      setZoom(null);
+      zoomBusy.current = false;
+    }, 1600);
+  };
+  const unlock = () => {
+    if (busyT.current) clearTimeout(busyT.current);
+    busyT.current = null;
+    zoomBusy.current = false;
+  };
+  useEffect(() => () => void (busyT.current && clearTimeout(busyT.current)), []);
+  // 4.4: thẻ phóng ra đúng khung trang (dưới dải đen trên cùng), thanh dưới hiện dần phía trên nó cùng lúc, như Safari.
+  const topY = insets.top >= 59 ? insets.top - 9 : insets.top;
+  const full = { x: 0, y: topY, w: width, h: Dimensions.get('window').height - topY };
+  const openGrid = () => {
+    if (zoomBusy.current || grid) return;
+    lock();
     const id = tab.id;
     setPrivView(!!tab.priv);
     const fly = (shot?: string) => {
@@ -405,35 +428,48 @@ export function Browser({ onBack }: { onBack: () => void }) {
       // Chờ màn tab dựng xong để đo vị trí thẻ.
       setTimeout(() => {
         const c = cardRefs.current[id];
-        if (!c) return (setZoom(null), (zoomBusy.current = false));
+        if (!c) return (setZoom(null), unlock());
         c.measureInWindow((x, y, w, h) => {
+          if (!w || !h) return (setZoom(null), unlock());
           setZoom({ id, shot, dir: 'out', r: { x, y, w, h } });
           spring(zA, 0, { native: false }).start(() => {
             setZoom(null);
-            zoomBusy.current = false;
+            unlock();
           });
         });
       }, 30);
     };
     if (tab.url === 'about:blank' || !pageBox.current) return fly(shots[id]);
+    // Chụp trang mà treo quá 0,7 giây thì bay bằng ảnh cũ.
+    let flew = false;
+    const once = (u?: string) => !flew && ((flew = true), fly(u));
+    setTimeout(() => once(shots[id]), 700);
     captureRef(pageBox, { format: 'jpg', quality: 0.7, width: 420, result: 'tmpfile' })
-      .then((uri) => fly(uri))
-      .catch(() => fly(shots[id]));
+      .then((uri) => once(uri))
+      .catch(() => once(shots[id]));
   };
-  const openCard = (id: number, i: number) => {
+  const openCard = (id: number) => {
     if (zoomBusy.current) return;
+    // 4.4: tìm lại vị trí tab theo id lúc mở (chỉ số cũ có thể đã lệch nếu vừa đóng tab khác).
+    const pick = () => {
+      const j = bstate().tabs.findIndex((t) => t.id === id);
+      if (j >= 0) setB({ cur: j });
+      setGrid(false);
+    };
     const c = cardRefs.current[id];
     const done = () => {
-      setB({ cur: i });
       setGrid(false);
       Animated.timing(zFade, { toValue: 0, duration: 140, useNativeDriver: false }).start(() => {
         setZoom(null);
-        zoomBusy.current = false;
+        unlock();
       });
     };
-    if (!c) return void (setB({ cur: i }), setGrid(false));
-    zoomBusy.current = true;
+    if (!c) return pick();
+    lock();
+    // Như Safari: thanh dưới hiện ngay địa chỉ của tab sắp mở (chọn tab từ đầu, màn tab vẫn che trang cho tới khi thẻ phóng xong).
+    { const j = bstate().tabs.findIndex((t) => t.id === id); if (j >= 0) setB({ cur: j }); }
     c.measureInWindow((x, y, w, h) => {
+      if (!w || !h) return (unlock(), pick());
       zA.setValue(0);
       zFade.setValue(1);
       setZoom({ id, shot: shots[id], dir: 'in', r: { x, y, w, h } });
@@ -441,6 +477,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
     });
   };
   const freshTab = () => {
+    if (zoomBusy.current) return;
     const k = bstate().newTab;
     newTab(k === 'home' ? HOME : 'about:blank', privView);
     if (k === 'fav') setTimeout(() => (setTyped(false), setEdit('')), 50);
@@ -448,6 +485,8 @@ export function Browser({ onBack }: { onBack: () => void }) {
   const closeTab = (id: number) => {
     const all = bstate().tabs;
     const i = all.findIndex((t) => t.id === id);
+    // 4.4: bấm X hai lần / vừa vuốt vừa bấm: tab đã đóng thì thôi (trước đây làm lệch tab đang chọn).
+    if (i < 0 || zoom?.id === id) return;
     const tabs = all.filter((t) => t.id !== id && !t.hold);
     // 4.3: đóng tab cuối: không tự mở Google (trang trắng) nữa; giữ lưới trống, tab chờ là trang Mục ưa thích nền tối.
     if (!tabs.length) tabs.push({ id: id + 1, url: 'about:blank', title: '', hold: true });
@@ -456,11 +495,17 @@ export function Browser({ onBack }: { onBack: () => void }) {
   const marked = b.marks.some((m) => m.url === tab.url);
   const mark = () => {
     tap();
-    setB({ marks: marked ? b.marks.filter((m) => m.url !== tab.url) : [{ url: tab.url, title: tab.title || hostOf(tab.url) }, ...b.marks].slice(0, 100) });
+    const m = { url: tab.url, title: tab.title || hostOf(tab.url) };
+    setB({
+      marks: marked ? b.marks.filter((x) => x.url !== tab.url) : [m, ...b.marks].slice(0, 100),
+      // 4.4: Mục ưa thích đã sửa thì dấu trang mới vẫn lên đầu Mục ưa thích như trước.
+      ...(b.favs && !marked && !b.favs.some((x) => x.url === m.url) ? { favs: [m, ...b.favs] } : {}),
+    });
   };
   const onNav = useRef((id: number, n: Partial<Nav>, url?: string, title?: string) => {
     setNavs((x) => ({ ...x, [id]: { ...(x[id] ?? { back: false, fwd: false, loading: false, pct: 0 }), ...n } }));
-    if (!url) return;
+    // 4.4: about:blank / about:srcdoc / blob:… (khung trống lúc mở tab nền, trang con) không bao giờ thành địa chỉ của tab.
+    if (!url || !/^https?:/i.test(url)) return;
     const t = bstate().tabs.find((x) => x.id === id);
     if (!t) return;
     if (url !== t.url || (title && title !== t.title)) setTabBy(id, { url, title: title || hostOf(url) });
@@ -509,7 +554,19 @@ export function Browser({ onBack }: { onBack: () => void }) {
   const lift = bar.interpolate({ inputRange: [0, 1], outputRange: [FULL - MINI, 0] });
   const sug = edit !== null && typed && b.sugg ? suggest(edit) : [];
   // Mục ưa thích: dấu trang trước, rồi vài trang hay dùng.
-  const favs = [...b.marks, ...FAVS.filter((f) => !b.marks.some((m) => hostOf(m.url) === hostOf(f.url)))].slice(0, 16);
+  const favs = b.favs ?? [...b.marks, ...FAVS.filter((f) => !b.marks.some((m) => hostOf(m.url) === hostOf(f.url)))].slice(0, 16);
+  // 4.4: giữ lâu một ô Mục ưa thích hiện menu kiểu Safari: Sửa, Mở tab mới, Mở tab riêng tư, Sao chép link, Đưa lên đầu, Xóa.
+  const [favMenu, setFavMenu] = useState<string | null>(null);
+  const [favEdit, setFavEdit] = useState<{ url: string; name: string; to: string } | null>(null);
+  const [favGone, setFavGone] = useState<string | null>(null);
+  const setFavs = (f: { url: string; title: string }[]) => setB({ favs: f });
+  const favDel = (url: string) => {
+    setFavGone(url); // ô thu nhỏ bằng lò xo rồi mới bỏ khỏi danh sách
+    setTimeout(() => {
+      setFavs(favs.filter((f) => f.url !== url));
+      setFavGone(null);
+    }, 260);
+  };
   // 4.3: như Safari: vuốt ngang ô địa chỉ để sang tab bên cạnh (cùng loại thường/riêng tư). Ô đi theo ngón, thả là đổi tab,
   // ô mới trượt vào từ phía bên kia bằng lò xo; hết tab thì nảy về.
   const urlX = useRef(new Animated.Value(0)).current;
@@ -555,10 +612,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
             <Text style={st.h}>Mục ưa thích</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
               {favs.map((f) => (
-                <Press key={f.url} label={f.title} onPress={() => go(f.url)} style={{ width: '25%', alignItems: 'center', gap: 6, paddingVertical: 10 }}>
-                  <View style={[st.fav, { backgroundColor: tile(f.url) }]}><Text style={{ fontSize: 22 }}>{(f.title.trim()[0] ?? '?').toUpperCase()}</Text></View>
-                  <Text numberOfLines={1} style={{ fontSize: 12, color: '#d8dade', maxWidth: 76 }}>{f.title}</Text>
-                </Press>
+                <FavTile key={f.url} f={f} go={go} menu={() => setFavMenu(f.url)} gone={favGone === f.url} />
               ))}
             </View>
           </ScrollView>
@@ -571,10 +625,6 @@ export function Browser({ onBack }: { onBack: () => void }) {
           </View>
         )}
       </View>
-      {/* 4.1: về Tivi: vuốt từ mép trái rồi GIỮ 1 giây (vòng tròn đầy thì thả tay). Thả sớm: còn trang thì lùi trang. */}
-      {ready && edit === null && !grid && !panel && (
-        <EdgeHold top={insets.top} bottom={insets.bottom + 120} icon={<TvIco />} canBack={nav.back} onPageBack={() => web()?.goBack()} onDone={() => back.current()} />
-      )}
       {ready && !b.tvHint && edit === null && !grid && !panel && (
         <Press label="Đã hiểu" onPress={() => setB({ tvHint: true })} style={[st.pill, { top: TOP + 12, bottom: undefined, gap: 8 }]}>
           <TvIco />
@@ -596,6 +646,9 @@ export function Browser({ onBack }: { onBack: () => void }) {
 
       {/* 3.4: thanh dưới y như Safari: cố định sát đáy, tràn hết chiều ngang, ô địa chỉ trong thanh, 5 nút xanh bên dưới.
           Cuộn xuống thì thu lại còn dòng tên trang nhỏ; chạm dòng đó hoặc cuộn lên là hiện lại. */}
+      {/* 4.4: lúc thẻ phóng/thu, thanh này nằm trên lớp phủ và hiện/mờ theo đúng lò xo của thẻ (lớp bọc riêng, driver JS,
+          không đụng transform native của thanh bên trong). */}
+      <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { zIndex: zoom?.r ? 26 : 10, opacity: zoom?.r ? zA.interpolate({ inputRange: [0, 0.35, 1], outputRange: [0, 0, 1] }) : 1, transform: [{ translateY: zoom?.r ? zA.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) : 0 }] }]}>
       <Animated.View style={[st.dock, { height: FULL + BOT, transform: [{ translateY: lift }], opacity: edit === null ? 1 : 0 }]} pointerEvents={edit === null ? 'box-none' : 'none'}>
         <BlurView intensity={50} tint="dark" style={[StyleSheet.absoluteFill, FOOT_BLACK && { bottom: BOT }]} />
         <View style={[StyleSheet.absoluteFill, FOOT_BLACK && { bottom: BOT }, { backgroundColor: tab.priv ? 'rgba(28,30,48,0.86)' : 'rgba(22,22,24,0.84)' }]} />
@@ -609,8 +662,8 @@ export function Browser({ onBack }: { onBack: () => void }) {
               </Text>
               <Shield size={16.5} on={b.block && !b.allow.includes(hostOf(tab.url))} />
             </Press>
-            <Press label="Sửa địa chỉ" onPress={() => (setTyped(false), setEdit(tab.url))} style={{ flex: 1, height: 42, justifyContent: 'center' }}>
-              <Text style={{ fontSize: 18.4, textAlign: 'center' }} numberOfLines={1}>{tab.priv ? 'Riêng tư · ' : ''}{hostOf(tab.url) || (tab.url === 'about:blank' ? 'Tìm kiếm hoặc nhập tên trang web' : tab.url)}</Text>
+            <Press label="Sửa địa chỉ" onPress={() => (setTyped(false), setEdit(/^https?:/i.test(tab.url) ? tab.url : ''))} style={{ flex: 1, height: 42, justifyContent: 'center' }}>
+              <Text style={{ fontSize: 18.4, textAlign: 'center' }} numberOfLines={1}>{tab.priv ? 'Riêng tư · ' : ''}{hostOf(tab.url) || 'Tìm kiếm hoặc nhập tên trang web'}</Text>
             </Press>
             <Press label={nav.loading ? 'Dừng tải' : 'Tải lại'} onPress={() => (nav.loading ? web()?.stopLoading() : web()?.reload())} style={{ padding: 4 }}>
               <Ico d={nav.loading ? I.stop : I.reload} size={22} />
@@ -632,6 +685,9 @@ export function Browser({ onBack }: { onBack: () => void }) {
           </Press>
         </Animated.View>
       </Animated.View>
+      </Animated.View>
+      {/* Dải đen dưới cùng đứng yên trong lúc thẻ phóng/thu. */}
+      {!!zoom?.r && FOOT_BLACK && <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: BOT, backgroundColor: '#000', zIndex: 27 }} />}
 
       {/* Gõ địa chỉ kiểu Safari: ô nằm ngay trên bàn phím, phía trên là Mục ưa thích hoặc gợi ý. */}
       {edit !== null && (
@@ -655,10 +711,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
                 <Text style={st.h}>Mục ưa thích</Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
                   {favs.map((f) => (
-                    <Press key={f.url} label={f.title} onPress={() => go(f.url)} style={{ width: '25%', alignItems: 'center', gap: 6, paddingVertical: 10 }}>
-                      <View style={[st.fav, { backgroundColor: tile(f.url) }]}><Text style={{ fontSize: 22 }}>{(f.title.trim()[0] ?? '?').toUpperCase()}</Text></View>
-                      <Text numberOfLines={1} style={{ fontSize: 12, color: '#d8dade', maxWidth: 76 }}>{f.title}</Text>
-                    </Press>
+                    <FavTile key={f.url} f={f} go={go} menu={() => (Keyboard.dismiss(), setFavMenu(f.url))} gone={favGone === f.url} />
                   ))}
                 </View>
               </View>
@@ -721,11 +774,11 @@ export function Browser({ onBack }: { onBack: () => void }) {
           <ScrollView contentContainerStyle={{ padding: 12, paddingBottom: insets.bottom + 90, flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 18 }}>
             {!shownTabs.length && <Text style={[ps.note, { width: '100%', textAlign: 'center', marginTop: 40 }]}>{privView ? 'Tab riêng tư không ghi lịch sử, cookie mất khi đóng tab. Bấm + để mở.' : 'Không có tab nào'}</Text>}
             {shownTabs.map(([t, i]) => (
-              <TabCard key={t.id} t={t} w={(width - 36) / 2} h={((width - 36) / 2) * 1.32} cur={i === b.cur} shot={shots[t.id]} hidden={zoom?.id === t.id} cardRef={(r) => void (cardRefs.current[t.id] = r as unknown as Meas | null)} open={() => openCard(t.id, i)} close={() => closeTab(t.id)} />
+              <TabCard key={t.id} t={t} w={(width - 36) / 2} h={((width - 36) / 2) * 1.32} cur={i === b.cur} shot={shots[t.id]} hidden={zoom?.id === t.id} cardRef={(r) => void (cardRefs.current[t.id] = r as unknown as Meas | null)} open={() => openCard(t.id)} close={() => closeTab(t.id)} />
             ))}
           </ScrollView>
           </Rise>
-          <View style={[st.dock, { height: 56 + insets.bottom, paddingBottom: insets.bottom, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 4 }]}>
+          <Animated.View style={[st.dock, { height: 56 + insets.bottom, paddingBottom: insets.bottom, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 4, opacity: zoom?.r ? zA.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 0, 0] }) : 1 }]}>
             <BlurView intensity={50} tint="dark" style={StyleSheet.absoluteFill} />
             <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(22,22,24,0.84)' }]} />
             <View style={st.hair} />
@@ -738,8 +791,8 @@ export function Browser({ onBack }: { onBack: () => void }) {
             </View>
             <Press label="Tab mới" onPress={freshTab} style={{ width: 48, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ico d={I.plus} size={26} /></Press>
             <View style={{ flex: 1 }} />
-            <Press label="Xong" onPress={() => (bstate().tabs.some((t) => t.hold) && setB({ tabs: bstate().tabs.map((t) => ({ ...t, hold: undefined })), cur: 0 }), setGrid(false))} style={{ height: 44, paddingHorizontal: 8, justifyContent: 'center' }}><Text style={{ color: BLUE, fontWeight: '600', fontSize: 17 }}>Xong</Text></Press>
-          </View>
+            <Press label="Xong" onPress={() => !zoomBusy.current && (bstate().tabs.some((t) => t.hold) && setB({ tabs: bstate().tabs.map((t) => ({ ...t, hold: undefined })), cur: 0 }), setGrid(false))} style={{ height: 44, paddingHorizontal: 8, justifyContent: 'center' }}><Text style={{ color: BLUE, fontWeight: '600', fontSize: 17 }}>Xong</Text></Press>
+          </Animated.View>
         </View>
       )}
 
@@ -803,7 +856,111 @@ export function Browser({ onBack }: { onBack: () => void }) {
         />
       )}
       {panel === 'set' && <Settings top={insets.top} bottom={insets.bottom} close={() => setPanel('')} clearData={clearData} onDownloads={() => setPanel('dl')} />}
+      {favMenu !== null && (() => {
+        const f = favs.find((x) => x.url === favMenu);
+        if (!f) return null;
+        const close = () => setFavMenu(null);
+        const row = (label: string, run: () => void, red?: boolean, sep = true) => (
+          <Press key={label} label={label} onPress={() => (close(), run())} style={[ps.mline, sep && ps.msep]}>
+            <Text style={{ flex: 1, fontSize: 17, marginLeft: 16, color: red ? '#ff453a' : '#fff' }}>{label}</Text>
+          </Press>
+        );
+        return (
+          <View style={[StyleSheet.absoluteFill, { zIndex: 50 }]}>
+            <Rise fill>
+              <Press label="Đóng menu" onPress={close} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.45)' }]}><View /></Press>
+              <View style={{ position: 'absolute', left: 24, right: 24, top: '22%', alignItems: 'center', gap: 12 }}>
+                <View style={{ alignItems: 'center', gap: 6 }}>
+                  <View style={[st.fav, { width: 76, height: 76, borderRadius: 18, backgroundColor: tile(f.url) }]}><Text style={{ fontSize: 30 }}>{(f.title.trim()[0] ?? '?').toUpperCase()}</Text></View>
+                  <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: '600' }}>{f.title}</Text>
+                  <Text numberOfLines={1} style={{ fontSize: 12, color: GREY }}>{hostOf(f.url)}</Text>
+                </View>
+                <Glass r={16} style={{ width: 270 }}>
+                  {row('Sửa tên và địa chỉ', () => setFavEdit({ url: f.url, name: f.title, to: f.url }), false, false)}
+                  {row('Mở trong tab mới', () => newTab(f.url, false))}
+                  {row('Mở trong tab riêng tư', () => newTab(f.url, true))}
+                  {row('Sao chép liên kết', () => void Clipboard.setStringAsync(f.url))}
+                  {favs[0]?.url !== f.url && row('Đưa lên đầu', () => setFavs([f, ...favs.filter((x) => x.url !== f.url)]))}
+                  {row('Xóa khỏi Mục ưa thích', () => favDel(f.url), true)}
+                </Glass>
+              </View>
+            </Rise>
+          </View>
+        );
+      })()}
+      {favEdit && (
+        <View style={[StyleSheet.absoluteFill, { zIndex: 50 }]}>
+          <Rise fill>
+            <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.55)' }]} />
+            <View style={{ position: 'absolute', left: 28, right: 28, top: '20%', padding: 16, gap: 10, borderRadius: 18, backgroundColor: '#1c1c1e', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.16)' }}>
+              <Text style={{ fontSize: 17, fontWeight: '600', textAlign: 'center' }}>Sửa Mục ưa thích</Text>
+              <TextInput value={favEdit.name} onChangeText={(name) => setFavEdit({ ...favEdit, name })} placeholder="Tên" placeholderTextColor={GREY} maxFontSizeMultiplier={1} style={st.favIn} autoFocus selectTextOnFocus />
+              <TextInput value={favEdit.to} onChangeText={(to) => setFavEdit({ ...favEdit, to })} placeholder="Địa chỉ" placeholderTextColor={GREY} maxFontSizeMultiplier={1} style={st.favIn} autoCapitalize="none" autoCorrect={false} keyboardType="url" />
+              <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
+                <Press label="Hủy sửa" onPress={() => (Keyboard.dismiss(), setFavEdit(null))} style={[st.favBtn, { backgroundColor: 'rgba(255,255,255,0.12)' }]}><Text style={{ fontSize: 16 }}>Hủy</Text></Press>
+                <Press
+                  label="Lưu"
+                  onPress={() => {
+                    const url = toUrl(favEdit.to.trim() || favEdit.url);
+                    const title = favEdit.name.trim() || hostOf(url);
+                    setFavs(favs.map((x) => (x.url === favEdit.url ? { url, title } : x)).filter((x, i, a) => a.findIndex((y) => y.url === x.url) === i));
+                    Keyboard.dismiss();
+                    setFavEdit(null);
+                  }}
+                  style={[st.favBtn, { backgroundColor: BLUE }]}>
+                  <Text style={{ fontSize: 16, fontWeight: '600' }}>Lưu</Text>
+                </Press>
+              </View>
+            </View>
+          </Rise>
+        </View>
+      )}
+      {/* 4.1: về Tivi: vuốt từ mép trái rồi GIỮ 1 giây (vòng tròn đầy thì thả tay). Thả sớm: còn trang thì lùi trang như Safari.
+          4.4: dùng được MỌI LÚC: nằm trên cùng (trên đa nhiệm, Lịch sử, menu aA, Cài đặt), cả khi đang gõ địa chỉ, trang đang tải
+          hay bộ chặn chưa sẵn sàng. Lùi trang chỉ khi đang xem trang, không có bảng nào mở. */}
+      <EdgeHold
+        z={60}
+        top={insets.top}
+        bottom={insets.bottom + 120}
+        icon={<TvIco />}
+        // 4.4: vuốt nhanh từ mép trái (thả trước 1 giây) = lùi một lớp như iOS: đóng ô sửa/menu Mục ưa thích, đóng Cài đặt,
+        // Lịch sử, menu aA…, thôi gõ địa chỉ; không có lớp nào thì lùi trang. Giữ đủ 1 giây vẫn là về Tivi.
+        canBack={!!favEdit || favMenu !== null || !!panel || edit !== null || (nav.back && ready && !grid)}
+        onPageBack={() => {
+          if (favEdit) return void (Keyboard.dismiss(), setFavEdit(null));
+          if (favMenu !== null) return void setFavMenu(null);
+          if (panel) return void setPanel('');
+          if (edit !== null) return void (Keyboard.dismiss(), setEdit(null));
+          web()?.goBack();
+        }}
+        onDone={() => {
+          Keyboard.dismiss();
+          back.current();
+        }}
+      />
     </View>
+  );
+}
+
+// 4.4: một ô Mục ưa thích: chạm để mở, giữ lâu để hiện menu (rung nhẹ). Xóa thì ô thu nhỏ bằng lò xo.
+function FavTile({ f, go, menu, gone }: { f: { url: string; title: string }; go: (u: string) => void; menu: () => void; gone: boolean }) {
+  const sc = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (gone) spring(sc, 0, { cfg: SNAPPY, away: true }).start();
+  }, [gone]);
+  return (
+    <Animated.View style={{ width: '25%', opacity: sc, transform: [{ scale: sc }] }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={f.title}
+        onPress={() => (tap(), go(f.url))}
+        onLongPress={() => (tap(), menu())}
+        delayLongPress={420}
+        style={({ pressed }) => [{ alignItems: 'center', gap: 6, paddingVertical: 10 }, pressed && { opacity: 0.65, transform: [{ scale: 0.94 }] }]}>
+        <View style={[st.fav, { backgroundColor: tile(f.url) }]}><Text style={{ fontSize: 22 }}>{(f.title.trim()[0] ?? '?').toUpperCase()}</Text></View>
+        <Text numberOfLines={1} style={{ fontSize: 12, color: '#d8dade', maxWidth: 76 }}>{f.title}</Text>
+      </Pressable>
+    </Animated.View>
   );
 }
 
@@ -866,6 +1023,8 @@ const st = StyleSheet.create({
   tool: { flex: 1, height: 44, alignItems: 'center', justifyContent: 'center' },
   h: { fontSize: 20, fontWeight: '700', marginBottom: 8, marginTop: 4 },
   fav: { width: 60, height: 60, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  favIn: { height: 44, borderRadius: 10, paddingHorizontal: 12, fontSize: 16, color: '#fff', backgroundColor: 'rgba(255,255,255,0.1)' },
+  favBtn: { flex: 1, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   clear: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#8e8e93', alignItems: 'center', justifyContent: 'center' },
   card: { borderRadius: 18, overflow: 'hidden', backgroundColor: '#1c1c1e', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
   cardX: { position: 'absolute', top: 8, right: 8, width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.6)', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.3)' },

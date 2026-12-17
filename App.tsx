@@ -115,14 +115,32 @@ function Root() {
     at.current.E.forEach((x, i) => paused.current[i] && x.stop());
     setApps(typeof start === 'string' ? start : '');
   }, []);
+  const [wake, setWake] = useState(0);
   const appsOff = useCallback(() => {
     pin(false);
     setApps(false);
-    at.current.E.forEach((x, i) => {
+    setWake((w) => w + 1);
+    const back = at.current.E.map((x, i) => {
       const c = paused.current[i];
       if (c) void x.tune(c);
+      return c;
     });
     paused.current = [];
+    // 4.4: chốt chặn khi về Tivi: 4 giây sau kênh vẫn đứng (thời gian phát không chạy trong 1,5 giây) thì nạp lại.
+    setTimeout(() => {
+      const t0 = at.current.E.map((x) => x.players[x.front]?.currentTime ?? 0);
+      setTimeout(() => {
+        at.current.E.forEach((x, i) => {
+          const c = back[i];
+          if (!c || x.phase !== 'ok' || x.ch !== c || x.web) return;
+          const p = x.players[x.front];
+          if (p && p.playing !== false && (p.currentTime ?? 0) - t0[i] < 0.3) {
+            void x.tune(c, { fresh: true });
+            setWake((w) => w + 1);
+          }
+        });
+      }, 1500);
+    }, 4000);
   }, []);
   // 4.4: giữ biểu tượng Xem Tivi trên màn hình chính hiện menu các app gộp bên trong; chọn là mở thẳng app đó
   // (cả khi Xem Tivi đang tắt hẳn). Link xemtivi://taivideo?url=... (Phím tắt "Tải Video" trong bảng Chia sẻ) mở Tải Video
@@ -415,7 +433,7 @@ function Root() {
             {/* 3.7: kênh trang đài (VL1-5…): đổi cỡ WebView từng khung hình thì trang dựng lại không kịp, nên WebView nhảy cỡ
                 đúng một lần ngay từ đầu, rồi trượt êm từ giữa khung cũ về chỗ mới (khung ngoài vẫn co giãn như kênh thường). */}
             <Animated.View style={x.web && fly && !split ? { height: boxH, transform: [{ translateY: flyV.interpolate({ inputRange: [0, 1], outputRange: [(fly.h - boxH) / 2, 0] }) }] } : { height: split ? V : hFrame, overflow: 'hidden' }}>
-              <Player e={x} wide={big} tall={upFull} insets={insets} title={i === main ? cur?.title : undefined} focus={i === main} aim={dual && i === aimI} dual={dual} onStep={(d) => step(i, d)} onSources={sources} onFull={full} onRec={recAt[i]} />
+              <Player wake={wake} e={x} wide={big} tall={upFull} insets={insets} title={i === main ? cur?.title : undefined} focus={i === main} aim={dual && i === aimI} dual={dual} onStep={(d) => step(i, d)} onSources={sources} onFull={full} onRec={recAt[i]} />
             </Animated.View>
             {split && (i === main || dual) && <FrameRow ch={x.ch} title={name(x.ch)} sound={i === main && !x.muted} aim={dual && i === aimI} onAim={() => setAim(i)} onSound={() => (i === main ? x.toggleMute() : focus(i))} onRec={recAt[i]} onClose={() => shut(i)} />}
           </Animated.View>
