@@ -1,6 +1,6 @@
 import { isPictureInPictureSupported, VideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Animated, Easing, AppState, Linking, PanResponder, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Easing, AppState, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { EdgeInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
@@ -169,15 +169,18 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
   type Touches = { nativeEvent: { touches: readonly { pageX: number; pageY: number }[] } };
   const pinch = useRef(0);
   const gap = (t: readonly { pageX: number; pageY: number }[]) => Math.hypot(t[0].pageX - t[1].pageX, t[0].pageY - t[1].pageY) || 1;
-  const pinchProps = wide
-    ? {
+  // Đang có 2 ngón trên khung thì bỏ cú chạm (không hiện/ẩn nút) cho tới khi nhấc hết tay.
+  const multi = useRef(false);
+  const pinchProps = {
         onTouchStart: (ev: Touches) => {
           const t = ev.nativeEvent.touches;
-          if (t.length === 2) pinch.current = gap(t);
+          if (t.length >= 2) multi.current = true;
+          if (t.length === 2 && wide) pinch.current = gap(t);
         },
         onTouchMove: (ev: Touches) => {
           const t = ev.nativeEvent.touches;
-          if (t.length !== 2 || !pinch.current) return;
+          if (t.length >= 2) multi.current = true;
+          if (!wide || t.length !== 2 || !pinch.current) return;
           const r = gap(t) / pinch.current;
           if (r > 1.15 || r < 0.87) {
             pinch.current = 0;
@@ -185,9 +188,11 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
             tap();
           }
         },
-        onTouchEnd: () => void (pinch.current = 0),
-      }
-    : {};
+        onTouchEnd: (ev: Touches) => {
+          pinch.current = 0;
+          if (!ev.nativeEvent.touches.length) setTimeout(() => (multi.current = false), 80);
+        },
+      };
   // Người xem không muốn dòng chữ nhắc nào về cửa sổ nhỏ (2.5): kết quả chỉ ghi lại, không hiện.
   const pipNote = '';
   const [slow, setSlow] = useState(false);
@@ -219,21 +224,8 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
 
   // Video xem lại (VTVgo+, Xem lại): dừng, tua, thanh thời gian thay cho nút đổi kênh; vuốt ngang không đổi kênh.
   const replayOn = isReplay(e.ch) && !e.web;
-  const step = useRef(onStep);
-  step.current = onStep;
-  const stepOk = useRef(true);
-  stepOk.current = !replayOn;
-  const pan = useRef(
-    PanResponder.create({
-      onMoveShouldSetPanResponder: (_, g) => g.numberActiveTouches === 1 && Math.abs(g.dx) > 14 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
-      onPanResponderRelease: (_, g) => {
-        if (Math.abs(g.dx) < 45) return;
-        tap();
-        if (!stepOk.current) return;
-        step.current(g.dx < 0 ? 1 : -1);
-      },
-    }),
-  ).current;
+  // 3.1: chạm hay vuốt trên khung không còn đổi kênh (đổi kênh bằng lưới kênh bên dưới); khung chỉ hiện/ẩn nút
+  // và nhận 2 ngón để phóng/thu.
   const act = (f: () => void) => () => {
     setPoke((n) => n + 1);
     f();
@@ -314,7 +306,7 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
           </View>
         </View>
       ) : (
-        <View pointerEvents={hole ? 'box-none' : 'auto'} style={[StyleSheet.absoluteFill, { zIndex: 5 }]} {...pan.panHandlers} {...pinchProps}>
+        <View pointerEvents={hole ? 'box-none' : 'auto'} style={[StyleSheet.absoluteFill, { zIndex: 5 }]} {...pinchProps}>
           {(hole
             ? [
                 { left: 0, top: 0, bottom: 0, right: PR + 42 },
@@ -327,7 +319,7 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
               ]
             : [{ left: 0, top: 0, right: 0, bottom: 0 }]
           ).map((box, k) => (
-            <Pressable key={k} accessible={!k && !still} accessibilityLabel={k ? undefined : 'Hiện hoặc ẩn điều khiển'} style={[{ position: 'absolute' }, box]} onPress={() => !still && focus && setUi(!ui)} />
+            <Pressable key={k} accessible={!k && !still} accessibilityLabel={k ? undefined : 'Hiện hoặc ẩn điều khiển'} style={[{ position: 'absolute' }, box]} onPress={() => !multi.current && !still && focus && setUi(!ui)} />
           ))}
           <Animated.View pointerEvents={ui ? 'box-none' : 'none'} style={[StyleSheet.absoluteFill, { opacity: fade }]}>
             <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.42)' }]} />
