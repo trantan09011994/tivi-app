@@ -1,4 +1,5 @@
 import * as SplashScreen from 'expo-splash-screen';
+import { isVod } from './src/rec/ui';
 import { StatusBar } from 'expo-status-bar';
 import { Component, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Animated, AppState, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -271,7 +272,22 @@ function Root() {
     const c = beside(E[i].ch, d);
     void E[i].tune(two === 'mo' && c.id === E[1 - i].ch.id ? beside(c, d) : c);
   }, []);
-  const full = useCallback(() => void turn(!at.current.wide), []);
+  // 3.4: video dọc của VTVgo+ (cao hơn rộng) bấm toàn màn hình thì phủ kín màn hình dọc, không xoay ngang.
+  const [upFull, setUpFull] = useState(false);
+  const upRef = useRef(false);
+  upRef.current = upFull;
+  const full = useCallback(() => {
+    const { E, main, wide } = at.current;
+    if (upRef.current) return setUpFull(false);
+    const x = E[main];
+    const sz = x.players[x.front]?.videoTrack?.size;
+    if (!wide && isVod(x.ch) && sz && sz.height > sz.width) return setUpFull(true);
+    void turn(!wide);
+  }, []);
+  useEffect(() => {
+    if (wide || two || !isVod(e.ch)) setUpFull(false);
+  }, [wide, !!two, e.ch.id]);
+  const big = wide || upFull;
 
   const { cur, next } = onAir(e.ch);
   at.current.cur = cur;
@@ -299,10 +315,10 @@ function Root() {
   const gearOn = useCallback(() => setGear(true), []);
   const gearOff = useCallback(() => (setGear(false), setToAcct(false)), []);
   const onView = useCallback(() => at.current.E.forEach((x) => x.phase !== 'off' && !x.web && void x.tune(x.ch, { pick: x.idx })), []);
-  const split = !!two && !wide;
+  const split = !!two && !big;
   const V = Math.round((P * 9) / 16);
   // Trang THVLi có lúc hỏi tuổi, đăng nhập nên cần khung cao hơn 16:9 để bấm. Đài địa phương thì khung luôn giữ nguyên cỡ.
-  const boxH = wide ? H : !two && e.web && !e.cinema && e.ch.group !== 'DP' ? Math.round(H * 0.56) : V;
+  const boxH = big ? H : !two && e.web && !e.cinema && e.ch.group !== 'DP' ? Math.round(H * 0.56) : V;
   const tall = V + ROW2;
   const open = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -317,13 +333,13 @@ function Root() {
 
   return (
     <View style={bg}>
-      <StatusBar style="light" hidden={wide} />
-      <Animated.View key="player" style={{ marginTop: wide ? 0 : insets.top, height: wide ? H : open.interpolate({ inputRange: [0, 1], outputRange: [boxH, tall * 2] }), width: W, backgroundColor: '#000', overflow: 'hidden' }}>
+      <StatusBar style="light" hidden={big} />
+      <Animated.View key="player" style={{ marginTop: big ? 0 : insets.top, height: big ? H : open.interpolate({ inputRange: [0, 1], outputRange: [boxH, tall * 2] }), width: W, backgroundColor: '#000', overflow: 'hidden' }}>
         {E.map((x, i) => (
           // Xem ngang chỉ còn khung có tiếng; khung kia vẫn giữ sẵn bên ngoài, về dọc là có ngay.
-          <Animated.View key={i} pointerEvents={i === main || dual ? 'auto' : 'none'} style={[frame, { height: split ? tall : boxH, zIndex: i === main ? 2 : 1, opacity: i === main || (dual && !wide) ? 1 : 0 }, !wide && { transform: [{ translateY: slide[i].interpolate({ inputRange: [0, 1], outputRange: [0, tall] }) }] }]}>
+          <Animated.View key={i} pointerEvents={i === main || dual ? 'auto' : 'none'} style={[frame, { height: split ? tall : boxH, zIndex: i === main ? 2 : 1, opacity: i === main || (dual && !big) ? 1 : 0 }, !big && { transform: [{ translateY: slide[i].interpolate({ inputRange: [0, 1], outputRange: [0, tall] }) }] }]}>
             <View style={{ height: split ? V : boxH, overflow: 'hidden' }}>
-              <Player e={x} wide={wide} insets={insets} title={i === main ? cur?.title : undefined} focus={i === main} aim={dual && i === aimI} dual={dual} onStep={(d) => step(i, d)} onSources={sources} onFull={full} onRec={recAt[i]} />
+              <Player e={x} wide={big} tall={upFull} insets={insets} title={i === main ? cur?.title : undefined} focus={i === main} aim={dual && i === aimI} dual={dual} onStep={(d) => step(i, d)} onSources={sources} onFull={full} onRec={recAt[i]} />
             </View>
             {split && (i === main || dual) && <FrameRow ch={x.ch} title={name(x.ch)} sound={i === main && !x.muted} aim={dual && i === aimI} onAim={() => setAim(i)} onSound={() => (i === main ? x.toggleMute() : focus(i))} onRec={recAt[i]} onClose={() => shut(i)} />}
           </Animated.View>
@@ -338,15 +354,15 @@ function Root() {
         )}
       </Animated.View>
       {/* Xem ngang thì chỉ ẩn phần dưới, xoay về dọc là có ngay, giữ nguyên chỗ đang cuộn. */}
-      <View style={wide ? { display: 'none' } : { flex: 1, overflow: 'hidden' }}>
+      <View style={big ? { display: 'none' } : { flex: 1, overflow: 'hidden' }}>
         <RecBar open={pick} two={two || recCh === e.ch.id ? undefined : openTwo} hide={two ? [e.ch.id, ...(dual ? [o.ch.id] : [])] : NONE} />
         {/* Hai khung đã có hàng tên riêng, nhường chỗ cho danh sách kênh. */}
         {!two && <Info ch={e.ch} cur={cur} next={next} now={now} onRec={record} />}
         <Tabs tab={tab} setTab={setTab} W={P} onGear={gearOn} onApps={appsOn} />
         <Pages tab={tab} W={P}>
-          <Grid W={P} bottom={insets.bottom} active={E[aimI].ch} other={dual ? E[1 - aimI].ch : undefined} show={!wide && !gear && tab === 0} onAir={onAir} pick={pick} hold={hold} />
-          <Plus W={P} bottom={insets.bottom} show={!wide && !gear && tab === 1} onPlay={play} onAcct={acctOn} />
-          <Schedule epg={epg} load={loadDay} active={e.ch} now={now} bottom={insets.bottom} show={!wide && !gear && tab === 2} onRec={recRow} onReplay={replayRow} />
+          <Grid W={P} bottom={insets.bottom} active={E[aimI].ch} other={dual ? E[1 - aimI].ch : undefined} show={!big && !gear && tab === 0} onAir={onAir} pick={pick} hold={hold} />
+          <Plus W={P} bottom={insets.bottom} show={!big && !gear && tab === 1} onPlay={play} onAcct={acctOn} />
+          <Schedule epg={epg} load={loadDay} active={e.ch} now={now} bottom={insets.bottom} show={!big && !gear && tab === 2} onRec={recRow} onReplay={replayRow} />
         </Pages>
         <Settings open={gear} close={gearOff} W={P} bottom={insets.bottom} onView={onView} toAcct={toAcct} />
         <VtvgoKeep />

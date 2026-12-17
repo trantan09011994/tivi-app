@@ -29,8 +29,9 @@ export const I = {
   desk: 'M3 5h18v11H3zM8 20h8M12 16v4',
   phone: 'M8 3h8a1 1 0 011 1v16a1 1 0 01-1 1H8a1 1 0 01-1-1V4a1 1 0 011-1zM11 18h2',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
+  tv: 'M4 6h16a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1V7a1 1 0 011-1zM8 21h8M9 3l3 3 3-3',
   down: 'M12 3v12M7.5 10.5L12 15l4.5-4.5M5 19h14',
-  gear: 'M12 15a3 3 0 100-6 3 3 0 000 6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1',
+  gear: 'M12 15.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z',
 };
 export const Shield = ({ on, size = 15 }: { on: boolean; size?: number }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24">
@@ -151,7 +152,7 @@ export function History({ close, open, top, bottom }: { close: () => void; open:
 }
 
 // Bảng aA của trang (như Safari): cỡ chữ, bản máy tính, tắt chặn cho trang này, dấu trang, lịch sử.
-export function PageMenu({ url, desk, priv, close, onDesk, onHistory, onMark, onExit, onMedia, marked, bottom }: { url: string; desk: boolean; priv: boolean; close: () => void; onDesk: () => void; onHistory: () => void; onMark: () => void; onExit: () => void; onMedia: () => void; marked: boolean; bottom: number }) {
+export function PageMenu({ url, desk, priv, close, onDesk, onHistory, onMark, onExit, onMedia, onSettings, marked, bottom }: { url: string; desk: boolean; priv: boolean; close: () => void; onDesk: () => void; onHistory: () => void; onMark: () => void; onExit: () => void; onMedia: () => void; onSettings: () => void; marked: boolean; bottom: number }) {
   const b = useB();
   const h = hostOf(url);
   const off = b.allow.includes(h);
@@ -160,6 +161,17 @@ export function PageMenu({ url, desk, priv, close, onDesk, onHistory, onMark, on
     <Press label="Đóng bảng" onPress={close} style={[StyleSheet.absoluteFill, { zIndex: 30, justifyContent: 'flex-end' }]}>
       <Rise>
       <Glass r={22} style={{ marginHorizontal: 10, marginBottom: bottom + 120, padding: 12, gap: 10 }}>
+        {/* 3.4: hai nút lớn trên cùng: về phần xem Tivi và Cài đặt trình duyệt. */}
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <Press label="Về Xem Tivi" onPress={onExit} style={st.big2}>
+            <Ico d={I.tv} size={22} />
+            <Text style={{ fontSize: 14, fontWeight: '700' }}>Về Tivi</Text>
+          </Press>
+          <Press label="Cài đặt trình duyệt" onPress={onSettings} style={st.big2}>
+            <Ico d={I.gear} size={22} />
+            <Text style={{ fontSize: 14, fontWeight: '700' }}>Cài đặt</Text>
+          </Press>
+        </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Press label="Chữ nhỏ hơn" onPress={() => z(-10)} style={[st.btn, { flex: 1 }]}><Text style={{ fontSize: 13, fontWeight: '700' }}>A</Text></Press>
           <Text style={{ width: 56, textAlign: 'center', fontWeight: '700' }}>{b.zoom}%</Text>
@@ -187,10 +199,6 @@ export function PageMenu({ url, desk, priv, close, onDesk, onHistory, onMark, on
         <Press label="Lịch sử" onPress={onHistory} style={st.line2}>
           <Ico d={I.clock} size={19} />
           <Text style={{ flex: 1 }}>Lịch sử</Text>
-        </Press>
-        <Press label="Về Xem Tivi" onPress={onExit} style={st.line2}>
-          <Ico d={I.back} size={19} />
-          <Text style={{ flex: 1 }}>Về Xem Tivi</Text>
         </Press>
         {priv && <Text style={st.note}>Tab riêng tư: không ghi lịch sử, cookie mất khi đóng tab.</Text>}
       </Glass>
@@ -464,5 +472,6 @@ export const st = StyleSheet.create({
   srow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingVertical: 8 },
   sep: { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.16)' },
   mtile: { width: 54, height: 54, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
+  big2: { flex: 1, height: 64, borderRadius: 16, alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: 'rgba(255,255,255,0.08)' },
   chipOn: { backgroundColor: 'rgba(255,255,255,0.14)', borderColor: 'rgba(255,255,255,0.4)' },
 });

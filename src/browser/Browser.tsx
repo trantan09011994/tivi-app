@@ -1,12 +1,13 @@
+import { BlurView } from 'expo-blur';
 import { memo, useEffect, useRef, useState } from 'react';
 import { Alert, Animated, Dimensions, PanResponder, Easing, Keyboard, LayoutAnimation, Linking, ScrollView, Share, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { WebView, WebViewNavigation } from 'react-native-webview';
 import { Press, tap, Text } from '../ui';
-import { Media, noDownload, SCAN_JS, size, useJobs } from './dl';
+import { download, kindOf, Media, noDownload, SCAN_JS, size, useJobs } from './dl';
 import { ACC, Downloads, Glass, GREY, History, I, Ico, MediaList, PageMenu, Rise, Settings, Shield, st as ps } from './parts';
-import { bstate, ENGINES, hasRules, healPacks, HOME, hostOf, loaded, packs, refresh, setB, suggest, Tab, useB, visit } from './store';
+import { bstate, ENGINES, setAllow, hasRules, healPacks, HOME, hostOf, loaded, packs, refresh, setB, suggest, Tab, useB, visit } from './store';
 
 // Trình duyệt (3.2): WKWebView thuần như Safari (không chèn mã chặn nào vào trang) + bộ chặn nội dung của chính iPhone.
 // Giao diện kiểu Safari iOS: thanh địa chỉ nổi ở dưới, cuộn xuống thu gọn, cuộn lên hiện lại; lùi, tới, chia sẻ, aA,
@@ -33,7 +34,9 @@ const TILES = ['#1e6fd9', '#d93025', '#188038', '#a142f4', '#e37400', '#12b5cb',
 const tile = (u: string) => TILES[[...hostOf(u)].reduce((n, c) => n + c.charCodeAt(0), 0) % TILES.length];
 // Số tab giữ sống cùng lúc (đổi qua lại không tải lại, giữ nguyên chỗ đang đọc và nút Lùi).
 // Chặn cửa sổ trang tự mở: chỉ cho window.open ngay sau khi người xem chạm (1 giây), như Safari.
-const POPUP_JS = `(function(){var t=0;['touchstart','pointerdown','click','keydown'].forEach(function(e){document.addEventListener(e,function(){t=Date.now()},true)});var o=window.open;window.open=function(){return Date.now()-t<1000?o.apply(window,arguments):null};})();true;`;
+// Trang tự đổi địa chỉ không tải lại (pushState, trang kiểu ứng dụng): báo app để nút Lùi sáng và ô địa chỉ đúng.
+const NAV_JS = `(function(){function s(){setTimeout(function(){try{window.ReactNativeWebView.postMessage(JSON.stringify({xt:'nav',url:location.href,title:document.title}))}catch(e){}},50)}var p=history.pushState;history.pushState=function(){var r=p.apply(this,arguments);s();return r};window.addEventListener('popstate',s);window.addEventListener('hashchange',s);})();true;`;
+const POPUP_JS = `(function(){var t=0;['touchstart','pointerdown','click','keydown'].forEach(function(e){document.addEventListener(e,function(){t=Date.now()},true)});var o=window.open;window.open=function(){return Date.now()-t<1500?o.apply(window,arguments):null};})();true;`;
 
 const toUrl = (t: string) => {
   const x = t.trim();
@@ -44,17 +47,23 @@ const toUrl = (t: string) => {
 };
 const zoomJs = (z: number) => `try{document.documentElement.style.webkitTextSizeAdjust='${z}%'}catch(e){};true;`;
 
+// Xanh của nút Safari (chế độ tối).
+const BLUE = '#0a84ff';
 const TabsIco = () => (
-  <Svg width={22} height={22} viewBox="0 0 24 24">
-    <Rect x={4} y={7} width={13} height={13} rx={3} stroke="#fff" strokeWidth={2} fill="none" />
-    <Path d="M8 4h9a3 3 0 013 3v9" stroke="#fff" strokeWidth={2} fill="none" strokeLinecap="round" />
+  <Svg width={24} height={24} viewBox="0 0 24 24">
+    <Rect x={4} y={7} width={13} height={13} rx={3} stroke={BLUE} strokeWidth={2} fill="none" />
+    <Path d="M8 4h9a3 3 0 013 3v9" stroke={BLUE} strokeWidth={2} fill="none" strokeLinecap="round" />
   </Svg>
 );
 
 // Trang không mở được: báo bằng tiếng Việt, có nút Thử lại (thay cho lỗi thô của iPhone).
-function Oops({ code, url, retry }: { code: number; url: string; retry: () => void }) {
+function Oops({ code, url, retry, unblock }: { code: number; url: string; retry: () => void; unblock?: () => void }) {
   const [t, sub] =
-    code === -1009
+    code === 104 || code === 102
+      ? ['Trang bị chặn', 'Bộ chặn quảng cáo đang chặn địa chỉ này (thường là link chuyển hướng hoặc link rút gọn). Bấm Mở không chặn nếu đây là trang bạn muốn vào.']
+      : code === -1022
+        ? ['Trang chưa an toàn', 'Trang dùng http không mã hóa.']
+      : code === -1009
       ? ['Không có mạng', 'iPhone đang không kết nối Internet. Bật Wi-Fi hoặc dữ liệu di động rồi thử lại.']
       : code === -1003
         ? ['Không tìm thấy trang', 'Tên trang có thể gõ sai, hoặc DNS (1.1.1.1) đang không trả lời.']
@@ -72,6 +81,11 @@ function Oops({ code, url, retry }: { code: number; url: string; retry: () => vo
       <Press label="Thử lại" onPress={retry} style={{ marginTop: 6, paddingHorizontal: 26, height: 44, borderRadius: 22, backgroundColor: ACC, justifyContent: 'center' }}>
         <Text style={{ fontSize: 16, fontWeight: '700' }}>Thử lại</Text>
       </Press>
+      {!!unblock && (
+        <Press label="Mở không chặn" onPress={unblock} style={{ paddingHorizontal: 22, height: 40, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)', justifyContent: 'center' }}>
+          <Text style={{ fontSize: 15, fontWeight: '700', color: ACC }}>Mở không chặn trang này</Text>
+        </Press>
+      )}
     </View>
   );
 }
@@ -98,13 +112,15 @@ type PageProps = {
   autoplay: boolean;
   deskAll: boolean;
   onMedia: (id: number, list: Media[]) => void;
+  onFile: (url: string, page: string) => void;
 };
 // Một tab: một WKWebView. Tab không xem thì ẩn nhưng vẫn sống (tối đa LIVE tab).
 // Tạo lại (ở địa chỉ đang xem) chỉ khi đổi bản máy tính/di động, bật/tắt chặn, đổi trang ngoại lệ. Danh sách chặn
 // cập nhật ngầm thì áp cho tab mở sau, không tải lại trang đang đọc.
-const Page = memo(function Page({ tab, active, block, zoom, popups, bottomPad, set, onNav, onScrollY, onNewTab, autoplay, deskAll, onMedia }: PageProps) {
+const Page = memo(function Page({ tab, active, block, zoom, popups, bottomPad, set, onNav, onScrollY, onNewTab, autoplay, deskAll, onMedia, onFile }: PageProps) {
   const lastY = useRef(0);
   const lastPct = useRef(0);
+  const failed = useRef('');
   const ua = `XTWeb${block ? ' XTNoAds' : ''} ${UA_TAIL}`;
   const ref = useRef<WebView<object>>(null);
   // Địa chỉ nạp chỉ lấy lúc tạo tab; sau đó trang tự đi, app chỉ đọc địa chỉ để hiện (đổi source là WebView tải lại).
@@ -129,11 +145,12 @@ const Page = memo(function Page({ tab, active, block, zoom, popups, bottomPad, s
         allowsPictureInPictureMediaPlayback
         allowsFullscreenVideo
         mediaPlaybackRequiresUserAction={!autoplay}
-        injectedJavaScriptBeforeContentLoaded={popups ? POPUP_JS : undefined}
+        injectedJavaScriptBeforeContentLoaded={popups ? NAV_JS + POPUP_JS : NAV_JS}
         onMessage={(e) => {
           try {
             const m = JSON.parse(e.nativeEvent.data);
             if (m?.xt === 'media') onMedia(tab.id, m.list ?? []);
+            else if (m?.xt === 'nav') onNav(tab.id, { back: true }, m.url, m.title);
           } catch {}
         }}
         allowsLinkPreview
@@ -158,7 +175,13 @@ const Page = memo(function Page({ tab, active, block, zoom, popups, bottomPad, s
         }}
         contentInset={{ bottom: bottomPad }}
         onOpenWindow={(e) => onNewTab(e.nativeEvent.targetUrl)}
-        renderError={(_d, code) => <Oops code={Number(code)} url={tab.url} retry={() => ref.current?.reload()} />}
+        renderError={(_d, code) => <Oops code={Number(code)} url={failed.current || tab.url} retry={() => ref.current?.reload()} unblock={block ? () => setAllow(hostOf(failed.current || tab.url), true) : undefined} />}
+        onError={(e) => void (failed.current = e.nativeEvent.url)}
+        onFileDownload={(e) => {
+          // Link tải tệp (máy chủ báo là tệp đính kèm): chuyển sang Tải về.
+          const u = e.nativeEvent.downloadUrl;
+          if (u) onFile(u, tab.url);
+        }}
         onShouldStartLoadWithRequest={(r) => {
           // Liên kết ra app khác (gọi điện, App Store, Zalo…): theo Cài đặt, hỏi trước hoặc mở luôn.
           if (/^(https?|about|blob|data|file):/i.test(r.url)) return true;
@@ -187,6 +210,13 @@ export function Browser({ onBack }: { onBack: () => void }) {
   const [panel, setPanel] = useState<'' | 'menu' | 'hist' | 'set' | 'media' | 'dl'>('');
   const [found, setFound] = useState<Record<number, Media[]>>({});
   const onMedia = useRef((id: number, l: Media[]) => setFound((f) => ({ ...f, [id]: l }))).current;
+  const onFile = useRef((url: string, page: string) => {
+    if (noDownload(page)) return Alert.alert('Không hỗ trợ tải', 'Trang này không cho tải tệp ra ngoài.');
+    const name = decodeURIComponent(url.split('?')[0].split('/').pop() || 'tệp');
+    const m: Media = { url, kind: kindOf(url) ?? 'file', name };
+    if (!bstate().dlAsk) return void download(m, page);
+    Alert.alert('Tải tệp này?', `${name}\nTừ ${hostOf(url)}`, [{ text: 'Thôi', style: 'cancel' }, { text: 'Tải', onPress: () => void download(m, page) }]);
+  }).current;
   const jobs = useJobs();
   const going = jobs.filter((j) => j.state === 'tai');
   const [toast, setToast] = useState('');
@@ -225,6 +255,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
     return () => [up, show, hide, hide2].forEach((x) => x.remove());
   }, []);
   const shown = useRef(true);
+  const [up, setUp] = useState(true);
   const tab = b.tabs[b.cur] ?? b.tabs[0];
   const nav = navs[tab.id] ?? { back: false, fwd: false, loading: false, pct: 0 };
   const web = () => refs.get(tab.id) ?? null;
@@ -274,6 +305,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
   const show = (v: boolean) => {
     if (shown.current === v) return;
     shown.current = v;
+    setUp(v);
     Animated.timing(bar, { toValue: v ? 1 : 0, duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   };
   const setTabBy = (id: number, p: Partial<Tab>) => setB({ tabs: bstate().tabs.map((t) => (t.id === id ? { ...t, ...p } : t)) });
@@ -325,7 +357,10 @@ export function Browser({ onBack }: { onBack: () => void }) {
   const clearData = () => refs.forEach((r) => (r as unknown as { clearCache?: (all: boolean) => void } | null)?.clearCache?.(true));
 
   const H = 50;
-  const lift = bar.interpolate({ inputRange: [0, 1], outputRange: [H + 8, 0] });
+  // Thanh Safari: cao FULL khi hiện, thu lại còn MINI (dòng tên trang) khi cuộn.
+  const FULL = 108;
+  const MINI = 26;
+  const lift = bar.interpolate({ inputRange: [0, 1], outputRange: [FULL - MINI, 0] });
   const sug = edit !== null && typed && b.sugg ? suggest(edit) : [];
   // Mục ưa thích: dấu trang trước, rồi vài trang hay dùng.
   const favs = [...b.marks, ...FAVS.filter((f) => !b.marks.some((m) => hostOf(m.url) === hostOf(f.url)))].slice(0, 16);
@@ -337,7 +372,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
       <View style={{ flex: 1 }}>
         {ready &&
           live.map((t) => (
-            <Page key={`${t.id}-${b.block ? 1 : 0}-${t.desk || b.deskAll ? 1 : 0}-${b.allow.join(',')}`} tab={t} active={t.id === tab.id} block={b.block} zoom={b.zoom} popups={b.popups} bottomPad={H + insets.bottom + 8} set={setRef} onNav={onNav} onScrollY={onScrollY} onNewTab={onNewTab} autoplay={b.autoplay} deskAll={b.deskAll} onMedia={onMedia} />
+            <Page key={`${t.id}-${b.block ? 1 : 0}-${t.desk || b.deskAll ? 1 : 0}-${b.allow.join(',')}`} tab={t} active={t.id === tab.id} block={b.block} zoom={b.zoom} popups={b.popups} bottomPad={FULL + insets.bottom} set={setRef} onNav={onNav} onScrollY={onScrollY} onNewTab={onNewTab} autoplay={b.autoplay} deskAll={b.deskAll} onMedia={onMedia} onFile={onFile} />
           ))}
         {warming && <WebView key={warmKey} source={{ html: '<html></html>' }} applicationNameForUserAgent={`XTWeb XTNoAds ${UA_TAIL}`} style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }} />}
         {!ready && (
@@ -349,11 +384,10 @@ export function Browser({ onBack }: { onBack: () => void }) {
       </View>
       {/* Hết trang để lùi: vuốt từ mép trái về Tivi (còn trang thì iPhone tự lùi trang như Safari). */}
       {ready && !nav.back && edit === null && !grid && !panel && <View style={{ position: 'absolute', left: 0, top: insets.top, bottom: insets.bottom + 120, width: 16, zIndex: 4 }} {...edge.panHandlers} />}
-      {nav.loading && nav.pct < 1 && <View style={{ position: 'absolute', top: insets.top, left: 0, height: 2, width: `${Math.max(6, nav.pct * 100)}%`, backgroundColor: ACC }} />}
 
       {(going.length > 0 || !!toast) && edit === null && !grid && (
         <Rise>
-          <Press label="Mục đã tải" onPress={() => setPanel('dl')} style={[st.pill, { bottom: insets.bottom + H * 2 + 28 }]}>
+          <Press label="Mục đã tải" onPress={() => setPanel('dl')} style={[st.pill, { bottom: insets.bottom + FULL + 10 }]}>
             <Ico d={I.down} size={15} color={toast && !going.length ? '#30d158' : ACC} />
             <Text style={{ fontSize: 13, fontWeight: '700' }}>
               {going.length ? `Đang tải ${going.length} mục · ${going.some((j) => j.total > 0) ? `${Math.round((going.reduce((a, j) => a + j.got, 0) / Math.max(1, going.reduce((a, j) => a + j.total, 0))) * 100)}%` : size(going.reduce((a, j) => a + j.got, 0))}` : toast}
@@ -362,36 +396,46 @@ export function Browser({ onBack }: { onBack: () => void }) {
         </Rise>
       )}
 
-      {/* Thanh dưới kiểu Safari: ô địa chỉ nổi + hàng nút. */}
-      <Animated.View style={{ position: 'absolute', left: 10, right: 10, bottom: insets.bottom + 6, transform: [{ translateY: lift }], opacity: edit === null ? 1 : 0 }} pointerEvents={edit === null ? 'auto' : 'none'}>
-        <Glass r={24} style={[{ paddingVertical: 6, paddingHorizontal: 8, gap: 6 }, tab.priv && { borderColor: 'rgba(150,160,255,0.35)' }]}>
+      {/* 3.4: thanh dưới y như Safari: cố định sát đáy, tràn hết chiều ngang, ô địa chỉ trong thanh, 5 nút xanh bên dưới.
+          Cuộn xuống thì thu lại còn dòng tên trang nhỏ; chạm dòng đó hoặc cuộn lên là hiện lại. */}
+      <Animated.View style={[st.dock, { height: FULL + insets.bottom, transform: [{ translateY: lift }], opacity: edit === null ? 1 : 0 }]} pointerEvents={edit === null ? 'box-none' : 'none'}>
+        <BlurView intensity={50} tint="dark" style={StyleSheet.absoluteFill} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: tab.priv ? 'rgba(28,30,48,0.86)' : 'rgba(22,22,24,0.84)' }]} />
+        <View style={st.hair} />
+        <Animated.View style={{ opacity: bar }} pointerEvents={up ? 'auto' : 'none'}>
           <View style={st.url}>
-              <Press label="Bảng trang" onPress={() => setPanel('menu')} style={{ paddingRight: 4, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Text style={{ fontSize: 13, fontWeight: '800' }}>
-                  a<Text style={{ fontSize: 17, fontWeight: '800' }}>A</Text>
-                </Text>
-                <Shield on={b.block && !b.allow.includes(hostOf(tab.url))} />
+            <Press label="Bảng trang" onPress={() => setPanel('menu')} style={{ paddingRight: 4, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Text style={{ fontSize: 13, fontWeight: '800' }}>
+                a<Text style={{ fontSize: 17, fontWeight: '800' }}>A</Text>
+              </Text>
+              <Shield on={b.block && !b.allow.includes(hostOf(tab.url))} />
+            </Press>
+            <Press label="Sửa địa chỉ" onPress={() => (setTyped(false), setEdit(tab.url))} style={{ flex: 1, height: 44, justifyContent: 'center' }}>
+              <Text style={{ fontSize: 16, textAlign: 'center' }} numberOfLines={1}>{tab.priv ? 'Riêng tư · ' : ''}{hostOf(tab.url) || (tab.url === 'about:blank' ? 'Tìm kiếm hoặc nhập tên trang web' : tab.url)}</Text>
+            </Press>
+            {!!found[tab.id]?.length && !nav.loading && (
+              <Press label={`Tải về: ${found[tab.id].length} mục trên trang`} onPress={() => setPanel('media')} style={{ padding: 4 }}>
+                <Ico d={I.down} size={17} color={BLUE} />
               </Press>
-              <Press label="Sửa địa chỉ" onPress={() => (setTyped(false), setEdit(tab.url))} style={{ flex: 1, height: 42, justifyContent: 'center' }}>
-                <Text style={{ fontSize: 15, fontWeight: '600', textAlign: 'center' }} numberOfLines={1}>{tab.priv ? 'Riêng tư · ' : ''}{hostOf(tab.url) || tab.url}</Text>
-              </Press>
-              {!!found[tab.id]?.length && !nav.loading && (
-                <Press label={`Tải về: ${found[tab.id].length} mục trên trang`} onPress={() => setPanel('media')} style={{ padding: 4 }}>
-                  <Ico d={I.down} size={17} color={ACC} />
-                </Press>
-              )}
-              <Press label={nav.loading ? 'Dừng tải' : 'Tải lại'} onPress={() => (nav.loading ? web()?.stopLoading() : web()?.reload())} style={{ padding: 4 }}>
-                <Ico d={nav.loading ? I.stop : I.reload} size={17} />
-              </Press>
-            </View>
+            )}
+            <Press label={nav.loading ? 'Dừng tải' : 'Tải lại'} onPress={() => (nav.loading ? web()?.stopLoading() : web()?.reload())} style={{ padding: 4 }}>
+              <Ico d={nav.loading ? I.stop : I.reload} size={17} />
+            </Press>
+            {nav.loading && nav.pct < 1 && <View pointerEvents="none" style={{ position: 'absolute', left: 8, bottom: 0, height: 2.5, borderRadius: 2, width: `${Math.max(4, nav.pct * 96)}%`, backgroundColor: BLUE }} />}
+          </View>
           <View style={st.tools}>
-            <Press label="Lùi" onPress={() => web()?.goBack()} style={st.tool}><Ico d={I.back} on={nav.back} /></Press>
-            <Press label="Tới" onPress={() => web()?.goForward()} style={st.tool}><Ico d={I.fwd} on={nav.fwd} /></Press>
-            <Press label="Chia sẻ" onPress={() => void Share.share({ url: tab.url, message: tab.url }).catch(() => {})} style={st.tool}><Ico d={I.share} /></Press>
-            <Press label="Lịch sử và dấu trang" onPress={() => setPanel('hist')} style={st.tool}><Ico d={I.book} color={marked ? ACC : '#fff'} /></Press>
+            <Press label="Lùi" onPress={() => web()?.goBack()} style={st.tool}><Ico d={I.back} size={24} color={BLUE} on={nav.back} /></Press>
+            <Press label="Tới" onPress={() => web()?.goForward()} style={st.tool}><Ico d={I.fwd} size={24} color={BLUE} on={nav.fwd} /></Press>
+            <Press label="Chia sẻ" onPress={() => void Share.share({ url: tab.url, message: tab.url }).catch(() => {})} style={st.tool}><Ico d={I.share} size={24} color={BLUE} /></Press>
+            <Press label="Lịch sử và dấu trang" onPress={() => setPanel('hist')} style={st.tool}><Ico d={I.book} size={24} color={BLUE} /></Press>
             <Press label="Các tab" onPress={() => (setPrivView(!!tab.priv), setGrid(true))} style={st.tool}><TabsIco /></Press>
           </View>
-        </Glass>
+        </Animated.View>
+        <Animated.View style={[st.mini, { opacity: bar.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }]} pointerEvents={up ? 'none' : 'auto'}>
+          <Press label="Hiện thanh địa chỉ" onPress={() => show(true)} style={{ alignItems: 'center', height: MINI, justifyContent: 'center' }}>
+            <Text style={{ fontSize: 13, color: '#e5e5ea' }} numberOfLines={1}>{hostOf(tab.url)}</Text>
+          </Press>
+        </Animated.View>
       </Animated.View>
 
       {/* Gõ địa chỉ kiểu Safari: ô nằm ngay trên bàn phím, phía trên là Mục ưa thích hoặc gợi ý. */}
@@ -464,6 +508,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
           onMark={() => (mark(), setPanel(''))}
           onHistory={() => setPanel('hist')}
           onExit={onBack}
+          onSettings={() => setPanel('set')}
           onMedia={() => {
             setPanel('media');
             web()?.injectJavaScript(SCAN_JS);
@@ -489,16 +534,18 @@ export function Browser({ onBack }: { onBack: () => void }) {
             ))}
           </ScrollView>
           </Rise>
-          <Glass r={24} style={{ position: 'absolute', left: 10, right: 10, bottom: insets.bottom + 6, height: 54, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, gap: 4 }}>
+          <View style={[st.dock, { height: 56 + insets.bottom, paddingBottom: insets.bottom, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 4 }]}>
+            <BlurView intensity={50} tint="dark" style={StyleSheet.absoluteFill} />
+            <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(22,22,24,0.84)' }]} />
+            <View style={st.hair} />
             <Press label="Về Xem Tivi" onPress={onBack} style={[st.tool, { width: 62, flexDirection: 'row', gap: 4 }]}><TvIco /><Text style={{ color: GREY, fontWeight: '600', fontSize: 13 }}>Tivi</Text></Press>
-            <Press label="Cài đặt trình duyệt" onPress={() => setPanel('set')} style={st.tool}><Ico d={I.gear} /></Press>
             <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
               <Press label="Tab riêng tư" onPress={() => setPrivView(true)} style={[ps.chip, privView && ps.chipOn]}><Text style={{ fontSize: 13, fontWeight: '700' }}>Riêng tư</Text></Press>
               <Press label="Tab thường" onPress={() => setPrivView(false)} style={[ps.chip, !privView && ps.chipOn]}><Text style={{ fontSize: 13, fontWeight: '700' }}>{b.tabs.filter((t) => !t.priv).length} tab</Text></Press>
             </View>
             <Press label="Tab mới" onPress={freshTab} style={st.tool}><Ico d={I.plus} /></Press>
-            <Press label="Xong" onPress={() => setGrid(false)} style={[st.tool, { width: 52 }]}><Text style={{ color: ACC, fontWeight: '700', fontSize: 15 }}>Xong</Text></Press>
-          </Glass>
+            <Press label="Xong" onPress={() => setGrid(false)} style={[st.tool, { width: 52 }]}><Text style={{ color: BLUE, fontWeight: '700', fontSize: 16 }}>Xong</Text></Press>
+          </View>
         </View>
       )}
 
@@ -523,8 +570,11 @@ export function Browser({ onBack }: { onBack: () => void }) {
 
 const st = StyleSheet.create({
   pill: { position: 'absolute', alignSelf: 'center', zIndex: 15, flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: 'rgba(28,28,30,0.95)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
-  url: { height: 42, borderRadius: 14, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(255,255,255,0.08)' },
-  tools: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 6 },
+  dock: { position: 'absolute', left: 0, right: 0, bottom: 0, overflow: 'hidden', zIndex: 10 },
+  hair: { position: 'absolute', top: 0, left: 0, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(255,255,255,0.18)' },
+  mini: { position: 'absolute', top: 0, left: 0, right: 0 },
+  url: { height: 44, marginTop: 8, marginHorizontal: 12, borderRadius: 12, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(118,118,128,0.24)', overflow: 'hidden' },
+  tools: { flexDirection: 'row', justifyContent: 'space-around', height: 52, alignItems: 'center', paddingHorizontal: 4 },
   tool: { width: 44, height: 36, alignItems: 'center', justifyContent: 'center' },
   h: { fontSize: 20, fontWeight: '800', marginBottom: 8, marginTop: 4 },
   fav: { width: 60, height: 60, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },

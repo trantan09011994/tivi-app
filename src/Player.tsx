@@ -16,9 +16,9 @@ import { Icon, Marquee, Press, tap, Text } from './ui';
 // Tự phóng khi phim có viền đen (xem ngang). Chỉnh số ở đây.
 export const ZOOM = { scanMs: 1500, inMs: 10000, outMs: 5000, gapMs: 60000 };
 
-type Props = { e: ReturnType<typeof useEngine>; wide: boolean; insets: EdgeInsets; title?: string; onStep: (d: number) => void; onSources: () => void; onFull: () => void; onRec: () => void; focus: boolean; aim?: boolean; dual: boolean };
+type Props = { e: ReturnType<typeof useEngine>; wide: boolean; tall?: boolean; insets: EdgeInsets; title?: string; onStep: (d: number) => void; onSources: () => void; onFull: () => void; onRec: () => void; focus: boolean; aim?: boolean; dual: boolean };
 
-export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRec, focus, aim, dual }: Props) {
+export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull, onRec, focus, aim, dual }: Props) {
   const glass = useGlass();
   const sq = glass ? [st.sq, G.btn] : st.sq;
   const pill = glass ? [st.pill, G.btn] : st.pill;
@@ -151,11 +151,11 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
     e.pageBars.current = scanPage ? (b: number) => feed.current(b) : null;
     e.js(e.web, `window.__xtScan&&__xtScan(${scanPage})`);
   }, [scanPage, e.web]);
-  const level = wide ? (user ?? (bars > 0 ? 1 : 0)) : 0;
+  const level = wide && !tall ? (user ?? (bars > 0 ? 1 : 0)) : 0;
   const zoom = level > 0;
   // Video đài là khung 16:9.
   // Mức 2 (kín): phần phim lấp đầy màn hình, cắt dải đen và chút mép (có thể lẹm logo, tên chương trình).
-  // Mức 1 (vừa): phóng tới khi hết viền đen hoặc chạm mép màn hình, cái nào tới trước, không cắt hình.
+  // Mức 1 (vừa): phóng tới sát mép đảo động (vùng an toàn ngang); máy không có đảo động thì tới khi hết viền đen.
   // Không đo được viền (phóng tay) thì mức 1 lấy giữa gốc và kín.
   const fill = (() => {
     if (!box.w || !box.h || !level) return 1;
@@ -163,6 +163,9 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
     const dh = (dw * 9) / 16;
     const full = Math.max(box.w / dw, box.h / (dh * (1 - 2 * bars)));
     if (level >= 2) return full;
+    // 3.4: mức giữa phóng tới đúng mép vùng an toàn ngang, tức là sát mép đảo động (Dynamic Island), không lấn vào.
+    const safe = (box.w - 2 * Math.max(insets.left, insets.right)) / dw;
+    if (safe > 1.01) return Math.min(full, safe);
     const fit = Math.min(box.w / dw, box.h / (dh * (1 - 2 * bars)));
     return bars > 0 && fit > 1.01 ? fit : 1 + (full - 1) / 2;
   })();
@@ -263,7 +266,7 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
             player={p}
             style={StyleSheet.absoluteFill}
             nativeControls={false}
-            contentFit="contain"
+            contentFit={tall ? 'cover' : 'contain'}
             allowsPictureInPicture={canPip}
             startsPictureInPictureAutomatically={canPip && focus && e.front === i && !e.web}
           />
