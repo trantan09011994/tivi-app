@@ -14,6 +14,8 @@ import { isVod, RecButton, RecChip } from './rec/ui';
 import { Icon, Marquee, Press, tap, Text } from './ui';
 
 // Tự phóng khi phim có viền đen (xem ngang). Chỉnh số ở đây.
+// Độ đậm nền đen của 4 nút trong khung và nút Nguồn (0 = trong suốt hẳn, 1 = đen đặc).
+export const BTN_DARK = 0.45;
 export const ZOOM = { scanMs: 1500, inMs: 10000, outMs: 5000, gapMs: 60000 };
 
 type Props = { e: ReturnType<typeof useEngine>; wide: boolean; tall?: boolean; insets: EdgeInsets; title?: string; onStep: (d: number) => void; onSources: () => void; onFull: () => void; onRec: () => void; focus: boolean; aim?: boolean; dual: boolean };
@@ -481,8 +483,8 @@ const st = StyleSheet.create({
   mid: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 70 },
   bottom: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   round: { width: 50, height: 50, borderRadius: 25, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
-  sq: { width: 42, height: 42, borderRadius: 13, backgroundColor: 'rgba(0,0,0,0.45)', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: 'rgba(0,0,0,0.45)', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.12)' },
+  sq: { width: 42, height: 42, borderRadius: 13, backgroundColor: `rgba(0,0,0,${BTN_DARK})`, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: `rgba(0,0,0,${BTN_DARK})`, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.12)' },
   pillT: { fontSize: 13, fontWeight: '700' },
   tm: { fontSize: 12, fontWeight: '600', color: '#eceef0', fontVariant: ['tabular-nums'] },
   webBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(30,32,35,0.6)', alignItems: 'center', justifyContent: 'center' },
