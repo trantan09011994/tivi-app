@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Animated, Easing, FlatList, Image, Pressable, ScrollView, ScrollViewInstance, StyleSheet, TextInput, View } from 'react-native';
-import { planOk, req, vodFree } from './api';
+import { isHidden, loadHidden, markVod, planOk, req, vodFree, vodPlays } from './api';
 import { Channel, replay } from './channels';
 import { T } from './theme';
 import { G, useGlass } from './glass';
@@ -50,11 +50,12 @@ export async function searchVod(q: string): Promise<Vod[]> {
 }
 // Bỏ video thuộc gói chưa mua (dùng cho kết quả tìm và danh sách tập).
 async function keepOk(items: Vod[]): Promise<Vod[]> {
-  const sample = new Map<string, string>();
-  for (const v of items) for (const p of v.plans ?? []) if (!sample.has(p)) sample.set(p, v.id);
+  await loadHidden();
+  const sample = new Map<string, string[]>();
+  for (const v of items) for (const p of v.plans ?? []) sample.set(p, [...(sample.get(p) ?? []), v.id].slice(0, 2));
   const ok = new Map<string, boolean | null>();
   await Promise.all([...sample].map(async ([p, id]) => ok.set(p, await planOk(p, id))));
-  return items.filter((v) => !v.plans || v.plans.some((p) => ok.get(p) !== false));
+  return items.filter((v) => !isHidden(v.id) && (!v.plans || v.plans.some((p) => ok.get(p) !== false)));
 }
 async function loadShelf(): Promise<Row[]> {
   // 2.7: đủ mọi trang của trang chủ VTVgo (6 trang, khoảng 60 hàng), không chỉ 3 trang đầu.
@@ -111,12 +112,13 @@ async function loadShelf(): Promise<Row[]> {
 let hidden = 0;
 export const hiddenCount = () => hidden;
 async function dropLocked(rows: Row[]): Promise<Row[]> {
-  const sample = new Map<string, string>();
-  for (const r of rows) for (const v of r.items) for (const p of v.plans ?? []) if (!sample.has(p)) sample.set(p, v.id);
+  await loadHidden();
+  const sample = new Map<string, string[]>();
+  for (const r of rows) for (const v of r.items) for (const p of v.plans ?? []) sample.set(p, [...(sample.get(p) ?? []), v.id].slice(0, 2));
   const ok = new Map<string, boolean | null>();
   await Promise.all([...sample].map(async ([p, id]) => ok.set(p, await planOk(p, id))));
   // Xem được khi: miễn phí, hoặc một trong các gói của video đã mua/chưa rõ.
-  const can = (v: Vod) => !v.plans || v.plans.some((p) => ok.get(p) !== false);
+  const can = (v: Vod) => !isHidden(v.id) && (!v.plans || v.plans.some((p) => ok.get(p) !== false));
   hidden = 0;
   const out: Row[] = [];
   for (const r of rows) {
@@ -155,6 +157,51 @@ async function loadFilmPages(): Promise<[any[], Row[]]> {
     }),
   );
   return [films, series.filter((x): x is Row => !!x)];
+}
+
+// 3.3: Cài đặt > Kiểm tra và sửa link > Phim VTVgo+: thử phát từng video (phim lẻ, tập phim bộ) bằng tài khoản đang
+// liên kết; cái nào không phát được thì ẩn (nhớ 3 ngày rồi thử lại), phát được thì giữ. Xong thì tải lại kệ phim.
+type Scan = { run: boolean; done: number; all: number; bad: number; at: number };
+let scan: Scan = { run: false, done: 0, all: 0, bad: 0, at: 0 };
+const scanSubs = new Set<() => void>();
+const setScan = (x: Partial<Scan>) => {
+  scan = { ...scan, ...x };
+  scanSubs.forEach((f) => f());
+};
+export const usePlusScan = () => useSyncExternalStore((f) => (scanSubs.add(f), () => void scanSubs.delete(f)), () => scan);
+let scanStop = false;
+export const stopPlusScan = () => void (scanStop = true);
+export async function scanPlus() {
+  if (scan.run) return;
+  scanStop = false;
+  setScan({ run: true, done: 0, all: 0, bad: 0 });
+  try {
+    const rows = await loadShelf();
+    const ids = new Set<string>();
+    const todo: string[] = [];
+    const add = (id: string) => !ids.has(id) && (ids.add(id), todo.push(id));
+    for (const r of rows) for (const v of r.items) if (!v.node) add(v.id);
+    // Phim bộ: thử tập đầu của mỗi bộ (cả bộ cùng gói).
+    const nodes = [...new Set(rows.flatMap((r) => r.items.filter((v) => v.node).map((v) => v.node!)))];
+    await Promise.all(
+      nodes.map((n) =>
+        req(`${API}/vod/list-vod?nodeId=${n}&limit=1&sortBy=NEWEST`, {}, 9000)
+          .then((r) => ((JSON.parse(r.text).data ?? []) as any[]).forEach((e) => e?.id && add(String(e.id))))
+          .catch(() => {}),
+      ),
+    );
+    setScan({ all: todo.length });
+    const work = async () => {
+      for (let id = todo.shift(); id && !scanStop; id = todo.shift()) {
+        const ok = await vodPlays(id);
+        if (ok !== null) markVod(id, ok);
+        setScan({ done: scan.done + 1, bad: scan.bad + (ok === false ? 1 : 0) });
+      }
+    };
+    await Promise.all([work(), work(), work(), work()]);
+  } catch {}
+  shelf = null;
+  setScan({ run: false, at: Date.now() });
 }
 
 function useShelf(on: boolean) {
@@ -334,7 +381,11 @@ function Detail({ v, rows, close, open, play, bottom }: { v: Vod | null; rows: R
     req(`${API}/get-detail-vod?id=${v.id}&country=VN`, {}, 8000)
       .then((r) => live && setDesc(String(JSON.parse(r.text).data?.description ?? '').trim()))
       .catch(() => {});
-    void vodFree(v.id).then((ok) => live && !ok && setLock(v.id));
+    // Mở phim mà không phát được: báo khóa và ẩn phim này từ lần tải sau.
+    void vodPlays(v.id).then((ok) => {
+      if (ok !== null) markVod(v.id, ok);
+      if (live && ok === false) setLock(v.id);
+    });
     return () => void (live = false);
   }, [v?.id]);
   const x = keep;

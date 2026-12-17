@@ -7,7 +7,7 @@ import { getEpg, hhmm, Program, scan, vnDay, warm } from './src/api';
 import { Channel, replay } from './src/channels';
 import { useEngine } from './src/engine';
 import { loadFixes } from './src/fix';
-import { Day, Glow, Grid, Info, Pages, Schedule, Sheet, Tabs } from './src/Panels';
+import { Day, Grid, Info, Pages, Schedule, Sheet, Tabs } from './src/Panels';
 import { Player } from './src/Player';
 import { beside, prefs } from './src/prefs';
 import { canRecord, freeGB, recNow, recover, startRec, useRecCh } from './src/rec/store';
@@ -318,7 +318,6 @@ function Root() {
   return (
     <View style={bg}>
       <StatusBar style="light" hidden={wide} />
-      {!wide && <Glow color={e.ch.c[0]} />}
       <Animated.View key="player" style={{ marginTop: wide ? 0 : insets.top, height: wide ? H : open.interpolate({ inputRange: [0, 1], outputRange: [boxH, tall * 2] }), width: W, backgroundColor: '#000', overflow: 'hidden' }}>
         {E.map((x, i) => (
           // Xem ngang chỉ còn khung có tiếng; khung kia vẫn giữ sẵn bên ngoài, về dọc là có ngay.

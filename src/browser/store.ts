@@ -28,6 +28,7 @@ export type BState = {
   at: number;
   rules: number;
   err: string;
+  safe?: boolean; // đã phải dựng lại gói bản an toàn
 };
 export const HOME = 'https://www.google.com/';
 const KEY = 'trinh-duyet';
@@ -139,6 +140,51 @@ export const hasRules = () => {
     return false;
   }
 };
+// 3.3: kết quả iPhone nạp từng gói (phần iOS ghi <gói>.status: "ok" hoặc "err <lỗi>"), xem scripts/patch-native.js.
+export type Packs = { all: number; ok: number; bad: string[]; wait: number };
+export function packs(): Packs {
+  const r: Packs = { all: 0, ok: 0, bad: [], wait: 0 };
+  try {
+    const d = dir('xt-block');
+    for (const f of jsonFiles('xt-block')) {
+      r.all++;
+      const st = new File(d, f.name.replace(/\.json$/, '.status'));
+      const t = st.exists ? st.textSync() : '';
+      if (t === 'ok') r.ok++;
+      else if (t.startsWith('err')) r.bad.push(t.slice(4));
+      else r.wait++;
+    }
+  } catch {}
+  return r;
+}
+// Gói nào iPhone không biên dịch được thì dựng lại bản an toàn: chỉ giữ luật chặn theo tên miền (bỏ luật ẩn phần tử),
+// lần sau mở Trình duyệt là có chặn lại. Trả về true nếu có dựng lại.
+export function healPacks(): boolean {
+  try {
+    const d = dir('xt-block');
+    const bad = jsonFiles('xt-block').filter((f) => {
+      const st = new File(d, f.name.replace(/\.json$/, '.status'));
+      return st.exists && st.textSync().startsWith('err');
+    });
+    if (!bad.length) return false;
+    const base = jsonFiles('xt-base');
+    const idx = new Set(bad.map((f) => Number(/-(\d+)\.json$/.exec(f.name)?.[1] ?? -1)));
+    const fixed = base.map((f, i) => {
+      const t = f.textSync();
+      if (!idx.has(i)) return t;
+      const safe = (JSON.parse(t) as { action: { type: string }; trigger: { 'url-filter': string } }[]).filter((r) => r.action.type === 'block' && r.trigger['url-filter'].startsWith('^[^:]+://'));
+      const out = JSON.stringify(safe);
+      f.write(out);
+      return out;
+    });
+    writeBlock(fixed);
+    setB({ safe: true, at: s.at });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // Trang tắt chặn: thêm luật "bỏ qua các luật trước" cho trang đó vào cuối mỗi gói (iPhone xét từng gói riêng).
 function writeBlock(packs?: string[]) {
   const base = packs ?? jsonFiles('xt-base').map((f) => f.textSync());
@@ -200,7 +246,7 @@ export function refresh(force = false): Promise<void> {
         f.write(p);
       });
       writeBlock(packs);
-      setB({ at: Date.now(), rules: built.reduce((n, p) => n + p.length, 0), err: '' });
+      setB({ at: Date.now(), rules: built.reduce((n, p) => n + p.length, 0), err: '', safe: false });
     } catch (e) {
       setB({ err: e instanceof Error ? e.message : 'Lỗi tải danh sách' });
     } finally {

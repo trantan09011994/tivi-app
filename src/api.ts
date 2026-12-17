@@ -102,17 +102,63 @@ async function vtvgo(id: string): Promise<string[]> {
 // Video VTVgo+ có luồng không khóa bản quyền không (2.7). Lỗi mạng thì cứ cho thử phát.
 export const vodFree = (id: string) => vtvgo(`vod:${id}`).then((u) => u.length > 0, () => true);
 
+// 3.3: video VTVgo+ phát được thật không, thử như lúc bấm phát: xin luồng bằng phiên của người xem (nếu có), chỉ lấy
+// luồng không DRM, đọc danh sách phát và một danh sách mức hình (vài KB, không tải hình). Có đoạn hình là phát được.
+// 3.2 coi "máy chủ cấp luồng" là xem được, nhưng phim nước ngoài One VTV Max chỉ có luồng DRM nên vẫn lọt.
+// true: phát được, false: không phát được, null: lỗi mạng, không kết luận.
+export async function vodPlays(id: string): Promise<boolean | null> {
+  let urls: string[];
+  try {
+    urls = await vtvgo(`vod:${id}`);
+  } catch {
+    return null;
+  }
+  if (!urls.length) return false;
+  let net = false;
+  for (const u of urls.slice(0, 3)) {
+    try {
+      const m = await master(u);
+      const v = [...m.v].sort((x, y) => x.h - y.h)[0];
+      const r = v.url === m.url ? null : await req(v.url, {}, 6000);
+      const text = r ? r.text : '#EXTINF';
+      if (/METHOD=(SAMPLE-AES|AES-128)|com\.apple\.streamingkeydelivery/.test(text)) continue;
+      if (text.includes('#EXTINF')) return true;
+    } catch (e) {
+      if (!/drm|empty|40[134]/i.test(String(e))) net = true;
+    }
+  }
+  return net ? null : false;
+}
+
+// Video không phát được với tài khoản này: ẩn, nhớ 3 ngày (rồi thử lại, phòng khi đã mua gói hay VTVgo mở phim).
+const HIDE_KEY = 'an-vtvgo';
+const HIDE_MS = 3 * 86400e3;
+let hid: Record<string, number> | null = null;
+export async function loadHidden() {
+  if (!hid) hid = await AsyncStorage.getItem(HIDE_KEY).then((t) => (t ? JSON.parse(t) : {}), () => ({}));
+  const now = Date.now();
+  for (const k of Object.keys(hid!)) if (now - hid![k] > HIDE_MS) delete hid![k];
+  return hid!;
+}
+export const isHidden = (id: string) => !!hid && !!hid[id] && Date.now() - hid[id] < HIDE_MS;
+export function markVod(id: string, ok: boolean) {
+  if (!hid) hid = {};
+  if (ok) delete hid[id];
+  else hid[id] = Date.now();
+  void AsyncStorage.setItem(HIDE_KEY, JSON.stringify(hid)).catch(() => {});
+}
+export const hiddenVods = () => Object.keys(hid ?? {}).filter(isHidden).length;
+
 // 3.1: gói của tài khoản. Mỗi video VTVgo+ ghi gói cần có (planIDs: premium = VTVgo PLUS, msky = phim nước ngoài
-// One VTV Max, vtvsport, worldcup...; rỗng = miễn phí). Mỗi gói hỏi máy chủ một lần bằng phiên của người xem với một
-// video của gói đó: máy chủ cấp luồng (kể cả luồng có DRM) là xem được, báo lỗi là gói chưa mua. Nhớ 12 giờ; nâng gói thì
-// lần quét sau tự hiện lại. Chưa liên kết tài khoản hay lỗi mạng thì không biết, cứ để hiện.
-const PLAN_KEY = 'goi-vtvgo';
+// One VTV Max, vtvsport, worldcup...; rỗng = miễn phí). Mỗi gói thử phát thật 2 video của gói (3.3: bằng vodPlays):
+// cả 2 không phát được là gói chưa xem được, ẩn mọi video của gói. Nhớ 12 giờ; nâng gói thì lần quét sau tự hiện lại.
+// Lỗi mạng thì không biết, cứ để hiện.
+const PLAN_KEY = 'goi-vtvgo-3';
 let plans: Record<string, { ok: boolean; at: number; who: string }> | null = null;
 const planAsk = new Map<string, Promise<boolean | null>>();
-export async function planOk(plan: string, sampleId: string): Promise<boolean | null> {
+export async function planOk(plan: string, ids: string[]): Promise<boolean | null> {
   const token = await vtvgoToken();
-  if (!token) return null;
-  const who = token.slice(-16);
+  const who = token ? token.slice(-16) : 'khach';
   if (!plans) plans = await AsyncStorage.getItem(PLAN_KEY).then((t) => (t ? JSON.parse(t) : {}), () => ({}));
   const c = plans![plan];
   if (c && c.who === who && Date.now() - c.at < 12 * 3600e3) return c.ok;
@@ -122,25 +168,19 @@ export async function planOk(plan: string, sampleId: string): Promise<boolean | 
       k,
       (async () => {
         try {
-          const ac = new AbortController();
-          const t = setTimeout(() => ac.abort(), 8000);
-          const r = await fetch(`${API}/live-channel/v21.0/playback/source`, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-            body: JSON.stringify({ id: sampleId, isVOD: true, platform: 'webPC', appVersion: '20261210', deviceId: await deviceId() }),
-            signal: ac.signal,
-          }).finally(() => clearTimeout(t));
-          const j = await r.json().catch(() => ({}));
-          const code = String(j?.error?.code ?? '');
-          // Phiên hết hạn: không kết luận được.
-          if (/LOGIN|TOKEN|AUTH/i.test(code) || r.status === 401) return null;
-          const ok = !code && (j?.data?.sourceModes ?? []).length > 0;
-          if (!ok && !code && r.status >= 500) return null;
+          let ok: boolean | null = false;
+          for (const id of ids.slice(0, 2)) {
+            const r = await vodPlays(id);
+            if (r) {
+              ok = true;
+              break;
+            }
+            if (r === null) ok = null;
+          }
+          if (ok === null) return null;
           plans![plan] = { ok, at: Date.now(), who };
           void AsyncStorage.setItem(PLAN_KEY, JSON.stringify(plans)).catch(() => {});
           return ok;
-        } catch {
-          return null;
         } finally {
           setTimeout(() => planAsk.delete(k), 1000);
         }

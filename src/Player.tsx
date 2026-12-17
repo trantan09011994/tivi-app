@@ -74,7 +74,8 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
   // thấy dải đen là tự phóng cho kín khung, hết dải đen (quảng cáo, chương trình 16:9) thì tự trả về. Cầm dọc để nguyên.
   // Kéo 2 ngón ra là phóng kín, chụm 2 ngón vào là về hình gốc; đã tự chọn thì giữ tới khi đổi kênh.
   const [bars, setBars] = useState(0);
-  const [user, setUser] = useState<boolean | null>(null);
+  // Mức phóng: 0 hình gốc, 1 vừa màn hình (chỉ cắt viền đen, không lẹm chữ/logo), 2 kín màn hình.
+  const [user, setUser] = useState<number | null>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
   const zs = useRef(new Animated.Value(1)).current;
   const front = e.players[e.front];
@@ -150,14 +151,20 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
     e.pageBars.current = scanPage ? (b: number) => feed.current(b) : null;
     e.js(e.web, `window.__xtScan&&__xtScan(${scanPage})`);
   }, [scanPage, e.web]);
-  const zoom = wide && (user ?? bars > 0);
-  // Phóng để phần phim lấp đầy màn hình (cắt dải đen và chút mép hai bên). Video đài là khung 16:9.
-  // Phóng tay khi không có dải đen thì phủ kín ngang màn hình.
+  const level = wide ? (user ?? (bars > 0 ? 1 : 0)) : 0;
+  const zoom = level > 0;
+  // Video đài là khung 16:9.
+  // Mức 2 (kín): phần phim lấp đầy màn hình, cắt dải đen và chút mép (có thể lẹm logo, tên chương trình).
+  // Mức 1 (vừa): phóng tới khi hết viền đen hoặc chạm mép màn hình, cái nào tới trước, không cắt hình.
+  // Không đo được viền (phóng tay) thì mức 1 lấy giữa gốc và kín.
   const fill = (() => {
-    if (!box.w || !box.h) return 1;
+    if (!box.w || !box.h || !level) return 1;
     const dw = Math.min(box.w, (box.h * 16) / 9);
     const dh = (dw * 9) / 16;
-    return Math.max(box.w / dw, box.h / (dh * (1 - 2 * bars)));
+    const full = Math.max(box.w / dw, box.h / (dh * (1 - 2 * bars)));
+    if (level >= 2) return full;
+    const fit = Math.min(box.w / dw, box.h / (dh * (1 - 2 * bars)));
+    return bars > 0 && fit > 1.01 ? fit : 1 + (full - 1) / 2;
   })();
   useEffect(() => {
     Animated.timing(zs, { toValue: zoom && !e.web ? fill : 1, duration: 350, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
@@ -184,7 +191,8 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
           const r = gap(t) / pinch.current;
           if (r > 1.15 || r < 0.87) {
             pinch.current = 0;
-            setUser(r > 1);
+            // Kéo ra: gốc → vừa → kín. Chụm vào: lùi từng mức.
+            setUser(Math.max(0, Math.min(2, level + (r > 1 ? 1 : -1))));
             tap();
           }
         },

@@ -6,6 +6,8 @@ import { byId, Channel, CHANNELS, GROUPS } from './channels';
 import { DragList, Scroller } from './DragList';
 import { junk, sweep } from './clean';
 import { checkAll, Mark, stopCheck, useCheck } from './fix';
+import { scanPlus, stopPlusScan, usePlusScan } from './Plus';
+import { hiddenVods } from './api';
 import { Prefs, resetOrder, setPrefs, useChannels, usePrefs } from './prefs';
 import { clearTemp, freeGB, savePending, tempInfo, useRec } from './rec/store';
 import { Icon, Logo, Press, Text } from './ui';
@@ -265,6 +267,7 @@ function Links({ close, bottom }: { close: () => void; bottom: number }) {
   const glass = useGlass();
   const c = useCheck();
   const list = useChannels();
+  const ps = usePlusScan();
   const ids = Object.keys(c.marks);
   const n = ids.length;
   const count = (m: Mark) => ids.filter((id) => c.marks[id] === m).length;
@@ -290,6 +293,22 @@ function Links({ close, bottom }: { close: () => void; bottom: number }) {
               <Text style={st.note}>{`${count('ok')} tốt · ${count('sua')} đã sửa${count('trang') ? ` · ${count('trang')} xem bằng trang đài` : ''} · ${count('loi')} chưa xem được${c.run ? ` · còn ${n - c.done}` : ''}`}</Text>
               {!!c.note && <Text style={st.note}>{c.note}</Text>}
               {!c.run && count('loi') > 0 && <Text style={st.note}>Kênh chưa xem được thường do đài đang tạm ngưng phát hoặc đã đổi trang. App vẫn tự thử lại khi bạn mở kênh đó.</Text>}
+            </View>
+          )}
+        </View>
+        <View style={[st.box, glass && G.card]}>
+          <Note>Phim VTVgo+: app thử phát từng phim và tập phim bằng tài khoản VTVgo đang liên kết. Phim nào không phát được (như phim nước ngoài của gói chưa mua) thì ẩn khỏi VTVgo+, 3 ngày sau tự thử lại. Phát được thì giữ.</Note>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Press label={ps.run ? 'Đang thử phim VTVgo+' : 'Thử phát phim VTVgo+'} onPress={() => void (!ps.run && scanPlus())} style={[st.big, { flex: 1 }, ps.run && { opacity: 0.6 }]}>
+              <Icon name={ps.run ? 'source' : 'check'} size={18} />
+              <Text style={{ fontSize: 15, fontWeight: '800' }}>{ps.run ? `Đang thử ${ps.done}/${ps.all || '…'}` : 'Thử phát phim VTVgo+'}</Text>
+            </Press>
+            {ps.run && <Press label="Dừng thử phim" onPress={stopPlusScan} style={[st.big, { width: 84, backgroundColor: '#26282b' }]}><Text style={{ fontSize: 15, fontWeight: '800' }}>Dừng</Text></Press>}
+          </View>
+          {(ps.run || ps.at > 0) && (
+            <View style={{ gap: 8 }}>
+              {ps.run && <View style={st.bar}><View style={[st.fill, { width: `${Math.round((ps.done / Math.max(1, ps.all)) * 100)}%` }]} /></View>}
+              <Text style={st.note}>{`${ps.done - ps.bad} phát được · ${ps.bad} không phát được${ps.run ? '' : ` · đang ẩn ${hiddenVods()} phim`}`}</Text>
             </View>
           )}
         </View>

@@ -169,6 +169,11 @@ patch('react-native-webview', 'RNCWebViewImpl.m', [
     static NSMutableDictionary<NSString *, WKContentRuleList *> *xtCache;
     if (!xtCache) xtCache = [NSMutableDictionary new];
     NSMutableSet<NSString *> *xtIds = [NSMutableSet new];
+    // 3.3: ghi kết quả nạp từng gói (<gói>.status: "ok" hoặc lỗi biên dịch) để app biết bộ chặn có chạy thật không;
+    // iPhone bỏ cả gói nếu một luật hỏng mà không báo gì, app thấy lỗi thì dựng lại gói bản an toàn.
+    void (^xtMark)(NSString *, NSString *) = ^(NSString *xtWho, NSString *xtMsg) {
+      [xtMsg writeToFile:[xtDir stringByAppendingPathComponent:[xtWho stringByAppendingString:@".status"]] atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    };
     for (NSString *xtFile in xtFiles) {
       if ([xtFile hasSuffix:@".json"]) [xtIds addObject:[xtFile stringByDeletingPathExtension]];
     }
@@ -190,12 +195,14 @@ patch('react-native-webview', 'RNCWebViewImpl.m', [
       }
       [WKContentRuleListStore.defaultStore lookUpContentRuleListForIdentifier:xtId completionHandler:^(WKContentRuleList *xtList, NSError *xtErr) {
         if (xtList) {
+          xtMark(xtId, @"ok");
           dispatch_async(dispatch_get_main_queue(), ^{ xtCache[xtId] = xtList; [xtUcc addContentRuleList:xtList]; });
           return;
         }
         NSString *xtJson = [NSString stringWithContentsOfFile:xtPath encoding:NSUTF8StringEncoding error:nil];
         if (!xtJson) return;
         [WKContentRuleListStore.defaultStore compileContentRuleListForIdentifier:xtId encodedContentRuleList:xtJson completionHandler:^(WKContentRuleList *xtNew, NSError *xtErr2) {
+          xtMark(xtId, xtNew ? @"ok" : [@"err " stringByAppendingString:xtErr2.localizedDescription ?: @"?"]);
           if (xtNew) dispatch_async(dispatch_get_main_queue(), ^{ xtCache[xtId] = xtNew; [xtUcc addContentRuleList:xtNew]; });
         }];
       }];

@@ -1,10 +1,10 @@
 import { BlurView } from 'expo-blur';
-import { ReactNode, useMemo, useState } from 'react';
-import { Linking, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Linking, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Press, Text } from '../ui';
 import { LISTS } from './rules';
-import { ENGINES, forget, forgetOne, hostOf, refresh, setAllow, setB, useB, Visit } from './store';
+import { ENGINES, forget, forgetOne, hostOf, packs, refresh, setAllow, setB, useB, Visit } from './store';
 
 // Các phần phụ của Trình duyệt: biểu tượng, kính, Lịch sử, bảng aA của trang, Cài đặt.
 export const GREY = '#8a8f94';
@@ -149,13 +149,14 @@ export function History({ close, open, top, bottom }: { close: () => void; open:
 }
 
 // Bảng aA của trang (như Safari): cỡ chữ, bản máy tính, tắt chặn cho trang này, dấu trang, lịch sử.
-export function PageMenu({ url, desk, priv, close, onDesk, onHistory, onMark, marked, bottom }: { url: string; desk: boolean; priv: boolean; close: () => void; onDesk: () => void; onHistory: () => void; onMark: () => void; marked: boolean; bottom: number }) {
+export function PageMenu({ url, desk, priv, close, onDesk, onHistory, onMark, onExit, marked, bottom }: { url: string; desk: boolean; priv: boolean; close: () => void; onDesk: () => void; onHistory: () => void; onMark: () => void; onExit: () => void; marked: boolean; bottom: number }) {
   const b = useB();
   const h = hostOf(url);
   const off = b.allow.includes(h);
   const z = (d: number) => setB({ zoom: Math.max(50, Math.min(200, b.zoom + d)) });
   return (
     <Press label="Đóng bảng" onPress={close} style={[StyleSheet.absoluteFill, { zIndex: 30, justifyContent: 'flex-end' }]}>
+      <Rise>
       <Glass r={22} style={{ marginHorizontal: 10, marginBottom: bottom + 120, padding: 12, gap: 10 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Press label="Chữ nhỏ hơn" onPress={() => z(-10)} style={[st.btn, { flex: 1 }]}><Text style={{ fontSize: 13, fontWeight: '700' }}>A</Text></Press>
@@ -181,9 +182,27 @@ export function PageMenu({ url, desk, priv, close, onDesk, onHistory, onMark, ma
           <Ico d={I.clock} size={19} />
           <Text style={{ flex: 1 }}>Lịch sử</Text>
         </Press>
+        <Press label="Về Xem Tivi" onPress={onExit} style={st.line2}>
+          <Ico d={I.back} size={19} />
+          <Text style={{ flex: 1 }}>Về Xem Tivi</Text>
+        </Press>
         {priv && <Text style={st.note}>Tab riêng tư: không ghi lịch sử, cookie mất khi đóng tab.</Text>}
       </Glass>
+      </Rise>
     </Press>
+  );
+}
+
+// Hiện ra kiểu bảng iOS: lò xo phóng từ dưới lên (chạy bằng luồng đồ họa, không qua JS).
+export function Rise({ children, from = 0.92, fill }: { children: ReactNode; from?: number; fill?: boolean }) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.spring(v, { toValue: 1, useNativeDriver: true, damping: 22, stiffness: 260, mass: 0.9 }).start();
+  }, []);
+  return (
+    <Animated.View style={{ flex: fill ? 1 : undefined, opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }, { scale: v.interpolate({ inputRange: [0, 1], outputRange: [from, 1] }) }] }}>
+      {children}
+    </Animated.View>
   );
 }
 
@@ -263,6 +282,12 @@ export function Settings({ close, top, bottom, clearData }: { close: () => void;
             <Switch value={b.block} onValueChange={(v) => setB({ block: v })} />
           </View>
           <Text style={st.note}>{b.rules ? `${b.rules.toLocaleString('vi-VN')} luật · cập nhật ${when}` : 'Chưa có danh sách'}{b.err ? ` · ${b.err}` : ''}</Text>
+          {(() => {
+            // Bộ chặn có chạy thật trên iPhone không (phần iOS báo từng gói).
+            const p = packs();
+            const t = !p.all ? '' : p.bad.length ? `iPhone chưa nạp được ${p.bad.length}/${p.all} gói, mở lại Trình duyệt để dùng bản an toàn` : p.wait ? `Đang nạp ${p.ok}/${p.all} gói` : `Đang chặn: iPhone đã nạp ${p.ok}/${p.all} gói${b.safe ? ' (bản an toàn)' : ''}`;
+            return t ? <Text style={[st.note, { color: p.bad.length ? '#ff9f0a' : p.wait ? GREY : '#30d158' }]}>{t}</Text> : null;
+          })()}
           <Press label="Cập nhật danh sách ngay" onPress={() => void upd()} style={st.btn}><Text style={{ fontWeight: '700' }}>{busy ? 'Đang cập nhật…' : 'Cập nhật danh sách'}</Text></Press>
           {!!b.allow.length && (
             <View style={{ gap: 6 }}>
@@ -292,6 +317,7 @@ export function Settings({ close, top, bottom, clearData }: { close: () => void;
         <Text style={st.h}>DNS 1.1.1.1</Text>
         <View style={st.group}>
           <Text style={[st.note, { fontSize: 13 }]}>iPhone không cho app tự đổi DNS riêng cho trang web. Muốn dùng DNS 1.1.1.1 của Cloudflare (nhanh, riêng tư) thì bật cho cả máy bằng một trong hai cách dưới; app 1.1.1.1 cài từ App Store nên không tính vào số app tự cài.</Text>
+          <Text style={[st.note, { fontSize: 13, color: '#ffd60a' }]}>Bật 1.1.1.1 mà nhiều trang báo "không kết nối được máy chủ": trong app 1.1.1.1 chọn chế độ "1.1.1.1" (chỉ DNS), đừng chọn "1.1.1.1 with WARP" vì WARP hay bị nhà mạng chặn ở Việt Nam. Không bật cùng lúc app 1.1.1.1 và hồ sơ DNS bên dưới (chỉ dùng một). Vẫn lỗi thì tắt 1.1.1.1, trang web vào bình thường.</Text>
           <Press label="Mở app 1.1.1.1 trên App Store" onPress={() => void Linking.openURL(WARP).catch(() => {})} style={st.btn}><Text style={{ fontWeight: '700' }}>Cách 1: app 1.1.1.1 (App Store)</Text></Press>
           <Text style={[st.note, { fontSize: 13 }]}>Cách 2, không cần app: cài hồ sơ DNS mã hóa của Cloudflare (Cài đặt › Đã tải hồ sơ › Cài đặt). Gỡ ở Cài đặt › Cài đặt chung › VPN & Quản lý thiết bị.</Text>
           {DNS.map(([n, f]) => (

@@ -1,12 +1,11 @@
 import { memo, useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Easing, Keyboard, Linking, ScrollView, Share, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { Alert, Animated, Dimensions, PanResponder, Easing, Keyboard, LayoutAnimation, Linking, ScrollView, Share, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { WebView, WebViewNavigation } from 'react-native-webview';
-import { TiviBack } from '../apps/kit';
 import { Press, tap, Text } from '../ui';
-import { ACC, Glass, GREY, History, I, Ico, PageMenu, Settings, Shield, st as ps } from './parts';
-import { bstate, ENGINES, hasRules, HOME, hostOf, loaded, refresh, setB, suggest, Tab, useB, visit } from './store';
+import { ACC, Glass, GREY, History, I, Ico, PageMenu, Rise, Settings, Shield, st as ps } from './parts';
+import { bstate, ENGINES, hasRules, healPacks, HOME, hostOf, loaded, packs, refresh, setB, suggest, Tab, useB, visit } from './store';
 
 // Trình duyệt (3.2): WKWebView thuần như Safari (không chèn mã chặn nào vào trang) + bộ chặn nội dung của chính iPhone.
 // Giao diện kiểu Safari iOS: thanh địa chỉ nổi ở dưới, cuộn xuống thu gọn, cuộn lên hiện lại; lùi, tới, chia sẻ, aA,
@@ -15,6 +14,22 @@ import { bstate, ENGINES, hasRules, HOME, hostOf, loaded, refresh, setB, suggest
 const UA_TAIL = 'Mobile/15E148 Safari/604.1';
 const DESK = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.6 Safari/605.1.15';
 let warm = false;
+const FAVS = [
+  { url: 'https://www.google.com/', title: 'Google' },
+  { url: 'https://m.youtube.com/', title: 'YouTube' },
+  { url: 'https://vnexpress.net/', title: 'VnExpress' },
+  { url: 'https://tuoitre.vn/', title: 'Tuổi Trẻ' },
+  { url: 'https://dantri.com.vn/', title: 'Dân Trí' },
+  { url: 'https://thanhnien.vn/', title: 'Thanh Niên' },
+  { url: 'https://kenh14.vn/', title: 'Kenh14' },
+  { url: 'https://znews.vn/', title: 'Znews' },
+  { url: 'https://m.facebook.com/', title: 'Facebook' },
+  { url: 'https://vi.wikipedia.org/', title: 'Wikipedia' },
+  { url: 'https://shopee.vn/', title: 'Shopee' },
+  { url: 'https://www.24h.com.vn/', title: '24h' },
+];
+const TILES = ['#1e6fd9', '#d93025', '#188038', '#a142f4', '#e37400', '#12b5cb', '#c5221f', '#5f6368'];
+const tile = (u: string) => TILES[[...hostOf(u)].reduce((n, c) => n + c.charCodeAt(0), 0) % TILES.length];
 // Số tab giữ sống cùng lúc (đổi qua lại không tải lại, giữ nguyên chỗ đang đọc và nút Lùi).
 const LIVE = 3;
 
@@ -31,6 +46,38 @@ const TabsIco = () => (
   <Svg width={22} height={22} viewBox="0 0 24 24">
     <Rect x={4} y={7} width={13} height={13} rx={3} stroke="#fff" strokeWidth={2} fill="none" />
     <Path d="M8 4h9a3 3 0 013 3v9" stroke="#fff" strokeWidth={2} fill="none" strokeLinecap="round" />
+  </Svg>
+);
+
+// Trang không mở được: báo bằng tiếng Việt, có nút Thử lại (thay cho lỗi thô của iPhone).
+function Oops({ code, url, retry }: { code: number; url: string; retry: () => void }) {
+  const [t, sub] =
+    code === -1009
+      ? ['Không có mạng', 'iPhone đang không kết nối Internet. Bật Wi-Fi hoặc dữ liệu di động rồi thử lại.']
+      : code === -1003
+        ? ['Không tìm thấy trang', 'Tên trang có thể gõ sai, hoặc DNS (1.1.1.1) đang không trả lời.']
+        : code === -1004 || code === -1005 || code === -1001
+          ? ['Không kết nối được máy chủ', 'Trang không trả lời. Nếu đang bật 1.1.1.1 (nhất là chế độ WARP) mà nhiều trang cùng lỗi, hãy tắt 1.1.1.1 hoặc chuyển sang chế độ "1.1.1.1" chỉ DNS rồi thử lại.']
+          : code <= -1200 && code >= -1206
+            ? ['Kết nối không an toàn', 'Chứng chỉ của trang không hợp lệ nên Trình duyệt không mở.']
+            : ['Không mở được trang', `Có lỗi khi tải trang (mã ${code}).`];
+  return (
+    <View style={{ flex: 1, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center', padding: 28, gap: 12 }}>
+      <Ico d={I.reload} size={34} color={GREY} />
+      <Text style={{ fontSize: 21, fontWeight: '800', textAlign: 'center' }}>{t}</Text>
+      <Text style={{ color: GREY, fontSize: 15, textAlign: 'center', lineHeight: 21 }}>{sub}</Text>
+      <Text style={{ color: '#5c6066', fontSize: 12.5 }} numberOfLines={1}>{hostOf(url)}</Text>
+      <Press label="Thử lại" onPress={retry} style={{ marginTop: 6, paddingHorizontal: 26, height: 44, borderRadius: 22, backgroundColor: ACC, justifyContent: 'center' }}>
+        <Text style={{ fontSize: 16, fontWeight: '700' }}>Thử lại</Text>
+      </Press>
+    </View>
+  );
+}
+
+const TvIco = () => (
+  <Svg width={17} height={17} viewBox="0 0 24 24">
+    <Rect x={3} y={5} width={18} height={12} rx={2.5} stroke={GREY} strokeWidth={2} fill="none" />
+    <Path d="M8 21h8" stroke={GREY} strokeWidth={2} strokeLinecap="round" />
   </Svg>
 );
 
@@ -90,6 +137,7 @@ const Page = memo(function Page({ tab, active, block, zoom, popups, bottomPad, s
         }}
         contentInset={{ bottom: bottomPad }}
         onOpenWindow={(e) => onNewTab(e.nativeEvent.targetUrl)}
+        renderError={(_d, code) => <Oops code={Number(code)} url={tab.url} retry={() => ref.current?.reload()} />}
         onShouldStartLoadWithRequest={(r) => {
           // Liên kết ra app khác (gọi điện, App Store, Zalo…): theo Cài đặt, hỏi trước hoặc mở luôn.
           if (/^(https?|about|blob|data|file):/i.test(r.url)) return true;
@@ -110,6 +158,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
   const refs = useRef(new Map<number, WebView<object> | null>()).current;
   const [ready, setReady] = useState(false);
   const [warming, setWarming] = useState(false);
+  const [warmKey, setWarmKey] = useState(0);
   const [navs, setNavs] = useState<Record<number, Nav>>({});
   const [edit, setEdit] = useState<string | null>(null);
   const [grid, setGrid] = useState(false);
@@ -117,6 +166,28 @@ export function Browser({ onBack }: { onBack: () => void }) {
   const [panel, setPanel] = useState<'' | 'menu' | 'hist' | 'set'>('');
   const [recent, setRecent] = useState<number[]>([]);
   const bar = useRef(new Animated.Value(1)).current;
+  const [kb, setKb] = useState(0);
+  const back = useRef(onBack);
+  back.current = onBack;
+  const edge = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: (_e, g) => g.dx > 6,
+      onPanResponderRelease: (_e, g) => {
+        if (g.dx > 70 && Math.abs(g.dy) < 60) back.current();
+      },
+    }),
+  ).current;
+  const [typed, setTyped] = useState(false);
+  useEffect(() => {
+    // Ô gõ đi cùng bàn phím, đúng nhịp hoạt ảnh bàn phím của iOS.
+    const anim = (d?: number) => LayoutAnimation.configureNext(LayoutAnimation.create(d || 250, LayoutAnimation.Types.keyboard, LayoutAnimation.Properties.opacity));
+    const up = Keyboard.addListener('keyboardWillChangeFrame', (e) => (anim(e.duration), setKb(Math.max(0, Dimensions.get('window').height - e.endCoordinates.screenY))));
+    const show = Keyboard.addListener('keyboardDidShow', (e) => setKb(e.endCoordinates.height));
+    const hide = Keyboard.addListener('keyboardWillHide', () => setKb(0));
+    const hide2 = Keyboard.addListener('keyboardDidHide', () => setKb(0));
+    return () => [up, show, hide, hide2].forEach((x) => x.remove());
+  }, []);
   const shown = useRef(true);
   const tab = b.tabs[b.cur] ?? b.tabs[0];
   const nav = navs[tab.id] ?? { back: false, fwd: false, loading: false, pct: 0 };
@@ -136,8 +207,27 @@ export function Browser({ onBack }: { onBack: () => void }) {
       else void refresh();
       if (!on) return;
       if (!bstate().block || warm) return setReady(true);
+      // Gói lần trước iPhone không nạp được thì dựng lại bản an toàn trước.
+      healPacks();
       setWarming(true);
-      setTimeout(() => on && ((warm = true), setWarming(false), setReady(true)), had ? 500 : 1800);
+      // Chờ iPhone nạp xong mọi gói (phần iOS báo từng gói) rồi mới mở trang, tối đa 10 giây.
+      // Gói nào lỗi thì dựng bản an toàn và nạp lại ngay một lần.
+      let t0 = Date.now();
+      let healed = false;
+      const wait = () => {
+        if (!on) return;
+        if (Date.now() - t0 < 300 || (packs().wait > 0 && Date.now() - t0 < 10000)) return void setTimeout(wait, 250);
+        if (!healed && packs().bad.length && healPacks()) {
+          healed = true;
+          setWarmKey((k) => k + 1);
+          t0 = Date.now();
+          return void setTimeout(wait, 250);
+        }
+        warm = true;
+        setWarming(false);
+        setReady(true);
+      };
+      wait();
     });
     return () => void (on = false);
   }, []);
@@ -191,7 +281,9 @@ export function Browser({ onBack }: { onBack: () => void }) {
 
   const H = 50;
   const lift = bar.interpolate({ inputRange: [0, 1], outputRange: [H + 8, 0] });
-  const sug = edit !== null ? suggest(edit) : [];
+  const sug = edit !== null && typed ? suggest(edit) : [];
+  // Mục ưa thích: dấu trang trước, rồi vài trang hay dùng.
+  const favs = [...b.marks, ...FAVS.filter((f) => !b.marks.some((m) => hostOf(m.url) === hostOf(f.url)))].slice(0, 16);
   const shownTabs = b.tabs.map((t, i) => [t, i] as const).filter(([t]) => !!t.priv === privView);
 
   return (
@@ -202,7 +294,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
           live.map((t) => (
             <Page key={`${t.id}-${b.block ? 1 : 0}-${t.desk ? 1 : 0}-${b.allow.join(',')}`} tab={t} active={t.id === tab.id} block={b.block} zoom={b.zoom} popups={b.popups} bottomPad={H + insets.bottom + 8} set={setRef} onNav={onNav} onScrollY={onScrollY} onNewTab={onNewTab} />
           ))}
-        {warming && <WebView source={{ html: '<html></html>' }} applicationNameForUserAgent={`XTWeb XTNoAds ${UA_TAIL}`} style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }} />}
+        {warming && <WebView key={warmKey} source={{ html: '<html></html>' }} applicationNameForUserAgent={`XTWeb XTNoAds ${UA_TAIL}`} style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }} />}
         {!ready && (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 }}>
             <Shield on />
@@ -210,62 +302,27 @@ export function Browser({ onBack }: { onBack: () => void }) {
           </View>
         )}
       </View>
+      {/* Hết trang để lùi: vuốt từ mép trái về Tivi (còn trang thì iPhone tự lùi trang như Safari). */}
+      {ready && !nav.back && edit === null && !grid && !panel && <View style={{ position: 'absolute', left: 0, top: insets.top, bottom: insets.bottom + 120, width: 16, zIndex: 4 }} {...edge.panHandlers} />}
       {nav.loading && nav.pct < 1 && <View style={{ position: 'absolute', top: insets.top, left: 0, height: 2, width: `${Math.max(6, nav.pct * 100)}%`, backgroundColor: ACC }} />}
-      <View style={{ position: 'absolute', top: insets.top + 2, left: 6 }}><TiviBack onBack={onBack} /></View>
-
-      {/* Gợi ý khi gõ: dấu trang và lịch sử. */}
-      {edit !== null && !!sug.length && (
-        <Glass r={18} style={{ position: 'absolute', left: 10, right: 10, bottom: insets.bottom + 120, paddingVertical: 4 }}>
-          {sug.map((x) => (
-            <Press key={x.url} label={x.title} onPress={() => go(x.url)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, height: 46 }}>
-              <Ico d={x.mark ? I.book : I.clock} size={16} color={x.mark ? ACC : GREY} />
-              <View style={{ flex: 1 }}>
-                <Text numberOfLines={1} style={{ fontSize: 14.5 }}>{x.title}</Text>
-                <Text numberOfLines={1} style={{ color: GREY, fontSize: 12 }}>{hostOf(x.url)}</Text>
-              </View>
-            </Press>
-          ))}
-        </Glass>
-      )}
 
       {/* Thanh dưới kiểu Safari: ô địa chỉ nổi + hàng nút. */}
-      <Animated.View style={{ position: 'absolute', left: 10, right: 10, bottom: insets.bottom + 6, transform: [{ translateY: lift }] }}>
+      <Animated.View style={{ position: 'absolute', left: 10, right: 10, bottom: insets.bottom + 6, transform: [{ translateY: lift }], opacity: edit === null ? 1 : 0 }} pointerEvents={edit === null ? 'auto' : 'none'}>
         <Glass r={24} style={[{ paddingVertical: 6, paddingHorizontal: 8, gap: 6 }, tab.priv && { borderColor: 'rgba(150,160,255,0.35)' }]}>
-          {edit === null ? (
-            <View style={st.url}>
+          <View style={st.url}>
               <Press label="Bảng trang" onPress={() => setPanel('menu')} style={{ paddingRight: 4, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <Text style={{ fontSize: 13, fontWeight: '800' }}>
                   a<Text style={{ fontSize: 17, fontWeight: '800' }}>A</Text>
                 </Text>
                 <Shield on={b.block && !b.allow.includes(hostOf(tab.url))} />
               </Press>
-              <Press label="Sửa địa chỉ" onPress={() => setEdit(tab.url)} style={{ flex: 1, height: 42, justifyContent: 'center' }}>
+              <Press label="Sửa địa chỉ" onPress={() => (setTyped(false), setEdit(tab.url))} style={{ flex: 1, height: 42, justifyContent: 'center' }}>
                 <Text style={{ fontSize: 15, fontWeight: '600', textAlign: 'center' }} numberOfLines={1}>{tab.priv ? 'Riêng tư · ' : ''}{hostOf(tab.url) || tab.url}</Text>
               </Press>
               <Press label={nav.loading ? 'Dừng tải' : 'Tải lại'} onPress={() => (nav.loading ? web()?.stopLoading() : web()?.reload())} style={{ padding: 4 }}>
                 <Ico d={nav.loading ? I.stop : I.reload} size={17} />
               </Press>
             </View>
-          ) : (
-            <View style={[st.url, { paddingRight: 4 }]}>
-              <Ico d={I.search} size={16} color={GREY} />
-              <TextInput
-                autoFocus
-                value={edit}
-                onChangeText={setEdit}
-                onSubmitEditing={() => go(edit)}
-                selectTextOnFocus
-                autoCapitalize="none"
-                autoCorrect={false}
-                keyboardType="web-search"
-                returnKeyType="go"
-                placeholder={`Tìm bằng ${(ENGINES.find((g) => g[0] === b.engine) ?? ENGINES[0])[1]} hoặc nhập địa chỉ`}
-                placeholderTextColor={GREY}
-                style={{ flex: 1, color: '#fff', fontSize: 16 }}
-              />
-              <Press label="Hủy" onPress={() => (Keyboard.dismiss(), setEdit(null))} style={{ paddingHorizontal: 8 }}><Text style={{ color: ACC, fontSize: 15 }}>Hủy</Text></Press>
-            </View>
-          )}
           <View style={st.tools}>
             <Press label="Lùi" onPress={() => web()?.goBack()} style={st.tool}><Ico d={I.back} on={nav.back} /></Press>
             <Press label="Tới" onPress={() => web()?.goForward()} style={st.tool}><Ico d={I.fwd} on={nav.fwd} /></Press>
@@ -275,6 +332,64 @@ export function Browser({ onBack }: { onBack: () => void }) {
           </View>
         </Glass>
       </Animated.View>
+
+      {/* Gõ địa chỉ kiểu Safari: ô nằm ngay trên bàn phím, phía trên là Mục ưa thích hoặc gợi ý. */}
+      {edit !== null && (
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.94)', zIndex: 15, paddingTop: insets.top + 8 }]}>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: kb + 90 }}>
+            {typed && sug.length > 0 ? (
+              <View style={{ gap: 2 }}>
+                <Text style={st.h}>Gợi ý</Text>
+                {sug.map((x) => (
+                  <Press key={x.url} label={x.title} onPress={() => go(x.url)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, height: 52 }}>
+                    <Ico d={x.mark ? I.book : I.clock} size={17} color={x.mark ? ACC : GREY} />
+                    <View style={{ flex: 1, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.12)', paddingBottom: 6 }}>
+                      <Text numberOfLines={1} style={{ fontSize: 15.5 }}>{x.title}</Text>
+                      <Text numberOfLines={1} style={{ color: GREY, fontSize: 12.5 }}>{hostOf(x.url)}</Text>
+                    </View>
+                  </Press>
+                ))}
+              </View>
+            ) : (
+              <View>
+                <Text style={st.h}>Mục ưa thích</Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                  {favs.map((f) => (
+                    <Press key={f.url} label={f.title} onPress={() => go(f.url)} style={{ width: '25%', alignItems: 'center', gap: 6, paddingVertical: 10 }}>
+                      <View style={[st.fav, { backgroundColor: tile(f.url) }]}><Text style={{ fontSize: 22, fontWeight: '800' }}>{(f.title.trim()[0] ?? '?').toUpperCase()}</Text></View>
+                      <Text numberOfLines={1} style={{ fontSize: 12, color: '#d8dade', maxWidth: 76 }}>{f.title}</Text>
+                    </Press>
+                  ))}
+                </View>
+              </View>
+            )}
+          </ScrollView>
+          <View style={{ position: 'absolute', left: 0, right: 0, bottom: kb ? kb : insets.bottom, paddingHorizontal: 10, paddingVertical: 8 }}>
+            <Glass r={22} style={{ height: 50 }}>
+              <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 12, paddingRight: 6 }}>
+              <Ico d={I.search} size={17} color={GREY} />
+              <TextInput
+                autoFocus
+                value={edit}
+                onChangeText={(t) => (setEdit(t), setTyped(true))}
+                onSubmitEditing={() => edit.trim() && go(edit)}
+                selectTextOnFocus
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="web-search"
+                returnKeyType="go"
+                keyboardAppearance="dark"
+                placeholder="Tìm kiếm hoặc nhập tên trang web"
+                placeholderTextColor={GREY}
+                style={{ flex: 1, color: '#fff', fontSize: 17, height: 50 }}
+              />
+              {!!edit && <Press label="Xóa chữ" onPress={() => (setEdit(''), setTyped(true))} style={{ padding: 6 }}><View style={st.clear}><Ico d={I.stop} size={10} color="#000" /></View></Press>}
+              <Press label="Hủy" onPress={() => (Keyboard.dismiss(), setEdit(null))} style={{ paddingHorizontal: 8, height: 44, justifyContent: 'center' }}><Text style={{ color: ACC, fontSize: 16, fontWeight: '600' }}>Hủy</Text></Press>
+              </View>
+            </Glass>
+          </View>
+        </View>
+      )}
 
       {panel === 'menu' && (
         <PageMenu
@@ -287,11 +402,13 @@ export function Browser({ onBack }: { onBack: () => void }) {
           onDesk={() => (setTabBy(tab.id, { desk: !tab.desk }), setPanel(''))}
           onMark={() => (mark(), setPanel(''))}
           onHistory={() => setPanel('hist')}
+          onExit={onBack}
         />
       )}
 
       {grid && (
         <View style={[StyleSheet.absoluteFill, { backgroundColor: privView ? '#0c0d12' : '#000', paddingTop: insets.top + 8, zIndex: 20 }]}>
+          <Rise from={0.9} fill>
           <ScrollView contentContainerStyle={{ padding: 12, paddingBottom: insets.bottom + 90, flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
             {!shownTabs.length && <Text style={[ps.note, { width: '100%', textAlign: 'center', marginTop: 40 }]}>{privView ? 'Tab riêng tư không ghi lịch sử, cookie mất khi đóng tab. Bấm + để mở.' : 'Chưa có tab. Bấm + để mở.'}</Text>}
             {shownTabs.map(([t, i]) => (
@@ -306,7 +423,9 @@ export function Browser({ onBack }: { onBack: () => void }) {
               </Press>
             ))}
           </ScrollView>
+          </Rise>
           <Glass r={24} style={{ position: 'absolute', left: 10, right: 10, bottom: insets.bottom + 6, height: 54, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, gap: 4 }}>
+            <Press label="Về Xem Tivi" onPress={onBack} style={[st.tool, { width: 62, flexDirection: 'row', gap: 4 }]}><TvIco /><Text style={{ color: GREY, fontWeight: '600', fontSize: 13 }}>Tivi</Text></Press>
             <Press label="Cài đặt trình duyệt" onPress={() => setPanel('set')} style={st.tool}><Ico d={I.gear} /></Press>
             <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
               <Press label="Tab riêng tư" onPress={() => setPrivView(true)} style={[ps.chip, privView && ps.chipOn]}><Text style={{ fontSize: 13, fontWeight: '700' }}>Riêng tư</Text></Press>
@@ -339,5 +458,8 @@ const st = StyleSheet.create({
   url: { height: 42, borderRadius: 14, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(255,255,255,0.08)' },
   tools: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 6 },
   tool: { width: 44, height: 36, alignItems: 'center', justifyContent: 'center' },
+  h: { fontSize: 20, fontWeight: '800', marginBottom: 8, marginTop: 4 },
+  fav: { width: 60, height: 60, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  clear: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#8e8e93', alignItems: 'center', justifyContent: 'center' },
   card: { height: 190, borderRadius: 16, padding: 8, gap: 6, backgroundColor: 'rgba(0,0,0,0.72)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.12)' },
 });
