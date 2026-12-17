@@ -7,6 +7,7 @@ import { useGlass } from '../glass';
 import { Press, Text } from '../ui';
 import { clearDone, download, Kind, Media, noDownload, pause, remove, resume, size, useJobs } from './dl';
 import { LISTS } from './rules';
+import { stepZoom } from './store';
 import { ENGINES, forget, forgetOne, hostOf, packs, refresh, setAllow, setB, useB, Visit } from './store';
 
 // Các phần phụ của Trình duyệt: biểu tượng, kính, Lịch sử, bảng aA của trang, Cài đặt.
@@ -161,7 +162,8 @@ export function PageMenu({ url, desk, priv, close, onDesk, onHistory, onMark, on
   const b = useB();
   const h = hostOf(url);
   const off = b.allow.includes(h);
-  const z = (d: number) => setB({ zoom: Math.max(50, Math.min(200, b.zoom + d)) });
+  const z = (d: number) => stepZoom(url, d > 0 ? 1 : -1);
+  const zNow = b.zooms?.[h] ?? b.zoom;
   const deep = useGlass();
   return (
     <Press label="Đóng bảng" onPress={close} style={[StyleSheet.absoluteFill, { zIndex: 30, justifyContent: 'flex-end' }]}>
@@ -170,7 +172,7 @@ export function PageMenu({ url, desk, priv, close, onDesk, onHistory, onMark, on
       <Glass r={20} style={{ marginLeft: 10, marginBottom: bottom + 112, width: 330, paddingHorizontal: 14, paddingVertical: 6 }}>
         <View style={[st.mline, st.msep]}>
           <Press label="Chữ nhỏ hơn" onPress={() => z(-10)} style={st.mz}><Text style={{ fontSize: 15 }}>A</Text></Press>
-          <Text style={{ flex: 1, textAlign: 'center', fontSize: 17 }}>{b.zoom}%</Text>
+          <Text style={{ flex: 1, textAlign: 'center', fontSize: 17 }}>{zNow}%</Text>
           <Press label="Chữ lớn hơn" onPress={() => z(10)} style={st.mz}><Text style={{ fontSize: 21 }}>A</Text></Press>
         </View>
         <Press label="Tải về trên trang này" onPress={onMedia} style={[st.mline, st.msep]}>

@@ -55,7 +55,10 @@ const toUrl = (t: string) => {
   const e = ENGINES.find((g) => g[0] === bstate().engine) ?? ENGINES[0];
   return `${e[2]}${encodeURIComponent(x)}`;
 };
-const zoomJs = (z: number) => `try{document.documentElement.style.webkitTextSizeAdjust='${z}%'}catch(e){};true;`;
+// 4.1: cỡ chữ trang (nút aA). Cách cũ (text-size-adjust) bị nhiều trang ghi đè nên bấm không thấy đổi.
+// Giờ chèn một thẻ style riêng: phóng cả nội dung trang (zoom) như "Thu phóng trang" của Safari.
+const zoomJs = (z: number) =>
+  `(function(){try{var d=document,s=d.getElementById('xt-zoom');if(!s){s=d.createElement('style');s.id='xt-zoom';(d.head||d.documentElement).appendChild(s)}s.textContent=${z === 100 ? "''" : `'html{-webkit-text-size-adjust:100%!important}body{zoom:${z / 100}!important}'`}}catch(e){}})();true;`;
 
 // Xanh của nút Safari (chế độ tối).
 const BLUE = '#0a84ff';
@@ -149,6 +152,8 @@ const Page = memo(function Page({ tab, active, block, zoom, popups, bottomPad, s
   const ref = useRef<WebView<object>>(null);
   // Địa chỉ nạp chỉ lấy lúc tạo tab; sau đó trang tự đi, app chỉ đọc địa chỉ để hiện (đổi source là WebView tải lại).
   const [start] = useState(tab.url);
+  const zoomRef = useRef(zoom);
+  zoomRef.current = zoom;
   useEffect(() => {
     ref.current?.injectJavaScript(zoomJs(zoom));
   }, [zoom]);
@@ -181,7 +186,7 @@ const Page = memo(function Page({ tab, active, block, zoom, popups, bottomPad, s
         javaScriptCanOpenWindowsAutomatically={!popups}
         pullToRefreshEnabled
         decelerationRate="normal"
-        injectedJavaScript={zoom !== 100 ? zoomJs(zoom) : undefined}
+        injectedJavaScript={zoomJs(zoom)}
         onNavigationStateChange={(n: WebViewNavigation) => onNav(tab.id, { back: n.canGoBack, fwd: n.canGoForward, loading: n.loading }, n.loading ? undefined : n.url, n.loading ? undefined : n.title)}
         onLoadProgress={(e) => {
           // Thanh tiến độ chỉ cập nhật mỗi bước 15% (đỡ vẽ lại cả màn hình hàng chục lần mỗi trang).
@@ -191,6 +196,8 @@ const Page = memo(function Page({ tab, active, block, zoom, popups, bottomPad, s
         onLoadEnd={() => {
           // Trang xong: tìm sẵn ảnh, video, nhạc tải được (mã nhỏ, chạy 1 lần) để nút Tải mở ra tức thì.
           if (!noDownload(tab.url)) setTimeout(() => ref.current?.injectJavaScript(SCAN_JS), 600);
+          // Trang tải xong (kể cả trang tự đổi nội dung): đặt lại cỡ chữ đã chọn cho tên miền này.
+          ref.current?.injectJavaScript(zoomJs(zoomRef.current));
         }}
         onScroll={(e: { nativeEvent: { contentOffset: { y: number } } }) => {
           const y = e.nativeEvent.contentOffset.y;
@@ -414,7 +421,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
         {ready &&
           // 4.0: tab trống chưa tạo WebView (đỡ tốn bộ nhớ lúc mở tab mới); gõ địa chỉ xong mới tạo.
           live.filter((t) => t.url !== 'about:blank').map((t) => (
-            <Page key={`${t.id}-${b.block ? 1 : 0}-${t.desk || b.deskAll ? 1 : 0}-${b.allow.join(',')}`} tab={t} active={t.id === tab.id} block={b.block} zoom={b.zoom} popups={b.popups} bottomPad={FULL + BOT} set={setRef} onNav={onNav} onScrollY={onScrollY} onNewTab={onNewTab} autoplay={b.autoplay} deskAll={b.deskAll} onMedia={onMedia} onFile={onFile} />
+            <Page key={`${t.id}-${b.block ? 1 : 0}-${t.desk || b.deskAll ? 1 : 0}-${b.allow.join(',')}`} tab={t} active={t.id === tab.id} block={b.block} zoom={b.zooms?.[hostOf(t.url)] ?? b.zoom} popups={b.popups} bottomPad={FULL + BOT} set={setRef} onNav={onNav} onScrollY={onScrollY} onNewTab={onNewTab} autoplay={b.autoplay} deskAll={b.deskAll} onMedia={onMedia} onFile={onFile} />
           ))}
         {ready && tab.url === 'about:blank' && (
           <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 24, paddingBottom: FULL + BOT + 20 }}>

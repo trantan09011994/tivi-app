@@ -25,6 +25,7 @@ export type BState = {
   popups: boolean; // chặn cửa sổ bật lên
   ext: 'ask' | 'open'; // link mở app khác
   zoom: number; // cỡ chữ trang, %
+  zooms?: Record<string, number>; // 4.1: cỡ chữ riêng từng tên miền (nút aA), như Safari
   at: number;
   rules: number;
   err: string;
@@ -284,4 +285,20 @@ export function refresh(force = false): Promise<void> {
     }
   })();
   return busy;
+}
+
+// 4.1: bậc cỡ chữ như Safari; mỗi tên miền nhớ mức riêng, chưa chỉnh thì theo Cỡ chữ mặc định.
+export const ZOOMS = [50, 75, 85, 100, 115, 125, 150, 175, 200, 300];
+export const zoomOf = (url: string) => {
+  const st = bstate();
+  return st.zooms?.[hostOf(url)] ?? st.zoom;
+};
+export function stepZoom(url: string, d: 1 | -1) {
+  const h = hostOf(url);
+  if (!h) return;
+  const z = zoomOf(url);
+  const i = ZOOMS.findIndex((x) => x >= z);
+  const cur = i < 0 ? ZOOMS.length - 1 : ZOOMS[i] === z ? i : d > 0 ? i - 1 : i;
+  const next = ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, cur + d))];
+  setB({ zooms: { ...(bstate().zooms ?? {}), [h]: next } });
 }
