@@ -70,7 +70,7 @@ const SIco = ({ d, on = true }: { d: string; on?: boolean }) => (
   </Svg>
 );
 // 3.9: dải dưới 5 nút (vùng thanh Home): false = nền thanh kéo liền xuống đáy như Safari, true = dải đen như dải trên cùng.
-const FOOT_BLACK = false;
+const FOOT_BLACK = true;
 const TabsIco = () => (
   <Svg width={27} height={27} viewBox="0 0 24 24">
     <Rect x={3} y={7.5} width={13.5} height={13.5} rx={3} stroke={BLUE} strokeWidth={1.6} fill="none" />
