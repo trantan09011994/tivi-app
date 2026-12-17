@@ -10,8 +10,8 @@ import { isReplay } from './channels';
 import { AdClock, useEngine } from './engine';
 import { usePrefs } from './prefs';
 import { G, useGlass } from './glass';
-import { RecButton, RecChip } from './rec/ui';
-import { Icon, Press, tap, Text } from './ui';
+import { isVod, RecButton, RecChip } from './rec/ui';
+import { Icon, Marquee, Press, tap, Text } from './ui';
 
 // Tự phóng khi phim có viền đen (xem ngang). Chỉnh số ở đây.
 export const ZOOM = { scanMs: 1500, inMs: 10000, outMs: 5000, gapMs: 60000 };
@@ -203,6 +203,8 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
       };
   // Người xem không muốn dòng chữ nhắc nào về cửa sổ nhỏ (2.5): kết quả chỉ ghi lại, không hiện.
   const pipNote = '';
+  // Video VTVgo+: không có nút Ghi, chỗ trống bên trái hàng nút dưới hiện tên chương trình (dài thì chạy chữ).
+  const vodName = isVod(e.ch) ? <Marquee text={e.ch.name} style={{ fontSize: wide ? 16 : 14, fontWeight: '700' }} /> : null;
   const [slow, setSlow] = useState(false);
   const [say, setSay] = useState('');
   useEffect(() => {
@@ -307,7 +309,7 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
           </View>
           <View pointerEvents="box-none" style={{ flex: 1 }} />
           <View pointerEvents="box-none" style={[st.bottom, { paddingHorizontal: side, paddingBottom: wide ? Math.max(insets.bottom, 10) : 8 }]}>
-            <View style={{ flex: 1 }} pointerEvents="none" />
+            <View style={{ flex: 1, justifyContent: 'center' }} pointerEvents="none">{vodName}</View>
             <RecButton ch={e.ch} ask={onRec} box={sq} onNo={() => setSay('Kênh trang đài không ghi được')} />
             <Press label={e.muted ? 'Bật tiếng' : 'Tắt tiếng'} onPress={e.toggleMute} style={sq}><Icon name={e.muted ? 'mute' : 'sound'} size={20} /></Press>
             {sizeBtn}
@@ -349,7 +351,7 @@ export function Player({ e, wide, insets, title, onStep, onSources, onFull, onRe
               <View pointerEvents="none" style={st.mid} />
             )}
             <View pointerEvents="box-none" style={[st.bottom, { paddingHorizontal: side, paddingBottom: wide ? Math.max(insets.bottom, 10) : 8 }]}>
-              <View style={{ flex: 1 }} pointerEvents="none" />
+              <View style={{ flex: 1, justifyContent: 'center' }} pointerEvents="none">{vodName}</View>
               <RecButton ch={e.ch} ask={act(onRec)} box={sq} onNo={act(() => setSay('Kênh trang đài không ghi được'))} />
               {canPip && !e.web && (
                 <Press label="Cửa sổ nhỏ" onPress={act(() => void views.current[e.front]?.startPictureInPicture().catch(() => {}))} style={sq}><Icon name="pip" size={20} /></Press>

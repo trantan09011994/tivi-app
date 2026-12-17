@@ -36,9 +36,12 @@ const askStop = () => {
 
 // Nút tròn chấm đỏ; đang ghi thì thành ô vuông để dừng.
 // `onNo`: kênh không ghi được thì nút vẫn y như thường, bấm mới báo nhẹ (không có `onNo` thì nút mờ và hỏi bằng hộp thoại).
+// 3.3: video VTVgo+ (phim, tin, tài liệu) không ghi được: không hiện nút Ghi, chỗ đó để tên chương trình.
+export const isVod = (ch: Channel) => ch.id.startsWith('xem-vod-');
 export function RecButton({ ch, ask, box, onNo }: { ch: Channel; ask: () => void; box: object; onNo?: () => void }) {
   const mine = useRecCh() === ch.id;
   const ok = canRecord(ch);
+  if (isVod(ch)) return null;
   return (
     <Press label={mine ? 'Dừng ghi' : 'Ghi chương trình'} onPress={mine ? askStop : ok ? ask : onNo ?? noRec} style={[box, !ok && !onNo && { opacity: 0.4 }]}>
       <View style={st.ring}><View style={mine ? st.stop : st.disc} /></View>
@@ -103,9 +106,11 @@ export function FrameRow({ ch, title, sound, aim, onAim, onSound, onRec, onClose
           )}
         </View>
       </Press>
+      {!isVod(ch) && (
       <Btn label={mine ? `Dừng ghi ${ch.name}` : ok ? `Ghi ${ch.name}` : `${ch.name} không ghi được`} on={!!mine} dim={!ok} onPress={mine ? askStop : ok ? onRec : noRec}>
-        <View style={[st.ring2, { borderColor: mine ? '#fff' : DIM }]}><View style={mine ? st.stop : [st.disc2, { backgroundColor: DIM }]} /></View>
-      </Btn>
+          <View style={[st.ring2, { borderColor: mine ? '#fff' : DIM }]}><View style={mine ? st.stop : [st.disc2, { backgroundColor: DIM }]} /></View>
+        </Btn>
+      )}
       {/* Loa và Đổi kênh: đang chọn thì biểu tượng trắng trên nền tròn mờ; không chọn thì trắng mờ, không nền. */}
       <Btn label={sound ? `${ch.name} đang có tiếng` : `Nghe tiếng ${ch.name}`} on={sound} onPress={onSound}><Icon name={sound ? 'sound' : 'mute'} size={20} color={sound ? '#fff' : DIM} /></Btn>
       <Btn label={aim ? `Chọn kênh trong danh sách sẽ đổi ở khung ${ch.name}` : `Đổi kênh ở khung ${ch.name}`} on={aim} onPress={onAim}><Icon name="swap" size={20} color={aim ? '#fff' : DIM} /></Btn>
