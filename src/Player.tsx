@@ -15,7 +15,7 @@ import { Icon, Marquee, Press, tap, Text } from './ui';
 
 // Tự phóng khi phim có viền đen (xem ngang). Chỉnh số ở đây.
 // Độ đậm nền đen của 4 nút trong khung và nút Nguồn (0 = trong suốt hẳn, 1 = đen đặc).
-export const BTN_DARK = 0.45;
+export const BTN_DARK = 0.6;
 export const ZOOM = { scanMs: 1500, inMs: 10000, outMs: 5000, gapMs: 60000 };
 
 type Props = { e: ReturnType<typeof useEngine>; wide: boolean; tall?: boolean; insets: EdgeInsets; title?: string; onStep: (d: number) => void; onSources: () => void; onFull: () => void; onRec: () => void; focus: boolean; aim?: boolean; dual: boolean };
