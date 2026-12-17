@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { captureRef } from 'react-native-view-shot';
 import { WebView, WebViewNavigation } from 'react-native-webview';
+import { EdgeHold } from '../edgehold';
 import { useGlass } from '../glass';
 import { Press, tap, Text } from '../ui';
 import { download, kindOf, Media, noDownload, SCAN_JS, size, useJobs } from './dl';
@@ -195,7 +196,6 @@ const Page = memo(function Page({ tab, active, block, zoom, popups, bottomPad, s
         }}
         onLoadEnd={() => {
           // Trang xong: tìm sẵn ảnh, video, nhạc tải được (mã nhỏ, chạy 1 lần) để nút Tải mở ra tức thì.
-          if (!noDownload(tab.url)) setTimeout(() => ref.current?.injectJavaScript(SCAN_JS), 600);
           // Trang tải xong (kể cả trang tự đổi nội dung): đặt lại cỡ chữ đã chọn cho tên miền này.
           ref.current?.injectJavaScript(zoomJs(zoomRef.current));
         }}
@@ -208,11 +208,7 @@ const Page = memo(function Page({ tab, active, block, zoom, popups, bottomPad, s
         onOpenWindow={(e) => onNewTab(e.nativeEvent.targetUrl)}
         renderError={(_d, code) => <Oops code={Number(code)} url={failed.current || tab.url} retry={() => ref.current?.reload()} unblock={block ? () => setAllow(hostOf(failed.current || tab.url), true) : undefined} />}
         onError={(e) => void (failed.current = e.nativeEvent.url)}
-        onFileDownload={(e) => {
-          // Link tải tệp (máy chủ báo là tệp đính kèm): chuyển sang Tải về.
-          const u = e.nativeEvent.downloadUrl;
-          if (u) onFile(u, tab.url);
-        }}
+        onFileDownload={() => Alert.alert('Trình duyệt không tải tệp', 'Liên kết này là tệp tải về. Trình duyệt của app chỉ để xem trang web.')}
         onShouldStartLoadWithRequest={(r) => {
           // Liên kết ra app khác (gọi điện, App Store, Zalo…): theo Cài đặt, hỏi trước hoặc mở luôn.
           if (/^(https?|about|blob|data|file):/i.test(r.url)) return true;
@@ -446,7 +442,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
       </View>
       {/* 4.1: về Tivi: vuốt từ mép trái rồi GIỮ 1 giây (vòng tròn đầy thì thả tay). Thả sớm: còn trang thì lùi trang. */}
       {ready && edit === null && !grid && !panel && (
-        <EdgeBack top={insets.top} bottom={insets.bottom + 120} canBack={nav.back} onPageBack={() => web()?.goBack()} onTv={() => back.current()} />
+        <EdgeHold top={insets.top} bottom={insets.bottom + 120} icon={<TvIco />} canBack={nav.back} onPageBack={() => web()?.goBack()} onDone={() => back.current()} />
       )}
       {ready && !b.tvHint && edit === null && !grid && !panel && (
         <Press label="Đã hiểu" onPress={() => setB({ tvHint: true })} style={[st.pill, { top: TOP + 12, bottom: undefined, gap: 8 }]}>
@@ -456,16 +452,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
         </Press>
       )}
 
-      {(going.length > 0 || !!toast) && edit === null && !grid && (
-        <Rise>
-          <Press label="Mục đã tải" onPress={() => setPanel('dl')} style={[st.pill, { bottom: BOT + FULL + 10 }]}>
-            <Ico d={I.down} size={15} color={toast && !going.length ? '#30d158' : ACC} />
-            <Text style={{ fontSize: 13 }}>
-              {going.length ? `Đang tải ${going.length} mục · ${going.some((j) => j.total > 0) ? `${Math.round((going.reduce((a, j) => a + j.got, 0) / Math.max(1, going.reduce((a, j) => a + j.total, 0))) * 100)}%` : size(going.reduce((a, j) => a + j.got, 0))}` : toast}
-            </Text>
-          </Press>
-        </Rise>
-      )}
+      {/* 4.2: bỏ tính năng Tải về (người xem chỉ duyệt web bình thường). */}
 
       {/* 3.4: thanh dưới y như Safari: cố định sát đáy, tràn hết chiều ngang, ô địa chỉ trong thanh, 5 nút xanh bên dưới.
           Cuộn xuống thì thu lại còn dòng tên trang nhỏ; chạm dòng đó hoặc cuộn lên là hiện lại. */}
@@ -485,11 +472,6 @@ export function Browser({ onBack }: { onBack: () => void }) {
             <Press label="Sửa địa chỉ" onPress={() => (setTyped(false), setEdit(tab.url))} style={{ flex: 1, height: 42, justifyContent: 'center' }}>
               <Text style={{ fontSize: 18.4, textAlign: 'center' }} numberOfLines={1}>{tab.priv ? 'Riêng tư · ' : ''}{hostOf(tab.url) || (tab.url === 'about:blank' ? 'Tìm kiếm hoặc nhập tên trang web' : tab.url)}</Text>
             </Press>
-            {!!found[tab.id]?.length && !nav.loading && (
-              <Press label={`Tải về: ${found[tab.id].length} mục trên trang`} onPress={() => setPanel('media')} style={{ padding: 4 }}>
-                <Ico d={I.down} size={18.4} color={BLUE} />
-              </Press>
-            )}
             <Press label={nav.loading ? 'Dừng tải' : 'Tải lại'} onPress={() => (nav.loading ? web()?.stopLoading() : web()?.reload())} style={{ padding: 4 }}>
               <Ico d={nav.loading ? I.stop : I.reload} size={22} />
             </Press>
@@ -633,76 +615,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
         />
       )}
       {panel === 'set' && <Settings top={insets.top} bottom={insets.bottom} close={() => setPanel('')} clearData={clearData} onDownloads={() => setPanel('dl')} />}
-      {panel === 'media' && <MediaList list={found[tab.id] ?? null} page={tab.url} top={insets.top} bottom={insets.bottom} close={() => setPanel('')} onDownloads={() => setPanel('dl')} />}
-      {panel === 'dl' && <Downloads top={insets.top} bottom={insets.bottom} close={() => setPanel('')} />}
     </View>
-  );
-}
-
-// 4.1: cử chỉ về Tivi: kéo từ mép trái hiện nút tròn có hình tivi đi theo ngón tay, vòng sáng đầy dần trong 1 giây
-// (rung nhẹ khi đầy). Đầy rồi thả tay thì về Tivi; thả sớm thì như Safari: còn trang để lùi thì lùi, hết trang thì thôi.
-const ACircle = Animated.createAnimatedComponent(Circle);
-const RING = 2 * Math.PI * 22;
-function EdgeBack({ top, bottom, canBack, onPageBack, onTv }: { top: number; bottom: number; canBack: boolean; onPageBack: () => void; onTv: () => void }) {
-  const x = useRef(new Animated.Value(0)).current;
-  const fill = useRef(new Animated.Value(0)).current;
-  const [y, setY] = useState(0);
-  const [on, setOn] = useState(false);
-  const st0 = useRef({ full: false, t: null as ReturnType<typeof setTimeout> | null });
-  const fns = useRef({ canBack, onPageBack, onTv });
-  fns.current = { canBack, onPageBack, onTv };
-  const end = () => {
-    if (st0.current.t) clearTimeout(st0.current.t);
-    st0.current.t = null;
-    fill.stopAnimation();
-    Animated.parallel([
-      Animated.timing(x, { toValue: 0, duration: 180, useNativeDriver: false }),
-      Animated.timing(fill, { toValue: 0, duration: 180, useNativeDriver: false }),
-    ]).start(() => setOn(false));
-  };
-  const pan = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
-      onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: (e) => {
-        st0.current.full = false;
-        setY(e.nativeEvent.pageY);
-        setOn(true);
-        x.setValue(0);
-        fill.setValue(0);
-        Animated.timing(fill, { toValue: 1, duration: 1000, easing: Easing.linear, useNativeDriver: false }).start();
-        st0.current.t = setTimeout(() => {
-          st0.current.full = true;
-          tap();
-        }, 1000);
-      },
-      onPanResponderMove: (e, g) => {
-        x.setValue(Math.max(0, Math.min(90, g.dx)));
-        setY(e.nativeEvent.pageY);
-      },
-      onPanResponderRelease: (_e, g) => {
-        const full = st0.current.full;
-        end();
-        if (full) fns.current.onTv();
-        else if (g.dx > 60 && fns.current.canBack) fns.current.onPageBack();
-      },
-      onPanResponderTerminate: end,
-    }),
-  ).current;
-  return (
-    <>
-      <View style={{ position: 'absolute', left: 0, top, bottom, width: 18, zIndex: 4 }} {...pan.panHandlers} />
-      {on && (
-        <Animated.View pointerEvents="none" style={{ position: 'absolute', zIndex: 30, left: -40, top: y - 28, width: 56, height: 56, alignItems: 'center', justifyContent: 'center', transform: [{ translateX: x.interpolate({ inputRange: [0, 90], outputRange: [20, 110] }) }] }}>
-          <View style={{ position: 'absolute', width: 56, height: 56, borderRadius: 28, backgroundColor: 'rgba(0,0,0,0.82)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' }} />
-          <Svg width={56} height={56} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
-            <ACircle cx={28} cy={28} r={22} stroke={BLUE} strokeWidth={3.5} fill="none" strokeLinecap="round" strokeDasharray={`${RING} ${RING}`} strokeDashoffset={fill.interpolate({ inputRange: [0, 1], outputRange: [RING, 0] })} />
-          </Svg>
-          <TvIco />
-        </Animated.View>
-      )}
-    </>
   );
 }
 

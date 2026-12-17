@@ -175,10 +175,6 @@ export function PageMenu({ url, desk, priv, close, onDesk, onHistory, onMark, on
           <Text style={{ flex: 1, textAlign: 'center', fontSize: 17 }}>{zNow}%</Text>
           <Press label="Chữ lớn hơn" onPress={() => z(10)} style={st.mz}><Text style={{ fontSize: 21 }}>A</Text></Press>
         </View>
-        <Press label="Tải về trên trang này" onPress={onMedia} style={[st.mline, st.msep]}>
-          <Ico d={I.down} size={20} />
-          <Text style={st.mt}>Tải về trên trang này</Text>
-        </Press>
         <Press label={marked ? 'Bỏ dấu trang' : 'Thêm dấu trang'} onPress={onMark} style={[st.mline, st.msep]}>
           <Ico d={I.book} size={20} color={marked ? ACC : '#fff'} />
           <Text style={st.mt}>{marked ? 'Bỏ dấu trang' : 'Thêm dấu trang'}</Text>
@@ -385,12 +381,6 @@ export function Settings({ close, top, bottom, clearData, onDownloads }: { close
           <Pick t="Cỡ chữ mặc định" d="Áp cho mọi trang; từng trang chỉnh nhanh ở nút aA" v={b.zoom} items={[[85, '85%'], [100, '100%'], [115, '115%'], [130, '130%'], [150, '150%']]} set={(zoom) => setB({ zoom })} />
           <Row t="Trang máy tính cho mọi trang" d="Tắt thì chọn riêng từng trang ở nút aA" v={b.deskAll} set={(deskAll) => setB({ deskAll })} />
           <Row t="Tự phát video" d="Cho trang phát video ngay khi mở (tốn mạng hơn)" v={b.autoplay} set={(autoplay) => setB({ autoplay })} last />
-        </Sec>
-
-        <Sec h="Tải về" foot="Chỉ tải tệp có sẵn trên trang (ảnh, video mp4, nhạc mp3…). Không tải video có bản quyền khóa (DRM), không hỗ trợ YouTube, Facebook, Instagram, TikTok vì điều khoản các trang đó cấm.">
-          <Pick t="Lưu ảnh và video vào" d="Nhạc, tài liệu luôn nằm trong mục Tải về của app" v={b.dlDest} items={[['photos', 'Ảnh · album Trình duyệt'], ['files', 'Tải về trong app']]} set={(dlDest) => setB({ dlDest })} />
-          <Row t="Hỏi trước khi tải" d="Hiện tên, cỡ tệp rồi mới tải" v={b.dlAsk} set={(dlAsk) => setB({ dlAsk })} />
-          <Row t="Mục đã tải" d="Xem tiến độ, tạm dừng, chia sẻ hoặc xóa" right={chev()} onPress={onDownloads} last />
         </Sec>
 
         <Sec h="Giới thiệu">

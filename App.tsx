@@ -18,7 +18,9 @@ import { Plus } from './src/Plus';
 import { Settings } from './src/Settings';
 import { VtvgoKeep } from './src/VtvgoKeep';
 import { vtvgoNow } from './src/vtvgo';
+import Svg, { Circle as SvgCircle, Path as SvgPath } from 'react-native-svg';
 import { Apps } from './src/apps/Apps';
+import { EdgeHold } from './src/edgehold';
 import { followDevice, pin, turn } from './src/turn';
 import { Icon, Press, Text } from './src/ui';
 import { G, useGlass } from './src/glass';
@@ -101,14 +103,14 @@ function Root() {
   }, []); // bảng nguồn/ghi mở cho khung nào (xem 2 kênh: khung có nút vừa bấm)
   // Ngăn ứng dụng (giữ nút bánh răng): mở toàn màn hình, khóa dọc. Tivi dừng hẳn cho đỡ tốn mạng và pin
   // (bản ghi đang chạy không bị ảnh hưởng); quay lại thì mở lại đúng các kênh đang xem, bắt kịp trực tiếp.
-  const [apps, setApps] = useState(false);
+  const [apps, setApps] = useState<false | '' | string>(false);
   const paused = useRef<(Channel | null)[]>([]);
-  const appsOn = useCallback(() => {
+  const appsOn = useCallback((start?: unknown) => {
     void turn(false);
     pin(true);
     paused.current = at.current.E.map((x) => (x.phase === 'off' ? null : x.ch));
     at.current.E.forEach((x, i) => paused.current[i] && x.stop());
-    setApps(true);
+    setApps(typeof start === 'string' ? start : '');
   }, []);
   const appsOff = useCallback(() => {
     pin(false);
@@ -416,9 +418,11 @@ function Root() {
         </View>
       )}
       <Sheet open={sheet} close={() => setSheet(null)} e={E[sheetI]} cur={onAir(E[sheetI].ch).cur} wide={wide} bottom={insets.bottom} />
-      {apps && (
+      {/* 4.2: vuốt từ mép trái, giữ 1 giây (vòng xanh đầy) rồi thả: sang Trình duyệt. Cùng cử chỉ để từ Trình duyệt về Tivi. */}
+      {apps === false && !big && !gear && <EdgeHold top={insets.top} bottom={insets.bottom} icon={<WebIco />} onDone={() => appsOn('web')} />}
+      {apps !== false && (
         <View style={[StyleSheet.absoluteFill, { zIndex: 100 }]}>
-          <Apps onBack={appsOff} />
+          <Apps onBack={appsOff} start={apps || undefined} />
         </View>
       )}
     </View>
@@ -426,3 +430,13 @@ function Root() {
 }
 const NONE: string[] = [];
 const { frame } = StyleSheet.create({ frame: { position: 'absolute', left: 0, right: 0, top: 0 } });
+
+// Biểu tượng Trình duyệt (quả địa cầu) trên nút tròn của cử chỉ mép trái.
+function WebIco() {
+  return (
+    <Svg width={20} height={20} viewBox="0 0 24 24">
+      <SvgCircle cx={12} cy={12} r={9} stroke="#fff" strokeWidth={1.8} fill="none" />
+      <SvgPath d="M3 12h18M12 3c-3 2.6-3 15.4 0 18M12 3c3 2.6 3 15.4 0 18" stroke="#fff" strokeWidth={1.6} fill="none" />
+    </Svg>
+  );
+}

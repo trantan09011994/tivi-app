@@ -92,15 +92,25 @@ export const APPS: AppDef[] = [
 ];
 
 // `app`: '' đang ở ngăn, còn lại là id app đang mở. Nút "‹ Tivi" trong app nào cũng về thẳng Xem Tivi.
-export function Apps({ onBack }: { onBack: () => void }) {
+// 4.2: `start` = mở thẳng một app (vuốt mép trái giữ 1 giây ở màn Tivi mở Trình duyệt): app trượt vào từ phải,
+// về Tivi thì trượt ra bên phải, cùng 300 ms cho hai chiều, thấy màn Tivi phía sau.
+export function Apps({ onBack, start }: { onBack: () => void; start?: string }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const [app, setApp] = useState('');
+  const [app, setApp] = useState(start ?? '');
   const v = useRef(new Animated.Value(0)).current;
   const fade = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     Animated.timing(fade, { toValue: 1, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    if (start) Animated.timing(v, { toValue: 1, duration: 300, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, []);
+  const leaving = useRef(false);
+  const back = () => {
+    if (leaving.current) return;
+    leaving.current = true;
+    if (!start) return onBack();
+    Animated.timing(v, { toValue: 0, duration: 300, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => onBack());
+  };
   const open = (id: string) => {
     setApp(id);
     v.setValue(0);
@@ -110,7 +120,8 @@ export function Apps({ onBack }: { onBack: () => void }) {
   const size = Math.floor((width - 32 - 16 * (cols - 1)) / cols);
   const cur = APPS.find((a) => a.id === app);
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
+    <View style={{ flex: 1, backgroundColor: start ? 'transparent' : C.bg }}>
+      {!start && (
       <Animated.View style={{ flex: 1, paddingTop: insets.top, opacity: fade, transform: [{ scale: fade.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] }) }] }}>
         <View style={st.top}><TiviBack onBack={onBack} /></View>
         <View style={{ paddingHorizontal: 16, gap: 4, marginBottom: 22 }}>
@@ -131,10 +142,11 @@ export function Apps({ onBack }: { onBack: () => void }) {
           ))}
         </View>
       </Animated.View>
-      <EdgeBack onBack={onBack} />
+      )}
+      {!start && <EdgeBack onBack={onBack} />}
       {cur && (
         <Animated.View style={[StyleSheet.absoluteFill, { zIndex: 60, backgroundColor: C.bg, transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [width, 0] }) }] }]}>
-          <cur.Screen onBack={onBack} />
+          <cur.Screen onBack={back} />
         </Animated.View>
       )}
     </View>
