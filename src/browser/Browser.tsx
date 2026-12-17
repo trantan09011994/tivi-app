@@ -263,15 +263,6 @@ export function Browser({ onBack }: { onBack: () => void }) {
   const kbA = useRef(new Animated.Value(0)).current;
   const back = useRef(onBack);
   back.current = onBack;
-  const edge = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: (_e, g) => g.dx > 6,
-      onPanResponderRelease: (_e, g) => {
-        if (g.dx > 70 && Math.abs(g.dy) < 60) back.current();
-      },
-    }),
-  ).current;
   const [typed, setTyped] = useState(false);
   useEffect(() => {
     // Ô gõ đi cùng bàn phím, đúng nhịp hoạt ảnh bàn phím của iOS.
@@ -446,8 +437,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
           </View>
         )}
       </View>
-      {/* Hết trang để lùi: vuốt từ mép trái về Tivi (còn trang thì iPhone tự lùi trang như Safari). */}
-      {ready && !nav.back && edit === null && !grid && !panel && <View style={{ position: 'absolute', left: 0, top: insets.top, bottom: insets.bottom + 120, width: 16, zIndex: 4 }} {...edge.panHandlers} />}
+      {/* 4.1: bỏ vuốt mép trái về Tivi (hay nhảy nhầm). Vuốt mép trái chỉ lùi trang; về Tivi bằng nút có chữ. */}
 
       {(going.length > 0 || !!toast) && edit === null && !grid && (
         <Rise>
@@ -582,8 +572,14 @@ export function Browser({ onBack }: { onBack: () => void }) {
       )}
 
       {grid && (
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: privView ? '#0c0d12' : '#000', paddingTop: insets.top + 8, zIndex: 20 }]}>
-          <Rise from={0.9} fill>
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: privView ? '#0c0d12' : '#000', paddingTop: insets.top + 4, zIndex: 20 }]}>
+          {/* 4.1: đầu màn tab: nút Về Tivi cố định, có chữ (chỗ duy nhất về Tivi ngoài menu aA). */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, height: 48 }}>
+            <Press label="Về Xem Tivi" onPress={onBack} style={[ps.chip, { height: 38, borderRadius: 19, flexDirection: 'row', gap: 6, paddingHorizontal: 14 }]}><TvIco /><Text style={{ fontSize: 16 }}>Về Tivi</Text></Press>
+            <Text style={{ flex: 1, textAlign: 'right', color: GREY, fontSize: 15 }}>{privView ? 'Riêng tư' : `${shownTabs.length} tab`}</Text>
+          </View>
+          {/* Như Safari: mở màn tab thì các thẻ thu từ to về đúng cỡ. */}
+          <Rise from={1.1} fill>
           <ScrollView contentContainerStyle={{ padding: 12, paddingBottom: insets.bottom + 90, flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 18 }}>
             {!shownTabs.length && <Text style={[ps.note, { width: '100%', textAlign: 'center', marginTop: 40 }]}>{privView ? 'Tab riêng tư không ghi lịch sử, cookie mất khi đóng tab. Bấm + để mở.' : 'Chưa có tab. Bấm + để mở.'}</Text>}
             {shownTabs.map(([t, i]) => (
@@ -595,15 +591,16 @@ export function Browser({ onBack }: { onBack: () => void }) {
             <BlurView intensity={50} tint="dark" style={StyleSheet.absoluteFill} />
             <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(22,22,24,0.84)' }]} />
             <View style={st.hair} />
-            {/* 4.0: thanh dưới màn tab như Safari: Tivi bên trái, Riêng tư / số tab ở giữa, + và Xong bên phải. */}
-            <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-              <Press label="Tab riêng tư" onPress={() => setPrivView(true)} style={[ps.chip, privView && ps.chipOn]}><Text style={{ fontSize: 15 }}>Riêng tư</Text></Press>
-              <Press label="Tab thường" onPress={() => setPrivView(false)} style={[ps.chip, !privView && ps.chipOn]}><Text style={{ fontSize: 15 }}>{b.tabs.filter((t) => !t.priv).length} tab</Text></Press>
+            {/* 4.1: thanh dưới màn tab như Safari: + bên trái, Riêng tư / N tab ở giữa, Xong bên phải. */}
+            <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
+              <View style={[ps.chip, { flexDirection: 'row', padding: 3, height: 40, borderRadius: 20, gap: 2, paddingHorizontal: 3 }]}>
+                <Press label="Tab riêng tư" onPress={() => setPrivView(true)} style={[st.segB, privView && st.segOn]}><Text style={{ fontSize: 15 }}>Riêng tư</Text></Press>
+                <Press label="Tab thường" onPress={() => setPrivView(false)} style={[st.segB, !privView && st.segOn]}><Text style={{ fontSize: 15 }}>{b.tabs.filter((t) => !t.priv).length} tab</Text></Press>
+              </View>
             </View>
-            <Press label="Về Xem Tivi" onPress={onBack} style={{ height: 44, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 4 }}><TvIco /><Text style={{ color: BLUE, fontSize: 16 }}>Tivi</Text></Press>
+            <Press label="Tab mới" onPress={freshTab} style={{ width: 48, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ico d={I.plus} size={26} /></Press>
             <View style={{ flex: 1 }} />
-            <Press label="Tab mới" onPress={freshTab} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ico d={I.plus} /></Press>
-            <Press label="Xong" onPress={() => setGrid(false)} style={{ height: 44, paddingHorizontal: 6, justifyContent: 'center' }}><Text style={{ color: BLUE, fontWeight: '600', fontSize: 17 }}>Xong</Text></Press>
+            <Press label="Xong" onPress={() => setGrid(false)} style={{ height: 44, paddingHorizontal: 8, justifyContent: 'center' }}><Text style={{ color: BLUE, fontWeight: '600', fontSize: 17 }}>Xong</Text></Press>
           </View>
         </View>
       )}
@@ -687,5 +684,7 @@ const st = StyleSheet.create({
   clear: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#8e8e93', alignItems: 'center', justifyContent: 'center' },
   card: { borderRadius: 18, overflow: 'hidden', backgroundColor: '#1c1c1e', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
   cardX: { position: 'absolute', top: 8, right: 8, width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.6)', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.3)' },
+  segB: { height: 34, paddingHorizontal: 16, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  segOn: { backgroundColor: 'rgba(255,255,255,0.18)' },
   favS: { width: 16, height: 16, borderRadius: 4, alignItems: 'center', justifyContent: 'center' },
 });

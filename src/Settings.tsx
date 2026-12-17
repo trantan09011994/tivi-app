@@ -229,10 +229,6 @@ function Main({ close, bottom, onSort, onLinks, onAcct, onView }: { close: () =>
           <Row icon="turn" tint={TINT.violet} title="Xoay theo máy" right={<Toggle label="Xoay theo máy" k="turn" />} />
         </Group>
 
-        <Group title="Giao diện">
-          <Row icon="apps" tint={TINT.grey} title="Chủ đề iOS 26" sub="Nút và ô kiểu kính tối" right={<Toggle label="Chủ đề iOS 26" k="glass" />} />
-        </Group>
-
         <Group title="Ghi">
           <Row icon="rec" tint={TINT.red} title="Bấm Ghi là ghi" sub="Ghi luôn, không hỏi" right={<Seg label="Bấm Ghi là ghi" k="end" items={[['het', 'Hết chương trình'], ['dung', 'Đến khi dừng']]} />} />
           <Row icon="rec" tint={TINT.red} title="Chất lượng" right={<Seg label="Chất lượng ghi" k="rec" items={[[0, 'Gốc'], [720, '720p'], [480, '480p']]} />} />

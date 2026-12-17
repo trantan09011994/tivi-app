@@ -16,7 +16,7 @@ export type Prefs = {
   low: 1 | 2 | 5; // còn ít hơn bấy nhiêu GB thì cảnh báo
   glass: boolean; // chủ đề iOS 26: kính tối
 };
-const BASE: Prefs = { groups: GROUPS.map((g) => g[0]), order: [], hidden: [], view: 0, skip: true, rec: 0, end: 'het', album: 'Xem Tivi', turn: true, low: 2, glass: false };
+const BASE: Prefs = { groups: GROUPS.map((g) => g[0]), order: [], hidden: [], view: 0, skip: true, rec: 0, end: 'het', album: 'Xem Tivi', turn: true, low: 2, glass: true };
 const KEY = 'cai-dat';
 const LOCAL = CHANNELS.filter((c) => c.group === 'DP');
 
@@ -33,7 +33,8 @@ let now = BASE;
 let list = CHANNELS;
 const subs = new Set<() => void>();
 function apply(p: Prefs) {
-  now = { ...p, groups: merge(p.groups, BASE.groups), order: merge(p.order, LOCAL.map((c) => c.id)) };
+  // 4.1: giao diện iOS 26 (kính tối) luôn bật, bỏ công tắc trong Cài đặt.
+  now = { ...p, glass: true, groups: merge(p.groups, BASE.groups), order: merge(p.order, LOCAL.map((c) => c.id)) };
   const local = now.order.filter((id) => !now.hidden.includes(id)).map((id) => LOCAL.find((c) => c.id === id)!);
   list = now.groups.flatMap((g) => (g === 'DP' ? local : CHANNELS.filter((c) => c.group === g)));
   subs.forEach((f) => f());

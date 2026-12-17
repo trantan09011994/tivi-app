@@ -1,6 +1,6 @@
 import { BlurView } from 'expo-blur';
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Animated, Image, Linking, ScrollView, Share, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { Alert, Animated, Image, ScrollView, Share, StyleSheet, Switch, TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useGlass } from '../glass';
@@ -226,14 +226,6 @@ export function Rise({ children, from = 0.92, fill }: { children: ReactNode; fro
   );
 }
 
-// Ứng dụng 1.1.1.1 của Cloudflare trên App Store và hồ sơ DNS-over-HTTPS (kho mở paulmillr/encrypted-dns, MIT).
-const WARP = 'https://apps.apple.com/app/id1423538627';
-const PROFILE = 'https://github.com/paulmillr/encrypted-dns/raw/master/profiles/';
-const DNS: [string, string][] = [
-  ['1.1.1.1 · nhanh, riêng tư', 'cloudflare-default-https'],
-  ['1.1.1.2 · chặn thêm mã độc', 'cloudflare-malware-https'],
-  ['1.1.1.3 · chặn mã độc + nội dung người lớn', 'cloudflare-family-https'],
-];
 function Seg<T extends string | number>({ v, items, set }: { v: T; items: [T, string][]; set: (x: T) => void }) {
   const deep = useGlass();
   return (
@@ -290,7 +282,6 @@ export function Settings({ close, top, bottom, clearData, onDownloads }: { close
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState('');
   const [lists, setLists] = useState(false);
-  const [dns, setDns] = useState(false);
   const upd = async () => {
     setBusy(true);
     await refresh(true);
@@ -350,18 +341,6 @@ export function Settings({ close, top, bottom, clearData, onDownloads }: { close
               ))}
             </View>
           )}
-          <Row t="DNS 1.1.1.1" d="Cách bật DNS nhanh, riêng tư cho cả máy" right={chev()} onPress={() => setDns(!dns)} />
-          {dns && (
-            <View style={{ gap: 8, paddingVertical: 8 }}>
-              <Text style={st.note}>iPhone không cho app tự đổi DNS. Bật cho cả máy bằng app 1.1.1.1 hoặc hồ sơ DNS (chỉ dùng một cách).</Text>
-              <Text style={[st.note, { color: '#ffd60a' }]}>Nhiều trang báo "không kết nối được máy chủ": trong app 1.1.1.1 chọn chế độ "1.1.1.1" (chỉ DNS), đừng chọn WARP vì hay bị nhà mạng chặn. Vẫn lỗi thì tắt 1.1.1.1.</Text>
-              <Press label="Mở app 1.1.1.1 trên App Store" onPress={() => void Linking.openURL(WARP).catch(() => {})} style={st.btn}><Text style={{}}>App 1.1.1.1 (App Store)</Text></Press>
-              {DNS.map(([n, f]) => (
-                <Press key={f} label={`Cài hồ sơ ${n}`} onPress={() => void Linking.openURL(`${PROFILE}${f}.mobileconfig`).catch(() => {})} style={st.btn}><Text style={{}}>Hồ sơ {n}</Text></Press>
-              ))}
-              <Text style={st.note}>Hồ sơ: Cài đặt › Đã tải hồ sơ › Cài đặt. Gỡ ở Cài đặt chung › VPN & Quản lý thiết bị.</Text>
-            </View>
-          )}
           <Row
             t="Xóa lịch sử và dữ liệu trang web"
             d={done || 'Lịch sử, bộ nhớ đệm, cookie của Trình duyệt (phần Tivi giữ nguyên)'}
@@ -392,7 +371,6 @@ export function Settings({ close, top, bottom, clearData, onDownloads }: { close
           {LISTS.map((l) => (
             <Text key={l.id} style={st.note}>{l.name} · {l.home} · {l.license}</Text>
           ))}
-          <Text style={[st.note, { paddingBottom: 8 }]}>Hồ sơ DNS · github.com/paulmillr/encrypted-dns · MIT</Text>
         </Sec>
       </ScrollView>
     </Screen>
