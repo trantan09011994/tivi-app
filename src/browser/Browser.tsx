@@ -8,6 +8,7 @@ import { WebView, WebViewNavigation } from 'react-native-webview';
 import * as Clipboard from 'expo-clipboard';
 import { EdgeHold } from '../edgehold';
 import { useAppActive } from '../apps/active';
+import { NMenu } from './nmenu';
 import { SMOOTH, SNAPPY, spring } from '../spring';
 import { useGlass } from '../glass';
 import { BET } from './rules';
@@ -160,6 +161,11 @@ type PageProps = {
 // Một tab: một WKWebView. Tab không xem thì ẩn nhưng vẫn sống (tối đa LIVE tab).
 // Tạo lại (ở địa chỉ đang xem) chỉ khi đổi bản máy tính/di động, bật/tắt chặn, đổi trang ngoại lệ. Danh sách chặn
 // cập nhật ngầm thì áp cho tab mở sau, không tải lại trang đang đọc.
+// 4.4.4: Tìm trên trang (như Safari): đếm số chỗ khớp trong chữ của trang, tô và cuộn tới từng chỗ bằng window.find của WebKit.
+let findCb: ((n: number, i: number) => void) | null = null;
+const findJs = (q: string, dir: number) =>
+  `(function(q,dir){try{var s=window.__xf||(window.__xf={q:'',i:0});var t=(document.body&&document.body.innerText||'').toLowerCase(),lq=q.toLowerCase(),n=0,k=0;if(lq){while((k=t.indexOf(lq,k))>=0){n++;k+=lq.length}}var sel=getSelection();if(s.q!==q||!dir){s.q=q;s.i=0;sel&&sel.removeAllRanges()}if(!q||!n){sel&&sel.removeAllRanges();s.i=0}else{var back=dir<0;if(window.find(q,false,back,true,false,false,false)){s.i=back?(s.i<=1?n:s.i-1):(s.i>=n?1:s.i+1)}}window.ReactNativeWebView.postMessage(JSON.stringify({xt:'find',n:n,i:s.i}))}catch(e){}})(${JSON.stringify(q)},${dir});true;`;
+
 const Page = memo(function Page({ tab, active, block, zoom, popups, bottomPad, set, onNav, onScrollY, onNewTab, autoplay, deskAll, onMedia, onFile }: PageProps) {
   const lastY = useRef(0);
   const activeRef = useRef(active);
@@ -201,6 +207,7 @@ const Page = memo(function Page({ tab, active, block, zoom, popups, bottomPad, s
             const m = JSON.parse(e.nativeEvent.data);
             if (m?.xt === 'media') onMedia(tab.id, m.list ?? []);
             else if (m?.xt === 'nav') onNav(tab.id, { back: true }, m.url, m.title);
+            else if (m?.xt === 'find' && active) findCb?.(m.n, m.i);
           } catch {}
         }}
         allowsLinkPreview
@@ -265,6 +272,17 @@ export function Browser({ onBack }: { onBack: () => void }) {
   const [warmKey, setWarmKey] = useState(0);
   const [navs, setNavs] = useState<Record<number, Nav>>({});
   const [edit, setEdit] = useState<string | null>(null);
+  const [find, setFind] = useState<string | null>(null);
+  const [hits, setHits] = useState({ n: 0, i: 0 });
+  findCb = (n, i) => setHits({ n, i });
+  const findT = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const findGo = (q: string, dir: number) => web()?.injectJavaScript(findJs(q, dir));
+  const findEnd = () => {
+    Keyboard.dismiss();
+    web()?.injectJavaScript(findJs('', 0));
+    setFind(null);
+    setHits({ n: 0, i: 0 });
+  };
   const [grid, setGrid] = useState(false);
   const gridNow = useRef(false);
   gridNow.current = grid;
@@ -516,6 +534,11 @@ export function Browser({ onBack }: { onBack: () => void }) {
       return rest;
     });
   };
+  const closeAllTabs = () => {
+    const id = Math.max(0, ...bstate().tabs.map((t) => t.id)) + 1;
+    setB({ tabs: [{ id, url: 'about:blank', title: '', hold: true }], cur: 0 });
+    setShots({});
+  };
   const marked = b.marks.some((m) => m.url === tab.url);
   const mark = () => {
     tap();
@@ -586,6 +609,16 @@ export function Browser({ onBack }: { onBack: () => void }) {
   const [favEdit, setFavEdit] = useState<{ url: string; name: string; to: string } | null>(null);
   const [favGone, setFavGone] = useState<string | null>(null);
   const setFavs = (f: { url: string; title: string }[]) => setB({ favs: f });
+  const favPick = (url: string, id: string) => {
+    const f = favs.find((x) => x.url === url);
+    if (!f) return;
+    if (id === 'edit') setFavEdit({ url: f.url, name: f.title, to: f.url });
+    else if (id === 'tab') newTab(f.url, false);
+    else if (id === 'priv') newTab(f.url, true);
+    else if (id === 'copy') void Clipboard.setStringAsync(f.url);
+    else if (id === 'top') setFavs([f, ...favs.filter((x) => x.url !== f.url)]);
+    else if (id === 'del') favDel(f.url);
+  };
   const favDel = (url: string) => {
     setFavGone(url); // ô thu nhỏ bằng lò xo rồi mới bỏ khỏi danh sách
     setTimeout(() => {
@@ -641,6 +674,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
   // Đổi tab hay app quay lại: thanh dưới luôn hiện đủ.
   useEffect(() => {
     if (!grid) showBar();
+    setFind(null);
   }, [b.cur]);
   // 4.4.2: tab đang xem sang trang khác (kể cả trang kiểu SPA tự đổi địa chỉ), đóng ô gõ địa chỉ, bàn phím đóng: hiện đủ thanh.
   useEffect(() => {
@@ -663,6 +697,16 @@ export function Browser({ onBack }: { onBack: () => void }) {
   cardFns.current = { open: openCard, close: closeTab };
   const cardOpen = useCallback((id: number) => cardFns.current.open(id), []);
   const cardClose = useCallback((id: number) => cardFns.current.close(id), []);
+  const cardMenu = useCallback((id: number, a: string) => {
+    const t = bstate().tabs.find((x) => x.id === id);
+    if (!t) return;
+    if (a === 'copy') void Clipboard.setStringAsync(t.url);
+    else if (a === 'share') void Share.share({ url: t.url, message: t.url }).catch(() => {});
+    else if (a === 'others') {
+      setB({ tabs: [t], cur: 0 });
+      setShots((x) => (x[id] ? { [id]: x[id] } : {}));
+    }
+  }, []);
   const cardRef = useCallback((id: number, r: unknown) => void (cardRefs.current[id] = r as Meas | null), []);
   const shownTabs = b.tabs.map((t, i) => [t, i] as const).filter(([t]) => !!t.priv === privView && !t.hold);
 
@@ -680,7 +724,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
             <Text style={st.h}>Mục ưa thích</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
               {favs.map((f) => (
-                <FavTile key={f.url} f={f} go={go} menu={() => setFavMenu(f.url)} gone={favGone === f.url} />
+                <FavTile key={f.url} f={f} go={go} first={favs[0]?.url === f.url} onPick={favPick} gone={favGone === f.url} />
               ))}
             </View>
           </ScrollView>
@@ -717,7 +761,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
       {/* 4.4: lúc thẻ phóng/thu, thanh này nằm trên lớp phủ và hiện/mờ theo đúng lò xo của thẻ (lớp bọc riêng, driver JS,
           không đụng transform native của thanh bên trong). */}
       <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { zIndex: zoom?.r ? 26 : 10, opacity: zoom?.r ? zA.interpolate({ inputRange: [0, 0.35, 1], outputRange: [0, 0, 1] }) : 1, transform: [{ translateY: zoom?.r ? zA.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) : 0 }] }]}>
-      <Animated.View style={[st.dock, { height: FULL + BOT, transform: [{ translateY: lift }], opacity: edit === null ? 1 : 0 }]} pointerEvents={edit === null ? 'box-none' : 'none'}>
+      <Animated.View style={[st.dock, { height: FULL + BOT, transform: [{ translateY: lift }], opacity: edit === null && find === null ? 1 : 0 }]} pointerEvents={edit === null && find === null ? 'box-none' : 'none'}>
         <BlurView intensity={50} tint="dark" style={[StyleSheet.absoluteFill, FOOT_BLACK && { bottom: BOT }]} />
         <View style={[StyleSheet.absoluteFill, FOOT_BLACK && { bottom: BOT }, { backgroundColor: tab.priv ? 'rgba(28,30,48,0.86)' : 'rgba(22,22,24,0.84)' }]} />
         {FOOT_BLACK && <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: BOT, backgroundColor: '#000' }} />}
@@ -743,8 +787,32 @@ export function Browser({ onBack }: { onBack: () => void }) {
             <Press label="Tới" onPress={() => web()?.goForward()} style={st.tool}><SIco d={SAF.fwd} on={nav.fwd} /></Press>
             <Press label="Chia sẻ" onPress={() => void Share.share({ url: tab.url, message: tab.url }).catch(() => {})} style={st.tool}><SIco d={SAF.share} /></Press>
             {/* 4.2: bấm = Dấu trang và Lịch sử; giữ = menu nhanh thêm dấu trang (như Safari). */}
-            <Pressable accessibilityRole="button" accessibilityLabel="Lịch sử và dấu trang" onPress={() => (tap(), setPanel('hist'))} onLongPress={() => (tap(), setPanel('bookq'))} delayLongPress={380} style={({ pressed }) => [st.tool, pressed && { opacity: 0.6 }]}><SIco d={SAF.book} /></Pressable>
-            <Press label="Các tab" onPress={openGrid} style={st.tool}><TabsIco /></Press>
+            <NMenu
+              style={st.tool}
+              onPick={(id) => (id === 'mark' ? mark() : setPanel('hist'))}
+              items={[
+                { id: 'mark', title: marked ? 'Bỏ dấu trang' : 'Thêm dấu trang', image: marked ? 'book.fill' : 'book' },
+                { id: 'hist', title: 'Dấu trang và lịch sử', image: 'clock' },
+              ]}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Lịch sử và dấu trang" onPress={() => (tap(), setPanel('hist'))} style={({ pressed }) => [st.toolIn, pressed && { opacity: 0.6 }]}><SIco d={SAF.book} /></Pressable>
+            </NMenu>
+            {/* 4.4.4: giữ nút tab như Safari: Tab mới, Tab riêng tư mới, Đóng tab này, Đóng tất cả. */}
+            <NMenu
+              style={st.tool}
+              onPick={(id) => {
+                if (id === 'new') newTab(HOME, false);
+                else if (id === 'priv') newTab(HOME, true);
+                else if (id === 'close') closeTab(tab.id);
+                else if (id === 'all') closeAllTabs();
+              }}
+              items={[
+                ...(b.tabs.length > 1 ? [{ id: 'all', title: `Đóng tất cả ${b.tabs.length} tab`, image: 'xmark', red: true }] : []),
+                { id: 'close', title: 'Đóng tab này', image: 'xmark' },
+                { id: 'priv', title: 'Tab riêng tư mới', image: 'hand.raised' },
+                { id: 'new', title: 'Tab mới', image: 'plus.square.on.square' },
+              ]}>
+              <Press label="Các tab" onPress={openGrid} style={st.toolIn}><TabsIco /></Press>
+            </NMenu>
           </View>
         </Animated.View>
         <Animated.View style={[st.mini, { opacity: bar.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }]} pointerEvents={up ? 'none' : 'auto'}>
@@ -760,6 +828,36 @@ export function Browser({ onBack }: { onBack: () => void }) {
       {/* Dải đen dưới cùng đứng yên trong lúc thẻ phóng/thu. */}
       {!!zoom?.r && FOOT_BLACK && <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: BOT, backgroundColor: '#000', zIndex: 27 }} />}
 
+      {find !== null && (
+        <Animated.View style={{ position: 'absolute', left: 0, right: 0, zIndex: 16, bottom: kbA.interpolate({ inputRange: [0, insets.bottom, insets.bottom + 1, 2000], outputRange: [insets.bottom, insets.bottom, insets.bottom + 1, 2000] }), paddingHorizontal: 10, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Glass r={20} style={{ flex: 1, height: 44 }}>
+            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12 }}>
+              <Ico d={I.search} size={16} color={GREY} />
+              <TextInput
+                autoFocus
+                value={find}
+                placeholder="Tìm trên trang"
+                placeholderTextColor={GREY}
+                onChangeText={(q) => {
+                  setFind(q);
+                  if (findT.current) clearTimeout(findT.current);
+                  findT.current = setTimeout(() => findGo(q, 0), 180);
+                }}
+                onSubmitEditing={() => find && findGo(find, 1)}
+                returnKeyType="search"
+                autoCapitalize="none"
+                autoCorrect={false}
+                maxFontSizeMultiplier={1}
+                style={{ flex: 1, fontSize: 17, color: '#fff' }}
+              />
+              {!!find && <Text numberOfLines={1} style={{ color: GREY, fontSize: 14 }}>{hits.n ? `${hits.i || 0}/${hits.n}` : 'Không thấy'}</Text>}
+            </View>
+          </Glass>
+          <Press label="Chỗ trước" onPress={() => find && findGo(find, -1)} style={{ width: 36, height: 44, alignItems: 'center', justifyContent: 'center', opacity: hits.n ? 1 : 0.35 }}><Ico d={I.chUp} size={22} color={BLUE} /></Press>
+          <Press label="Chỗ sau" onPress={() => find && findGo(find, 1)} style={{ width: 36, height: 44, alignItems: 'center', justifyContent: 'center', opacity: hits.n ? 1 : 0.35 }}><Ico d={I.chDown} size={22} color={BLUE} /></Press>
+          <Press label="Xong tìm" onPress={findEnd} style={{ height: 44, paddingHorizontal: 6, justifyContent: 'center' }}><Text style={{ color: BLUE, fontSize: 17, fontWeight: '600' }}>Xong</Text></Press>
+        </Animated.View>
+      )}
       {/* Gõ địa chỉ kiểu Safari: ô nằm ngay trên bàn phím, phía trên là Mục ưa thích hoặc gợi ý. */}
       {edit !== null && (
         <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.94)', zIndex: 15, paddingTop: insets.top + 8 }]}>
@@ -782,7 +880,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
                 <Text style={st.h}>Mục ưa thích</Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
                   {favs.map((f) => (
-                    <FavTile key={f.url} f={f} go={go} menu={() => (Keyboard.dismiss(), setFavMenu(f.url))} gone={favGone === f.url} />
+                    <FavTile key={f.url} f={f} go={go} first={favs[0]?.url === f.url} onPick={(u, id) => (Keyboard.dismiss(), favPick(u, id))} gone={favGone === f.url} />
                   ))}
                 </View>
               </View>
@@ -828,6 +926,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
           onHistory={() => setPanel('hist')}
           onExit={onBack}
           onSettings={() => setPanel('set')}
+          onFind={() => (setPanel(''), setFind(''))}
           onMedia={() => {
             setPanel('media');
             web()?.injectJavaScript(SCAN_JS);
@@ -845,7 +944,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
           <ScrollView alwaysBounceVertical contentContainerStyle={{ padding: 12, paddingBottom: insets.bottom + 90, flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 18 }}>
             {!shownTabs.length && <Text style={[ps.note, { width: '100%', textAlign: 'center', marginTop: 40 }]}>{privView ? 'Tab riêng tư không ghi lịch sử, cookie mất khi đóng tab. Bấm + để mở.' : 'Không có tab nào'}</Text>}
             {shownTabs.map(([t, i]) => (
-              <TabCard key={t.id} t={t} w={(width - 36) / 2} h={((width - 36) / 2) * 1.32} cur={i === b.cur} shot={shots[t.id]} hidden={zoom?.id === t.id} onRef={cardRef} onOpen={cardOpen} onClose={cardClose} />
+              <TabCard key={t.id} t={t} w={(width - 36) / 2} h={((width - 36) / 2) * 1.32} cur={i === b.cur} shot={shots[t.id]} hidden={zoom?.id === t.id} onRef={cardRef} onOpen={cardOpen} onClose={cardClose} onMenu={cardMenu} />
             ))}
           </ScrollView>
           </Rise>
@@ -1020,23 +1119,33 @@ export function Browser({ onBack }: { onBack: () => void }) {
 }
 
 // 4.4: một ô Mục ưa thích: chạm để mở, giữ lâu để hiện menu (rung nhẹ). Xóa thì ô thu nhỏ bằng lò xo.
-function FavTile({ f, go, menu, gone }: { f: { url: string; title: string }; go: (u: string) => void; menu: () => void; gone: boolean }) {
+function FavTile({ f, go, gone, first, onPick }: { f: { url: string; title: string }; go: (u: string) => void; gone: boolean; first: boolean; onPick: (url: string, id: string) => void }) {
   const sc = useRef(new Animated.Value(1)).current;
   useEffect(() => {
     if (gone) spring(sc, 0, { cfg: SNAPPY, away: true }).start();
   }, [gone]);
   return (
     <Animated.View style={{ width: '25%', opacity: sc, transform: [{ scale: sc }] }}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={f.title}
-        onPress={() => (tap(), go(f.url))}
-        onLongPress={() => (tap(), menu())}
-        delayLongPress={420}
-        style={({ pressed }) => [{ alignItems: 'center', gap: 6, paddingVertical: 10 }, pressed && { opacity: 0.65, transform: [{ scale: 0.94 }] }]}>
-        <View style={[st.fav, { backgroundColor: tile(f.url) }]}><Text style={{ fontSize: 22 }}>{(f.title.trim()[0] ?? '?').toUpperCase()}</Text></View>
-        <Text numberOfLines={1} style={{ fontSize: 12, color: '#d8dade', maxWidth: 76 }}>{f.title}</Text>
-      </Pressable>
+      <NMenu
+        title={hostOf(f.url)}
+        onPick={(id) => onPick(f.url, id)}
+        items={[
+          { id: 'edit', title: 'Sửa tên và địa chỉ', image: 'pencil' },
+          { id: 'tab', title: 'Mở trong tab mới', image: 'plus.square.on.square' },
+          { id: 'priv', title: 'Mở trong tab riêng tư', image: 'hand.raised' },
+          { id: 'copy', title: 'Sao chép liên kết', image: 'doc.on.doc' },
+          ...(first ? [] : [{ id: 'top', title: 'Đưa lên đầu', image: 'arrow.up.to.line' }]),
+          { id: 'del', title: 'Xóa khỏi Mục ưa thích', image: 'trash', red: true },
+        ]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={f.title}
+          onPress={() => (tap(), go(f.url))}
+          style={({ pressed }) => [{ alignItems: 'center', gap: 6, paddingVertical: 10 }, pressed && { opacity: 0.65, transform: [{ scale: 0.94 }] }]}>
+          <View style={[st.fav, { backgroundColor: tile(f.url) }]}><Text style={{ fontSize: 22 }}>{(f.title.trim()[0] ?? '?').toUpperCase()}</Text></View>
+          <Text numberOfLines={1} style={{ fontSize: 12, color: '#d8dade', maxWidth: 76 }}>{f.title}</Text>
+        </Pressable>
+      </NMenu>
     </Animated.View>
   );
 }
@@ -1045,7 +1154,7 @@ function FavTile({ f, go, menu, gone }: { f: { url: string; title: string }; go:
 // vuốt ngang để đóng, chạm để mở (thẻ phóng lên rồi vào trang).
 // 4.5: thẻ chỉ vẽ lại khi chính nó đổi (tab, ảnh, đang chọn, đang phóng), không vẽ lại cả lưới khi một thẻ đổi;
 // hàm mở/đóng/ref nhận id và cố định nên không phá memo.
-const TabCard = memo(function TabCard({ t, w, h, cur, shot, onOpen, onClose, hidden, onRef }: { t: Tab; w: number; h: number; cur: boolean; shot?: string; onOpen: (id: number) => void; onClose: (id: number) => void; hidden?: boolean; onRef: (id: number, r: unknown) => void }) {
+const TabCard = memo(function TabCard({ t, w, h, cur, shot, onOpen, onClose, hidden, onRef, onMenu }: { t: Tab; w: number; h: number; cur: boolean; shot?: string; onOpen: (id: number) => void; onClose: (id: number) => void; hidden?: boolean; onRef: (id: number, r: unknown) => void; onMenu: (id: number, act: string) => void }) {
   const open = () => onOpen(t.id);
   const close = () => onClose(t.id);
   const cardRef = useCallback((r: unknown) => onRef(t.id, r), [t.id]);
@@ -1076,6 +1185,15 @@ const TabCard = memo(function TabCard({ t, w, h, cur, shot, onOpen, onClose, hid
     <Animated.View {...pan.panHandlers} style={{ width: w, opacity: x.interpolate({ inputRange: [-300, 0, 300], outputRange: [0.2, 1, 0.2] }), transform: [{ translateX: x }, { scale: sc }] }}>
       {/* Ảnh thẻ + bo góc + viền được giữ thành một ảnh (rasterize) để cuộn lưới, kéo đóng thẻ mượt. */}
       <View ref={cardRef} collapsable={false} shouldRasterizeIOS={!hidden} style={{ opacity: hidden ? 0 : 1 }}>
+      {/* 4.4.4: giữ thẻ: menu gốc iPhone (thẻ nổi lên, rung): Sao chép liên kết, Chia sẻ, Đóng các tab khác, Đóng tab. */}
+      <NMenu
+        title={host || undefined}
+        onPick={(a) => (a === 'close' ? fns.current.close() : onMenu(t.id, a))}
+        items={[
+          ...(host ? [{ id: 'copy', title: 'Sao chép liên kết', image: 'doc.on.doc' }, { id: 'share', title: 'Chia sẻ', image: 'square.and.arrow.up' }] : []),
+          { id: 'others', title: 'Đóng các tab khác', image: 'xmark.square' },
+          { id: 'close', title: 'Đóng tab', image: 'xmark', red: true },
+        ]}>
       <Press label={`Mở tab ${name}`} onPress={go} style={[st.card, { height: h }, deep && { borderRadius: 24, backgroundColor: 'rgba(0,0,0,0.72)' }, cur && { borderColor: BLUE, borderWidth: 3 }]}>
         {shot ? (
           <Image source={{ uri: shot }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} />
@@ -1087,6 +1205,7 @@ const TabCard = memo(function TabCard({ t, w, h, cur, shot, onOpen, onClose, hid
         )}
         <Press label="Đóng tab" onPress={() => (tap(), fns.current.close())} style={st.cardX}><Ico d={I.stop} size={11} color="#fff" /></Press>
       </Press>
+      </NMenu>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 7, paddingHorizontal: 4 }}>
         <View style={[st.favS, { backgroundColor: tile(t.url) }]}><Text style={{ fontSize: 9, fontWeight: '700' }}>{(name.trim()[0] ?? '?').toUpperCase()}</Text></View>
@@ -1104,6 +1223,7 @@ const st = StyleSheet.create({
   url: { height: 44, marginTop: 8, marginHorizontal: 12, borderRadius: 11, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(118,118,128,0.24)', overflow: 'hidden' },
   tools: { flexDirection: 'row', height: 46, alignItems: 'center', paddingHorizontal: 6 },
   tool: { flex: 1, height: 44, alignItems: 'center', justifyContent: 'center' },
+  toolIn: { alignSelf: 'stretch', flex: 1, alignItems: 'center', justifyContent: 'center' },
   h: { fontSize: 20, fontWeight: '700', marginBottom: 8, marginTop: 4 },
   fav: { width: 60, height: 60, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   favIn: { height: 44, borderRadius: 10, paddingHorizontal: 12, fontSize: 16, color: '#fff', backgroundColor: 'rgba(255,255,255,0.1)' },

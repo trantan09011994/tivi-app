@@ -35,6 +35,8 @@ export const I = {
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
   tv: 'M4 6h16a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1V7a1 1 0 011-1zM8 21h8M9 3l3 3 3-3',
   down: 'M12 3v12M7.5 10.5L12 15l4.5-4.5M5 19h14',
+  chUp: 'M6 15l6-6 6 6',
+  chDown: 'M6 9l6 6 6-6',
   gear: 'M12 15.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z',
 };
 export const Shield = ({ on, size = 15 }: { on: boolean; size?: number }) => (
@@ -314,7 +316,7 @@ const HS = StyleSheet.create({
 });
 
 // Bảng aA của trang (như Safari): cỡ chữ, bản máy tính, tắt chặn cho trang này, dấu trang, lịch sử.
-export function PageMenu({ url, desk, priv, close, onDesk, onHistory, onMark, onExit, onMedia, onSettings, marked, bottom }: { url: string; desk: boolean; priv: boolean; close: () => void; onDesk: () => void; onHistory: () => void; onMark: () => void; onExit: () => void; onMedia: () => void; onSettings: () => void; marked: boolean; bottom: number }) {
+export function PageMenu({ url, desk, priv, close, onDesk, onHistory, onMark, onExit, onMedia, onSettings, onFind, marked, bottom }: { url: string; desk: boolean; priv: boolean; close: () => void; onDesk: () => void; onHistory: () => void; onMark: () => void; onExit: () => void; onMedia: () => void; onSettings: () => void; onFind: () => void; marked: boolean; bottom: number }) {
   const b = useB();
   const h = hostOf(url);
   const off = b.allow.includes(h);
@@ -334,6 +336,11 @@ export function PageMenu({ url, desk, priv, close, onDesk, onHistory, onMark, on
         <Press label={marked ? 'Bỏ dấu trang' : 'Thêm dấu trang'} onPress={onMark} style={[st.mline, st.msep]}>
           <Ico d={I.book} size={20} color={marked ? ACC : '#fff'} />
           <Text style={st.mt}>{marked ? 'Bỏ dấu trang' : 'Thêm dấu trang'}</Text>
+        </Press>
+        {/* 4.4.4: Tìm trên trang như Safari. */}
+        <Press label="Tìm trên trang" onPress={onFind} style={[st.mline, st.msep]}>
+          <Ico d={I.search} size={20} />
+          <Text style={st.mt}>Tìm trên trang</Text>
         </Press>
         <Press label={desk ? 'Xem bản di động' : 'Xem bản máy tính'} onPress={onDesk} style={[st.mline, st.msep]}>
           <Ico d={desk ? I.phone : I.desk} size={20} />
