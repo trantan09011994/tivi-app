@@ -22,7 +22,7 @@ const size = (b: number) => (b < 1e9 ? `${Math.round(b / 1e6)} MB` : `${(b / 1e9
 
 // Trang trượt vào từ bên phải, vẫn thấy kênh đang phát ở trên.
 export const Settings = memo(Panel);
-function Panel({ open, close, W, bottom, onView, toAcct }: { open: boolean; close: () => void; W: number; bottom: number; onView: () => void; toAcct?: boolean }) {
+function Panel({ open, close, W, bottom, onView, toAcct, onBidaTest }: { open: boolean; close: () => void; W: number; bottom: number; onView: () => void; toAcct?: boolean; onBidaTest?: () => void }) {
   const v = useRef(new Animated.Value(0)).current;
   const [alive, setAlive] = useState(false);
   const [sort, setSort] = useState(false);
@@ -41,7 +41,7 @@ function Panel({ open, close, W, bottom, onView, toAcct }: { open: boolean; clos
   const x = v.interpolate({ inputRange: [0, 1], outputRange: [W, 0] });
   return (
     <Animated.View pointerEvents={open ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, { zIndex: 10, backgroundColor: '#000', transform: [{ translateX: x }] }]}>
-      <Main close={close} bottom={bottom} onSort={() => setSort(true)} onLinks={() => setLinks(true)} onAcct={() => setAcct(true)} onView={onView} />
+      <Main close={close} bottom={bottom} onSort={() => setSort(true)} onLinks={() => setLinks(true)} onAcct={() => setAcct(true)} onView={onView} onBidaTest={onBidaTest} />
       <Swipe v={v} W={W} close={close} />
       <Slide open={sort} W={W} close={() => setSort(false)}>
         <Sort close={() => setSort(false)} bottom={bottom} />
@@ -168,7 +168,7 @@ const hm = (t: number) => { const d = new Date(t); return `${String(d.getHours()
 // Màu ô biểu tượng: dịu, không chói trên nền đen.
 const TINT = { blue: '#3d6ea8', amber: '#a87a2f', violet: '#6a5aa8', red: '#a8463f', teal: '#2f8291', green: '#3f8a63', grey: '#4a4d52' };
 
-function Main({ close, bottom, onSort, onLinks, onAcct, onView }: { close: () => void; bottom: number; onSort: () => void; onLinks: () => void; onAcct: () => void; onView: () => void }) {
+function Main({ close, bottom, onSort, onLinks, onAcct, onView, onBidaTest }: { close: () => void; bottom: number; onSort: () => void; onLinks: () => void; onAcct: () => void; onView: () => void; onBidaTest?: () => void }) {
   const glass = useGlass();
   const chk = useCheck();
   const vg = useVtvgo();
@@ -252,6 +252,7 @@ function Main({ close, bottom, onSort, onLinks, onAcct, onView }: { close: () =>
 
         <Group title="Thông tin">
           <Row icon="info" tint={TINT.grey} title="Phiên bản" right={<Text style={{ fontSize: 14, color: GREY }}>{app.expo.version} ({COMMIT})</Text>} />
+          {!!onBidaTest && <Row icon="info" tint={TINT.grey} title="Kiểm tra Bida 3D" sub="So số đo với bida thật, xem độ sâu màn hình của máy" label="Kiểm tra Bida 3D" onPress={onBidaTest} />}
           <Row icon="file" tint={TINT.grey} title="Nhật ký lỗi" sub={errs.length ? `${errs.length} lỗi, lần cuối ${new Date(errs[0].at).toLocaleString('vi-VN')}` : 'Chưa có lỗi nào'} label="Nhật ký lỗi" onPress={errs.length ? () => setErrOpen(!errOpen) : undefined} />
           {errOpen && errs.map((e) => (
             <Text key={e.at} selectable style={{ color: GREY, fontSize: 11, paddingHorizontal: 16, paddingVertical: 6 }}>{new Date(e.at).toLocaleString('vi-VN')}{'\n'}{e.msg}</Text>

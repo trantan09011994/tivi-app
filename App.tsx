@@ -24,6 +24,7 @@ import { EdgeHold } from './src/edgehold';
 import * as QuickActions from 'expo-quick-actions';
 import { Linking } from 'react-native';
 import { junk, sweep } from './src/clean';
+import { bidaTest } from './src/bida3d/testmode';
 let lastSweep = 0;
 function autoSweep() {
   if (Date.now() - lastSweep < 6 * 3600e3) return;
@@ -411,6 +412,7 @@ function Root() {
   }, []);
   const gearOn = useCallback(() => setGear(true), []);
   const gearOff = useCallback(() => (setGear(false), setToAcct(false)), []);
+  const bidaTestOpen = useCallback(() => (bidaTest.set(true), setGear(false), openApp('bida3d')), []);
   const onView = useCallback(() => at.current.E.forEach((x) => x.phase !== 'off' && !x.web && void x.tune(x.ch, { pick: x.idx })), []);
   const split = !!two && !big;
   const V = Math.round((P * 9) / 16);
@@ -473,7 +475,7 @@ function Root() {
           <Plus W={P} bottom={insets.bottom} show={!big && !gear && tab === 1} onPlay={play} onAcct={acctOn} />
           <Schedule epg={epg} load={loadDay} active={e.ch} now={now} bottom={insets.bottom} show={!big && !gear && tab === 2} onRec={recRow} onReplay={replayRow} />
         </Pages>
-        <Settings open={gear} close={gearOff} W={P} bottom={insets.bottom} onView={onView} toAcct={toAcct} />
+        <Settings open={gear} close={gearOff} W={P} bottom={insets.bottom} onView={onView} toAcct={toAcct} onBidaTest={bidaTestOpen} />
         <VtvgoKeep />
       </View>
       {!!note && (
