@@ -31,7 +31,7 @@ export type Status = {
   v: number;
   at: number;
   local?: boolean;
-  pc: { gpu?: { name: string; use: number; mem: number; memTotal: number; temp: number }; blender?: number; ffmpeg?: number; diskFreeGB?: number; url?: string | null; key?: string; zip?: string | null };
+  pc: { gpu?: { name: string; use: number; mem: number; memTotal: number; temp: number }; blender?: number; ffmpeg?: number; diskFreeGB?: number; cpu?: number; ram?: [number, number]; url?: string | null; key?: string; zip?: string | null };
   screen?: string;
   screenAt: number;
   live: boolean;
@@ -169,7 +169,7 @@ export type Prefs = {
   model: string; // mô hình mặc định cho Chat dự án ('' = theo PC)
   proj: string; // mở app lên là vào: '' = Chung, '__last' = mục mở gần nhất, hoặc tên dự án
   lastProj: string;
-  font: 'nho' | 'vua' | 'lon';
+  font: 'nho' | 'vua' | 'lon' | 'rlon';
   video: 'goc' | 'nhe4g' | 'nhe';
   autoSave: boolean;
   savedVids: string[];
@@ -198,7 +198,7 @@ export function usePrefs() {
   }, []);
   return p;
 }
-export const FONT = { nho: 14, vua: 16, lon: 18.5 } as const;
+export const FONT = { nho: 14, vua: 16, lon: 18.5, rlon: 21 } as const;
 
 // Kiểm tra kết nối: thời gian tới PC (đường hầm) và tới GitHub.
 export async function checkConn(repo: string, token: string, pc: Conn['pc']) {

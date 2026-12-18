@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { C } from '../apps/kit';
 import { G } from '../glass';
-import { Press, tap, Text } from '../ui';
+import { Press, tap } from '../ui';
+import { Text } from './fs';
 import { checkConn, type Conn, DEF_REPO, type Prefs, setPrefs, usePrefs } from './api';
-import { CHUNG, nameOf } from './DuAn';
 import { s } from './TienDo';
 
 // Cài đặt Tiến độ phim (4.4.7): 8 mục anh chọn.
@@ -78,6 +78,10 @@ export function Settings({ shown, repo, token, conn, videos, close, save }: {
         </View>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, paddingTop: 0, paddingBottom: 60, gap: 8 }} keyboardShouldPersistTaps="handled">
           {!!msg && <Text style={[s.meta, { color: C.accent }]}>{msg}</Text>}
+
+          <Head t="CHỮ" />
+          <Text style={st.sub}>Cỡ chữ (cả ngăn Claude)</Text>
+          <Seg<Prefs['font']> items={[['nho', 'Nhỏ'], ['vua', 'Vừa'], ['lon', 'Lớn'], ['rlon', 'Rất lớn']]} value={p.font} pick={(v) => setPrefs({ font: v })} />
 
           <Head t="XEM PHIM" />
           <Text style={st.sub}>Video</Text>

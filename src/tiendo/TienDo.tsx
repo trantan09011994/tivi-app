@@ -4,11 +4,12 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Photos from 'expo-media-library/legacy';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, FlatList, Image, KeyboardAvoidingView, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { type ScrollViewInstance, ActivityIndicator, AppState, FlatList, Image, KeyboardAvoidingView, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, EdgeBack, TiviBack } from '../apps/kit';
 import { G } from '../glass';
-import { Marquee, Press, tap, Text, thud } from '../ui';
+import { Marquee, Press, tap, thud } from '../ui';
+import { getPc, SCALE, Scale, scaled, Text, useScale } from './fs';
 import { CACHE, FONT, getPrefs, setPrefs, usePrefs, type Conn, DEF_REPO, type Film, type Gate, getRepo, getToken, loadStatus, type Msg, type Pic, picSource, screenSource, send, setRepo, setToken, type Status, type Video, videoSource } from './api';
 import * as Network from 'expo-network';
 
@@ -62,6 +63,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   const saving = useRef(false);
   const [filmId, setFilmId] = useState<string | null>(null);
   const prefs = usePrefs();
+  const scale = SCALE[prefs.font] ?? 1;
 
   useEffect(() => {
     (async () => {
@@ -150,13 +152,17 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   // 4.4.9: anh bỏ phần chat; ngăn này chỉ còn xem trước ảnh, video và duyệt cảnh.
   const films = st?.films ?? [];
   const f = films.find((x) => x.id === filmId) ?? films.find((x) => x.gates.some((g) => g.state === 'cho')) ?? films[0];
+  // 4.5.2: phim tự chọn lúc mở thì giữ luôn, duyệt xong không bị nhảy sang phim khác
+  useEffect(() => {
+    if (f && f.id !== filmId) setFilmId(f.id);
+  }, [f?.id]);
   // gọi như hàm (không dùng <FilmsView />) để ô ghi sửa và thẻ đang mở không bị dựng lại mỗi lần cập nhật
   const FilmsView = () => (
     <KbView bottom={0}>
       <View style={s.top}>
-        <TiviBack onBack={onBack} />
-        <View style={{ flex: 1, alignItems: 'center' }}>
-          <Text style={{ color: C.text, fontSize: 16, fontWeight: '700' }} numberOfLines={1}>{f ? f.title || TITLES[f.id] || f.id : 'Duyệt phim'}</Text>
+        <TiviBack onBack={onBack} big />
+        <View style={{ flex: 1, alignItems: 'center', minWidth: 0 }}>
+          <Text style={{ color: C.text, fontSize: 19, fontWeight: '800' }} numberOfLines={1}>{f ? f.title || TITLES[f.id] || f.id : 'Duyệt phim'}</Text>
           {!!st && !!conn && (
             <Text style={{ color: online ? C.accent : C.red, fontSize: 11.5 }} numberOfLines={1}>
               {`${online ? (conn.pc ? 'PC đang chạy · nối thẳng' : 'PC đang chạy · qua GitHub') : 'PC không trả lời'} · ${Date.now() / 1000 - st.at < 15 ? 'vừa cập nhật' : `cập nhật ${ago(st.at)}`}`}
@@ -164,7 +170,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
           )}
         </View>
         <Press label="Cài đặt" onPress={() => (tap(), setSetup(true))} style={s.gear}>
-          <Text style={{ color: C.grey, fontSize: 20 }}>⚙︎</Text>
+          <Text style={{ color: C.grey, fontSize: 27 }}>⚙︎</Text>
         </Press>
       </View>
       <ScrollView
@@ -180,6 +186,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
           <>
             {/* 4.5.1: nhiều phim dựng song song: mỗi phim một thẻ nhỏ (tên, bước, thanh tiến độ, cổng đang chờ), bấm để chuyển */}
             {films.length > 1 && (() => {
+              const k = scale;
               const cards = films.map((x) => {
                 const on = x.id === f?.id;
                 const g = x.gates.find((y) => y.state === 'cho');
@@ -187,12 +194,13 @@ export function TienDo({ onBack }: { onBack: () => void }) {
                 return (
                   <Press key={x.id} label={`Mở phim ${x.title || TITLES[x.id] || x.id}`} onPress={() => (tap(), setFilmId(x.id))} style={[s.fcard, G.card, films.length <= 3 ? { flex: on ? 1.8 : 1 } : { width: on ? 190 : 120 }, on && { borderColor: C.accent, borderWidth: 1.5 }]}>
                     {/* 4.5.1: thẻ nhỏ, tên dài thì chạy chữ như tên kênh Tivi */}
-                    <Marquee text={x.title || TITLES[x.id] || x.id} style={{ color: on ? C.text : C.grey, fontSize: on ? 18 : 15, fontWeight: '700' }} />
+                    <Marquee text={x.title || TITLES[x.id] || x.id} style={{ color: on ? C.text : C.grey, fontSize: (on ? 18 : 15) * k, fontWeight: '700' }} />
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                       <View style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: C.line }}>
                         <View style={{ height: 3, borderRadius: 2, width: `${done * 10}%`, backgroundColor: g ? '#f5c451' : C.accent }} />
                       </View>
-                      <Text style={{ fontSize: on ? 14 : 13, fontWeight: '700', color: g ? '#f5c451' : C.grey }}>{g ? `● ${g.id}` : `${done}/10`}</Text>
+                      <Text style={{ fontSize: on ? 14 : 13, fontWeight: '700', color: C.grey }}>{`${done}/10`}</Text>
+                      {!!g && <Text style={{ fontSize: on ? 14 : 13, fontWeight: '800', color: '#f5c451' }}>{`● ${g.id}`}</Text>}
                     </View>
                   </Press>
                 );
@@ -201,8 +209,8 @@ export function TienDo({ onBack }: { onBack: () => void }) {
             })()}
             <View style={[s.strip, G.pill]}>
               <View style={[s.dot, { backgroundColor: online ? C.accent : C.red }]} />
-              <Text style={[s.meta, { fontSize: 12, flex: 1 }]} numberOfLines={1}>
-                {[st.pc.gpu && `GPU ${st.pc.gpu.use}% · ${st.pc.gpu.temp}°C`, st.pc.blender ? `${st.pc.blender} Blender` : '', st.pc.diskFreeGB != null && `trống ${st.pc.diskFreeGB} GB`].filter(Boolean).join(' · ') || 'PC'}
+              <Text style={[s.meta, { fontSize: 12, flex: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+                {[st.pc.gpu && `GPU ${st.pc.gpu.use}% ${st.pc.gpu.temp}°C`, st.pc.gpu && `VRAM ${Math.round(st.pc.gpu.mem / 1024)}/${Math.round(st.pc.gpu.memTotal / 1024)}G`, st.pc.cpu != null && `CPU ${st.pc.cpu}%`, st.pc.ram && `RAM ${st.pc.ram[0]}/${st.pc.ram[1]}G`, st.pc.blender ? `${st.pc.blender} Blender` : '', st.pc.diskFreeGB != null && `ổ ${Math.round(st.pc.diskFreeGB)}G`].filter(Boolean).join(' · ') || 'PC'}
               </Text>
             </View>
             {!!err && <Text style={[s.meta, { color: C.red }]}>{err}</Text>}
@@ -222,6 +230,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   );
 
   return (
+    <Scale.Provider value={SCALE[prefs.font] ?? 1}>
     <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top }}>
       {token === undefined ? null : !token || !conn ? (
         <View style={{ flex: 1 }}>
@@ -257,11 +266,12 @@ export function TienDo({ onBack }: { onBack: () => void }) {
         }}
       />
     </View>
+    </Scale.Provider>
   );
 }
 
 type CardProps = { f: Film; w: number; conn: Conn; st: Status; open: Open; play: (v: Video) => void; cmd: (c: Record<string, unknown>, done: string) => Promise<void>; font: number };
-type Sec = 'buoc' | 'anh' | 'video' | 'duyet' | 'pc';
+type Sec = 'buoc' | 'anh' | 'video' | 'duyet' | 'luong';
 
 function Empty({ icon, title, text }: { icon: string; title: string; text: string }) {
   return (
@@ -284,7 +294,7 @@ function FilmCard({ f, w, conn, st, open, play, cmd, font }: CardProps) {
     { id: 'anh', t: 'Ảnh', n: f.images.length },
     { id: 'video', t: 'Video', n: f.videos?.length ?? 0 },
     { id: 'duyet', t: 'Đã duyệt', n: f.history?.length ?? 0 },
-    { id: 'pc', t: 'Máy' },
+    { id: 'luong', t: 'Luồng' },
   ];
   const eta = f.eta && done < 10 ? `xong khoảng ${clock(f.eta.at)} (còn ${f.eta.min >= 60 ? `${Math.floor(f.eta.min / 60)} giờ ${f.eta.min % 60} phút` : `${f.eta.min} phút`})` : '';
   return (
@@ -332,7 +342,7 @@ function FilmCard({ f, w, conn, st, open, play, cmd, font }: CardProps) {
           {!f.videos?.length && <Empty icon="🎞️" title="Chưa có video" text="Video xuất ra thư mục final sẽ tự hiện ở đây." />}
         </View>
       )}
-      {sec === 'pc' && <Machine f={f} st={st} conn={conn} w={w} open={open} />}
+      {sec === 'luong' && <Luong f={f} conn={conn} font={font} />}
     </View>
   );
 }
@@ -395,6 +405,76 @@ function Screen({ st, conn, w, open }: { st: Status; conn: Conn; w: number; open
         <Image source={screenSource(conn, st.screen)} style={{ width: w, height: w * 0.5625, borderRadius: 12, backgroundColor: C.card }} resizeMode="contain" />
       </Press>
       <Text style={[s.meta, { fontSize: 12 }]}>{st.live ? 'Đang xem trực tiếp, ảnh mới khoảng mỗi 10 giây.' : 'Mở ngăn này là PC gửi ảnh nhanh hơn.'}</Text>
+    </View>
+  );
+}
+
+// 4.5.2: luồng chat của phiên Claude đang dựng đúng phim này trên PC (chỉ đọc), cập nhật 2 giây một lần
+type LMsg = { who: 'anh' | 'claude'; text: string; at: string };
+function Luong({ f, conn, font }: { f: Film; conn: Conn; font: number }) {
+  const { height } = useWindowDimensions();
+  const [d, setD] = useState<{ session: string | null; msgs: LMsg[] } | null>(null);
+  const [err, setErr] = useState('');
+  const ref = useRef<ScrollViewInstance>(null);
+  const atEnd = useRef(true);
+  const first = useRef(true);
+  useEffect(() => {
+    let live = true;
+    first.current = true;
+    setD(null);
+    const load = () =>
+      getPc<{ session: string | null; msgs: LMsg[] }>(conn, `/luong?film=${encodeURIComponent(f.id)}`)
+        .then((x) => live && (setD((o) => (o && o.msgs.length === x.msgs.length && o.msgs[o.msgs.length - 1]?.text === x.msgs[x.msgs.length - 1]?.text ? o : x)), setErr('')))
+        .catch((e) => live && setErr(String((e as Error).message || e)));
+    load();
+    const t = setInterval(() => AppState.currentState === 'active' && load(), 2000);
+    return () => ((live = false), clearInterval(t));
+  }, [f.id, conn]);
+  const hh = (iso: string) => {
+    const x = new Date(iso);
+    return isNaN(+x) ? '' : `${String(x.getHours()).padStart(2, '0')}:${String(x.getMinutes()).padStart(2, '0')}`;
+  };
+  const box = Math.max(360, height * 0.62);
+  if (err && !d) return <Empty icon="💬" title="Chưa đọc được luồng chat" text={err} />;
+  if (!d) return <ActivityIndicator color={C.grey} style={{ marginTop: 30 }} />;
+  if (!d.session) return <Empty icon="💬" title="Chưa thấy phiên Claude của phim này" text="PC tìm phiên Claude Code nào đang ghi file giờ của phim này. Phiên mới mở có thể cần vài phút." />;
+  return (
+    <View style={{ height: box }}>
+      <ScrollView
+        ref={ref}
+        nestedScrollEnabled
+        showsVerticalScrollIndicator={false}
+        style={[s.card, G.card, { padding: 0 }]}
+        contentContainerStyle={{ padding: 12, gap: 12 }}
+        onScroll={(e) => {
+          const n = e.nativeEvent;
+          atEnd.current = n.contentOffset.y + n.layoutMeasurement.height >= n.contentSize.height - 40;
+        }}
+        scrollEventThrottle={100}
+        onContentSizeChange={() => {
+          if (first.current || atEnd.current) ref.current?.scrollToEnd({ animated: !first.current });
+          first.current = false;
+        }}
+      >
+        {d.msgs.map((m, i) =>
+          m.who === 'anh' ? (
+            <View key={i} style={[s.bub, s.mine]}>
+              <Text selectable style={{ color: C.text, fontSize: font, lineHeight: font * 1.4 }}>{m.text}</Text>
+              <Text style={{ fontSize: 11, color: C.dim, alignSelf: 'flex-end' }}>{hh(m.at)}</Text>
+            </View>
+          ) : (
+            <View key={i} style={{ gap: 4 }}>
+              <Md text={m.text} font={font} />
+              <Text style={{ fontSize: 11, color: C.dim }}>{`Claude · ${hh(m.at)}`}</Text>
+            </View>
+          ),
+        )}
+        {!d.msgs.length && <Text style={s.meta}>Phiên này chưa có tin nhắn.</Text>}
+      </ScrollView>
+      <View style={{ position: 'absolute', right: 8, bottom: 8, gap: 8 }}>
+        <Press label="Lên đầu" onPress={() => (tap(), ref.current?.scrollTo({ y: 0, animated: true }))} style={[s.jump, G.pill]}><Text style={{ color: C.text, fontSize: 18 }}>⤒</Text></Press>
+        <Press label="Xuống cuối" onPress={() => (tap(), ref.current?.scrollToEnd({ animated: true }))} style={[s.jump, G.pill]}><Text style={{ color: C.text, fontSize: 18 }}>⤓</Text></Press>
+      </View>
     </View>
   );
 }
@@ -744,7 +824,7 @@ function VideoInner({ v, conn, close }: { v: Video; conn: Conn; close: () => voi
 }
 
 export const s = StyleSheet.create({
-  top: { height: 44, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12 },
+  top: { height: 52, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12 },
   gear: { minHeight: 44, minWidth: 60, alignItems: 'flex-end', justifyContent: 'center', paddingHorizontal: 6 },
   seg: { borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 },
   h1: { fontSize: 32, fontWeight: '800' },
@@ -765,6 +845,7 @@ export const s = StyleSheet.create({
   round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   input: { minHeight: 46, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', backgroundColor: 'rgba(255,255,255,0.05)', color: C.text, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15 },
   fcard: { borderRadius: 12, paddingHorizontal: 9, paddingVertical: 8, gap: 4, overflow: 'hidden', borderWidth: 1, borderColor: 'transparent' },
+  jump: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   vrow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 12, padding: 10 },
   bub: { maxWidth: '86%', borderRadius: 14, padding: 10, gap: 6 },
   mine: { alignSelf: 'flex-end', backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10 },

@@ -7,11 +7,12 @@ import { Press, Text } from '../ui';
 export const C = { bg: '#000', card: '#121314', line: '#1f2124', text: '#eceef0', grey: '#8a8f94', dim: '#5d6166', accent: '#6cc49b', red: '#e5534b' };
 
 // Nút về Xem Tivi: "‹ Tivi" nhỏ, mờ để khỏi chiếm mắt, vùng chạm vẫn đủ 44 điểm.
-export function TiviBack({ onBack }: { onBack: () => void }) {
+export function TiviBack({ onBack, big }: { onBack: () => void; big?: boolean }) {
+  const k = big ? 1.4 : 1; // 4.5.2: ngăn Claude dùng nút to hơn
   return (
     <Press label="Về Xem Tivi" onPress={onBack} style={st.back}>
-      <Svg width={15} height={15} viewBox="0 0 24 24"><Path d="M15 5l-7 7 7 7" stroke="rgba(255,255,255,0.45)" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" fill="none" /></Svg>
-      <Text style={{ color: 'rgba(255,255,255,0.45)', fontSize: 13, fontWeight: '600' }}>Tivi</Text>
+      <Svg width={15 * k} height={15 * k} viewBox="0 0 24 24"><Path d="M15 5l-7 7 7 7" stroke={big ? 'rgba(255,255,255,0.6)' : 'rgba(255,255,255,0.45)'} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" fill="none" /></Svg>
+      <Text style={{ color: big ? 'rgba(255,255,255,0.6)' : 'rgba(255,255,255,0.45)', fontSize: 13 * k, fontWeight: '600' }}>Tivi</Text>
     </Press>
   );
 }
