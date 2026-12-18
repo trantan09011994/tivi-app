@@ -184,14 +184,14 @@ export function TienDo({ onBack }: { onBack: () => void }) {
                 const g = x.gates.find((y) => y.state === 'cho');
                 const done = x.steps.filter((y) => y.state === 'done').length;
                 return (
-                  <Press key={x.id} label={`Mở phim ${x.title || TITLES[x.id] || x.id}`} onPress={() => (tap(), setFilmId(x.id))} style={[s.fcard, G.card, films.length <= 3 ? { flex: 1 } : { width: 118 }, on && { borderColor: C.accent, borderWidth: 1.5 }]}>
+                  <Press key={x.id} label={`Mở phim ${x.title || TITLES[x.id] || x.id}`} onPress={() => (tap(), setFilmId(x.id))} style={[s.fcard, G.card, films.length <= 3 ? { flex: on ? 1.8 : 1 } : { width: on ? 190 : 120 }, on && { borderColor: C.accent, borderWidth: 1.5 }]}>
                     {/* 4.5.1: thẻ nhỏ, tên dài thì chạy chữ như tên kênh Tivi */}
-                    <Marquee text={x.title || TITLES[x.id] || x.id} style={{ color: C.text, fontSize: 12, fontWeight: '700' }} />
+                    <Marquee text={x.title || TITLES[x.id] || x.id} style={{ color: on ? C.text : C.grey, fontSize: on ? 16 : 14, fontWeight: '700' }} />
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                       <View style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: C.line }}>
                         <View style={{ height: 3, borderRadius: 2, width: `${done * 10}%`, backgroundColor: g ? '#f5c451' : C.accent }} />
                       </View>
-                      <Text style={{ fontSize: 10, fontWeight: '700', color: g ? '#f5c451' : C.grey }}>{g ? `● ${g.id}` : `${done}/10`}</Text>
+                      <Text style={{ fontSize: on ? 13 : 12, fontWeight: '700', color: g ? '#f5c451' : C.grey }}>{g ? `● ${g.id}` : `${done}/10`}</Text>
                     </View>
                   </Press>
                 );
@@ -700,7 +700,7 @@ export const s = StyleSheet.create({
   btn: { minHeight: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
   round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   input: { minHeight: 46, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', backgroundColor: 'rgba(255,255,255,0.05)', color: C.text, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15 },
-  fcard: { borderRadius: 10, paddingHorizontal: 8, paddingVertical: 6, gap: 4, overflow: 'hidden', borderWidth: 1, borderColor: 'transparent' },
+  fcard: { borderRadius: 12, paddingHorizontal: 9, paddingVertical: 8, gap: 4, overflow: 'hidden', borderWidth: 1, borderColor: 'transparent' },
   vrow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 12, padding: 10 },
   bub: { maxWidth: '86%', borderRadius: 14, padding: 10, gap: 6 },
   mine: { alignSelf: 'flex-end', backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10 },
