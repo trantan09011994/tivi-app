@@ -1,5 +1,5 @@
 import { BlurView } from 'expo-blur';
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Animated, AppState, Image, Dimensions, PanResponder, Easing, Keyboard, Linking, Pressable, ScrollView, Share, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
@@ -633,6 +633,12 @@ export function Browser({ onBack }: { onBack: () => void }) {
     });
     return () => sub.remove();
   }, []);
+  // 4.5: hàm cố định cho thẻ (gọi bản mới nhất qua ref) để TabCard memo không vẽ lại cả lưới.
+  const cardFns = useRef({ open: openCard, close: closeTab });
+  cardFns.current = { open: openCard, close: closeTab };
+  const cardOpen = useCallback((id: number) => cardFns.current.open(id), []);
+  const cardClose = useCallback((id: number) => cardFns.current.close(id), []);
+  const cardRef = useCallback((id: number, r: unknown) => void (cardRefs.current[id] = r as Meas | null), []);
   const shownTabs = b.tabs.map((t, i) => [t, i] as const).filter(([t]) => !!t.priv === privView && !t.hold);
 
   return (
@@ -811,7 +817,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
           <ScrollView contentContainerStyle={{ padding: 12, paddingBottom: insets.bottom + 90, flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 18 }}>
             {!shownTabs.length && <Text style={[ps.note, { width: '100%', textAlign: 'center', marginTop: 40 }]}>{privView ? 'Tab riêng tư không ghi lịch sử, cookie mất khi đóng tab. Bấm + để mở.' : 'Không có tab nào'}</Text>}
             {shownTabs.map(([t, i]) => (
-              <TabCard key={t.id} t={t} w={(width - 36) / 2} h={((width - 36) / 2) * 1.32} cur={i === b.cur} shot={shots[t.id]} hidden={zoom?.id === t.id} cardRef={(r) => void (cardRefs.current[t.id] = r as unknown as Meas | null)} open={() => openCard(t.id)} close={() => closeTab(t.id)} />
+              <TabCard key={t.id} t={t} w={(width - 36) / 2} h={((width - 36) / 2) * 1.32} cur={i === b.cur} shot={shots[t.id]} hidden={zoom?.id === t.id} onRef={cardRef} onOpen={cardOpen} onClose={cardClose} />
             ))}
           </ScrollView>
           </Rise>
@@ -1003,7 +1009,12 @@ function FavTile({ f, go, menu, gone }: { f: { url: string; title: string }; go:
 
 // 4.0: thẻ tab kiểu Safari: ảnh chụp nội dung trang, nút X ở góc, tên trang + biểu tượng bên dưới;
 // vuốt ngang để đóng, chạm để mở (thẻ phóng lên rồi vào trang).
-function TabCard({ t, w, h, cur, shot, open, close, hidden, cardRef }: { t: Tab; w: number; h: number; cur: boolean; shot?: string; open: () => void; close: () => void; hidden?: boolean; cardRef?: (r: unknown) => void }) {
+// 4.5: thẻ chỉ vẽ lại khi chính nó đổi (tab, ảnh, đang chọn, đang phóng), không vẽ lại cả lưới khi một thẻ đổi;
+// hàm mở/đóng/ref nhận id và cố định nên không phá memo.
+const TabCard = memo(function TabCard({ t, w, h, cur, shot, onOpen, onClose, hidden, onRef }: { t: Tab; w: number; h: number; cur: boolean; shot?: string; onOpen: (id: number) => void; onClose: (id: number) => void; hidden?: boolean; onRef: (id: number, r: unknown) => void }) {
+  const open = () => onOpen(t.id);
+  const close = () => onClose(t.id);
+  const cardRef = useCallback((r: unknown) => onRef(t.id, r), [t.id]);
   const x = useRef(new Animated.Value(0)).current;
   const sc = useRef(new Animated.Value(1)).current;
   const fns = useRef({ open, close });
@@ -1029,10 +1040,11 @@ function TabCard({ t, w, h, cur, shot, open, close, hidden, cardRef }: { t: Tab;
   };
   return (
     <Animated.View {...pan.panHandlers} style={{ width: w, opacity: x.interpolate({ inputRange: [-300, 0, 300], outputRange: [0.2, 1, 0.2] }), transform: [{ translateX: x }, { scale: sc }] }}>
-      <View ref={cardRef} collapsable={false} style={{ opacity: hidden ? 0 : 1 }}>
+      {/* Ảnh thẻ + bo góc + viền được giữ thành một ảnh (rasterize) để cuộn lưới, kéo đóng thẻ mượt. */}
+      <View ref={cardRef} collapsable={false} shouldRasterizeIOS={!hidden} style={{ opacity: hidden ? 0 : 1 }}>
       <Press label={`Mở tab ${name}`} onPress={go} style={[st.card, { height: h }, deep && { borderRadius: 24, backgroundColor: 'rgba(0,0,0,0.72)' }, cur && { borderColor: BLUE, borderWidth: 3 }]}>
         {shot ? (
-          <Image source={{ uri: shot }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+          <Image source={{ uri: shot }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} />
         ) : (
           <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', padding: 10 }]}>
             <View style={[st.fav, { backgroundColor: tile(t.url) }]}><Text style={{ fontSize: 24 }}>{(name.trim()[0] ?? '?').toUpperCase()}</Text></View>
@@ -1048,7 +1060,7 @@ function TabCard({ t, w, h, cur, shot, open, close, hidden, cardRef }: { t: Tab;
       </View>
     </Animated.View>
   );
-}
+});
 
 const st = StyleSheet.create({
   pill: { position: 'absolute', alignSelf: 'center', zIndex: 15, flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: 'rgba(28,28,30,0.95)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },

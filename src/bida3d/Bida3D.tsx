@@ -1,3 +1,4 @@
+import * as Haptics from 'expo-haptics';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
 import { useWindowDimensions, View } from 'react-native';
@@ -10,6 +11,27 @@ import { useAppActive } from '../apps/active';
 // Bida 3D tập đánh: game three.js chạy offline trong WebView, phủ kín màn hình dọc (trang tự lo vùng an toàn).
 // WebView thường, không dùng bộ chặn QC/kho dữ liệu riêng của Trình duyệt. Về Tivi: nút "‹ Tivi" chèn vào đầu
 // danh sách bài tập của game (trong lúc đánh thì nút "‹" của game đưa về danh sách trước).
+// 4.4.1: game gửi {type:'haptic', kind} khi cơ chạm bi / bi va / chạm băng / rơi lỗ → rung máy thật.
+const HAP: Record<string, Haptics.ImpactFeedbackStyle> = {
+  light: Haptics.ImpactFeedbackStyle.Light,
+  medium: Haptics.ImpactFeedbackStyle.Medium,
+  heavy: Haptics.ImpactFeedbackStyle.Heavy,
+  rigid: Haptics.ImpactFeedbackStyle.Rigid,
+};
+let lastHap = 0;
+function onGameMsg(data: string, back: () => void) {
+  if (data === 'tivi') return back();
+  if (!data || data[0] !== '{' || data.length > 200) return;
+  try {
+    const m = JSON.parse(data) as { type?: string; kind?: string };
+    if (m.type !== 'haptic' || !m.kind || !HAP[m.kind]) return;
+    const now = Date.now();
+    if (now - lastHap < 60) return;
+    lastHap = now;
+    void Haptics.impactAsync(HAP[m.kind]).catch(() => {});
+  } catch {}
+}
+
 const BACK_JS = `(function(){function add(){var l=document.getElementById('list');if(!l||document.getElementById('xt-tivi'))return;var b=document.createElement('div');b.id='xt-tivi';b.textContent='‹ Tivi';b.style.cssText='display:inline-block;padding:10px 12px 10px 0;margin-bottom:2px;color:rgba(255,255,255,.5);font-size:15px;font-weight:600;cursor:pointer';b.addEventListener('click',function(){window.ReactNativeWebView&&window.ReactNativeWebView.postMessage('tivi')});l.insertBefore(b,l.firstChild)}if(document.readyState!=='loading')add();else document.addEventListener('DOMContentLoaded',add)})();true;`;
 
 export function Bida3D({ onBack }: { onBack: () => void }) {
@@ -29,7 +51,7 @@ export function Bida3D({ onBack }: { onBack: () => void }) {
         source={{ html, baseUrl: 'https://localhost/' }}
         originWhitelist={['*']}
         injectedJavaScript={BACK_JS}
-        onMessage={(e) => e.nativeEvent.data === 'tivi' && onBack()}
+        onMessage={(e) => active && onGameMsg(e.nativeEvent.data, onBack)}
         javaScriptEnabled
         domStorageEnabled
         allowsInlineMediaPlayback
