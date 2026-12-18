@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, ScrollView, Styl
 import { C } from '../apps/kit';
 import { G } from '../glass';
 import { Press, tap } from '../ui';
-import { Text } from './fs';
+import { basePx, Text } from './fs';
 import { checkConn, type Conn, DEF_REPO, type Prefs, setPrefs, usePrefs } from './api';
 import { s } from './TienDo';
 
@@ -81,7 +81,19 @@ export function Settings({ shown, repo, token, conn, videos, close, save }: {
 
           <Head t="CHỮ" />
           <Text style={st.sub}>Cỡ chữ (cả ngăn Claude)</Text>
-          <Seg<Prefs['font']> items={[['nho', 'Nhỏ'], ['vua', 'Vừa'], ['lon', 'Lớn'], ['rlon', 'Rất lớn']]} value={p.font} pick={(v) => setPrefs({ font: v })} />
+          <View style={[s.card, G.card, { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 8, gap: 8 }]}>
+            <Press label="Chữ nhỏ hơn" onPress={() => (tap(), setPrefs({ fontPx: Math.max(12, basePx(p) - 1) }))} style={st.step}>
+              <Text style={{ color: C.text, fontSize: 15, fontWeight: '700' }}>A−</Text>
+            </Press>
+            <View style={{ flex: 1, alignItems: 'center' }}>
+              <Text style={{ color: C.text, fontSize: 22, fontWeight: '800' }}>{`${basePx(p)}`}</Text>
+              <Text style={[s.meta, { fontSize: 11 }]}>cỡ chữ, từ 12 tới 26</Text>
+            </View>
+            <Press label="Chữ to hơn" onPress={() => (tap(), setPrefs({ fontPx: Math.min(26, basePx(p) + 1) }))} style={st.step}>
+              <Text style={{ color: C.text, fontSize: 20, fontWeight: '700' }}>A+</Text>
+            </Press>
+          </View>
+          <Seg<Prefs['font']> items={[['nho', 'Nhỏ 14'], ['vua', 'Vừa 16'], ['lon', 'Lớn 18'], ['rlon', 'Rất lớn 21']]} value={p.fontPx == null ? p.font : ('' as Prefs['font'])} pick={(v) => setPrefs({ font: v, fontPx: undefined })} />
 
           <Head t="XEM PHIM" />
           <Text style={st.sub}>Video</Text>
@@ -131,6 +143,7 @@ export function Settings({ shown, repo, token, conn, videos, close, save }: {
 }
 
 const st = StyleSheet.create({
+  step: { width: 54, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.1)' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 46, paddingVertical: 6 },
   sub: { color: C.grey, fontSize: 13, marginLeft: 4, marginTop: 4 },
   small: { paddingHorizontal: 8, minHeight: 34, justifyContent: 'center' },

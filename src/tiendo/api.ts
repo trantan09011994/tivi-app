@@ -67,6 +67,7 @@ export const screenSource = (c: Conn, f: string) =>
   c.pc ? { uri: `${c.pc.url}/k?p=${encodeURIComponent(f)}&k=${encodeURIComponent(c.pc.key)}` } : { uri: `${api(c.repo, f)}?ref=data`, headers: headers(c.token) };
 // Video: bản gốc từ PC; không tới được PC thì bản nén 720p trên GitHub (nếu đã nén xong).
 export function videoSource(c: Conn, v: Video): { uri: string; headers?: Record<string, string>; orig: boolean } | null {
+  if (/^https?:/.test(v.p)) return { uri: v.p, orig: true }; // video trong Luồng chat: lấy thẳng từ PC
   // Cài đặt "bản nhẹ" (luôn, hoặc khi đang dùng 4G): ưu tiên bản 720p nếu đã nén xong
   if (c.light && v.f) return { uri: `${api(c.repo, v.f)}?ref=data`, headers: headers(c.token), orig: false };
   if (c.pc) return { uri: `${c.pc.url}/f?p=${encodeURIComponent(v.p)}&k=${encodeURIComponent(c.pc.key)}`, orig: true };
@@ -170,6 +171,7 @@ export type Prefs = {
   proj: string; // mở app lên là vào: '' = Chung, '__last' = mục mở gần nhất, hoặc tên dự án
   lastProj: string;
   font: 'nho' | 'vua' | 'lon' | 'rlon';
+  fontPx?: number; // 4.5.4: cỡ chữ cụ thể 12–26 (cỡ chữ chính); có thì thay cho font
   video: 'goc' | 'nhe4g' | 'nhe';
   autoSave: boolean;
   savedVids: string[];

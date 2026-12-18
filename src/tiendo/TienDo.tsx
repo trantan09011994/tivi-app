@@ -4,12 +4,12 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Photos from 'expo-media-library/legacy';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { type ScrollViewInstance, ActivityIndicator, Animated, AppState, PanResponder, FlatList, Image, KeyboardAvoidingView, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { type ScrollViewInstance, ActivityIndicator, Animated, AppState, Linking, PanResponder, FlatList, Image, KeyboardAvoidingView, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, EdgeBack, TiviBack } from '../apps/kit';
 import { G } from '../glass';
 import { Press, tap, thud } from '../ui';
-import { getPc, SCALE, Scale, scaled, Text, useScale } from './fs';
+import { basePx, getPc, Scale, scaled, Text, useScale } from './fs';
 import { CACHE, FONT, getPrefs, setPrefs, usePrefs, type Conn, DEF_REPO, type Film, type Gate, getRepo, getToken, loadStatus, type Msg, type Pic, picSource, screenSource, send, setRepo, setToken, type Status, type Video, videoSource } from './api';
 import * as Network from 'expo-network';
 
@@ -65,7 +65,8 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   const saving = useRef(false);
   const [filmId, setFilmId] = useState<string | null>(null);
   const prefs = usePrefs();
-  const scale = SCALE[prefs.font] ?? 1;
+  const px = basePx(prefs);
+  const scale = px / 16;
 
   useEffect(() => {
     (async () => {
@@ -218,7 +219,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
             {!!err && <Text style={[s.meta, { color: C.red }]}>{err}</Text>}
             {!!sent && <Text style={[s.meta, { color: C.accent }]}>{`✓ ${sent}`}</Text>}
             {f ? (
-              <FilmCard key={f.id} f={f} w={w} conn={conn} st={st} open={(list, i) => setGal({ list, i })} play={setVid} cmd={cmd} font={FONT[prefs.font]} onLuong={setLuong} />
+              <FilmCard key={f.id} f={f} w={w} conn={conn} st={st} open={(list, i) => setGal({ list, i })} play={setVid} cmd={cmd} font={px} onLuong={setLuong} />
             ) : (
               <>
                 <Empty icon="🎬" title="Chưa có phim nào đang làm" text="Phim làm trong 3 ngày gần nhất sẽ hiện ở đây." />
@@ -232,7 +233,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   );
 
   return (
-    <Scale.Provider value={SCALE[prefs.font] ?? 1}>
+    <Scale.Provider value={scale}>
     <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top }}>
       {token === undefined ? null : !token || !conn ? (
         <View style={{ flex: 1 }}>
@@ -269,7 +270,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
       />
       {luong && conn && (() => {
         const lf = (st?.films ?? []).find((x) => x.id === luong);
-        return lf ? <Luong f={lf} conn={conn} font={FONT[prefs.font]} close={() => setLuong(null)} /> : null;
+        return lf ? <Luong f={lf} conn={conn} font={px} close={() => setLuong(null)} open={(list, i) => setGal({ list, i })} play={setVid} /> : null;
       })()}
     </View>
     </Scale.Provider>
@@ -415,9 +416,10 @@ function Screen({ st, conn, w, open }: { st: Status; conn: Conn; w: number; open
 }
 
 // 4.5.2: luồng chat của phiên Claude đang dựng đúng phim này trên PC (chỉ đọc), cập nhật 2 giây một lần
-type LMsg = { who: 'anh' | 'claude'; text: string; at: string };
+type LMedia = { id: string; kind: 'img' | 'vid' | 'file'; name: string; size: number };
+type LMsg = { who: 'anh' | 'claude'; text: string; at: string; media?: LMedia[] };
 type LData = { session: string | null; msgs: LMsg[] };
-function Luong({ f, conn, font, close }: { f: Film; conn: Conn; font: number; close: () => void }) {
+function Luong({ f, conn, font, close, open, play }: { f: Film; conn: Conn; font: number; close: () => void; open: Open; play: (v: Video) => void }) {
   const insets = useSafeAreaInsets();
   const [d, setD] = useState<LData | null>(null);
   const [err, setErr] = useState('');
@@ -468,6 +470,40 @@ function Luong({ f, conn, font, close }: { f: Film; conn: Conn; font: number; cl
     return isNaN(+x) ? '' : `${String(x.getHours()).padStart(2, '0')}:${String(x.getMinutes()).padStart(2, '0')}`;
   };
   const list = d ? [...d.msgs].reverse() : [];
+  // ảnh, video, tệp gửi trong luồng: tải thẳng từ PC (chỉ file đã gửi trong luồng)
+  const url = (x: LMedia) => (conn.pc ? `${conn.pc.url}/lm?id=${x.id}&k=${encodeURIComponent(conn.pc.key)}` : '');
+  const media = (ms: LMedia[] | undefined) => {
+    if (!ms?.length || !conn.pc) return null;
+    const imgs = ms.filter((x) => x.kind === 'img');
+    const pics: Pic[] = imgs.map((x) => ({ f: url(x), name: x.name, at: 0 }));
+    return (
+      <View style={{ gap: 8, marginTop: 4 }}>
+        {!!imgs.length && (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {imgs.map((x, j) => (
+              <Press key={x.id} label={`Xem ảnh ${x.name}`} onPress={() => (tap(), open(pics, j))} style={{ borderRadius: 10, overflow: 'hidden' }}>
+                <Image source={{ uri: url(x) }} style={{ width: imgs.length === 1 ? 240 : 150, height: imgs.length === 1 ? 240 : 150, backgroundColor: '#111' }} resizeMode="cover" />
+              </Press>
+            ))}
+          </View>
+        )}
+        {ms.filter((x) => x.kind !== 'img').map((x) => (
+          <Press
+            key={x.id}
+            label={`Mở ${x.name}`}
+            onPress={() => (tap(), x.kind === 'vid' ? play({ name: x.name, p: url(x), at: 0, size: x.size, f: null }) : Linking.openURL(url(x)))}
+            style={s.lFile}
+          >
+            <Text style={{ fontSize: 20 }}>{x.kind === 'vid' ? '▶︎' : '📄'}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: C.text, fontWeight: '700' }} numberOfLines={1}>{x.name}</Text>
+              <Text style={[s.meta, { fontSize: 12 }]}>{`${x.kind === 'vid' ? 'Video' : 'Tệp'} · ${mb(x.size)}`}</Text>
+            </View>
+          </Press>
+        ))}
+      </View>
+    );
+  };
   // 4.5.4: vuốt từ mép trái sang phải là trở về (trang trượt theo tay như iOS)
   const { width: W } = useWindowDimensions();
   const dx = useRef(new Animated.Value(0)).current;
@@ -517,12 +553,14 @@ function Luong({ f, conn, font, close }: { f: Film; conn: Conn; font: number; cl
             return m.who === 'anh' ? (
               <View key={k} style={s.lAnh}>
                 <Text style={{ fontSize: 12, color: '#7fe0b4', fontWeight: '800' }}>{`Anh nhắn · ${hh(m.at)}`}</Text>
-                <Text selectable style={{ color: C.text, fontSize: font, lineHeight: font * 1.4 }}>{m.text}</Text>
+                <Text selectable style={{ color: C.text, fontSize: 16, lineHeight: 22.4 }}>{m.text}</Text>
+                {media(m.media)}
               </View>
             ) : (
               <View key={k} style={s.lClaude}>
                 <Text style={{ fontSize: 12, color: '#9db8ff', fontWeight: '800' }}>{`Claude trả lời · ${hh(m.at)}`}</Text>
                 <Md text={m.text} font={font} />
+                {media(m.media)}
               </View>
             );
           })}
@@ -940,6 +978,7 @@ export const s = StyleSheet.create({
   round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   input: { minHeight: 46, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', backgroundColor: 'rgba(255,255,255,0.05)', color: C.text, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15 },
   fcard: { borderRadius: 12, paddingHorizontal: 9, paddingVertical: 8, gap: 4, overflow: 'hidden', borderWidth: 1, borderColor: 'transparent' },
+  lFile: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(255,255,255,0.07)', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
   lAnh: { alignSelf: 'flex-end', maxWidth: '88%', gap: 4, backgroundColor: 'rgba(76,201,145,0.20)', borderColor: 'rgba(76,201,145,0.55)', borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10 },
   lClaude: { gap: 4, backgroundColor: 'rgba(120,150,255,0.10)', borderLeftWidth: 3, borderLeftColor: '#7d9bff', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
   newPill: { position: 'absolute', alignSelf: 'center', backgroundColor: '#6fd3a5', borderRadius: 20, paddingHorizontal: 16, paddingVertical: 9 },

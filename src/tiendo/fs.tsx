@@ -8,6 +8,8 @@ import { type Conn } from './api';
 export const SCALE = { nho: 0.9, vua: 1, lon: 1.15, rlon: 1.3 } as const;
 export const Scale = createContext(1);
 export const useScale = () => useContext(Scale);
+// cỡ chữ chính (px) theo Cài đặt: số cụ thể nếu anh đã chọn, không thì theo Nhỏ/Vừa/Lớn
+export const basePx = (p: { font: keyof typeof SCALE; fontPx?: number }) => p.fontPx ?? Math.round(16 * (SCALE[p.font] ?? 1));
 
 export function scaled(style: TextProps['style'], k: number): TextStyle {
   const f = (StyleSheet.flatten(style) || {}) as TextStyle;
