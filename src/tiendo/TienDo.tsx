@@ -4,11 +4,11 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Photos from 'expo-media-library/legacy';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { type ScrollViewInstance, ActivityIndicator, AppState, FlatList, Image, KeyboardAvoidingView, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { type ScrollViewInstance, ActivityIndicator, Animated, AppState, PanResponder, FlatList, Image, KeyboardAvoidingView, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, EdgeBack, TiviBack } from '../apps/kit';
 import { G } from '../glass';
-import { Marquee, Press, tap, thud } from '../ui';
+import { Press, tap, thud } from '../ui';
 import { getPc, SCALE, Scale, scaled, Text, useScale } from './fs';
 import { CACHE, FONT, getPrefs, setPrefs, usePrefs, type Conn, DEF_REPO, type Film, type Gate, getRepo, getToken, loadStatus, type Msg, type Pic, picSource, screenSource, send, setRepo, setToken, type Status, type Video, videoSource } from './api';
 import * as Network from 'expo-network';
@@ -196,7 +196,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
                 return (
                   <Press key={x.id} label={`Mở phim ${x.title || TITLES[x.id] || x.id}`} onPress={() => (tap(), setFilmId(x.id))} style={[s.fcard, G.card, films.length <= 3 ? { flex: on ? 1.8 : 1 } : { width: on ? 190 : 120 }, on && { borderColor: C.accent, borderWidth: 1.5 }]}>
                     {/* 4.5.1: thẻ nhỏ, tên dài thì chạy chữ như tên kênh Tivi */}
-                    <Marquee text={x.title || TITLES[x.id] || x.id} style={{ color: on ? C.text : C.grey, fontSize: (on ? 18 : 15) * k, fontWeight: '700' }} />
+                    <Text style={{ color: on ? C.text : C.grey, fontSize: on ? 18 : 15, fontWeight: '700', lineHeight: (on ? 22 : 19) }} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>{x.title || TITLES[x.id] || x.id}</Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                       <View style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: C.line }}>
                         <View style={{ height: 3, borderRadius: 2, width: `${done * 10}%`, backgroundColor: g ? '#f5c451' : C.accent }} />
@@ -299,7 +299,7 @@ function FilmCard({ f, w, conn, st, open, play, cmd, font, onLuong }: CardProps)
     { id: 'buoc', t: 'Bước' },
     { id: 'anh', t: 'Ảnh', n: f.images.length },
     { id: 'video', t: 'Video', n: f.videos?.length ?? 0 },
-    { id: 'duyet', t: 'Đã duyệt', n: f.history?.length ?? 0 },
+    { id: 'duyet', t: 'Duyệt', n: f.history?.length ?? 0 },
     { id: 'luong', t: 'Luồng' },
   ];
   const eta = f.eta && done < 10 ? `xong khoảng ${clock(f.eta.at)} (còn ${f.eta.min >= 60 ? `${Math.floor(f.eta.min / 60)} giờ ${f.eta.min % 60} phút` : `${f.eta.min} phút`})` : '';
@@ -323,7 +323,7 @@ function FilmCard({ f, w, conn, st, open, play, cmd, font, onLuong }: CardProps)
       <View style={[s.tabs, G.pill]}>
         {tabs.map((t) => (
           <Press key={t.id} label={t.t} onPress={() => (tap(), t.id === 'luong' ? onLuong(f.id) : setSec(t.id))} style={[s.tab, sec === t.id && { backgroundColor: 'rgba(255,255,255,0.16)' }]}>
-            <Text style={{ fontSize: 13.5, fontWeight: '700', color: sec === t.id ? C.text : C.grey }}>{t.t}{t.n ? <Text style={{ fontWeight: '500', color: C.dim }}>{` ${t.n}`}</Text> : null}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontSize: 13.5, fontWeight: '700', color: sec === t.id ? C.text : C.grey }}>{t.t}{t.n ? <Text style={{ fontWeight: '500', color: C.dim }}>{` ${t.n}`}</Text> : null}</Text>
             {t.dot && <View style={s.badge} />}
           </Press>
         ))}
@@ -468,8 +468,25 @@ function Luong({ f, conn, font, close }: { f: Film; conn: Conn; font: number; cl
     return isNaN(+x) ? '' : `${String(x.getHours()).padStart(2, '0')}:${String(x.getMinutes()).padStart(2, '0')}`;
   };
   const list = d ? [...d.msgs].reverse() : [];
+  // 4.5.4: vuốt từ mép trái sang phải là trở về (trang trượt theo tay như iOS)
+  const { width: W } = useWindowDimensions();
+  const dx = useRef(new Animated.Value(0)).current;
+  const pan = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: (_e, g) => g.dx > 6,
+      onPanResponderMove: (_e, g) => dx.setValue(Math.max(0, g.dx)),
+      onPanResponderRelease: (_e, g) => {
+        if (g.dx > 90 || g.vx > 0.6) {
+          tap();
+          Animated.timing(dx, { toValue: W, duration: 180, useNativeDriver: true }).start(() => close());
+        } else Animated.spring(dx, { toValue: 0, useNativeDriver: true, bounciness: 0 }).start();
+      },
+      onPanResponderTerminate: () => Animated.spring(dx, { toValue: 0, useNativeDriver: true, bounciness: 0 }).start(),
+    }),
+  ).current;
   return (
-    <View style={[StyleSheet.absoluteFill, { backgroundColor: C.bg, paddingTop: insets.top, zIndex: 50 }]}>
+    <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: C.bg, paddingTop: insets.top, zIndex: 50, transform: [{ translateX: dx }] }]}>
       <View style={s.top}>
         <Press label="Trở về" onPress={() => (tap(), close())} style={s.back2}>
           <Text style={{ color: C.text, fontSize: 18, fontWeight: '600' }}>‹ Trở về</Text>
@@ -498,13 +515,13 @@ function Luong({ f, conn, font, close }: { f: Film; conn: Conn; font: number; cl
           {list.map((m, i) => {
             const k = `${d.msgs.length - i}`;
             return m.who === 'anh' ? (
-              <View key={k} style={[s.bub, s.mine]}>
+              <View key={k} style={s.lAnh}>
+                <Text style={{ fontSize: 12, color: '#7fe0b4', fontWeight: '800' }}>{`Anh nhắn · ${hh(m.at)}`}</Text>
                 <Text selectable style={{ color: C.text, fontSize: font, lineHeight: font * 1.4 }}>{m.text}</Text>
-                <Text style={{ fontSize: 11, color: C.dim, alignSelf: 'flex-end' }}>{`Anh · ${hh(m.at)}`}</Text>
               </View>
             ) : (
-              <View key={k} style={{ gap: 4, paddingTop: i ? 14 : 0, borderTopWidth: i ? StyleSheet.hairlineWidth : 0, borderTopColor: 'rgba(255,255,255,0.14)' }}>
-                <Text style={{ fontSize: 11, color: C.dim }}>{`Claude · ${hh(m.at)}`}</Text>
+              <View key={k} style={s.lClaude}>
+                <Text style={{ fontSize: 12, color: '#9db8ff', fontWeight: '800' }}>{`Claude trả lời · ${hh(m.at)}`}</Text>
                 <Md text={m.text} font={font} />
               </View>
             );
@@ -512,17 +529,13 @@ function Luong({ f, conn, font, close }: { f: Film; conn: Conn; font: number; cl
           {!d.msgs.length && <Text style={s.meta}>Phiên này chưa có tin nhắn.</Text>}
         </ScrollView>
       )}
-      {!!d?.session && (
-        <View style={{ position: 'absolute', right: 14, bottom: insets.bottom + 18, gap: 10, alignItems: 'flex-end' }}>
-          <Press label="Lên đầu, tin mới nhất" onPress={top} style={[s.jump, G.pill, newN > 0 && { backgroundColor: C.accent, width: undefined, paddingHorizontal: 14 }]}>
-            <Text style={{ color: newN > 0 ? '#0b0d10' : C.text, fontSize: newN > 0 ? 14 : 19, fontWeight: '800' }}>{newN > 0 ? `⤒ ${newN} tin mới` : '⤒'}</Text>
-          </Press>
-          <Press label="Xuống cuối, tin cũ nhất" onPress={() => (tap(), ref.current?.scrollToEnd({ animated: true }))} style={[s.jump, G.pill]}>
-            <Text style={{ color: C.text, fontSize: 19 }}>⤓</Text>
-          </Press>
-        </View>
+      {newN > 0 && (
+        <Press label="Xem tin mới" onPress={top} style={[s.newPill, { bottom: insets.bottom + 18 }]}>
+          <Text style={{ color: '#0b0d10', fontSize: 14, fontWeight: '800' }}>{`↑ ${newN} tin mới`}</Text>
+        </Press>
       )}
-    </View>
+      <View {...pan.panHandlers} style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 28 }} />
+    </Animated.View>
   );
 }
 
@@ -786,8 +799,30 @@ export function Gallery({ g, conn, screen, close }: { g: { list: (Pic | string)[
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [i, setI] = useState(0);
-  useEffect(() => void (g && setI(g.i)), [g]);
+  const [save, setSave] = useState('');
+  useEffect(() => void (g && (setI(g.i), setSave(''))), [g]);
+  useEffect(() => setSave(''), [i]);
   const src = (x: Pic | string) => (typeof x === 'string' && x === screen ? screenSource(conn, x) : picSource(conn, x));
+  // 4.5.4: lưu ảnh đang xem vào Ảnh, như nút của video (bản gốc từ PC khi nối thẳng được)
+  const keep = async () => {
+    const it = g?.list[i];
+    if (!it) return;
+    try {
+      thud();
+      setSave('Đang lưu…');
+      if (!(await Photos.requestPermissionsAsync(true)).granted) return setSave('Chưa cho phép lưu vào Ảnh.');
+      const sc = src(it) as { uri: string; headers?: Record<string, string> };
+      let name = nameOf(it).replace(/[^\w.-]+/g, '_');
+      if (!/\.(jpe?g|png|webp|heic)$/i.test(name)) name += '.jpg';
+      const r = await FS.downloadAsync(sc.uri, `${FS.cacheDirectory}${Date.now().toString(36)}-${name}`, { headers: sc.headers });
+      if (r.status >= 400) throw new Error(`lỗi ${r.status}`);
+      await Photos.saveToLibraryAsync(r.uri);
+      await FS.deleteAsync(r.uri, { idempotent: true }).catch(() => {});
+      setSave('Đã lưu vào Ảnh.');
+    } catch (e) {
+      setSave(`Lưu không được: ${String((e as Error).message || e)}`);
+    }
+  };
   return (
     <Modal visible={!!g} animationType="fade" transparent onRequestClose={close} supportedOrientations={['portrait', 'landscape']}>
       <View style={{ flex: 1, backgroundColor: '#000' }}>
@@ -816,6 +851,14 @@ export function Gallery({ g, conn, screen, close }: { g: { list: (Pic | string)[
             <Press label="Đóng" onPress={close} style={[s.close, G.btn]}>
               <Text style={{ color: '#fff', fontWeight: '700' }}>Đóng</Text>
             </Press>
+          </View>
+        )}
+        {g && (
+          <View style={{ position: 'absolute', left: 14, right: 14, bottom: insets.bottom + 14, gap: 8 }} pointerEvents="box-none">
+            <Press label="Lưu vào Ảnh" onPress={keep} style={[s.btn, { backgroundColor: '#1c1c1e', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.18)' }]}>
+              <Text style={{ color: C.text, fontWeight: '700', fontSize: 16 }}>Lưu vào Ảnh</Text>
+            </Press>
+            {!!save && <Text style={[s.meta, { textAlign: 'center', color: '#ddd' }]}>{save}</Text>}
           </View>
         )}
       </View>
@@ -897,6 +940,9 @@ export const s = StyleSheet.create({
   round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   input: { minHeight: 46, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', backgroundColor: 'rgba(255,255,255,0.05)', color: C.text, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15 },
   fcard: { borderRadius: 12, paddingHorizontal: 9, paddingVertical: 8, gap: 4, overflow: 'hidden', borderWidth: 1, borderColor: 'transparent' },
+  lAnh: { alignSelf: 'flex-end', maxWidth: '88%', gap: 4, backgroundColor: 'rgba(76,201,145,0.20)', borderColor: 'rgba(76,201,145,0.55)', borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10 },
+  lClaude: { gap: 4, backgroundColor: 'rgba(120,150,255,0.10)', borderLeftWidth: 3, borderLeftColor: '#7d9bff', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
+  newPill: { position: 'absolute', alignSelf: 'center', backgroundColor: '#6fd3a5', borderRadius: 20, paddingHorizontal: 16, paddingVertical: 9 },
   back2: { minHeight: 44, minWidth: 96, justifyContent: 'center' },
   jump: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   vrow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 12, padding: 10 },
