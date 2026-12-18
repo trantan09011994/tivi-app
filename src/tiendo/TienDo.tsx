@@ -156,7 +156,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
       <View style={s.top}>
         <TiviBack onBack={onBack} />
         <View style={{ flex: 1, alignItems: 'center' }}>
-          <Text style={{ color: C.text, fontSize: 16, fontWeight: '700' }} numberOfLines={1}>{f ? TITLES[f.id] ?? f.id : 'Duyệt phim'}</Text>
+          <Text style={{ color: C.text, fontSize: 16, fontWeight: '700' }} numberOfLines={1}>{f ? f.title || TITLES[f.id] || f.id : 'Duyệt phim'}</Text>
           {!!st && !!conn && (
             <Text style={{ color: online ? C.accent : C.red, fontSize: 11.5 }} numberOfLines={1}>
               {`${online ? (conn.pc ? 'PC đang chạy · nối thẳng' : 'PC đang chạy · qua GitHub') : 'PC không trả lời'} · ${Date.now() / 1000 - st.at < 15 ? 'vừa cập nhật' : `cập nhật ${ago(st.at)}`}`}
@@ -177,19 +177,24 @@ export function TienDo({ onBack }: { onBack: () => void }) {
           <ActivityIndicator color={C.grey} style={{ marginTop: 40 }} />
         ) : (
           <>
-            {films.length > 1 && (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-                {films.map((x) => {
-                  const on = x.id === f?.id;
-                  const wait = x.gates.some((g) => g.state === 'cho');
-                  return (
-                    <Press key={x.id} label={`Mở phim ${TITLES[x.id] ?? x.id}`} onPress={() => (tap(), setFilmId(x.id))} style={[s.pill, G.pill, on && { backgroundColor: C.text }]}>
-                      <Text style={{ color: on ? '#000' : C.text, fontSize: 13, fontWeight: '600' }}>{`${wait ? '● ' : ''}${TITLES[x.id] ?? x.id}`}</Text>
-                    </Press>
-                  );
-                })}
-              </ScrollView>
-            )}
+            {/* 4.5.1: nhiều phim dựng song song: mỗi phim một thẻ nhỏ (tên, bước, thanh tiến độ, cổng đang chờ), bấm để chuyển */}
+            {films.length > 1 && (() => {
+              const cards = films.map((x) => {
+                const on = x.id === f?.id;
+                const g = x.gates.find((y) => y.state === 'cho');
+                const done = x.steps.filter((y) => y.state === 'done').length;
+                return (
+                  <Press key={x.id} label={`Mở phim ${x.title || TITLES[x.id] || x.id}`} onPress={() => (tap(), setFilmId(x.id))} style={[s.fcard, G.card, films.length <= 3 ? { flex: 1 } : { width: 150 }, on && { borderColor: C.accent, borderWidth: 1.5 }]}>
+                    <Text style={{ color: C.text, fontSize: 14, fontWeight: '700', lineHeight: 18, minHeight: 36 }} numberOfLines={2}>{x.title || TITLES[x.id] || x.id}</Text>
+                    <View style={{ height: 4, borderRadius: 2, backgroundColor: C.line }}>
+                      <View style={{ height: 4, borderRadius: 2, width: `${done * 10}%`, backgroundColor: C.accent }} />
+                    </View>
+                    {g ? <Text style={{ color: '#f5c451', fontSize: 12, fontWeight: '700' }} numberOfLines={1}>{`● Chờ duyệt ${g.id}`}</Text> : <Text style={[s.meta, { fontSize: 12 }]} numberOfLines={1}>{`${done}/10 · đang làm`}</Text>}
+                  </Press>
+                );
+              });
+              return films.length <= 3 ? <View style={{ flexDirection: 'row', gap: 8 }}>{cards}</View> : <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>{cards}</ScrollView>;
+            })()}
             <View style={[s.strip, G.pill]}>
               <View style={[s.dot, { backgroundColor: online ? C.accent : C.red }]} />
               <Text style={[s.meta, { fontSize: 12, flex: 1 }]} numberOfLines={1}>
@@ -282,7 +287,7 @@ function FilmCard({ f, w, conn, st, open, play, cmd, font }: CardProps) {
       <View style={[s.card, G.card, { gap: 10 }]}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
           <View style={{ flex: 1 }}>
-            <Text style={s.h2} numberOfLines={1}>{TITLES[f.id] ?? f.id}</Text>
+            <Text style={s.h2} numberOfLines={1}>{f.title || TITLES[f.id] || f.id}</Text>
             <Text style={s.meta}>{doing && done < 10 ? `Đang: ${doing.n}. ${doing.name}` : 'Đã xong cả 10 bước'}</Text>
           </View>
           <View style={s.big}>
@@ -692,6 +697,7 @@ export const s = StyleSheet.create({
   btn: { minHeight: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
   round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   input: { minHeight: 46, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', backgroundColor: 'rgba(255,255,255,0.05)', color: C.text, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15 },
+  fcard: { borderRadius: 14, padding: 10, gap: 4, borderWidth: 1, borderColor: 'transparent' },
   vrow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 12, padding: 10 },
   bub: { maxWidth: '86%', borderRadius: 14, padding: 10, gap: 6 },
   mine: { alignSelf: 'flex-end', backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10 },
