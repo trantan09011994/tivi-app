@@ -23,6 +23,17 @@ import { Apps } from './src/apps/Apps';
 import { EdgeHold } from './src/edgehold';
 import * as QuickActions from 'expo-quick-actions';
 import { Linking } from 'react-native';
+import { junk, sweep } from './src/clean';
+let lastSweep = 0;
+function autoSweep() {
+  if (Date.now() - lastSweep < 6 * 3600e3) return;
+  lastSweep = Date.now();
+  setTimeout(() => {
+    try {
+      if (junk().all > 400 * 1048576) sweep();
+    } catch {}
+  }, 1500);
+}
 import { isSendUrl, pushSend, pushShared, sendDir, sharedOf } from './src/taivideo/inbox';
 import { followDevice, pin, turn } from './src/turn';
 import { Icon, Press, Text } from './src/ui';
@@ -199,6 +210,8 @@ function Root() {
     const clock = setInterval(() => setNow(Date.now()), 20e3);
     const day = setInterval(() => void (AppState.currentState === 'active' && loadDay(vnDay())), 30 * 60e3);
     const sub = AppState.addEventListener('change', (s) => {
+      // 4.4.1: dọn ngầm tối thiểu: app vào nền, rác (bộ nhớ đệm + file ghi thừa) quá 400 MB thì dọn, mỗi lần cách nhau ít nhất 6 giờ.
+      if (s === 'background') autoSweep();
       if (s !== 'active') return;
       // Đợi hình từ cửa sổ nhỏ bay về xong rồi mới cập nhật lịch, khỏi giật hoạt cảnh.
       setTimeout(() => {

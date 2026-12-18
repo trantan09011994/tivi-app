@@ -502,6 +502,12 @@ export function Browser({ onBack }: { onBack: () => void }) {
     // 4.3: đóng tab cuối: không tự mở Google (trang trắng) nữa; giữ lưới trống, tab chờ là trang Mục ưa thích nền tối.
     if (!tabs.length) tabs.push({ id: id + 1, url: 'about:blank', title: '', hold: true });
     setB({ tabs, cur: Math.max(0, Math.min(bstate().cur - (i < bstate().cur ? 1 : 0), tabs.length - 1)) });
+    // 4.4.1: bỏ ảnh chụp của tab đã đóng cho nhẹ RAM.
+    setShots((x) => {
+      if (!(id in x)) return x;
+      const { [id]: _drop, ...rest } = x;
+      return rest;
+    });
   };
   const marked = b.marks.some((m) => m.url === tab.url);
   const mark = () => {
