@@ -1,8 +1,9 @@
 import * as FS from 'expo-file-system/legacy';
 import * as ImagePicker from 'expo-image-picker';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Image, KeyboardAvoidingView, Modal, PanResponder, ScrollView, ScrollViewInstance, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Animated, Image, Keyboard, Modal, PanResponder, ScrollView, ScrollViewInstance, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { KbView } from './kb';
 import { C } from '../apps/kit';
 import { G } from '../glass';
 import { Press, tap, Text, thud } from '../ui';
@@ -237,6 +238,11 @@ function Room({ conn, proj, ov, setOv, menu, open, font }: { conn: Conn; proj: s
   const [err, setErr] = useState('');
   const [models, setModels] = useState(false);
   const sv = useRef<ScrollViewInstance>(null);
+  // bàn phím bật lên thì kéo tin cuối lên ngay trên khung nhập
+  useEffect(() => {
+    const k = Keyboard.addListener('keyboardDidShow', () => sv.current?.scrollToEnd({ animated: true }));
+    return () => k.remove();
+  }, []);
   const load = useCallback(async () => {
     try {
       setTh(await get<Thread>(conn, `/duan/thread?p=${encodeURIComponent(proj)}`));
@@ -296,7 +302,7 @@ function Room({ conn, proj, ov, setOv, menu, open, font }: { conn: Conn; proj: s
   const can = (!!text.trim() || !!atts.length) && !busy;
   const msgs = th?.msgs ?? [];
   return (
-    <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }} keyboardVerticalOffset={insets.top}>
+    <KbView bottom={insets.bottom}>
       <Head menu={menu} title={nameOf(proj)} sub={th?.running ? 'đang làm' : undefined} right={
         <View style={{ flexDirection: 'row' }}>
         {/* mở đúng cuộc chat này trong cửa sổ Claude Code trên PC để gõ tiếp ở đó */}
@@ -385,7 +391,7 @@ function Room({ conn, proj, ov, setOv, menu, open, font }: { conn: Conn; proj: s
           </View>
         </View>
       </View>
-    </KeyboardAvoidingView>
+    </KbView>
   );
 }
 

@@ -128,6 +128,18 @@ function Root() {
     paused.current = at.current.E.map((x) => (x.phase === 'off' ? null : x.ch));
     at.current.E.forEach((x, i) => paused.current[i] && x.stop());
     setApps(typeof start === 'string' ? start : '');
+    // 4.4.9: mở từ menu giữ biểu tượng lúc app còn tắt: kênh Tivi có thể tự phát SAU lúc này (nghe tiếng VTV1 dưới nền).
+    // Vài giây đầu, kênh nào lỡ bật lên khi đang ở ngăn ứng dụng thì dừng lại, nhớ kênh để về Tivi mở lại.
+    [400, 1200, 2500, 4500, 8000].forEach((ms) =>
+      setTimeout(() => {
+        if (appsNow.current === false) return;
+        at.current.E.forEach((x, i) => {
+          if (x.phase === 'off') return;
+          paused.current[i] = paused.current[i] ?? x.ch;
+          x.stop();
+        });
+      }, ms),
+    );
   }, []);
   const [wake, setWake] = useState(0);
   const appsOff = useCallback(() => {
@@ -161,8 +173,12 @@ function Root() {
   // với link điền sẵn và tải luôn.
   const appsNow = useRef(apps);
   appsNow.current = apps;
+  // 4.4.9: mỗi lần chọn từ menu đều đếm thêm 1, để ngăn ứng dụng chuyển đúng app kể cả khi `apps` không đổi
+  // (vd. đang ở Claude, đi sang Trình duyệt bên trong, rồi chọn lại Claude từ menu).
+  const [appsN, setAppsN] = useState(0);
   const openApp = useCallback((id: string) => {
-    if (appsNow.current === false) appsOn(id);
+    setAppsN((n) => n + 1);
+    if (appsNow.current === false) (appsOn(id), (appsNow.current = id));
     else setApps(id);
   }, []);
   useEffect(() => {
@@ -493,7 +509,7 @@ function Root() {
       {/* 4.5: ngăn ứng dụng gắn từ lần mở đầu tiên rồi giữ luôn (Trình duyệt, Bida 3D sống tiếp khi về Tivi). */}
       {appsEver.current && (
         <View style={[StyleSheet.absoluteFill, { zIndex: apps !== false ? 100 : -1 }]} pointerEvents={apps !== false ? 'auto' : 'none'}>
-          <Apps onBack={appsOff} start={apps || undefined} shown={apps !== false} />
+          <Apps onBack={appsOff} start={apps || undefined} shown={apps !== false} startN={appsN} />
         </View>
       )}
     </View>

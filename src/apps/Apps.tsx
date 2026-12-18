@@ -138,7 +138,7 @@ export const APPS: AppDef[] = [
 // Các app nhẹ còn lại vẫn mở mới mỗi lần như trước. Chỉ giữ tối đa 2 app này để không tốn RAM.
 const KEEP = ['web', 'bida3d'];
 
-export function Apps({ onBack, start, shown = true }: { onBack: () => void; start?: string; shown?: boolean }) {
+export function Apps({ onBack, start, shown = true, startN = 0 }: { onBack: () => void; start?: string; shown?: boolean; startN?: number }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [app, setApp] = useState(start ?? '');
@@ -160,7 +160,7 @@ export function Apps({ onBack, start, shown = true }: { onBack: () => void; star
     Animated.timing(fade, { toValue: 1, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
     v.setValue(0);
     if (id) spring(v, 1).start();
-  }, [shown, start]);
+  }, [shown, start, startN]);
   const back = () => {
     if (leaving.current) return;
     leaving.current = true;

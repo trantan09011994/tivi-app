@@ -12,6 +12,7 @@ import { Press, tap, Text, thud } from '../ui';
 import { CACHE, FONT, getPrefs, setPrefs, usePrefs, type Conn, DEF_REPO, type Film, type Gate, getRepo, getToken, loadStatus, type Msg, type Pic, picSource, screenSource, send, setRepo, setToken, type Status, type Video, videoSource } from './api';
 import * as Network from 'expo-network';
 import { DuAn, Head } from './DuAn';
+import { KbView } from './kb';
 import { Md } from './md';
 import { Settings } from './CaiDat';
 
@@ -169,8 +170,8 @@ export function TienDo({ onBack }: { onBack: () => void }) {
             const f = st?.films.find((x) => x.id === id);
             if (!st || !f) return <Head menu={menu} title="Phim" />;
             return (
-              <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }} keyboardVerticalOffset={insets.top}>
-                <Head menu={menu} title={TITLES[f.id] ?? f.id} sub={online ? (conn.pc ? 'PC đang chạy · nối thẳng' : 'PC đang chạy · qua GitHub') : 'PC không trả lời'} />
+              <KbView bottom={insets.bottom}>
+                <Head menu={menu} title={TITLES[f.id] ?? f.id} sub={`${online ? (conn.pc ? 'PC đang chạy · nối thẳng' : 'PC đang chạy · qua GitHub') : 'PC không trả lời'} · ${Date.now() / 1000 - st.at < 15 ? 'vừa cập nhật' : `cập nhật ${ago(st.at)}`}`} />
                 <ScrollView
                   keyboardShouldPersistTaps="handled"
                   keyboardDismissMode="interactive"
@@ -180,7 +181,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
                   <View style={[s.strip, G.pill]}>
                     <View style={[s.dot, { backgroundColor: online ? C.accent : C.red }]} />
                     <Text style={[s.meta, { fontSize: 12, flex: 1 }]} numberOfLines={1}>
-                      {[`cập nhật ${ago(st.at)}`, st.pc.gpu && `GPU ${st.pc.gpu.use}% · ${st.pc.gpu.temp}°C`, st.pc.blender ? `${st.pc.blender} Blender` : '', st.pc.diskFreeGB != null && `trống ${st.pc.diskFreeGB} GB`].filter(Boolean).join(' · ')}
+                      {[st.pc.gpu && `GPU ${st.pc.gpu.use}% · ${st.pc.gpu.temp}°C`, st.pc.blender ? `${st.pc.blender} Blender` : '', st.pc.diskFreeGB != null && `trống ${st.pc.diskFreeGB} GB`].filter(Boolean).join(' · ')}
                     </Text>
                   </View>
                   {!!err && <Text style={[s.meta, { color: C.red }]}>{err}</Text>}
@@ -188,7 +189,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
                   <FilmCard f={f} w={w} conn={conn} st={st} open={(list, i) => setGal({ list, i })} play={setVid} cmd={cmd} setDraft={setDraft} font={FONT[prefs.font]} />
                 </ScrollView>
                 <FilmComposer f={f} conn={conn} cmd={cmd} draft={draft} setDraft={setDraft} bottom={insets.bottom} />
-              </KeyboardAvoidingView>
+              </KbView>
             );
           }}
         />
@@ -463,7 +464,7 @@ function ChatList({ f, conn, open, font }: { f: Film; conn: Conn; open: Open; fo
           </View>
         ),
       )}
-      {!msgs.length && <Empty icon="💬" title="Chưa có tin nhắn" text="Gõ ở khung dưới điều cần sửa, đính ảnh khoanh chỗ sai. Phiên dựng phim đọc sau mỗi bước, hoặc ngay nếu đang chờ anh duyệt." />}
+      {!msgs.length && <Empty icon="💬" title="Chưa có tin nhắn" text={'Đây là chỗ nhắn riêng cho Claude đang dựng phim này trên PC. Ví dụ: "cá sấu to hơn", "cảnh 3 tối quá", có thể kèm ảnh bằng nút +. Claude đọc tin sau mỗi bước làm xong (hoặc ngay khi đang chờ anh duyệt) rồi sửa theo và trả lời ở đây.\n\nMuốn chat việc khác (không phải phim này) thì kéo từ trái ra chọn Chung.'} />}
     </View>
   );
 }
@@ -623,8 +624,8 @@ function VideoInner({ v, conn, close }: { v: Video; conn: Conn; close: () => voi
       </View>
       <VideoView player={player} style={{ flex: 1 }} contentFit="contain" nativeControls allowsPictureInPicture={false} />
       <View style={{ padding: 14, gap: 8 }}>
-        <Press label="Lưu vào Ảnh" onPress={keep} style={[s.btn, { backgroundColor: C.accent }]}>
-          <Text style={{ color: '#000', fontWeight: '800', fontSize: 16 }}>Lưu vào Ảnh</Text>
+        <Press label="Lưu vào Ảnh" onPress={keep} style={[s.btn, { backgroundColor: '#1c1c1e', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.18)' }]}>
+          <Text style={{ color: C.text, fontWeight: '700', fontSize: 16 }}>Lưu vào Ảnh</Text>
         </Press>
         {!!save && <Text style={[s.meta, { textAlign: 'center' }]}>{save}</Text>}
       </View>
