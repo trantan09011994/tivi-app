@@ -1,6 +1,6 @@
 import { BlurView } from 'expo-blur';
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Animated, Easing, Image, PanResponder, ScrollView, Share, StyleSheet, Switch, TextInput, useWindowDimensions, View } from 'react-native';
+import { Alert, Animated, Easing, Image, Modal, PanResponder, ScrollView, Share, StyleSheet, Switch, TextInput, useWindowDimensions, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useGlass } from '../glass';
@@ -127,7 +127,21 @@ const BookI = 'M12 6.3C9.8 4.6 6.5 4 2.8 4.4v14.8c3.7-.4 7 .2 9.2 1.9 2.2-1.7 5.
 
 // 4.2: Dấu trang và Lịch sử kiểu Safari: tấm trượt lên từ dưới, chọn bằng hai biểu tượng trên cùng,
 // lịch sử có ô tìm, nhóm theo ngày, vuốt trái để xóa, nút Xóa góc dưới; dấu trang có nút Sửa.
-export function History({ close, open, top, bottom }: { close: () => void; open: (url: string) => void; top: number; bottom: number }) {
+// 4.4.3: tấm kéo lên GỐC của iOS (UIKit pageSheet): trượt lên, kéo xuống để đóng có độ nảy và lực vuốt y như app iPhone,
+// màn phía sau thu nhỏ lùi vào như Safari. Giữ nội dung tới khi tấm trượt xuống xong (không trắng lúc đóng).
+export function NativeSheet({ open, close, children }: { open: boolean; close: () => void; children: ReactNode }) {
+  const [alive, setAlive] = useState(open);
+  useEffect(() => {
+    if (open) setAlive(true);
+  }, [open]);
+  return (
+    <Modal visible={open} animationType="slide" presentationStyle="pageSheet" allowSwipeDismissal onRequestClose={close} onDismiss={() => setAlive(false)}>
+      <View style={{ flex: 1, backgroundColor: '#1c1c1e' }}>{(open || alive) && children}</View>
+    </Modal>
+  );
+}
+
+export function History({ close, open, top, bottom, native }: { close: () => void; open: (url: string) => void; top: number; bottom: number; native?: boolean }) {
   const b = useB();
   const { height } = useWindowDimensions();
   const [side, setSide] = useState(lastSide);
@@ -136,7 +150,8 @@ export function History({ close, open, top, bottom }: { close: () => void; open:
   const [edit, setEdit] = useState(false);
   const y = useRef(new Animated.Value(height)).current;
   useEffect(() => {
-    spring(y, 0).start();
+    if (native) y.setValue(0);
+    else spring(y, 0).start();
   }, []);
   // 4.3: kéo tấm xuống để đóng như iOS (kéo từ phần đầu tấm); thả nhẹ thì bật về.
   const drag = useRef(
@@ -153,6 +168,7 @@ export function History({ close, open, top, bottom }: { close: () => void; open:
     }),
   ).current;
   const shut = (then?: () => void) => {
+    if (native) return void (then ?? close)();
     spring(y, height, { cfg: SNAPPY, away: true }).start(() => (then ?? close)());
   };
   const pick = (v: 'mark' | 'hist') => {
@@ -186,11 +202,13 @@ export function History({ close, open, top, bottom }: { close: () => void; open:
   const sheetTop = top + 8;
   return (
     <View style={[StyleSheet.absoluteFill, { zIndex: 40 }]}>
-      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#000', opacity: y.interpolate({ inputRange: [0, height], outputRange: [0.5, 0] }) }]}>
-        <Press label="Đóng" onPress={() => shut()} style={{ flex: 1 }}><View /></Press>
-      </Animated.View>
-      <Animated.View style={[HS.sheet, { top: sheetTop, transform: [{ translateY: y }] }]}>
-        <View {...drag.panHandlers}>
+      {!native && (
+        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#000', opacity: y.interpolate({ inputRange: [0, height], outputRange: [0.5, 0] }) }]}>
+          <Press label="Đóng" onPress={() => shut()} style={{ flex: 1 }}><View /></Press>
+        </Animated.View>
+      )}
+      <Animated.View style={[HS.sheet, native ? { top: 0 } : { top: sheetTop, transform: [{ translateY: y }] }]}>
+        <View {...(native ? {} : drag.panHandlers)}>
         <View style={HS.grab} />
         <View style={HS.head}>
           <View style={{ width: 70 }} />
@@ -211,7 +229,7 @@ export function History({ close, open, top, bottom }: { close: () => void; open:
             <TextInput value={q} onChangeText={setQ} placeholder="Tìm kiếm lịch sử" placeholderTextColor="#8e8e93" autoCapitalize="none" autoCorrect={false} style={{ flex: 1, color: '#fff', fontSize: 17 }} />
           </View>
         )}
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 20 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+        <ScrollView alwaysBounceVertical style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 20 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           {side === 'mark' && (
             <>
               {!b.marks.length && <Text style={[st.note, { textAlign: 'center', marginTop: 40, fontSize: 15 }]}>Chưa có dấu trang. Giữ nút quyển sách hoặc vào aA để thêm.</Text>}
@@ -460,7 +478,7 @@ export function Settings({ close, top, bottom, clearData, onDownloads }: { close
   );
   return (
     <Screen title="Cài đặt trình duyệt" close={close} top={top}>
-      <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: bottom + 30, gap: 18 }}>
+      <ScrollView alwaysBounceVertical contentContainerStyle={{ padding: 14, paddingBottom: bottom + 30, gap: 18 }}>
         <Sec h="Tìm kiếm">
           <Pick t="Công cụ tìm kiếm" d="Gõ chữ không phải địa chỉ web thì tìm bằng công cụ này" v={b.engine} items={ENGINES.map(([k, n]) => [k, n])} set={(engine) => setB({ engine })} />
           <Row t="Gợi ý khi gõ" d="Gợi ý từ dấu trang và lịch sử, không gửi đi đâu" v={b.sugg} set={(sugg) => setB({ sugg })} last />
@@ -555,7 +573,7 @@ export function MediaList({ list, page, close, top, bottom, onDownloads }: { lis
       <View style={{ paddingHorizontal: 12, paddingBottom: 8 }}>
         <Seg v={kind} items={[['all', `Tất cả ${list?.length ?? ''}`], ['video', 'Video'], ['image', 'Ảnh'], ['audio', 'Nhạc'], ['file', 'Tệp']]} set={setKind} />
       </View>
-      <ScrollView contentContainerStyle={{ padding: 12, paddingBottom: bottom + 30, gap: 8 }}>
+      <ScrollView alwaysBounceVertical contentContainerStyle={{ padding: 12, paddingBottom: bottom + 30, gap: 8 }}>
         {!list && <Text style={st.note}>Đang tìm trên trang…</Text>}
         {!!list && !shown.length && <Text style={st.note}>Không thấy tệp nào tải được. Video phát dạng luồng (có khóa hoặc trực tiếp) không tải được.</Text>}
         {shown.map((m) => (
@@ -578,7 +596,7 @@ export function Downloads({ close, top, bottom }: { close: () => void; top: numb
   const jobs = useJobs();
   return (
     <Screen title="Mục đã tải" close={close} top={top} right={jobs.some((j) => j.state === 'xong' || j.state === 'loi') ? <Press label="Xóa mục đã xong" onPress={() => void clearDone()} style={{ padding: 8 }}><Text style={{ color: ACC }}>Xóa hết</Text></Press> : undefined}>
-      <ScrollView contentContainerStyle={{ padding: 12, paddingBottom: bottom + 30, gap: 8 }}>
+      <ScrollView alwaysBounceVertical contentContainerStyle={{ padding: 12, paddingBottom: bottom + 30, gap: 8 }}>
         {!jobs.length && <Text style={st.note}>Chưa tải gì. Mở một trang, bấm aA › Tải về trên trang này.</Text>}
         {jobs.map((j) => {
           const pct = j.total > 0 ? j.got / j.total : 0;

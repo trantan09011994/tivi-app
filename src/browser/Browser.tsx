@@ -13,7 +13,7 @@ import { useGlass } from '../glass';
 import { BET } from './rules';
 import { Press, tap, Text } from '../ui';
 import { download, kindOf, Media, noDownload, SCAN_JS, size, useJobs } from './dl';
-import { ACC, Downloads, Glass, GREY, History, I, Ico, MediaList, PageMenu, Rise, Settings, Shield, st as ps, tile } from './parts';
+import { ACC, Downloads, Glass, GREY, History, I, Ico, NativeSheet, MediaList, PageMenu, Rise, Settings, Shield, st as ps, tile } from './parts';
 import { bstate, ENGINES, setAllow, hasRules, healPacks, HOME, hostOf, loaded, packs, refresh, setB, suggest, Tab, useB, visit } from './store';
 
 // Trình duyệt (3.2): WKWebView thuần như Safari (không chèn mã chặn nào vào trang) + bộ chặn nội dung của chính iPhone.
@@ -635,6 +635,8 @@ export function Browser({ onBack }: { onBack: () => void }) {
       : `(function(){if(document.pictureInPictureElement)return;document.querySelectorAll('video,audio').forEach(function(m){if(!m.paused&&!m.ended){m.dataset.xtp='1';m.pause()}})})();true;`;
     refs.forEach((w) => w?.injectJavaScript?.(js));
     if (active && !gridNow.current) showBar();
+    // 4.4.3: tấm gốc iOS phủ cả app, nên rời Trình duyệt thì đóng tấm đang mở.
+    if (!active) setPanel('');
   }, [active]);
   // Đổi tab hay app quay lại: thanh dưới luôn hiện đủ.
   useEffect(() => {
@@ -674,7 +676,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
             <Page key={`${t.id}-${b.block ? 1 : 0}-${t.desk || b.deskAll ? 1 : 0}-${b.allow.join(',')}`} tab={t} active={t.id === tab.id} block={b.block} zoom={b.zooms?.[hostOf(t.url)] ?? b.zoom} popups={b.popups} bottomPad={FULL + BOT} set={setRef} onNav={onNav} onScrollY={onScrollY} onNewTab={onNewTab} autoplay={b.autoplay} deskAll={b.deskAll} onMedia={onMedia} onFile={onFile} />
           ))}
         {ready && tab.url === 'about:blank' && (
-          <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 24, paddingBottom: FULL + BOT + 20 }}>
+          <ScrollView alwaysBounceVertical contentContainerStyle={{ padding: 16, paddingTop: 24, paddingBottom: FULL + BOT + 20 }}>
             <Text style={st.h}>Mục ưa thích</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
               {favs.map((f) => (
@@ -761,7 +763,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
       {/* Gõ địa chỉ kiểu Safari: ô nằm ngay trên bàn phím, phía trên là Mục ưa thích hoặc gợi ý. */}
       {edit !== null && (
         <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.94)', zIndex: 15, paddingTop: insets.top + 8 }]}>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: kb + 90 }}>
+          <ScrollView alwaysBounceVertical keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: kb + 90 }}>
             {typed && sug.length > 0 ? (
               <View style={{ gap: 2 }}>
                 <Text style={st.h}>Gợi ý</Text>
@@ -840,7 +842,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
           </View>
           {/* Như Safari: mở màn tab thì các thẻ thu từ to về đúng cỡ. */}
           <Rise from={1.02} fill>
-          <ScrollView contentContainerStyle={{ padding: 12, paddingBottom: insets.bottom + 90, flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 18 }}>
+          <ScrollView alwaysBounceVertical contentContainerStyle={{ padding: 12, paddingBottom: insets.bottom + 90, flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 18 }}>
             {!shownTabs.length && <Text style={[ps.note, { width: '100%', textAlign: 'center', marginTop: 40 }]}>{privView ? 'Tab riêng tư không ghi lịch sử, cookie mất khi đóng tab. Bấm + để mở.' : 'Không có tab nào'}</Text>}
             {shownTabs.map(([t, i]) => (
               <TabCard key={t.id} t={t} w={(width - 36) / 2} h={((width - 36) / 2) * 1.32} cur={i === b.cur} shot={shots[t.id]} hidden={zoom?.id === t.id} onRef={cardRef} onOpen={cardOpen} onClose={cardClose} />
@@ -914,9 +916,11 @@ export function Browser({ onBack }: { onBack: () => void }) {
           </Rise>
         </View>
       )}
-      {panel === 'hist' && (
+      {/* 4.4.3: Lịch sử/Dấu trang và Cài đặt trình duyệt dùng tấm kéo lên gốc của iOS (nảy, kéo xuống để đóng như Safari). */}
+      <NativeSheet open={panel === 'hist'} close={() => setPanel('')}>
         <History
-          top={insets.top}
+          native
+          top={0}
           bottom={insets.bottom}
           close={() => setPanel('')}
           open={(url) => {
@@ -925,8 +929,10 @@ export function Browser({ onBack }: { onBack: () => void }) {
             go(url);
           }}
         />
-      )}
-      {panel === 'set' && <Settings top={insets.top} bottom={insets.bottom} close={() => setPanel('')} clearData={clearData} onDownloads={() => setPanel('dl')} />}
+      </NativeSheet>
+      <NativeSheet open={panel === 'set'} close={() => setPanel('')}>
+        <Settings top={6} bottom={insets.bottom} close={() => setPanel('')} clearData={clearData} onDownloads={() => setPanel('dl')} />
+      </NativeSheet>
       {favMenu !== null && (() => {
         const f = favs.find((x) => x.url === favMenu);
         if (!f) return null;
