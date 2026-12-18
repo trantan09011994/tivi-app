@@ -200,7 +200,6 @@ export const Grid = memo(function Grid({ W, bottom, active, other, show, onAir, 
   let y = 0;
   return (
     <ScrollView {...win.props} contentContainerStyle={{ paddingHorizontal: 8, paddingBottom: bottom + 24 }}>
-      {!!hold && !other && <Text style={st.tip}>Giữ một chút lên một kênh khác để xem 2 kênh cùng lúc</Text>}
       {groups.filter((g) => all.some((c) => c.group === g)).map((g) => {
         const list = all.filter((c) => c.group === g && (g !== 'DP' || !area || c.area === area));
         const top = y + (g === 'DP' ? 73 : 35);

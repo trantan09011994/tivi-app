@@ -873,6 +873,8 @@ export function Browser({ onBack }: { onBack: () => void }) {
               );
             })()
           )}
+          {/* 4.4.2: nút X của thẻ hiện ngay trong lúc thẻ thu về lưới (như Safari), không đợi hoạt cảnh xong mới thấy. */}
+          <Animated.View style={[st.cardX, { opacity: zA.interpolate({ inputRange: [0, 0.35, 1], outputRange: [1, 0, 0] }) }]}><Ico d={I.stop} size={11} color="#fff" /></Animated.View>
         </Animated.View>
       )}
       {panel === 'bookq' && (
