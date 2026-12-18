@@ -11,6 +11,7 @@ import { Browser } from '../browser/Browser';
 import { TaiVideo } from '../taivideo/TaiVideo';
 import { LichViet } from '../lich/LichViet';
 import { News } from '../news/News';
+import { TienDo } from '../tiendo/TienDo';
 import { Press, Text } from '../ui';
 import { C, EdgeBack, TiviBack } from './kit';
 
@@ -90,6 +91,21 @@ export const APPS: AppDef[] = [
       </Svg>
     ),
     Screen: LichViet,
+  },
+  {
+    id: 'tiendo',
+    name: 'Tiến độ phim',
+    sub: 'Theo dõi, duyệt từ xa',
+    colors: ['#c98a2b', '#4a2e08'],
+    icon: () => (
+      <Svg width={40} height={40} viewBox="0 0 40 40">
+        <Rect x={6} y={11} width={28} height={20} rx={3} fill="#fff" />
+        <Path d="M6 16h28M6 26h28" stroke="#c98a2b" strokeWidth={1.6} />
+        <Path d="M10 11v5M16 11v5M22 11v5M28 11v5M10 26v5M16 26v5M22 26v5M28 26v5" stroke="#c98a2b" strokeWidth={1.4} />
+        <Path d="M17 18v6l5-3z" fill="#c98a2b" />
+      </Svg>
+    ),
+    Screen: TienDo,
   },
   {
     id: 'web',
