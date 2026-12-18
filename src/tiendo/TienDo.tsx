@@ -291,7 +291,7 @@ function FilmCard({ f, w, conn, st, open, play, cmd, font }: CardProps) {
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
           <View style={{ flex: 1 }}>
             <Text style={s.h2} numberOfLines={1}>{f.title || TITLES[f.id] || f.id}</Text>
-            <Text style={s.meta}>{doing && done < 10 ? `Đang: ${doing.n}. ${doing.name}` : 'Đã xong cả 10 bước'}</Text>
+            <Text style={s.meta}>{doing && done < 10 ? `${f.redo ? 'Làm lại · ' : ''}Đang: ${doing.n}. ${doing.name}` : 'Đã xong cả 10 bước'}</Text>
           </View>
           <View style={s.big}>
             <Text style={{ fontSize: 20, fontWeight: '800', color: C.text }}>{done}<Text style={{ fontSize: 13, color: C.grey }}>/10</Text></Text>
@@ -434,12 +434,23 @@ function GateBox({ f, g, w, conn, open, cmd, play }: { f: Film; g: Gate; w: numb
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  // 4.5.1: sau khi gửi, khung giữ trạng thái "đã gửi, chờ PC" cho tới khi PC nhận (cổng hết chờ) để biết là đã đi
+  const [sent, setSent] = useState<{ ok: boolean; at: number } | null>(null);
+  const [read, setRead] = useState(false);
+  useEffect(() => {
+    if (!sent) return;
+    const t = setTimeout(() => setSent(null), 90000);
+    return () => clearTimeout(t);
+  }, [sent]);
   const go = async (ok: boolean) => {
+    if (busy || sent) return;
+    thud();
     setBusy(true);
     setErr('');
     try {
       await cmd({ type: 'gate', film: f.id, gate: g.id, ok, note }, ok ? `Đã gửi Duyệt cổng ${g.id}.` : `Đã gửi yêu cầu Sửa cổng ${g.id}.`);
       setNote('');
+      setSent({ ok, at: Date.now() });
     } catch (e) {
       setErr(String((e as Error).message || e));
     } finally {
@@ -455,6 +466,20 @@ function GateBox({ f, g, w, conn, open, cmd, play }: { f: Film; g: Gate; w: numb
     <View style={s.gate}>
       <Text style={[s.b, { color: '#f5c451', fontSize: 14 }]}>{`Chờ anh duyệt cổng ${g.id}: ${GATE_NAME[g.id]}${g.since ? ` · từ ${g.since}` : ''}`}</Text>
       {!!g.text && <Text style={{ color: C.text, fontSize: 14, lineHeight: 19 }}>{g.text}</Text>}
+      {g.id === 'A' && !!f.script?.text && (
+        <View style={{ gap: 6 }}>
+          <Press label="Đọc kịch bản đầy đủ" onPress={() => (tap(), setRead((r) => !r))} style={[s.vrow, G.pill, { paddingVertical: 9 }]}>
+            <Text style={{ fontSize: 16 }}>📄</Text>
+            <Text style={{ color: C.text, fontWeight: '700', flex: 1 }}>{read ? 'Thu gọn kịch bản' : 'Đọc kịch bản đầy đủ'}</Text>
+            <Text style={{ color: C.grey }}>{read ? '▴' : '▾'}</Text>
+          </Press>
+          {read && (
+            <View style={{ borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.05)', padding: 10 }}>
+              <Md text={f.script.text} font={15} />
+            </View>
+          )}
+        </View>
+      )}
       {vids.map((v) => {
         const ok = !!videoSource(conn, v);
         return (
@@ -479,6 +504,12 @@ function GateBox({ f, g, w, conn, open, cmd, play }: { f: Film; g: Gate; w: numb
       {/* 4.4.9: ô ghi sửa luôn có sẵn ngay trong khung duyệt */}
       <TextInput value={note} onChangeText={setNote} placeholder="Cần sửa gì thì ghi vào đây rồi bấm Gửi sửa" placeholderTextColor={C.dim} multiline style={[s.input, { minHeight: 38, fontSize: 14, paddingVertical: 8 }]} />
       {!!err && <Text style={[s.meta, { color: C.red }]}>{err}</Text>}
+      {sent ? (
+        <View style={[s.btn, G.pill, { minHeight: 38, borderRadius: 11, flexDirection: 'row', gap: 8 }]}>
+          <ActivityIndicator color={C.accent} />
+          <Text style={{ color: C.accent, fontWeight: '700', fontSize: 15 }}>{`${sent.ok ? 'Đã gửi Duyệt' : 'Đã gửi yêu cầu sửa'} · chờ PC nhận`}</Text>
+        </View>
+      ) : (
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Press label="Duyệt" onPress={() => !busy && go(true)} style={[s.btn, { backgroundColor: C.accent, flex: 1, minHeight: 38, borderRadius: 11 }]}>
           {busy ? <ActivityIndicator color="#000" /> : <Text style={{ color: '#000', fontWeight: '800', fontSize: 15 }}>Duyệt</Text>}
@@ -487,6 +518,7 @@ function GateBox({ f, g, w, conn, open, cmd, play }: { f: Film; g: Gate; w: numb
           <Text style={{ color: C.text, fontWeight: '700', fontSize: 15 }}>Gửi sửa</Text>
         </Press>
       </View>
+      )}
     </View>
   );
 }
