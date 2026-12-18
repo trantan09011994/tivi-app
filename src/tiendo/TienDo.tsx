@@ -186,12 +186,12 @@ export function TienDo({ onBack }: { onBack: () => void }) {
                 return (
                   <Press key={x.id} label={`Mở phim ${x.title || TITLES[x.id] || x.id}`} onPress={() => (tap(), setFilmId(x.id))} style={[s.fcard, G.card, films.length <= 3 ? { flex: on ? 1.8 : 1 } : { width: on ? 190 : 120 }, on && { borderColor: C.accent, borderWidth: 1.5 }]}>
                     {/* 4.5.1: thẻ nhỏ, tên dài thì chạy chữ như tên kênh Tivi */}
-                    <Marquee text={x.title || TITLES[x.id] || x.id} style={{ color: on ? C.text : C.grey, fontSize: on ? 16 : 14, fontWeight: '700' }} />
+                    <Marquee text={x.title || TITLES[x.id] || x.id} style={{ color: on ? C.text : C.grey, fontSize: on ? 18 : 15, fontWeight: '700' }} />
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                       <View style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: C.line }}>
                         <View style={{ height: 3, borderRadius: 2, width: `${done * 10}%`, backgroundColor: g ? '#f5c451' : C.accent }} />
                       </View>
-                      <Text style={{ fontSize: on ? 13 : 12, fontWeight: '700', color: g ? '#f5c451' : C.grey }}>{g ? `● ${g.id}` : `${done}/10`}</Text>
+                      <Text style={{ fontSize: on ? 14 : 13, fontWeight: '700', color: g ? '#f5c451' : C.grey }}>{g ? `● ${g.id}` : `${done}/10`}</Text>
                     </View>
                   </Press>
                 );
@@ -453,8 +453,8 @@ function GateBox({ f, g, w, conn, open, cmd, play }: { f: Film; g: Gate; w: numb
   const tile = Math.floor((w - 56 - 6 * (cols - 1)) / cols);
   return (
     <View style={s.gate}>
-      <Text style={[s.b, { color: '#f5c451' }]}>{`Chờ anh duyệt cổng ${g.id}: ${GATE_NAME[g.id]}${g.since ? ` · từ ${g.since}` : ''}`}</Text>
-      {!!g.text && <Text style={{ color: C.text, lineHeight: 20 }}>{g.text}</Text>}
+      <Text style={[s.b, { color: '#f5c451', fontSize: 14 }]}>{`Chờ anh duyệt cổng ${g.id}: ${GATE_NAME[g.id]}${g.since ? ` · từ ${g.since}` : ''}`}</Text>
+      {!!g.text && <Text style={{ color: C.text, fontSize: 14, lineHeight: 19 }}>{g.text}</Text>}
       {vids.map((v) => {
         const ok = !!videoSource(conn, v);
         return (
@@ -477,14 +477,14 @@ function GateBox({ f, g, w, conn, open, cmd, play }: { f: Film; g: Gate; w: numb
       </View>
       {!!pics.length && <Text style={s.meta}>Bấm ảnh để xem lớn, giữ lâu để ghi sửa cho đúng ảnh đó.</Text>}
       {/* 4.4.9: ô ghi sửa luôn có sẵn ngay trong khung duyệt */}
-      <TextInput value={note} onChangeText={setNote} placeholder="Cần sửa gì thì ghi vào đây rồi bấm Gửi sửa" placeholderTextColor={C.dim} multiline style={s.input} />
+      <TextInput value={note} onChangeText={setNote} placeholder="Cần sửa gì thì ghi vào đây rồi bấm Gửi sửa" placeholderTextColor={C.dim} multiline style={[s.input, { minHeight: 38, fontSize: 14, paddingVertical: 8 }]} />
       {!!err && <Text style={[s.meta, { color: C.red }]}>{err}</Text>}
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Press label="Duyệt" onPress={() => !busy && go(true)} style={[s.btn, { backgroundColor: C.accent, flex: 1 }]}>
-          {busy ? <ActivityIndicator color="#000" /> : <Text style={{ color: '#000', fontWeight: '800', fontSize: 16 }}>Duyệt</Text>}
+        <Press label="Duyệt" onPress={() => !busy && go(true)} style={[s.btn, { backgroundColor: C.accent, flex: 1, minHeight: 38, borderRadius: 11 }]}>
+          {busy ? <ActivityIndicator color="#000" /> : <Text style={{ color: '#000', fontWeight: '800', fontSize: 15 }}>Duyệt</Text>}
         </Press>
-        <Press label="Gửi sửa" onPress={() => (note.trim() ? !busy && go(false) : setErr('Ghi điều cần sửa vào ô trên trước.'))} style={[s.btn, G.pill, { flex: 1, opacity: note.trim() ? 1 : 0.5 }]}>
-          <Text style={{ color: C.text, fontWeight: '700', fontSize: 16 }}>Gửi sửa</Text>
+        <Press label="Gửi sửa" onPress={() => (note.trim() ? !busy && go(false) : setErr('Ghi điều cần sửa vào ô trên trước.'))} style={[s.btn, G.pill, { flex: 1, minHeight: 38, borderRadius: 11, opacity: note.trim() ? 1 : 0.5 }]}>
+          <Text style={{ color: C.text, fontWeight: '700', fontSize: 15 }}>Gửi sửa</Text>
         </Press>
       </View>
     </View>
@@ -695,7 +695,7 @@ export const s = StyleSheet.create({
   step: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9 },
   ico: { width: 18, fontSize: 15, fontWeight: '800', textAlign: 'center', marginTop: 1 },
   stepT: { fontSize: 15, fontWeight: '600' },
-  gate: { borderRadius: 14, borderWidth: 1, borderColor: 'rgba(245,196,81,0.5)', backgroundColor: 'rgba(245,196,81,0.07)', padding: 12, gap: 10 },
+  gate: { borderRadius: 14, borderWidth: 1, borderColor: 'rgba(245,196,81,0.5)', backgroundColor: 'rgba(245,196,81,0.07)', paddingHorizontal: 11, paddingVertical: 9, gap: 7 },
   num: { position: 'absolute', left: 4, top: 4, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.7)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   btn: { minHeight: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
   round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
