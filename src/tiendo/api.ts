@@ -13,7 +13,7 @@ export type Msg = { id: string; at: number; from: 'anh' | 'claude'; text: string
 export type Film = {
   title?: string;
   redo?: boolean;
-  history?: { gate: string; ok: boolean; note: string; at: number; text: string }[];
+  history?: { gate: string; ok: boolean; note: string; at: number; text: string; from?: string }[];
   script?: { name: string; at: number; text: string } | null;
   id: string;
   steps: Step[];
