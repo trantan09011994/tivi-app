@@ -20,7 +20,7 @@ import { Settings } from './CaiDat';
 // và nhắn tin kèm ảnh cho phiên dựng phim, từ xa.
 // 4.4.6: nối thẳng PC qua đường hầm Cloudflare (ảnh + video gốc nguyên vẹn), không được thì qua GitHub như 4.4.5.
 // 4.4.6: thêm thẻ "Chat dự án": chat với Claude trên PC trong một thư mục dự án đã ghim (DuAn.tsx).
-const POLL = 3_000; // nối thẳng PC: 3 giây; qua GitHub vẫn 10 giây (POLL_GH)
+const POLL = 2_000; // nối thẳng PC: 2 giây (4.5.1, PC dựng lại trạng thái ngay khi file đổi); qua GitHub vẫn 10 giây (POLL_GH)
 const POLL_GH = 10_000;
 const LIVE_EVERY = 150_000;
 const TITLES: Record<string, string> = { gator: 'Cá sấu trong hồ bơi', flash: 'Lũ quét', turtle: 'Rùa qua đường', hotcar: 'Chó trong xe nóng', stray: 'Chó hoang', doghouse: 'Nhà chó', xmas: 'Giáng sinh' };
