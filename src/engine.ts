@@ -470,6 +470,9 @@ export function useEngine(first: string, idle = false) {
       if (s === 'active' && left) {
         const away = Date.now() - left;
         left = 0;
+        // 4.4.9: đã dừng hẳn lúc app còn ở nền (mở app con bằng lối tắt ngoài màn hình chính) thì không tự phát lại,
+        // nếu không kênh cũ (VTV1) chạy tiếng phía sau app con.
+        if (r.phase === 'off') return;
         r.move = Date.now();
         if (r.web) return; // đã nhắc phát ở trên
         if (isReplay(r.ch) && r.phase === 'ok') return; // video xem lại: giữ đúng chỗ đang xem

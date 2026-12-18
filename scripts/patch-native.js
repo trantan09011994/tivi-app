@@ -222,3 +222,14 @@ patch('react-native-webview', 'RNCWebViewImpl.m', [
     [dataTypes addObjectsFromArray:@[`,
   ],
 ], 'apple');
+
+// 4.4.9: lối tắt nhấn giữ biểu tượng app (expo-quick-actions 6.0.2). Expo 58 chạy app theo "scene": lối tắt bấm lúc app
+// TẮT HẲN không còn nằm trong launchOptions (nên `initial` luôn rỗng) mà được gọi qua performActionFor ngay lúc khởi động,
+// khi JS chưa kịp nghe, thế là mất: app mở ra màn Tivi thay vì app đã chọn. Ghi lối tắt đó vào initialAction để
+// `QuickActions.initial` (đọc lúc JS nạp xong) có giá trị. Lúc app đang chạy sẵn thì vẫn đi đường sự kiện như cũ.
+patch('expo-quick-actions', 'AppDelegate.swift', [
+  [
+    '    NotificationCenter.default.post(name: Notification.Name(onQuickAction), object: shortcutItem)\n',
+    '    if initialAction == nil {\n      initialAction = shortcutItem\n    }\n    NotificationCenter.default.post(name: Notification.Name(onQuickAction), object: shortcutItem)\n',
+  ],
+]);
