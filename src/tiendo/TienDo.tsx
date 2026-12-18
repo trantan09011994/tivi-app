@@ -423,6 +423,8 @@ function Luong({ f, conn, font, close }: { f: Film; conn: Conn; font: number; cl
   const [err, setErr] = useState('');
   const [newN, setNewN] = useState(0);
   const pend = useRef<LData | null>(null);
+  const dref = useRef<LData | null>(null);
+  dref.current = d;
   const y = useRef(0);
   const ref = useRef<ScrollViewInstance>(null);
   // conn là object mới mỗi lần tải trạng thái (2 giây): giữ trong ref, chỉ nạp lại khi đổi đường nối
@@ -437,18 +439,17 @@ function Luong({ f, conn, font, close }: { f: Film; conn: Conn; font: number; cl
         .then((x) => {
           if (!live) return;
           setErr('');
-          setD((o) => {
-            if (!o || o.session !== x.session || y.current < 40) {
-              pend.current = null;
-              setNewN(0);
-              return o && same(o, x) ? o : x;
-            }
-            if (same(o, x)) return o;
-            // anh đang đọc tin cũ phía dưới: không chèn tin mới lên trên làm trôi trang, chỉ báo số tin mới
-            pend.current = x;
-            setNewN(Math.max(1, x.msgs.length - o.msgs.length));
-            return o;
-          });
+          const o = dref.current;
+          if (o && same(o, x)) return;
+          if (!o || o.session !== x.session || y.current < 40) {
+            pend.current = null;
+            setNewN(0);
+            setD(x);
+            return;
+          }
+          // anh đang đọc tin cũ phía dưới: không chèn tin mới lên trên làm trôi trang, chỉ báo số tin mới
+          pend.current = x;
+          setNewN(Math.max(1, x.msgs.length - o.msgs.length));
         })
         .catch((e) => live && setErr(String((e as Error).message || e)));
     load();
