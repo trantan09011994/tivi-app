@@ -47,6 +47,8 @@ const nameOf = (x: Pic | string) => (typeof x === 'string' ? x.split('/').pop() 
 
 export function TienDo({ onBack }: { onBack: () => void }) {
   const insets = useSafeAreaInsets();
+  const page = useRef<ScrollViewInstance>(null);
+  const [jumps, setJumps] = useState(false);
   const { width } = useWindowDimensions();
   const [token, setTok] = useState<string | null | undefined>(undefined);
   const [repo, setRep] = useState(DEF_REPO);
@@ -174,6 +176,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
         </Press>
       </View>
       <ScrollView
+        ref={page}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
@@ -216,7 +219,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
             {!!err && <Text style={[s.meta, { color: C.red }]}>{err}</Text>}
             {!!sent && <Text style={[s.meta, { color: C.accent }]}>{`✓ ${sent}`}</Text>}
             {f ? (
-              <FilmCard key={f.id} f={f} w={w} conn={conn} st={st} open={(list, i) => setGal({ list, i })} play={setVid} cmd={cmd} font={FONT[prefs.font]} />
+              <FilmCard key={f.id} f={f} w={w} conn={conn} st={st} open={(list, i) => setGal({ list, i })} play={setVid} cmd={cmd} font={FONT[prefs.font]} onLuong={setJumps} />
             ) : (
               <>
                 <Empty icon="🎬" title="Chưa có phim nào đang làm" text="Phim làm trong 3 ngày gần nhất sẽ hiện ở đây." />
@@ -226,6 +229,13 @@ export function TienDo({ onBack }: { onBack: () => void }) {
           </>
         )}
       </ScrollView>
+      {/* 4.5.2: đang đọc Luồng thì có 2 nút nổi: lên đầu, xuống cuối (cả trang cuộn tay như đọc báo) */}
+      {jumps && (
+        <View style={{ position: 'absolute', right: 14, bottom: insets.bottom + 18, gap: 10 }}>
+          <Press label="Lên đầu" onPress={() => (tap(), page.current?.scrollTo({ y: 0, animated: true }))} style={[s.jump, G.pill]}><Text style={{ color: C.text, fontSize: 19 }}>⤒</Text></Press>
+          <Press label="Xuống cuối" onPress={() => (tap(), page.current?.scrollToEnd({ animated: true }))} style={[s.jump, G.pill]}><Text style={{ color: C.text, fontSize: 19 }}>⤓</Text></Press>
+        </View>
+      )}
     </KbView>
   );
 
@@ -270,7 +280,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   );
 }
 
-type CardProps = { f: Film; w: number; conn: Conn; st: Status; open: Open; play: (v: Video) => void; cmd: (c: Record<string, unknown>, done: string) => Promise<void>; font: number };
+type CardProps = { onLuong: (on: boolean) => void; f: Film; w: number; conn: Conn; st: Status; open: Open; play: (v: Video) => void; cmd: (c: Record<string, unknown>, done: string) => Promise<void>; font: number };
 type Sec = 'buoc' | 'anh' | 'video' | 'duyet' | 'luong';
 
 function Empty({ icon, title, text }: { icon: string; title: string; text: string }) {
@@ -283,7 +293,7 @@ function Empty({ icon, title, text }: { icon: string; title: string; text: strin
   );
 }
 
-function FilmCard({ f, w, conn, st, open, play, cmd, font }: CardProps) {
+function FilmCard({ f, w, conn, st, open, play, cmd, font, onLuong }: CardProps) {
   const [sec, setSec] = useState<Sec>('buoc');
   const done = f.steps.filter((x) => x.state === 'done').length;
   const doing = f.steps.find((x) => x.state === 'doing') ?? f.steps.find((x) => x.state === 'todo');
@@ -342,7 +352,7 @@ function FilmCard({ f, w, conn, st, open, play, cmd, font }: CardProps) {
           {!f.videos?.length && <Empty icon="🎞️" title="Chưa có video" text="Video xuất ra thư mục final sẽ tự hiện ở đây." />}
         </View>
       )}
-      {sec === 'luong' && <Luong f={f} conn={conn} font={font} />}
+      {sec === 'luong' && <Luong f={f} conn={conn} font={font} onLuong={onLuong} />}
     </View>
   );
 }
@@ -411,16 +421,15 @@ function Screen({ st, conn, w, open }: { st: Status; conn: Conn; w: number; open
 
 // 4.5.2: luồng chat của phiên Claude đang dựng đúng phim này trên PC (chỉ đọc), cập nhật 2 giây một lần
 type LMsg = { who: 'anh' | 'claude'; text: string; at: string };
-function Luong({ f, conn, font }: { f: Film; conn: Conn; font: number }) {
-  const { height } = useWindowDimensions();
+function Luong({ f, conn, font, onLuong }: { f: Film; conn: Conn; font: number; onLuong: (on: boolean) => void }) {
   const [d, setD] = useState<{ session: string | null; msgs: LMsg[] } | null>(null);
   const [err, setErr] = useState('');
-  const ref = useRef<ScrollViewInstance>(null);
-  const atEnd = useRef(true);
-  const first = useRef(true);
+  useEffect(() => {
+    onLuong(true);
+    return () => onLuong(false);
+  }, []);
   useEffect(() => {
     let live = true;
-    first.current = true;
     setD(null);
     const load = () =>
       getPc<{ session: string | null; msgs: LMsg[] }>(conn, `/luong?film=${encodeURIComponent(f.id)}`)
@@ -434,47 +443,26 @@ function Luong({ f, conn, font }: { f: Film; conn: Conn; font: number }) {
     const x = new Date(iso);
     return isNaN(+x) ? '' : `${String(x.getHours()).padStart(2, '0')}:${String(x.getMinutes()).padStart(2, '0')}`;
   };
-  const box = Math.max(360, height * 0.62);
   if (err && !d) return <Empty icon="💬" title="Chưa đọc được luồng chat" text={err} />;
   if (!d) return <ActivityIndicator color={C.grey} style={{ marginTop: 30 }} />;
   if (!d.session) return <Empty icon="💬" title="Chưa thấy phiên Claude của phim này" text="PC tìm phiên Claude Code nào đang ghi file giờ của phim này. Phiên mới mở có thể cần vài phút." />;
+  // Cả luồng nằm thẳng trong trang, cuộn bằng tay như đọc báo; tin mới nhất ở cuối
   return (
-    <View style={{ height: box }}>
-      <ScrollView
-        ref={ref}
-        nestedScrollEnabled
-        showsVerticalScrollIndicator={false}
-        style={[s.card, G.card, { padding: 0 }]}
-        contentContainerStyle={{ padding: 12, gap: 12 }}
-        onScroll={(e) => {
-          const n = e.nativeEvent;
-          atEnd.current = n.contentOffset.y + n.layoutMeasurement.height >= n.contentSize.height - 40;
-        }}
-        scrollEventThrottle={100}
-        onContentSizeChange={() => {
-          if (first.current || atEnd.current) ref.current?.scrollToEnd({ animated: !first.current });
-          first.current = false;
-        }}
-      >
-        {d.msgs.map((m, i) =>
-          m.who === 'anh' ? (
-            <View key={i} style={[s.bub, s.mine]}>
-              <Text selectable style={{ color: C.text, fontSize: font, lineHeight: font * 1.4 }}>{m.text}</Text>
-              <Text style={{ fontSize: 11, color: C.dim, alignSelf: 'flex-end' }}>{hh(m.at)}</Text>
-            </View>
-          ) : (
-            <View key={i} style={{ gap: 4 }}>
-              <Md text={m.text} font={font} />
-              <Text style={{ fontSize: 11, color: C.dim }}>{`Claude · ${hh(m.at)}`}</Text>
-            </View>
-          ),
-        )}
-        {!d.msgs.length && <Text style={s.meta}>Phiên này chưa có tin nhắn.</Text>}
-      </ScrollView>
-      <View style={{ position: 'absolute', right: 8, bottom: 8, gap: 8 }}>
-        <Press label="Lên đầu" onPress={() => (tap(), ref.current?.scrollTo({ y: 0, animated: true }))} style={[s.jump, G.pill]}><Text style={{ color: C.text, fontSize: 18 }}>⤒</Text></Press>
-        <Press label="Xuống cuối" onPress={() => (tap(), ref.current?.scrollToEnd({ animated: true }))} style={[s.jump, G.pill]}><Text style={{ color: C.text, fontSize: 18 }}>⤓</Text></Press>
-      </View>
+    <View style={{ gap: 14, paddingBottom: 60 }}>
+      {d.msgs.map((m, i) =>
+        m.who === 'anh' ? (
+          <View key={i} style={[s.bub, s.mine]}>
+            <Text selectable style={{ color: C.text, fontSize: font, lineHeight: font * 1.4 }}>{m.text}</Text>
+            <Text style={{ fontSize: 11, color: C.dim, alignSelf: 'flex-end' }}>{hh(m.at)}</Text>
+          </View>
+        ) : (
+          <View key={i} style={{ gap: 4 }}>
+            <Md text={m.text} font={font} />
+            <Text style={{ fontSize: 11, color: C.dim }}>{`Claude · ${hh(m.at)}`}</Text>
+          </View>
+        ),
+      )}
+      {!d.msgs.length && <Text style={s.meta}>Phiên này chưa có tin nhắn.</Text>}
     </View>
   );
 }
