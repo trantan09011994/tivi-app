@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useEffect, useState } from 'react';
 import * as SecureStore from 'expo-secure-store';
 
 // Tiến độ phim: PC (E:\5 Github\tiendo\tiendo.py) đẩy status.json + ảnh thu nhỏ + video 720p lên kho GitHub riêng tư
@@ -48,7 +49,7 @@ const api = (repo: string, path: string) => `https://api.github.com/repos/${repo
 export const headers = (token: string) => ({ Authorization: `Bearer ${token}`, Accept: 'application/vnd.github.raw', 'X-GitHub-Api-Version': '2022-11-28' });
 
 // Kết nối hiện tại: `pc` có khi gần nhất đi thẳng tới PC được.
-export type Conn = { repo: string; token: string; pc: { url: string; key: string } | null };
+export type Conn = { repo: string; token: string; pc: { url: string; key: string } | null; light?: boolean };
 
 const pathOf = (x: Pic | string) => (typeof x === 'string' ? { f: x } : x);
 // Nguồn ảnh: file gốc từ PC nếu tới được, không thì ảnh thu nhỏ trên GitHub (tên theo nội dung nên nhớ đệm đúng).
@@ -62,6 +63,8 @@ export const screenSource = (c: Conn, f: string) =>
   c.pc ? { uri: `${c.pc.url}/k?p=${encodeURIComponent(f)}&k=${encodeURIComponent(c.pc.key)}` } : { uri: `${api(c.repo, f)}?ref=data`, headers: headers(c.token) };
 // Video: bản gốc từ PC; không tới được PC thì bản nén 720p trên GitHub (nếu đã nén xong).
 export function videoSource(c: Conn, v: Video): { uri: string; headers?: Record<string, string>; orig: boolean } | null {
+  // Cài đặt "bản nhẹ" (luôn, hoặc khi đang dùng 4G): ưu tiên bản 720p nếu đã nén xong
+  if (c.light && v.f) return { uri: `${api(c.repo, v.f)}?ref=data`, headers: headers(c.token), orig: false };
   if (c.pc) return { uri: `${c.pc.url}/f?p=${encodeURIComponent(v.p)}&k=${encodeURIComponent(c.pc.key)}`, orig: true };
   if (v.f) return { uri: `${api(c.repo, v.f)}?ref=data`, headers: headers(c.token), orig: false };
   return null;
@@ -155,4 +158,65 @@ export async function send(c: Conn, cmd: Record<string, unknown>): Promise<'pc' 
   });
   if (!r.ok) throw new Error(why(r.status));
   return 'github';
+}
+
+// ---------- Cài đặt (4.4.7) ----------
+export type Prefs = {
+  model: string; // mô hình mặc định cho Chat dự án ('' = theo PC)
+  proj: string; // dự án mở sẵn ('' = dự án mở gần nhất)
+  lastProj: string;
+  font: 'nho' | 'vua' | 'lon';
+  video: 'goc' | 'nhe4g' | 'nhe';
+  autoSave: boolean;
+  savedVids: string[];
+  screen: 'live' | '1m' | 'off';
+};
+const PREFS = 'tiendo:prefs';
+export const DEF_PREFS: Prefs = { model: '', proj: '', lastProj: '', font: 'vua', video: 'goc', autoSave: false, savedVids: [], screen: 'live' };
+let prefs: Prefs = DEF_PREFS;
+const subs = new Set<(p: Prefs) => void>();
+AsyncStorage.getItem(PREFS)
+  .then((t) => t && ((prefs = { ...DEF_PREFS, ...JSON.parse(t) }), subs.forEach((f) => f(prefs))))
+  .catch(() => {});
+export const getPrefs = () => prefs;
+export function setPrefs(p: Partial<Prefs>) {
+  prefs = { ...prefs, ...p };
+  subs.forEach((f) => f(prefs));
+  AsyncStorage.setItem(PREFS, JSON.stringify(prefs)).catch(() => {});
+}
+export function usePrefs() {
+  const [p, set] = useState(prefs);
+  useEffect(() => {
+    subs.add(set);
+    set(prefs);
+    return () => void subs.delete(set);
+  }, []);
+  return p;
+}
+export const FONT = { nho: 14, vua: 16, lon: 18.5 } as const;
+
+// Kiểm tra kết nối: thời gian tới PC (đường hầm) và tới GitHub.
+export async function checkConn(repo: string, token: string, pc: Conn['pc']) {
+  const time = async (f: () => Promise<Response>) => {
+    const t = Date.now();
+    try {
+      const r = await f();
+      return r.ok ? Date.now() - t : -r.status;
+    } catch {
+      return null;
+    }
+  };
+  const ctl = () => {
+    const c = new AbortController();
+    setTimeout(() => c.abort(), 8000);
+    return c.signal;
+  };
+  const [p, g, info] = await Promise.all([
+    pc ? time(() => fetch(`${pc.url}/status`, { headers: { 'X-Key': pc.key, 'Cache-Control': 'no-cache' }, signal: ctl() })) : Promise.resolve(null),
+    time(() => fetch(`https://api.github.com/repos/${repo}`, { headers: { Authorization: `Bearer ${token}`, 'X-GitHub-Api-Version': '2022-11-28' }, signal: ctl() })),
+    fetch(`https://api.github.com/repos/${repo}`, { headers: { Authorization: `Bearer ${token}`, 'X-GitHub-Api-Version': '2022-11-28' } })
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null) as Promise<{ size?: number } | null>,
+  ]);
+  return { pc: p, github: g, sizeMB: info?.size != null ? info.size / 1024 : null };
 }
