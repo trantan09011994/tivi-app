@@ -95,7 +95,7 @@ export const APPS: AppDef[] = [
   {
     id: 'tiendo',
     name: 'Claude',
-    sub: 'Chat dự án, duyệt phim',
+    sub: 'Xem trước, duyệt phim',
     colors: ['#d97757', '#8a3f22'],
     // hình sao nhiều tia, tia dài ngắn so le
     icon: () => (

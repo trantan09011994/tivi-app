@@ -186,7 +186,7 @@ function Root() {
       // 4.4.8: chỉ còn 3 mục anh dùng nhiều nhất
       { id: 'web', title: 'Trình duyệt', subtitle: 'Không quảng cáo', icon: 'symbol:safari' },
       { id: 'taivideo', title: 'Tải Video', subtitle: 'Dán link là tải', icon: 'symbol:arrow.down.circle' },
-      { id: 'tiendo', title: 'Claude', subtitle: 'Chat dự án, duyệt phim', icon: 'symbol:sparkle' },
+      { id: 'tiendo', title: 'Claude', subtitle: 'Xem trước, duyệt phim', icon: 'symbol:sparkle' },
     ]).catch(() => {});
     // "Claude" mở thẳng cuộc chat gần nhất (như app Claude)
     const go = (a?: QuickActions.Action | null) => a?.id && openApp(a.id);

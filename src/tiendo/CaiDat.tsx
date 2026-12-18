@@ -79,20 +79,6 @@ export function Settings({ shown, repo, token, conn, videos, close, save }: {
         <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 0, paddingBottom: 60, gap: 8 }} keyboardShouldPersistTaps="handled">
           {!!msg && <Text style={[s.meta, { color: C.accent }]}>{msg}</Text>}
 
-          <Head t="CHAT DỰ ÁN" />
-          <Text style={st.sub}>Mô hình mặc định</Text>
-          <Seg<string> items={[['', 'Như lần trước'], ...((ov?.models ?? [{ id: 'claude-opus-5-5', name: 'Opus 5.5' }, { id: 'claude-sonnet-5-5', name: 'Sonnet 5.5' }, { id: 'claude-haiku-5-5', name: 'Haiku 5.5' }, { id: 'claude-fable-5-2', name: 'Fable 5.2' }]).map((m) => [m.id, m.name.replace(' ', '\n')] as [string, string]))]} value={p.model} pick={(v) => setPrefs({ model: v })} />
-          <Text style={st.sub}>Mở app lên là vào</Text>
-          <View style={[s.card, G.card, { paddingVertical: 2 }]}>
-            {[['', 'Chung (mặc định)'], ['__last', 'Mục mở gần nhất'], ...pins.filter((x) => x !== CHUNG).map((x) => [x, nameOf(x)])].map(([v, name], i) => (
-              <Press key={v || '_'} label={name} onPress={() => (tap(), setPrefs({ proj: v }))}>
-                <Row t={name} first={i === 0}>{p.proj === v && <Text style={{ color: C.accent, fontSize: 17, fontWeight: '800' }}>✓</Text>}</Row>
-              </Press>
-            ))}
-          </View>
-          <Text style={st.sub}>Cỡ chữ trong chat</Text>
-          <Seg<Prefs['font']> items={[['nho', 'Nhỏ'], ['vua', 'Vừa'], ['lon', 'Lớn']]} value={p.font} pick={(v) => setPrefs({ font: v })} />
-
           <Head t="XEM PHIM" />
           <Text style={st.sub}>Video</Text>
           <Seg<Prefs['video']> items={[['goc', 'Luôn file gốc'], ['nhe4g', 'Bản nhẹ khi 4G'], ['nhe', 'Luôn bản nhẹ']]} value={p.video} pick={(v) => setPrefs({ video: v })} />
@@ -118,21 +104,6 @@ export function Settings({ shown, repo, token, conn, videos, close, save }: {
                 <Text style={s.meta}>{chk.pc != null && chk.pc > 0 ? 'Đang dùng: nối thẳng PC, ảnh và video gốc.' : 'Đang dùng: qua GitHub, bản nhẹ.'}</Text>
               </>
             )}
-          </View>
-
-          <Head t={`DỰ ÁN ĐÃ GHIM${conn?.pc ? '' : ' (cần nối thẳng PC)'}`} />
-          <View style={[s.card, G.card, { paddingVertical: 2 }]}>
-            {pins.map((x, i) => (
-              <Row key={x} t={nameOf(x)} first={i === 0}>
-                <Press label={`Xóa lịch sử ${x}`} onPress={() => Alert.alert(`Xóa lịch sử chat ${x}?`, 'Tin nhắn trong app sẽ mất, file trong dự án giữ nguyên.', [{ text: 'Thôi', style: 'cancel' }, { text: 'Xóa', style: 'destructive', onPress: () => pcCmd(conn!, { type: 'clear', proj: x }).then(() => setMsg(`Đã xóa lịch sử ${x}.`)).catch((e) => setMsg(String(e.message))) }])} style={st.small}>
-                  <Text style={{ color: C.red, fontSize: 13 }}>Xóa chat</Text>
-                </Press>
-                {x !== CHUNG && <Press label={`Bỏ ghim ${x}`} onPress={() => pcCmd(conn!, { type: 'pin', name: x, on: false }).then(load).catch((e) => setMsg(String(e.message)))} style={st.small}>
-                  <Text style={{ color: C.grey, fontSize: 13 }}>Bỏ ghim</Text>
-                </Press>}
-              </Row>
-            ))}
-            {!pins.length && <Text style={[s.meta, { paddingVertical: 12 }]}>{conn?.pc ? 'Chưa ghim dự án nào.' : 'Mở khi PC đang chạy để xem.'}</Text>}
           </View>
 
           <Head t="GITHUB" />

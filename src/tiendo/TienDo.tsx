@@ -11,7 +11,7 @@ import { G } from '../glass';
 import { Press, tap, Text, thud } from '../ui';
 import { CACHE, FONT, getPrefs, setPrefs, usePrefs, type Conn, DEF_REPO, type Film, type Gate, getRepo, getToken, loadStatus, type Msg, type Pic, picSource, screenSource, send, setRepo, setToken, type Status, type Video, videoSource } from './api';
 import * as Network from 'expo-network';
-import { DuAn, Head } from './DuAn';
+
 import { KbView } from './kb';
 import { Md } from './md';
 import { Settings } from './CaiDat';
@@ -59,7 +59,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   const lastLive = useRef(0);
   const lastGh = useRef(0);
   const saving = useRef(false);
-  const [draft, setDraft] = useState('');
+  const [filmId, setFilmId] = useState<string | null>(null);
   const prefs = usePrefs();
 
   useEffect(() => {
@@ -146,6 +146,71 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   const online = st && Date.now() / 1000 - st.at < (conn?.pc ? 60 : 200);
   const w = width - 32;
 
+  // 4.4.9: anh bỏ phần chat; ngăn này chỉ còn xem trước ảnh, video và duyệt cảnh.
+  const films = st?.films ?? [];
+  const f = films.find((x) => x.id === filmId) ?? films.find((x) => x.gates.some((g) => g.state === 'cho')) ?? films[0];
+  // gọi như hàm (không dùng <FilmsView />) để ô ghi sửa và thẻ đang mở không bị dựng lại mỗi lần cập nhật
+  const FilmsView = () => (
+    <KbView bottom={0}>
+      <View style={s.top}>
+        <TiviBack onBack={onBack} />
+        <View style={{ flex: 1, alignItems: 'center' }}>
+          <Text style={{ color: C.text, fontSize: 16, fontWeight: '700' }} numberOfLines={1}>{f ? TITLES[f.id] ?? f.id : 'Duyệt phim'}</Text>
+          {!!st && !!conn && (
+            <Text style={{ color: online ? C.accent : C.red, fontSize: 11.5 }} numberOfLines={1}>
+              {`${online ? (conn.pc ? 'PC đang chạy · nối thẳng' : 'PC đang chạy · qua GitHub') : 'PC không trả lời'} · ${Date.now() / 1000 - st.at < 15 ? 'vừa cập nhật' : `cập nhật ${ago(st.at)}`}`}
+            </Text>
+          )}
+        </View>
+        <Press label="Cài đặt" onPress={() => (tap(), setSetup(true))} style={s.gear}>
+          <Text style={{ color: C.grey, fontSize: 20 }}>⚙︎</Text>
+        </Press>
+      </View>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 6, paddingBottom: insets.bottom + 24, gap: 12 }}
+        refreshControl={<RefreshControl refreshing={busy} onRefresh={() => ((lastLive.current = 0), refresh(true))} tintColor={C.grey} />}
+      >
+        {!st || !conn ? (
+          <ActivityIndicator color={C.grey} style={{ marginTop: 40 }} />
+        ) : (
+          <>
+            {films.length > 1 && (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                {films.map((x) => {
+                  const on = x.id === f?.id;
+                  const wait = x.gates.some((g) => g.state === 'cho');
+                  return (
+                    <Press key={x.id} label={`Mở phim ${TITLES[x.id] ?? x.id}`} onPress={() => (tap(), setFilmId(x.id))} style={[s.pill, G.pill, on && { backgroundColor: C.text }]}>
+                      <Text style={{ color: on ? '#000' : C.text, fontSize: 13, fontWeight: '600' }}>{`${wait ? '● ' : ''}${TITLES[x.id] ?? x.id}`}</Text>
+                    </Press>
+                  );
+                })}
+              </ScrollView>
+            )}
+            <View style={[s.strip, G.pill]}>
+              <View style={[s.dot, { backgroundColor: online ? C.accent : C.red }]} />
+              <Text style={[s.meta, { fontSize: 12, flex: 1 }]} numberOfLines={1}>
+                {[st.pc.gpu && `GPU ${st.pc.gpu.use}% · ${st.pc.gpu.temp}°C`, st.pc.blender ? `${st.pc.blender} Blender` : '', st.pc.diskFreeGB != null && `trống ${st.pc.diskFreeGB} GB`].filter(Boolean).join(' · ') || 'PC'}
+              </Text>
+            </View>
+            {!!err && <Text style={[s.meta, { color: C.red }]}>{err}</Text>}
+            {!!sent && <Text style={[s.meta, { color: C.accent }]}>{`✓ ${sent}`}</Text>}
+            {f ? (
+              <FilmCard key={f.id} f={f} w={w} conn={conn} st={st} open={(list, i) => setGal({ list, i })} play={setVid} cmd={cmd} font={FONT[prefs.font]} />
+            ) : (
+              <>
+                <Empty icon="🎬" title="Chưa có phim nào đang làm" text="Phim làm trong 3 ngày gần nhất sẽ hiện ở đây." />
+                {!!st.screen && <Screen st={st} conn={conn} w={w} open={(list, i) => setGal({ list, i })} />}
+              </>
+            )}
+          </>
+        )}
+      </ScrollView>
+    </KbView>
+  );
+
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top }}>
       {token === undefined ? null : !token || !conn ? (
@@ -160,40 +225,9 @@ export function TienDo({ onBack }: { onBack: () => void }) {
           {!token ? <Empty icon="🔑" title="Chưa có mã GitHub" text="Bấm ⚙︎ ở góc trên để dán mã." /> : err ? <Empty icon="⚠️" title="Chưa nối được" text={err} /> : <ActivityIndicator color={C.grey} style={{ marginTop: 40 }} />}
         </View>
       ) : (
-        <DuAn
-          conn={conn}
-          open={(list, i) => setGal({ list, i })}
-          films={(st?.films ?? []).map((f) => ({ id: f.id, title: TITLES[f.id] ?? f.id, done: f.steps.filter((x) => x.state === 'done').length, wait: f.gates.find((g) => g.state === 'cho')?.id ?? null }))}
-          settings={() => setSetup(true)}
-          onBack={onBack}
-          filmView={(id, menu) => {
-            const f = st?.films.find((x) => x.id === id);
-            if (!st || !f) return <Head menu={menu} title="Phim" />;
-            return (
-              <KbView bottom={insets.bottom}>
-                <Head menu={menu} title={TITLES[f.id] ?? f.id} sub={`${online ? (conn.pc ? 'PC đang chạy · nối thẳng' : 'PC đang chạy · qua GitHub') : 'PC không trả lời'} · ${Date.now() / 1000 - st.at < 15 ? 'vừa cập nhật' : `cập nhật ${ago(st.at)}`}`} />
-                <ScrollView
-                  keyboardShouldPersistTaps="handled"
-                  keyboardDismissMode="interactive"
-                  contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 24, gap: 12 }}
-                  refreshControl={<RefreshControl refreshing={busy} onRefresh={() => ((lastLive.current = 0), refresh(true))} tintColor={C.grey} />}
-                >
-                  <View style={[s.strip, G.pill]}>
-                    <View style={[s.dot, { backgroundColor: online ? C.accent : C.red }]} />
-                    <Text style={[s.meta, { fontSize: 12, flex: 1 }]} numberOfLines={1}>
-                      {[st.pc.gpu && `GPU ${st.pc.gpu.use}% · ${st.pc.gpu.temp}°C`, st.pc.blender ? `${st.pc.blender} Blender` : '', st.pc.diskFreeGB != null && `trống ${st.pc.diskFreeGB} GB`].filter(Boolean).join(' · ')}
-                    </Text>
-                  </View>
-                  {!!err && <Text style={[s.meta, { color: C.red }]}>{err}</Text>}
-                  {!!sent && <Text style={[s.meta, { color: C.accent }]}>{`✓ ${sent}`}</Text>}
-                  <FilmCard f={f} w={w} conn={conn} st={st} open={(list, i) => setGal({ list, i })} play={setVid} cmd={cmd} setDraft={setDraft} font={FONT[prefs.font]} />
-                </ScrollView>
-                <FilmComposer f={f} conn={conn} cmd={cmd} draft={draft} setDraft={setDraft} bottom={insets.bottom} />
-              </KbView>
-            );
-          }}
-        />
+        FilmsView()
       )}
+      <EdgeBack onBack={onBack} />
       {conn && <Gallery g={gal} conn={conn} screen={st?.screen} close={() => setGal(null)} />}
       {conn && <VideoBox v={vid} conn={conn} close={() => setVid(null)} />}
       <Settings
@@ -216,8 +250,8 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   );
 }
 
-type CardProps = { f: Film; w: number; conn: Conn; st: Status; open: Open; play: (v: Video) => void; cmd: (c: Record<string, unknown>, done: string) => Promise<void>; setDraft: (t: string) => void; font: number };
-type Sec = 'buoc' | 'anh' | 'video' | 'nhan' | 'pc';
+type CardProps = { f: Film; w: number; conn: Conn; st: Status; open: Open; play: (v: Video) => void; cmd: (c: Record<string, unknown>, done: string) => Promise<void>; font: number };
+type Sec = 'buoc' | 'anh' | 'video' | 'pc';
 
 function Empty({ icon, title, text }: { icon: string; title: string; text: string }) {
   return (
@@ -229,7 +263,7 @@ function Empty({ icon, title, text }: { icon: string; title: string; text: strin
   );
 }
 
-function FilmCard({ f, w, conn, st, open, play, cmd, setDraft, font }: CardProps) {
+function FilmCard({ f, w, conn, st, open, play, cmd, font }: CardProps) {
   const [sec, setSec] = useState<Sec>('buoc');
   const done = f.steps.filter((x) => x.state === 'done').length;
   const doing = f.steps.find((x) => x.state === 'doing') ?? f.steps.find((x) => x.state === 'todo');
@@ -239,7 +273,6 @@ function FilmCard({ f, w, conn, st, open, play, cmd, setDraft, font }: CardProps
     { id: 'buoc', t: 'Bước' },
     { id: 'anh', t: 'Ảnh', n: f.images.length },
     { id: 'video', t: 'Video', n: f.videos?.length ?? 0 },
-    { id: 'nhan', t: 'Nhắn', dot: last?.from === 'claude' },
     { id: 'pc', t: 'Máy' },
   ];
   const eta = f.eta && done < 10 ? `xong khoảng ${clock(f.eta.at)} (còn ${f.eta.min >= 60 ? `${Math.floor(f.eta.min / 60)} giờ ${f.eta.min % 60} phút` : `${f.eta.min} phút`})` : '';
@@ -269,7 +302,7 @@ function FilmCard({ f, w, conn, st, open, play, cmd, setDraft, font }: CardProps
         ))}
       </View>
       {sec === 'buoc' && <Steps f={f} />}
-      {sec === 'anh' && <Pics f={f} w={w} conn={conn} open={open} fix={(t) => (setDraft(t), setSec('nhan'))} />}
+      {sec === 'anh' && <Pics f={f} w={w} conn={conn} open={open} />}
       {sec === 'video' && (
         <View style={{ gap: 8 }}>
           {(f.videos ?? []).map((v) => {
@@ -287,13 +320,7 @@ function FilmCard({ f, w, conn, st, open, play, cmd, setDraft, font }: CardProps
           {!f.videos?.length && <Empty icon="🎞️" title="Chưa có video" text="Video xuất ra thư mục final sẽ tự hiện ở đây." />}
         </View>
       )}
-      {sec === 'nhan' && <ChatList f={f} conn={conn} open={open} font={font} />}
       {sec === 'pc' && <Machine f={f} st={st} conn={conn} w={w} open={open} />}
-      {sec !== 'nhan' && !!(f.chat ?? []).length && (
-        <Press label="Xem tin nhắn" onPress={() => setSec('nhan')} style={[s.vrow, G.pill]}>
-          <Text style={{ color: C.grey, fontSize: 13 }} numberOfLines={1}>{`💬 ${f.chat!.slice(-1)[0].from === 'anh' ? 'Anh' : 'Claude'}: ${f.chat!.slice(-1)[0].text || '(ảnh)'}`}</Text>
-        </Press>
-      )}
     </View>
   );
 }
@@ -329,20 +356,20 @@ function Steps({ f }: { f: Film }) {
   );
 }
 
-function Pics({ f, w, conn, open, fix }: { f: Film; w: number; conn: Conn; open: Open; fix: (t: string) => void }) {
+function Pics({ f, w, conn, open }: { f: Film; w: number; conn: Conn; open: Open }) {
   const tile = Math.floor((w - 12) / 3);
   if (!f.images.length) return <Empty icon="🖼️" title="Chưa có ảnh thử" text="Ảnh thử Blender xuất ra sẽ tự hiện ở đây." />;
   return (
     <View style={{ gap: 8 }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
         {f.images.map((p, i) => (
-          <Pressable key={p.f} accessibilityLabel={p.name} onPress={() => (tap(), open(f.images, i))} onLongPress={() => (thud(), fix(`Sửa ${p.name}: `))}>
+          <Pressable key={p.f} accessibilityLabel={p.name} onPress={() => (tap(), open(f.images, i))}>
             <Image source={picSource(conn, p, true)} style={{ width: tile, height: tile, borderRadius: 8, backgroundColor: C.line }} />
             <Text style={[s.meta, { width: tile, fontSize: 11 }]} numberOfLines={1}>{`${p.name.replace(/\.jpg$/, '')} · ${ago(p.at).replace(' trước', '')}`}</Text>
           </Pressable>
         ))}
       </View>
-      <Text style={[s.meta, { fontSize: 12 }]}>Bấm để xem lớn. Giữ lâu để nhắn sửa đúng ảnh đó.</Text>
+      <Text style={[s.meta, { fontSize: 12 }]}>Bấm để xem lớn.</Text>
     </View>
   );
 }
@@ -396,7 +423,6 @@ function Machine({ f, st, conn, w, open }: { f: Film; st: Status; conn: Conn; w:
 
 function GateBox({ f, g, w, conn, open, cmd }: { f: Film; g: Gate; w: number; conn: Conn; open: Open; cmd: CardProps['cmd'] }) {
   const [note, setNote] = useState('');
-  const [fix, setFix] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const go = async (ok: boolean) => {
@@ -405,7 +431,6 @@ function GateBox({ f, g, w, conn, open, cmd }: { f: Film; g: Gate; w: number; co
     try {
       await cmd({ type: 'gate', film: f.id, gate: g.id, ok, note }, ok ? `Đã gửi Duyệt cổng ${g.id}.` : `Đã gửi yêu cầu Sửa cổng ${g.id}.`);
       setNote('');
-      setFix(false);
     } catch (e) {
       setErr(String((e as Error).message || e));
     } finally {
@@ -422,23 +447,22 @@ function GateBox({ f, g, w, conn, open, cmd }: { f: Film; g: Gate; w: number; co
       {!!g.text && <Text style={{ color: C.text, lineHeight: 20 }}>{g.text}</Text>}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
         {pics.map((p, i) => (
-          <Pressable key={typeof p === 'string' ? p : p.f} accessibilityLabel="Ảnh duyệt" onPress={() => (tap(), open(pics, i))} onLongPress={() => (thud(), setFix(true), setNote((n) => `${n}${n ? '\n' : ''}Ảnh ${i + 1} (${nameOf(p)}): `))} style={{ width: tile }}>
+          <Pressable key={typeof p === 'string' ? p : p.f} accessibilityLabel="Ảnh duyệt" onPress={() => (tap(), open(pics, i))} onLongPress={() => (thud(), setNote((n) => `${n}${n ? '\n' : ''}Ảnh ${i + 1} (${nameOf(p)}): `))} style={{ width: tile }}>
             <Image source={picSource(conn, p, true)} resizeMode="contain" style={{ width: tile, height: tile, borderRadius: 8, backgroundColor: '#050506' }} />
             <View style={s.num}><Text style={{ color: '#fff', fontSize: 11, fontWeight: '800' }}>{i + 1}</Text></View>
           </Pressable>
         ))}
       </View>
       <Text style={s.meta}>Bấm ảnh để xem lớn, giữ lâu để ghi sửa cho đúng ảnh đó.</Text>
-      {(fix || !!note) && (
-        <TextInput value={note} onChangeText={setNote} placeholder="Cần sửa gì? (cũng có thể ghi kèm khi duyệt)" placeholderTextColor={C.dim} multiline style={s.input} />
-      )}
+      {/* 4.4.9: ô ghi sửa luôn có sẵn ngay trong khung duyệt */}
+      <TextInput value={note} onChangeText={setNote} placeholder="Cần sửa gì thì ghi vào đây rồi bấm Gửi sửa" placeholderTextColor={C.dim} multiline style={s.input} />
       {!!err && <Text style={[s.meta, { color: C.red }]}>{err}</Text>}
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Press label="Duyệt" onPress={() => !busy && go(true)} style={[s.btn, { backgroundColor: C.accent, flex: 1 }]}>
           {busy ? <ActivityIndicator color="#000" /> : <Text style={{ color: '#000', fontWeight: '800', fontSize: 16 }}>Duyệt</Text>}
         </Press>
-        <Press label="Sửa" onPress={() => (fix && note.trim() ? !busy && go(false) : setFix(true))} style={[s.btn, G.pill, { flex: 1 }]}>
-          <Text style={{ color: C.text, fontWeight: '700', fontSize: 16 }}>{fix && note.trim() ? 'Gửi yêu cầu sửa' : 'Sửa'}</Text>
+        <Press label="Gửi sửa" onPress={() => (note.trim() ? !busy && go(false) : setErr('Ghi điều cần sửa vào ô trên trước.'))} style={[s.btn, G.pill, { flex: 1, opacity: note.trim() ? 1 : 0.5 }]}>
+          <Text style={{ color: C.text, fontWeight: '700', fontSize: 16 }}>Gửi sửa</Text>
         </Press>
       </View>
     </View>
