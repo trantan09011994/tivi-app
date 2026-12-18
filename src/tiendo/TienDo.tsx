@@ -1,21 +1,29 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as FS from 'expo-file-system/legacy';
+import * as ImagePicker from 'expo-image-picker';
+import * as Photos from 'expo-media-library/legacy';
+import { useVideoPlayer, VideoView } from 'expo-video';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Image, KeyboardAvoidingView, Modal, RefreshControl, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, AppState, FlatList, Image, KeyboardAvoidingView, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, EdgeBack, TiviBack } from '../apps/kit';
 import { G } from '../glass';
 import { Press, tap, Text, thud } from '../ui';
-import { CACHE, DEF_REPO, type Film, type Gate, getRepo, getToken, imgSource, loadStatus, send, setRepo, setToken, type Status } from './api';
+import { CACHE, type Conn, DEF_REPO, type Film, type Gate, getRepo, getToken, loadStatus, type Msg, type Pic, picSource, screenSource, send, setRepo, setToken, type Status, type Video, videoSource } from './api';
+import { DuAn } from './DuAn';
 
-// Ngăn "Tiến độ phim": xem PC đang dựng phim tới đâu (10 bước, ảnh thử, log, màn hình PC) và duyệt cổng A/B/C từ xa.
-// Mở ngăn là xin PC "xem trực tiếp" 3 phút (ảnh màn hình mỗi ~10 s), giữ mở thì gia hạn mỗi 2,5 phút.
+// Ngăn "Tiến độ phim": xem PC đang dựng phim tới đâu (10 bước, ảnh, video, log, màn hình PC), duyệt cổng A/B/C
+// và nhắn tin kèm ảnh cho phiên dựng phim, từ xa.
+// 4.4.6: nối thẳng PC qua đường hầm Cloudflare (ảnh + video gốc nguyên vẹn), không được thì qua GitHub như 4.4.5.
+// 4.4.6: thêm thẻ "Chat dự án": chat với Claude trên PC trong một thư mục dự án đã ghim (DuAn.tsx).
 const POLL = 10_000;
 const LIVE_EVERY = 150_000;
 const TITLES: Record<string, string> = { gator: 'Cá sấu trong hồ bơi', flash: 'Lũ quét', turtle: 'Rùa qua đường', hotcar: 'Chó trong xe nóng', stray: 'Chó hoang', doghouse: 'Nhà chó', xmas: 'Giáng sinh' };
 const GATE_NAME: Record<string, string> = { A: 'Kịch bản', B: 'Bối cảnh', C: 'Ảnh từng cảnh' };
+export type Open = (list: (Pic | string)[], i: number) => void;
 
 const two = (n: number) => String(n).padStart(2, '0');
-function ago(sec: number) {
+export function ago(sec: number) {
   const s = Math.max(0, Math.round(Date.now() / 1000 - sec));
   if (s < 60) return `${s} giây trước`;
   if (s < 3600) return `${Math.floor(s / 60)} phút trước`;
@@ -23,6 +31,12 @@ function ago(sec: number) {
   const d = new Date(sec * 1000);
   return `${two(d.getDate())}/${two(d.getMonth() + 1)} ${two(d.getHours())}:${two(d.getMinutes())}`;
 }
+export const clock = (sec: number) => {
+  const d = new Date(sec * 1000);
+  return `${two(d.getHours())}:${two(d.getMinutes())}`;
+};
+const mb = (b: number) => `${(b / 2 ** 20).toFixed(b > 100 * 2 ** 20 ? 0 : 1)} MB`;
+const nameOf = (x: Pic | string) => (typeof x === 'string' ? x.split('/').pop() ?? x : x.name);
 
 export function TienDo({ onBack }: { onBack: () => void }) {
   const insets = useSafeAreaInsets();
@@ -30,11 +44,14 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   const [token, setTok] = useState<string | null | undefined>(undefined);
   const [repo, setRep] = useState(DEF_REPO);
   const [st, setSt] = useState<Status | null>(null);
+  const [conn, setConn] = useState<Conn | null>(null);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [setup, setSetup] = useState(false);
-  const [view, setView] = useState<{ src: object; title: string } | null>(null);
+  const [gal, setGal] = useState<{ list: (Pic | string)[]; i: number } | null>(null);
+  const [vid, setVid] = useState<Video | null>(null);
   const [sent, setSent] = useState('');
+  const [tab, setTab] = useState<'phim' | 'chat'>('phim');
   const lastLive = useRef(0);
 
   useEffect(() => {
@@ -42,7 +59,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
       const [t, r, c] = await Promise.all([getToken(), getRepo(), AsyncStorage.getItem(CACHE).catch(() => null)]);
       setRep(r);
       setTok(t);
-      if (c) try { setSt(JSON.parse(c)); } catch {}
+      if (c) try { setSt(JSON.parse(c)); setConn({ repo: r, token: t ?? '', pc: null }); } catch {}
       if (!t) setSetup(true);
     })();
   }, []);
@@ -51,13 +68,14 @@ export function TienDo({ onBack }: { onBack: () => void }) {
     if (!token) return;
     if (pull) setBusy(true);
     try {
+      const { s, c } = await loadStatus(repo, token);
+      setSt(s);
+      setConn(c);
+      setErr('');
       if (Date.now() - lastLive.current > LIVE_EVERY) {
         lastLive.current = Date.now();
-        send(repo, token, { type: 'live', secs: 180 }).catch(() => (lastLive.current = 0));
+        send(c, { type: 'live', secs: 180 }).catch(() => (lastLive.current = 0));
       }
-      const s = await loadStatus(repo, token);
-      setSt(s);
-      setErr('');
       AsyncStorage.setItem(CACHE, JSON.stringify(s)).catch(() => {});
     } catch (e) {
       setErr(String((e as Error).message || e));
@@ -74,72 +92,73 @@ export function TienDo({ onBack }: { onBack: () => void }) {
     return () => (clearInterval(t), sub.remove());
   }, [token, refresh]);
 
-  const answer = async (film: string, gate: string, ok: boolean, note: string) => {
-    if (!token) return;
+  const cmd = async (c: Record<string, unknown>, done: string) => {
+    if (!conn) throw new Error('Chưa nối được');
     thud();
-    await send(repo, token, { type: 'gate', film, gate, ok, note });
-    setSent(`${ok ? 'Đã gửi Duyệt' : 'Đã gửi yêu cầu Sửa'} cổng ${gate}. PC nhận trong khoảng 10-20 giây.`);
-    setTimeout(() => refresh(), 15_000);
+    const via = await send(conn, c);
+    setSent(`${done} ${via === 'pc' ? 'PC đã nhận.' : 'Gửi qua GitHub, PC nhận trong khoảng 10-20 giây.'}`);
+    setTimeout(() => refresh(), via === 'pc' ? 1500 : 15_000);
   };
 
   const online = st && Date.now() / 1000 - st.at < 200;
-  const src = (f: string) => imgSource(repo, token ?? '', f);
   const w = width - 32;
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top }}>
       <View style={s.top}>
         <TiviBack onBack={onBack} />
-        <View style={{ flex: 1 }} />
+        <View style={{ flex: 1, alignItems: 'center' }}>
+          <View style={[s.tabs, G.pill, { width: 200 }]}>
+            {(['phim', 'chat'] as const).map((t) => (
+              <Press key={t} label={t === 'phim' ? 'Tiến độ phim' : 'Chat dự án'} onPress={() => (tap(), setTab(t))} style={[s.tab, { minHeight: 30 }, tab === t && { backgroundColor: C.text }]}>
+                <Text style={{ fontSize: 13.5, fontWeight: '700', color: tab === t ? '#000' : C.grey }}>{t === 'phim' ? 'Phim' : 'Dự án'}</Text>
+              </Press>
+            ))}
+          </View>
+        </View>
         <Press label="Cài đặt Tiến độ" onPress={() => (tap(), setSetup(true))} style={s.gear}>
-          <Text style={{ color: C.grey, fontSize: 15, fontWeight: '600' }}>Cài đặt</Text>
+          <Text style={{ color: C.grey, fontSize: 20 }}>⚙︎</Text>
         </Press>
       </View>
-      <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 40, gap: 14 }}
-        refreshControl={<RefreshControl refreshing={busy} onRefresh={() => ((lastLive.current = 0), refresh(true))} tintColor={C.grey} />}
-      >
-        <Text style={s.h1}>Tiến độ phim</Text>
-        {token === undefined ? null : !token ? (
-          <Text style={s.meta}>Chưa có mã GitHub. Bấm Cài đặt để dán mã.</Text>
-        ) : !st ? (
-          err ? <Text style={[s.meta, { color: C.red }]}>{err}</Text> : <ActivityIndicator color={C.grey} style={{ marginTop: 40 }} />
-        ) : (
-          <>
-            <View style={[s.card, G.card, { gap: 6 }]}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      {tab === 'chat' ? (
+        conn ? <DuAn conn={conn} open={(list, i) => setGal({ list, i })} /> : <Text style={[s.meta, { padding: 16 }]}>Chưa nối được PC.</Text>
+      ) : (
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 6, paddingBottom: insets.bottom + 40, gap: 12 }}
+          refreshControl={<RefreshControl refreshing={busy} onRefresh={() => ((lastLive.current = 0), refresh(true))} tintColor={C.grey} />}
+        >
+          {token === undefined ? null : !token ? (
+            <Empty icon="🔑" title="Chưa có mã GitHub" text="Bấm Cài đặt ở góc trên để dán mã." />
+          ) : !st || !conn ? (
+            err ? <Empty icon="⚠️" title="Chưa lấy được tiến độ" text={err} /> : <ActivityIndicator color={C.grey} style={{ marginTop: 40 }} />
+          ) : (
+            <>
+              <View style={[s.strip, G.pill]}>
                 <View style={[s.dot, { backgroundColor: online ? C.accent : C.red }]} />
-                <Text style={s.b}>{online ? 'PC đang chạy' : 'PC không trả lời'}</Text>
-                <Text style={s.meta}>{`· cập nhật ${ago(st.at)}`}</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 13.5, fontWeight: '700', color: C.text }} numberOfLines={1}>{`${online ? 'PC đang chạy' : 'PC không trả lời'} · ${conn.pc ? 'nối thẳng, file gốc' : 'qua GitHub, bản nhẹ'}`}</Text>
+                  <Text style={[s.meta, { fontSize: 12 }]} numberOfLines={1}>
+                    {[`cập nhật ${ago(st.at)}`, st.pc.gpu && `GPU ${st.pc.gpu.use}% · ${st.pc.gpu.temp}°C`, st.pc.blender ? `${st.pc.blender} Blender` : '', st.pc.diskFreeGB != null && `trống ${st.pc.diskFreeGB} GB`].filter(Boolean).join(' · ')}
+                  </Text>
+                </View>
               </View>
-              <Text style={s.meta}>
-                {[st.pc.gpu && `GPU ${st.pc.gpu.use}% · ${(st.pc.gpu.mem / 1024).toFixed(1)}/${(st.pc.gpu.memTotal / 1024).toFixed(0)} GB · ${st.pc.gpu.temp}°C`, st.pc.blender != null && `${st.pc.blender} Blender`, st.pc.ffmpeg ? `${st.pc.ffmpeg} ffmpeg` : '', st.pc.diskFreeGB != null && `ổ trống ${st.pc.diskFreeGB} GB`].filter(Boolean).join(' · ')}
-              </Text>
               {!!err && <Text style={[s.meta, { color: C.red }]}>{err}</Text>}
-            </View>
-            {!!sent && <Text style={[s.meta, { color: C.accent }]}>{sent}</Text>}
-            {st.films.map((f) => <FilmCard key={f.id} f={f} w={w} src={src} open={(f2, title) => setView({ src: src(f2), title })} answer={answer} />)}
-            {!st.films.length && <Text style={s.meta}>Chưa có phim nào đang làm trong 3 ngày qua.</Text>}
-            {!!st.screen && (
-              <View style={{ gap: 8 }}>
-                <Text style={s.h2}>{`Màn hình PC · ${ago(st.screenAt)}`}</Text>
-                <Press label="Xem màn hình PC" onPress={() => setView({ src: src(st.screen!), title: 'Màn hình PC' })}>
-                  <Image source={src(st.screen)} style={{ width: w, height: w * 0.5625, borderRadius: 12, backgroundColor: C.card }} resizeMode="contain" />
-                </Press>
-                <Text style={s.meta}>{st.live ? 'Đang xem trực tiếp: ảnh mới khoảng mỗi 10 giây.' : 'Mở ngăn này là PC gửi ảnh nhanh hơn.'}</Text>
-              </View>
-            )}
-            {!!st.events.length && (
-              <View style={{ gap: 4 }}>
-                <Text style={s.h2}>Đã gửi từ điện thoại</Text>
-                {st.events.slice(-6).reverse().map((e, i) => <Text key={i} style={s.meta}>{`${ago(e.at)}: ${e.text}`}</Text>)}
-              </View>
-            )}
-          </>
-        )}
-      </ScrollView>
-      <EdgeBack onBack={onBack} />
-      <Viewer v={view} close={() => setView(null)} />
+              {!!sent && <Text style={[s.meta, { color: C.accent }]}>{`✓ ${sent}`}</Text>}
+              {st.films.map((f) => (
+                <FilmCard key={f.id} f={f} w={w} conn={conn} st={st} open={(list, i) => setGal({ list, i })} play={setVid} cmd={cmd} />
+              ))}
+              {!st.films.length && <Empty icon="🎬" title="Chưa có phim nào đang làm" text="Phim làm trong 3 ngày gần nhất sẽ hiện ở đây." />}
+              {!st.films.length && !!st.screen && <Screen st={st} conn={conn} w={w} open={(list, i) => setGal({ list, i })} />}
+            </>
+          )}
+        </ScrollView>
+      </KeyboardAvoidingView>
+      )}
+      {tab === 'phim' && <EdgeBack onBack={onBack} />}
+      {conn && <Gallery g={gal} conn={conn} screen={st?.screen} close={() => setGal(null)} />}
+      {conn && <VideoBox v={vid} conn={conn} close={() => setVid(null)} />}
       <Setup
         shown={setup}
         repo={repo}
@@ -159,73 +178,181 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   );
 }
 
-function FilmCard({ f, w, src, open, answer }: { f: Film; w: number; src: (f: string) => object; open: (f: string, t: string) => void; answer: (film: string, gate: string, ok: boolean, note: string) => Promise<void> }) {
-  const [more, setMore] = useState(false);
-  const [doc, setDoc] = useState('');
-  const done = f.steps.filter((x) => x.state === 'done').length;
-  const wait = f.gates.find((g) => g.state === 'cho');
+type CardProps = { f: Film; w: number; conn: Conn; st: Status; open: Open; play: (v: Video) => void; cmd: (c: Record<string, unknown>, done: string) => Promise<void> };
+type Sec = 'buoc' | 'anh' | 'video' | 'nhan' | 'pc';
+
+function Empty({ icon, title, text }: { icon: string; title: string; text: string }) {
   return (
-    <View style={[s.card, G.card, { gap: 12 }]}>
-      <View>
-        <Text style={s.h2}>{TITLES[f.id] ?? f.id}</Text>
-        <Text style={s.meta}>{`${done}/10 bước · sửa lần cuối ${ago(f.updated)}`}</Text>
-      </View>
-      <View style={s.bar}><View style={{ width: `${done * 10}%`, height: '100%', backgroundColor: C.accent, borderRadius: 3 }} /></View>
-      {wait && <GateBox f={f} g={wait} w={w} src={src} open={open} answer={answer} />}
-      <View style={{ gap: 2 }}>
-        {f.steps.map((x) => {
-          const g = f.gates.find((y) => y.after === x.n);
-          return (
-            <View key={x.n} style={s.step}>
-              <Text style={[s.ico, { color: x.state === 'done' ? C.accent : x.state === 'doing' ? '#f5c451' : C.dim }]}>{x.state === 'done' ? '✓' : x.state === 'doing' ? '●' : '○'}</Text>
-              <View style={{ flex: 1 }}>
-                <Text style={[s.stepT, x.state === 'todo' && { color: C.grey }]}>{`${x.n}. ${x.name}`}{g ? <Text style={{ color: g.state === 'cho' ? '#f5c451' : g.state === 'duyet' ? C.accent : g.state === 'sua' ? C.red : C.dim }}>{`  · cổng ${g.id}${g.state === 'cho' ? ' chờ duyệt' : g.state === 'duyet' ? ' đã duyệt' : g.state === 'sua' ? ' đang sửa' : ''}`}</Text> : null}</Text>
-                {!!x.start && <Text style={s.meta}>{`${x.start}${x.end ? `–${x.end}` : ' → đang làm'}${x.min ? ` · ${x.min} phút` : ''}`}</Text>}
-                {more && !!x.note && <Text style={s.note}>{x.note}</Text>}
-              </View>
-            </View>
-          );
-        })}
-        <Press label="Chi tiết" onPress={() => setMore(!more)} style={{ paddingVertical: 6 }}>
-          <Text style={{ color: C.accent, fontWeight: '600' }}>{more ? 'Thu gọn ghi chú' : 'Xem ghi chú từng bước'}</Text>
-        </Press>
-      </View>
-      {!!f.images.length && (
-        <View style={{ gap: 6 }}>
-          <Text style={s.b}>Ảnh thử mới nhất</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-            {f.images.map((p) => (
-              <Press key={p.f} label={p.name} onPress={() => open(p.f, p.name)} style={{ gap: 3 }}>
-                <Image source={src(p.f) as never} style={{ width: 150, height: 150, borderRadius: 10, backgroundColor: C.line }} />
-                <Text style={[s.meta, { width: 150 }]} numberOfLines={1}>{`${p.name} · ${ago(p.at)}`}</Text>
-              </Press>
-            ))}
-          </ScrollView>
-        </View>
-      )}
-      {f.logs.slice(0, 1).map((l) => (
-        <View key={l.name} style={{ gap: 4 }}>
-          <Text style={s.b}>{`Log ${l.name} · ${ago(l.at)}`}</Text>
-          <View style={s.log}>
-            {l.lines.slice(-10).map((t, i) => <Text key={i} style={s.mono} numberOfLines={2}>{t}</Text>)}
-          </View>
-        </View>
-      ))}
-      {!!f.docs.length && (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {f.docs.map((d) => (
-            <Press key={d.name} label={d.name} onPress={() => setDoc(doc === d.name ? '' : d.name)} style={[s.pill, G.pill, doc === d.name && G.sel]}>
-              <Text style={{ color: C.text, fontSize: 13 }}>{d.name.replace(`${f.id}_`, '').replace('.md', '')}</Text>
-            </Press>
-          ))}
-        </View>
-      )}
-      {!!doc && <Text style={s.mono}>{f.docs.find((d) => d.name === doc)?.text}</Text>}
+    <View style={{ alignItems: 'center', gap: 6, paddingVertical: 40, paddingHorizontal: 24 }}>
+      <Text style={{ fontSize: 34 }}>{icon}</Text>
+      <Text style={s.b}>{title}</Text>
+      <Text style={[s.meta, { textAlign: 'center' }]}>{text}</Text>
     </View>
   );
 }
 
-function GateBox({ f, g, w, src, open, answer }: { f: Film; g: Gate; w: number; src: (f: string) => object; open: (f: string, t: string) => void; answer: (film: string, gate: string, ok: boolean, note: string) => Promise<void> }) {
+function FilmCard({ f, w, conn, st, open, play, cmd }: CardProps) {
+  const [sec, setSec] = useState<Sec>('buoc');
+  const [draft, setDraft] = useState('');
+  const done = f.steps.filter((x) => x.state === 'done').length;
+  const doing = f.steps.find((x) => x.state === 'doing') ?? f.steps.find((x) => x.state === 'todo');
+  const wait = f.gates.find((g) => g.state === 'cho');
+  const last = (f.chat ?? []).slice(-1)[0];
+  const tabs: { id: Sec; t: string; n?: number; dot?: boolean }[] = [
+    { id: 'buoc', t: 'Bước' },
+    { id: 'anh', t: 'Ảnh', n: f.images.length },
+    { id: 'video', t: 'Video', n: f.videos?.length ?? 0 },
+    { id: 'nhan', t: 'Nhắn', dot: last?.from === 'claude' },
+    { id: 'pc', t: 'Máy' },
+  ];
+  const eta = f.eta && done < 10 ? `xong khoảng ${clock(f.eta.at)} (còn ${f.eta.min >= 60 ? `${Math.floor(f.eta.min / 60)} giờ ${f.eta.min % 60} phút` : `${f.eta.min} phút`})` : '';
+  return (
+    <View style={{ gap: 12 }}>
+      <View style={[s.card, G.card, { gap: 10 }]}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
+          <View style={{ flex: 1 }}>
+            <Text style={s.h2} numberOfLines={1}>{TITLES[f.id] ?? f.id}</Text>
+            <Text style={s.meta}>{doing && done < 10 ? `Đang: ${doing.n}. ${doing.name}` : 'Đã xong cả 10 bước'}</Text>
+          </View>
+          <View style={s.big}>
+            <Text style={{ fontSize: 20, fontWeight: '800', color: C.text }}>{done}<Text style={{ fontSize: 13, color: C.grey }}>/10</Text></Text>
+          </View>
+        </View>
+        <View style={s.bar}><View style={{ width: `${done * 10}%`, height: '100%', backgroundColor: C.accent, borderRadius: 3 }} /></View>
+        {!!eta && <Text style={{ fontSize: 13, color: C.text }}>{`⏱ Dự kiến ${eta}`}</Text>}
+        <Text style={[s.meta, { fontSize: 12 }]}>{`Sửa lần cuối ${ago(f.updated)} · chưa tính lúc chờ duyệt`}</Text>
+      </View>
+      {wait && <GateBox f={f} g={wait} w={w} conn={conn} open={open} cmd={cmd} />}
+      <View style={[s.tabs, G.pill]}>
+        {tabs.map((t) => (
+          <Press key={t.id} label={t.t} onPress={() => (tap(), setSec(t.id))} style={[s.tab, sec === t.id && { backgroundColor: 'rgba(255,255,255,0.16)' }]}>
+            <Text style={{ fontSize: 13.5, fontWeight: '700', color: sec === t.id ? C.text : C.grey }}>{t.t}{t.n ? <Text style={{ fontWeight: '500', color: C.dim }}>{` ${t.n}`}</Text> : null}</Text>
+            {t.dot && <View style={s.badge} />}
+          </Press>
+        ))}
+      </View>
+      {sec === 'buoc' && <Steps f={f} />}
+      {sec === 'anh' && <Pics f={f} w={w} conn={conn} open={open} fix={(t) => (setDraft(t), setSec('nhan'))} />}
+      {sec === 'video' && (
+        <View style={{ gap: 8 }}>
+          {(f.videos ?? []).map((v) => {
+            const ok = !!videoSource(conn, v);
+            return (
+              <Press key={v.p} label={`Xem ${v.name}`} onPress={() => ok && play(v)} style={[s.vrow, G.pill]}>
+                <View style={[s.play, { backgroundColor: ok ? C.accent : C.line }]}><Text style={{ fontSize: 16, color: '#000' }}>▶</Text></View>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: C.text, fontWeight: '600' }} numberOfLines={1}>{v.name}</Text>
+                  <Text style={s.meta}>{`${ago(v.at)} · ${conn.pc ? `bản gốc ${mb(v.size)}` : v.f ? 'bản 720p qua GitHub' : 'đang nén bản 720p'}`}</Text>
+                </View>
+              </Press>
+            );
+          })}
+          {!f.videos?.length && <Empty icon="🎞️" title="Chưa có video" text="Video xuất ra thư mục final sẽ tự hiện ở đây." />}
+        </View>
+      )}
+      {sec === 'nhan' && <Chat f={f} conn={conn} open={open} cmd={cmd} draft={draft} setDraft={setDraft} />}
+      {sec === 'pc' && <Machine f={f} st={st} conn={conn} w={w} open={open} />}
+    </View>
+  );
+}
+
+function Steps({ f }: { f: Film }) {
+  const [more, setMore] = useState(false);
+  return (
+    <View style={[s.card, G.card, { paddingVertical: 6 }]}>
+      {f.steps.map((x, i) => {
+        const g = f.gates.find((y) => y.after === x.n);
+        const col = x.state === 'done' ? C.accent : x.state === 'doing' ? '#f5c451' : C.dim;
+        return (
+          <View key={x.n} style={[s.step, i > 0 && s.sep]}>
+            <View style={[s.circle, { borderColor: col, backgroundColor: x.state === 'done' ? col : 'transparent' }]}>
+              <Text style={{ fontSize: 11, fontWeight: '800', color: x.state === 'done' ? '#000' : col }}>{x.state === 'done' ? '✓' : x.n}</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[s.stepT, x.state === 'todo' && { color: C.grey }]} numberOfLines={1}>{x.name}</Text>
+              {g && <Text style={{ fontSize: 12, color: g.state === 'cho' ? '#f5c451' : g.state === 'duyet' ? C.accent : g.state === 'sua' ? C.red : C.dim }}>{`Cổng ${g.id} ${g.state === 'cho' ? 'chờ duyệt' : g.state === 'duyet' ? 'đã duyệt' : g.state === 'sua' ? 'đang sửa' : 'sau bước này'}`}</Text>}
+              {more && !!x.note && <Text style={s.note}>{x.note}</Text>}
+            </View>
+            <View style={{ alignItems: 'flex-end' }}>
+              {!!x.start && <Text style={[s.meta, { fontSize: 12 }]}>{`${x.start}${x.end ? `–${x.end}` : ''}`}</Text>}
+              <Text style={[s.meta, { fontSize: 12, color: x.state === 'doing' ? '#f5c451' : C.grey }]}>{x.state === 'doing' ? 'đang làm' : x.min ? `${x.min} phút` : ''}</Text>
+            </View>
+          </View>
+        );
+      })}
+      <Press label="Ghi chú" onPress={() => setMore(!more)} style={{ paddingVertical: 8, alignItems: 'center' }}>
+        <Text style={{ color: C.accent, fontWeight: '600', fontSize: 13 }}>{more ? 'Ẩn ghi chú' : 'Hiện ghi chú từng bước'}</Text>
+      </Press>
+    </View>
+  );
+}
+
+function Pics({ f, w, conn, open, fix }: { f: Film; w: number; conn: Conn; open: Open; fix: (t: string) => void }) {
+  const tile = Math.floor((w - 12) / 3);
+  if (!f.images.length) return <Empty icon="🖼️" title="Chưa có ảnh thử" text="Ảnh thử Blender xuất ra sẽ tự hiện ở đây." />;
+  return (
+    <View style={{ gap: 8 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+        {f.images.map((p, i) => (
+          <Pressable key={p.f} accessibilityLabel={p.name} onPress={() => (tap(), open(f.images, i))} onLongPress={() => (thud(), fix(`Sửa ${p.name}: `))}>
+            <Image source={picSource(conn, p, true)} style={{ width: tile, height: tile, borderRadius: 8, backgroundColor: C.line }} />
+            <Text style={[s.meta, { width: tile, fontSize: 11 }]} numberOfLines={1}>{`${p.name.replace(/\.jpg$/, '')} · ${ago(p.at).replace(' trước', '')}`}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <Text style={[s.meta, { fontSize: 12 }]}>Bấm để xem lớn. Giữ lâu để nhắn sửa đúng ảnh đó.</Text>
+    </View>
+  );
+}
+
+function Screen({ st, conn, w, open }: { st: Status; conn: Conn; w: number; open: Open }) {
+  if (!st.screen) return null;
+  return (
+    <View style={{ gap: 6 }}>
+      <Text style={s.label}>{`MÀN HÌNH PC · ${ago(st.screenAt).toUpperCase()}`}</Text>
+      <Press label="Xem màn hình PC" onPress={() => open([st.screen!], 0)}>
+        <Image source={screenSource(conn, st.screen)} style={{ width: w, height: w * 0.5625, borderRadius: 12, backgroundColor: C.card }} resizeMode="contain" />
+      </Press>
+      <Text style={[s.meta, { fontSize: 12 }]}>{st.live ? 'Đang xem trực tiếp, ảnh mới khoảng mỗi 10 giây.' : 'Mở ngăn này là PC gửi ảnh nhanh hơn.'}</Text>
+    </View>
+  );
+}
+
+function Machine({ f, st, conn, w, open }: { f: Film; st: Status; conn: Conn; w: number; open: Open }) {
+  const [doc, setDoc] = useState('');
+  return (
+    <View style={{ gap: 16 }}>
+      <Screen st={st} conn={conn} w={w} open={open} />
+      {f.logs.slice(0, 1).map((l) => (
+        <View key={l.name} style={{ gap: 6 }}>
+          <Text style={s.label}>{`LOG ${l.name} · ${ago(l.at).toUpperCase()}`}</Text>
+          <View style={s.log}>{l.lines.slice(-10).map((t, i) => <Text key={i} style={s.mono} numberOfLines={2}>{t}</Text>)}</View>
+        </View>
+      ))}
+      {!!f.docs.length && (
+        <View style={{ gap: 6 }}>
+          <Text style={s.label}>GHI CHÚ PHIM</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {f.docs.map((d) => (
+              <Press key={d.name} label={d.name} onPress={() => setDoc(doc === d.name ? '' : d.name)} style={[s.pill, G.pill, doc === d.name && G.sel]}>
+                <Text style={{ color: C.text, fontSize: 13 }}>{d.name.replace(`${f.id}_`, '').replace('.md', '')}</Text>
+              </Press>
+            ))}
+          </View>
+          {!!doc && <View style={s.log}><Text style={s.mono}>{f.docs.find((d) => d.name === doc)?.text}</Text></View>}
+        </View>
+      )}
+      {!!st.events.length && (
+        <View style={{ gap: 4 }}>
+          <Text style={s.label}>ĐÃ GỬI TỪ ĐIỆN THOẠI</Text>
+          {st.events.slice(-6).reverse().map((e, i) => <Text key={i} style={[s.meta, { fontSize: 12 }]}>{`${ago(e.at)}: ${e.text}`}</Text>)}
+        </View>
+      )}
+    </View>
+  );
+}
+
+function GateBox({ f, g, w, conn, open, cmd }: { f: Film; g: Gate; w: number; conn: Conn; open: Open; cmd: CardProps['cmd'] }) {
   const [note, setNote] = useState('');
   const [fix, setFix] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -234,7 +361,7 @@ function GateBox({ f, g, w, src, open, answer }: { f: Film; g: Gate; w: number; 
     setBusy(true);
     setErr('');
     try {
-      await answer(f.id, g.id, ok, note);
+      await cmd({ type: 'gate', film: f.id, gate: g.id, ok, note }, ok ? `Đã gửi Duyệt cổng ${g.id}.` : `Đã gửi yêu cầu Sửa cổng ${g.id}.`);
       setNote('');
       setFix(false);
     } catch (e) {
@@ -243,19 +370,23 @@ function GateBox({ f, g, w, src, open, answer }: { f: Film; g: Gate; w: number; 
       setBusy(false);
     }
   };
-  // Ảnh để duyệt: ảnh do quy trình gửi kèm, không có thì 4 ảnh thử mới nhất.
-  const pics = g.images.length ? g.images : f.images.slice(0, 4).map((p) => p.f);
+  // Ảnh để duyệt: ảnh do quy trình gửi kèm, không có thì 4 ảnh thử mới nhất. Cổng C (ảnh từng cảnh) xếp 3 cột có số.
+  const pics: (Pic | string)[] = g.images.length ? g.images : f.images.slice(0, 4);
+  const cols = g.id === 'C' && pics.length > 4 ? 3 : 2;
+  const tile = Math.floor((w - 56 - 6 * (cols - 1)) / cols);
   return (
     <View style={s.gate}>
       <Text style={[s.b, { color: '#f5c451' }]}>{`Chờ anh duyệt cổng ${g.id}: ${GATE_NAME[g.id]}${g.since ? ` · từ ${g.since}` : ''}`}</Text>
       {!!g.text && <Text style={{ color: C.text, lineHeight: 20 }}>{g.text}</Text>}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-        {pics.map((p) => (
-          <Press key={p} label="Ảnh duyệt" onPress={() => open(p, `Cổng ${g.id}`)} style={{ width: Math.floor((w - 56 - 6) / 2) }}>
-            <Image source={src(p) as never} resizeMode="contain" style={{ width: Math.floor((w - 56 - 6) / 2), height: Math.floor((w - 56 - 6) / 2), borderRadius: 8, backgroundColor: '#050506' }} />
-          </Press>
+        {pics.map((p, i) => (
+          <Pressable key={typeof p === 'string' ? p : p.f} accessibilityLabel="Ảnh duyệt" onPress={() => (tap(), open(pics, i))} onLongPress={() => (thud(), setFix(true), setNote((n) => `${n}${n ? '\n' : ''}Ảnh ${i + 1} (${nameOf(p)}): `))} style={{ width: tile }}>
+            <Image source={picSource(conn, p, true)} resizeMode="contain" style={{ width: tile, height: tile, borderRadius: 8, backgroundColor: '#050506' }} />
+            <View style={s.num}><Text style={{ color: '#fff', fontSize: 11, fontWeight: '800' }}>{i + 1}</Text></View>
+          </Pressable>
         ))}
       </View>
+      <Text style={s.meta}>Bấm ảnh để xem lớn, giữ lâu để ghi sửa cho đúng ảnh đó.</Text>
       {(fix || !!note) && (
         <TextInput value={note} onChangeText={setNote} placeholder="Cần sửa gì? (cũng có thể ghi kèm khi duyệt)" placeholderTextColor={C.dim} multiline style={s.input} />
       )}
@@ -272,20 +403,168 @@ function GateBox({ f, g, w, src, open, answer }: { f: Film; g: Gate; w: number; 
   );
 }
 
-function Viewer({ v, close }: { v: { src: object; title: string } | null; close: () => void }) {
+// Ô chat với phiên dựng phim: chữ + ảnh (từ Ảnh). Phiên dựng phim đọc sau mỗi bước, hoặc ngay nếu đang chờ cổng.
+function Chat({ f, conn, open, cmd, draft, setDraft }: { f: Film; conn: Conn; open: Open; cmd: CardProps['cmd']; draft: string; setDraft: (t: string) => void }) {
+  const [imgs, setImgs] = useState<{ uri: string; b64: string }[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const msgs = f.chat ?? [];
+  const pick = async () => {
+    try {
+      const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, selectionLimit: 6, quality: 0.7, base64: true, exif: false });
+      if (r.canceled) return;
+      setImgs((x) => [...x, ...r.assets.filter((a) => a.base64).map((a) => ({ uri: a.uri, b64: a.base64! }))].slice(0, 6));
+    } catch (e) {
+      setErr(String((e as Error).message || e));
+    }
+  };
+  const go = async () => {
+    if (!draft.trim() && !imgs.length) return;
+    setBusy(true);
+    setErr('');
+    try {
+      await cmd({ type: 'chat', film: f.id, text: draft.trim(), imgs: imgs.map((x) => x.b64) }, 'Đã gửi tin nhắn.');
+      setDraft('');
+      setImgs([]);
+    } catch (e) {
+      setErr(String((e as Error).message || e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <View style={{ gap: 8 }}>
+      {msgs.slice(-12).map((m: Msg) => (
+        <View key={m.id} style={[s.bub, m.from === 'anh' ? s.mine : s.theirs]}>
+          {!!m.text && <Text style={{ color: m.from === 'anh' ? '#04140c' : C.text, lineHeight: 20 }}>{m.text}</Text>}
+          {!!m.imgs.length && (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
+              {m.imgs.map((p, i) => (
+                <Press key={p.f} label="Ảnh trong tin" onPress={() => open(m.imgs, i)}>
+                  <Image source={picSource(conn, p, true)} style={{ width: 76, height: 76, borderRadius: 8, backgroundColor: C.line }} />
+                </Press>
+              ))}
+            </View>
+          )}
+          <Text style={{ fontSize: 11, color: m.from === 'anh' ? 'rgba(4,20,12,0.6)' : C.dim }}>{`${m.from === 'anh' ? 'Anh' : 'Claude'} · ${clock(m.at)}`}</Text>
+        </View>
+      ))}
+      {!msgs.length && <Text style={s.meta}>Gõ điều cần sửa, đính ảnh khoanh chỗ sai hay ảnh tham khảo. Phiên dựng phim đọc sau mỗi bước, hoặc ngay nếu đang chờ anh duyệt, rồi trả lời ở đây.</Text>}
+      {!!imgs.length && (
+        <ScrollView horizontal contentContainerStyle={{ gap: 6 }}>
+          {imgs.map((x, i) => (
+            <Press key={x.uri} label="Bỏ ảnh" onPress={() => setImgs((a) => a.filter((_, j) => j !== i))}>
+              <Image source={{ uri: x.uri }} style={{ width: 64, height: 64, borderRadius: 8 }} />
+              <View style={s.x}><Text style={{ color: '#fff', fontSize: 12, fontWeight: '800' }}>×</Text></View>
+            </Press>
+          ))}
+        </ScrollView>
+      )}
+      {!!err && <Text style={[s.meta, { color: C.red }]}>{err}</Text>}
+      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
+        <Press label="Thêm ảnh" onPress={pick} style={[s.round, G.pill]}>
+          <Text style={{ color: C.text, fontSize: 22, marginTop: -2 }}>+</Text>
+        </Press>
+        <TextInput value={draft} onChangeText={setDraft} placeholder="Nhắn sửa…" placeholderTextColor={C.dim} multiline style={[s.input, { flex: 1, minHeight: 44 }]} />
+        <Press label="Gửi" onPress={() => !busy && go()} style={[s.round, { backgroundColor: draft.trim() || imgs.length ? C.accent : C.line }]}>
+          {busy ? <ActivityIndicator color="#000" /> : <Text style={{ color: '#000', fontSize: 18, fontWeight: '800' }}>↑</Text>}
+        </Press>
+      </View>
+    </View>
+  );
+}
+
+// Xem ảnh toàn màn hình: vuốt ngang qua lại, chụm để phóng to (ảnh gốc khi nối thẳng PC).
+export function Gallery({ g, conn, screen, close }: { g: { list: (Pic | string)[]; i: number } | null; conn: Conn; screen?: string; close: () => void }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const [i, setI] = useState(0);
+  useEffect(() => void (g && setI(g.i)), [g]);
+  const src = (x: Pic | string) => (typeof x === 'string' && x === screen ? screenSource(conn, x) : picSource(conn, x));
   return (
-    <Modal visible={!!v} animationType="fade" transparent onRequestClose={close} supportedOrientations={['portrait', 'landscape']}>
+    <Modal visible={!!g} animationType="fade" transparent onRequestClose={close} supportedOrientations={['portrait', 'landscape']}>
       <View style={{ flex: 1, backgroundColor: '#000' }}>
-        <ScrollView maximumZoomScale={6} minimumZoomScale={1} centerContent contentContainerStyle={{ width, height, justifyContent: 'center' }} showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false}>
-          {v && <Image source={v.src as never} style={{ width, height }} resizeMode="contain" />}
-        </ScrollView>
-        <Press label="Đóng" onPress={close} style={[s.close, G.btn, { top: insets.top + 8 }]}>
+        {g && (
+          <FlatList
+            data={g.list}
+            horizontal
+            pagingEnabled
+            initialScrollIndex={g.i}
+            getItemLayout={(_, k) => ({ length: width, offset: width * k, index: k })}
+            keyExtractor={(x, k) => `${k}-${typeof x === 'string' ? x : x.f}`}
+            showsHorizontalScrollIndicator={false}
+            onMomentumScrollEnd={(e) => setI(Math.round(e.nativeEvent.contentOffset.x / width))}
+            renderItem={({ item }) => (
+              <ScrollView style={{ width, height }} maximumZoomScale={6} minimumZoomScale={1} centerContent contentContainerStyle={{ width, height, justifyContent: 'center' }} showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false}>
+                <Image source={src(item) as never} style={{ width, height }} resizeMode="contain" />
+              </ScrollView>
+            )}
+          />
+        )}
+        {g && (
+          <View style={[s.galTop, { top: insets.top + 8 }]} pointerEvents="box-none">
+            <View style={[s.galInfo, G.btn]}>
+              <Text style={{ color: '#fff', fontWeight: '700' }} numberOfLines={1}>{`${i + 1}/${g.list.length} · ${nameOf(g.list[i] ?? '')}`}</Text>
+            </View>
+            <Press label="Đóng" onPress={close} style={[s.close, G.btn]}>
+              <Text style={{ color: '#fff', fontWeight: '700' }}>Đóng</Text>
+            </Press>
+          </View>
+        )}
+      </View>
+    </Modal>
+  );
+}
+
+function VideoBox({ v, conn, close }: { v: Video | null; conn: Conn; close: () => void }) {
+  return (
+    <Modal visible={!!v} animationType="slide" onRequestClose={close} supportedOrientations={['portrait', 'landscape']}>
+      {v && <VideoInner v={v} conn={conn} close={close} />}
+    </Modal>
+  );
+}
+
+function VideoInner({ v, conn, close }: { v: Video; conn: Conn; close: () => void }) {
+  const insets = useSafeAreaInsets();
+  const src = videoSource(conn, v);
+  const player = useVideoPlayer(src ? { uri: src.uri, headers: src.headers } : null, (p) => {
+    p.loop = true;
+    p.play();
+  });
+  const [save, setSave] = useState('');
+  const keep = async () => {
+    if (!src) return;
+    try {
+      setSave('Đang tải về…');
+      const ok = (await Photos.requestPermissionsAsync(true)).granted;
+      if (!ok) return setSave('Chưa cho phép lưu vào Ảnh.');
+      const dest = `${FS.cacheDirectory}${Date.now().toString(36)}-${v.name.replace(/[^\w.-]+/g, '_')}`;
+      const dl = FS.createDownloadResumable(src.uri, dest, { headers: src.headers }, (p) => p.totalBytesExpectedToWrite > 0 && setSave(`Đang tải về ${Math.round((p.totalBytesWritten / p.totalBytesExpectedToWrite) * 100)}%`));
+      const r = await dl.downloadAsync();
+      if (!r) throw new Error('tải hỏng');
+      await Photos.saveToLibraryAsync(r.uri);
+      await FS.deleteAsync(r.uri, { idempotent: true }).catch(() => {});
+      setSave(`Đã lưu vào Ảnh (${src.orig ? 'bản gốc' : 'bản 720p'}).`);
+    } catch (e) {
+      setSave(`Lưu không được: ${String((e as Error).message || e)}`);
+    }
+  };
+  return (
+    <View style={{ flex: 1, backgroundColor: '#000', paddingTop: insets.top, paddingBottom: insets.bottom }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', padding: 12, gap: 10 }}>
+        <Text style={{ flex: 1, color: '#fff', fontWeight: '700' }} numberOfLines={1}>{`${v.name} · ${src?.orig ? `bản gốc ${mb(v.size)}` : 'bản 720p'}`}</Text>
+        <Press label="Đóng" onPress={close} style={[s.close, G.btn, { position: 'relative', right: 0 }]}>
           <Text style={{ color: '#fff', fontWeight: '700' }}>Đóng</Text>
         </Press>
       </View>
-    </Modal>
+      <VideoView player={player} style={{ flex: 1 }} contentFit="contain" nativeControls allowsPictureInPicture={false} />
+      <View style={{ padding: 14, gap: 8 }}>
+        <Press label="Lưu vào Ảnh" onPress={keep} style={[s.btn, { backgroundColor: C.accent }]}>
+          <Text style={{ color: '#000', fontWeight: '800', fontSize: 16 }}>Lưu vào Ảnh</Text>
+        </Press>
+        {!!save && <Text style={[s.meta, { textAlign: 'center' }]}>{save}</Text>}
+      </View>
+    </View>
   );
 }
 
@@ -298,7 +577,7 @@ function Setup({ shown, repo, hasToken, close, save }: { shown: boolean; repo: s
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: '#0b0c0d' }}>
         <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }} keyboardShouldPersistTaps="handled">
           <Text style={s.h2}>Cài đặt Tiến độ phim</Text>
-          <Text style={s.meta}>Mã GitHub chỉ có quyền vào kho phim-tiendo, lưu trong Keychain của máy. Mã bắt đầu bằng github_pat_.</Text>
+          <Text style={s.meta}>Mã GitHub chỉ có quyền vào kho phim-tiendo, lưu trong Keychain của máy. Mã bắt đầu bằng github_pat_. Địa chỉ PC và khóa nối thẳng app tự lấy từ kho, anh không cần nhập.</Text>
           <Text style={s.b}>{hasToken ? 'Mã GitHub (đã lưu, dán mã mới để thay)' : 'Mã GitHub'}</Text>
           <TextInput value={t} onChangeText={setT} placeholder="github_pat_..." placeholderTextColor={C.dim} autoCapitalize="none" autoCorrect={false} secureTextEntry style={s.input} />
           <Text style={s.b}>Kho</Text>
@@ -317,9 +596,10 @@ function Setup({ shown, repo, hasToken, close, save }: { shown: boolean; repo: s
   );
 }
 
-const s = StyleSheet.create({
+export const s = StyleSheet.create({
   top: { height: 44, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12 },
-  gear: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 6 },
+  gear: { minHeight: 44, minWidth: 60, alignItems: 'flex-end', justifyContent: 'center', paddingHorizontal: 6 },
+  seg: { borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 },
   h1: { fontSize: 32, fontWeight: '800' },
   h2: { fontSize: 19, fontWeight: '800' },
   b: { fontSize: 15, fontWeight: '700' },
@@ -327,15 +607,34 @@ const s = StyleSheet.create({
   note: { fontSize: 12.5, color: C.grey, lineHeight: 17, marginTop: 2 },
   card: { borderRadius: 18, padding: 14 },
   dot: { width: 9, height: 9, borderRadius: 5 },
+  tag: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
   bar: { height: 6, borderRadius: 3, backgroundColor: C.line, overflow: 'hidden' },
-  step: { flexDirection: 'row', gap: 10, paddingVertical: 5 },
+  step: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9 },
   ico: { width: 18, fontSize: 15, fontWeight: '800', textAlign: 'center', marginTop: 1 },
   stepT: { fontSize: 15, fontWeight: '600' },
   gate: { borderRadius: 14, borderWidth: 1, borderColor: 'rgba(245,196,81,0.5)', backgroundColor: 'rgba(245,196,81,0.07)', padding: 12, gap: 10 },
+  num: { position: 'absolute', left: 4, top: 4, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.7)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   btn: { minHeight: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
+  round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   input: { minHeight: 46, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', backgroundColor: 'rgba(255,255,255,0.05)', color: C.text, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15 },
+  vrow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 12, padding: 10 },
+  bub: { maxWidth: '86%', borderRadius: 14, padding: 10, gap: 6 },
+  mine: { alignSelf: 'flex-end', backgroundColor: C.accent },
+  theirs: { alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.08)' },
+  x: { position: 'absolute', right: 2, top: 2, width: 18, height: 18, borderRadius: 9, backgroundColor: 'rgba(0,0,0,0.7)', alignItems: 'center', justifyContent: 'center' },
   log: { borderRadius: 10, backgroundColor: '#0a0b0c', padding: 8, gap: 1 },
   mono: { fontFamily: 'Menlo', fontSize: 10.5, color: '#b9c0c6', lineHeight: 14 },
+  strip: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 },
+  big: { minWidth: 54, alignItems: 'center', borderRadius: 12, paddingVertical: 4, paddingHorizontal: 8, backgroundColor: 'rgba(255,255,255,0.06)' },
+  tabs: { flexDirection: 'row', borderRadius: 14, padding: 3 },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 11, minHeight: 36 },
+  badge: { position: 'absolute', top: 6, right: 8, width: 7, height: 7, borderRadius: 4, backgroundColor: C.accent },
+  sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.1)' },
+  circle: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  play: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  label: { fontSize: 11.5, fontWeight: '700', color: C.grey, letterSpacing: 0.6 },
   pill: { borderRadius: 16, paddingHorizontal: 12, paddingVertical: 7 },
   close: { position: 'absolute', right: 14, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 9 },
+  galTop: { position: 'absolute', left: 14, right: 14, flexDirection: 'row', alignItems: 'center' },
+  galInfo: { flex: 1, marginRight: 90, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 9 },
 });

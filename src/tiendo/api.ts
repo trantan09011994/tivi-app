@@ -1,24 +1,32 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 
-// Tiến độ phim: PC (E:\5 Github\tiendo\tiendo.py) đẩy status.json + ảnh lên kho GitHub riêng tư,
-// nhánh `data`. App đọc bằng mã GitHub của anh (lưu trong Keychain), ghi lệnh vào nhánh `lenh`.
+// Tiến độ phim: PC (E:\5 Github\tiendo\tiendo.py) đẩy status.json + ảnh thu nhỏ + video 720p lên kho GitHub riêng tư
+// (nhánh `data`), và chạy một máy chủ nhỏ ra ngoài qua đường hầm Cloudflare (địa chỉ + khóa nằm trong status.json).
+// 4.4.6: app ưu tiên đi thẳng tới PC (file gốc nguyên vẹn, video gốc, chat nhanh); PC không tới được thì đọc GitHub.
+export type Pic = { f: string; p?: string; name: string; at: number };
 export type Step = { n: number; name: string; sub: string; state: 'done' | 'doing' | 'todo'; start: string; end: string; min: string; note: string };
-export type Gate = { id: 'A' | 'B' | 'C'; after: number; state: 'chua' | 'cho' | 'duyet' | 'sua'; text: string; images: string[]; since: string; answer: { note?: string; ok?: boolean; from?: string } };
+export type Gate = { id: 'A' | 'B' | 'C'; after: number; state: 'chua' | 'cho' | 'duyet' | 'sua'; text: string; images: (Pic | string)[]; since: string; answer: { note?: string; ok?: boolean; from?: string } };
+export type Video = { name: string; p: string; at: number; size: number; f: string | null };
+export type Msg = { id: string; at: number; from: 'anh' | 'claude'; text: string; imgs: Pic[] };
 export type Film = {
   id: string;
   steps: Step[];
   gates: Gate[];
   updated: number;
   started: number;
-  images: { f: string; name: string; at: number }[];
+  images: Pic[];
   logs: { name: string; at: number; lines: string[] }[];
   docs: { name: string; text: string }[];
+  videos?: Video[];
+  chat?: Msg[];
+  eta?: { at: number; min: number } | null;
 };
 export type Status = {
   v: number;
   at: number;
-  pc: { gpu?: { name: string; use: number; mem: number; memTotal: number; temp: number }; blender?: number; ffmpeg?: number; diskFreeGB?: number };
+  local?: boolean;
+  pc: { gpu?: { name: string; use: number; mem: number; memTotal: number; temp: number }; blender?: number; ffmpeg?: number; diskFreeGB?: number; url?: string | null; key?: string; zip?: string | null };
   screen?: string;
   screenAt: number;
   live: boolean;
@@ -38,8 +46,26 @@ export const CACHE = 'tiendo:last';
 
 const api = (repo: string, path: string) => `https://api.github.com/repos/${repo}/contents/${path}`;
 export const headers = (token: string) => ({ Authorization: `Bearer ${token}`, Accept: 'application/vnd.github.raw', 'X-GitHub-Api-Version': '2022-11-28' });
-// Ảnh: tên theo nội dung (img/<hash>.jpg) nên nhớ đệm theo URL là đúng.
-export const imgSource = (repo: string, token: string, f: string) => ({ uri: `${api(repo, f)}?ref=data`, headers: headers(token) });
+
+// Kết nối hiện tại: `pc` có khi gần nhất đi thẳng tới PC được.
+export type Conn = { repo: string; token: string; pc: { url: string; key: string } | null };
+
+const pathOf = (x: Pic | string) => (typeof x === 'string' ? { f: x } : x);
+// Nguồn ảnh: file gốc từ PC nếu tới được, không thì ảnh thu nhỏ trên GitHub (tên theo nội dung nên nhớ đệm đúng).
+export function picSource(c: Conn, x: Pic | string, thumb = false) {
+  const it = pathOf(x) as Pic;
+  if (/^https?:/.test(it.f)) return { uri: it.f };
+  if (c.pc && it.p && !thumb) return { uri: `${c.pc.url}/f?p=${encodeURIComponent(it.p)}&k=${encodeURIComponent(c.pc.key)}` };
+  return { uri: `${api(c.repo, it.f)}?ref=data`, headers: headers(c.token) };
+}
+export const screenSource = (c: Conn, f: string) =>
+  c.pc ? { uri: `${c.pc.url}/k?p=${encodeURIComponent(f)}&k=${encodeURIComponent(c.pc.key)}` } : { uri: `${api(c.repo, f)}?ref=data`, headers: headers(c.token) };
+// Video: bản gốc từ PC; không tới được PC thì bản nén 720p trên GitHub (nếu đã nén xong).
+export function videoSource(c: Conn, v: Video): { uri: string; headers?: Record<string, string>; orig: boolean } | null {
+  if (c.pc) return { uri: `${c.pc.url}/f?p=${encodeURIComponent(v.p)}&k=${encodeURIComponent(c.pc.key)}`, orig: true };
+  if (v.f) return { uri: `${api(c.repo, v.f)}?ref=data`, headers: headers(c.token), orig: false };
+  return null;
+}
 
 function why(code: number) {
   if (code === 401) return 'Mã GitHub sai hoặc đã hết hạn. Vào Cài đặt dán mã mới.';
@@ -48,10 +74,47 @@ function why(code: number) {
   return `GitHub báo lỗi ${code}.`;
 }
 
-export async function loadStatus(repo: string, token: string): Promise<Status> {
+async function timed(url: string, init: RequestInit, ms: number) {
+  const ab = new AbortController();
+  const t = setTimeout(() => ab.abort(), ms);
+  try {
+    return await fetch(url, { ...init, signal: ab.signal });
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+async function fromGithub(repo: string, token: string): Promise<Status> {
   const r = await fetch(`${api(repo, 'status.json')}?ref=data&t=${Date.now()}`, { headers: { ...headers(token), 'Cache-Control': 'no-cache' } });
   if (!r.ok) throw new Error(why(r.status));
   return (await r.json()) as Status;
+}
+
+// Đọc trạng thái: thử PC trước (địa chỉ + khóa nhớ từ lần trước), hỏng thì GitHub, rồi thử lại PC theo địa chỉ mới nhất.
+let known: { url: string; key: string } | null = null;
+export async function loadStatus(repo: string, token: string): Promise<{ s: Status; c: Conn }> {
+  const direct = async (pc: { url: string; key: string }) => {
+    const r = await timed(`${pc.url}/status`, { headers: { 'X-Key': pc.key, 'Cache-Control': 'no-cache' } }, 4000);
+    if (!r.ok) throw new Error(String(r.status));
+    return (await r.json()) as Status;
+  };
+  if (known) {
+    try {
+      const s = await direct(known);
+      return { s, c: { repo, token, pc: known } };
+    } catch {}
+  }
+  const s = await fromGithub(repo, token);
+  const pc = s.pc.url && s.pc.key ? { url: s.pc.url.replace(/\/$/, ''), key: s.pc.key } : null;
+  if (pc && (pc.url !== known?.url || pc.key !== known?.key)) {
+    try {
+      const d = await direct(pc);
+      known = pc;
+      return { s: d, c: { repo, token, pc } };
+    } catch {}
+  }
+  known = null;
+  return { s, c: { repo, token, pc: null } };
 }
 
 // UTF-8 -> base64 (Contents API cần base64).
@@ -74,14 +137,22 @@ function b64(s: string) {
   return out;
 }
 
-// Gửi lệnh cho PC: mỗi lệnh một file mới trong nhánh `lenh` (không cần sha, không đụng nhau).
-export async function send(repo: string, token: string, cmd: Record<string, unknown>) {
+// Gửi lệnh cho PC: đi thẳng nếu tới được, không thì ghi một file mới vào nhánh `lenh` của kho (PC lấy về mỗi 10 giây).
+// Trả về 'pc' hoặc 'github' để báo anh biết lệnh đi đường nào.
+export async function send(c: Conn, cmd: Record<string, unknown>): Promise<'pc' | 'github'> {
   const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-  const body = JSON.stringify({ ...cmd, at: new Date().toISOString() });
-  const r = await fetch(api(repo, `lenh/${id}.json`), {
+  const body = JSON.stringify({ ...cmd, id, at: new Date().toISOString() });
+  if (c.pc) {
+    try {
+      const r = await timed(`${c.pc.url}/lenh`, { method: 'POST', headers: { 'X-Key': c.pc.key, 'Content-Type': 'application/json' }, body }, 30000);
+      if (r.ok) return 'pc';
+    } catch {}
+  }
+  const r = await fetch(api(c.repo, `lenh/${id}.json`), {
     method: 'PUT',
-    headers: { ...headers(token), Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
+    headers: { ...headers(c.token), Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
     body: JSON.stringify({ message: `${cmd.type} ${cmd.film ?? ''} ${cmd.gate ?? ''}`.trim(), content: b64(body), branch: 'lenh' }),
   });
   if (!r.ok) throw new Error(why(r.status));
+  return 'github';
 }
