@@ -17,7 +17,7 @@ import { ago, clock, type Open, s } from './TienDo';
 type Model = { id: string; name: string };
 type Over = { pins: string[]; all: string[]; models: Model[]; model: string; last: Record<string, { at: number; text: string; running: boolean }> };
 type DMsg = { id: string; at: number; from: 'anh' | 'claude' | 'he'; text: string; files?: string[]; model?: string; steps?: string[]; secs?: number };
-type Thread = { msgs: DMsg[]; running: boolean; progress: string[]; started: number | null; partial?: string; queued?: number };
+type Thread = { msgs: DMsg[]; running: boolean; progress: string[]; started: number | null; partial?: string; queued?: number; session?: string | null };
 type Att = { uri: string; name: string; kind: 'image' | 'video'; size?: number };
 
 async function get<T>(c: Conn, path: string): Promise<T> {
@@ -298,9 +298,15 @@ function Room({ conn, proj, ov, setOv, menu, open, font }: { conn: Conn; proj: s
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }} keyboardVerticalOffset={insets.top}>
       <Head menu={menu} title={nameOf(proj)} sub={th?.running ? 'đang làm' : undefined} right={
+        <View style={{ flexDirection: 'row' }}>
+        {/* mở đúng cuộc chat này trong cửa sổ Claude Code trên PC để gõ tiếp ở đó */}
+        <Press label="Mở trên PC" onPress={() => { tap(); if (!th?.session) return setErr('Cuộc chat chưa có tin nào để mở trên PC.'); post(conn, { type: 'open_pc', proj }).then(() => setErr('Đã mở cuộc chat này trên PC.')).catch((e) => setErr(String(e.message))); }} style={st.hbtn}>
+          <Text style={{ color: C.text, fontSize: 18 }}>🖥︎</Text>
+        </Press>
         <Press label="Cuộc trò chuyện mới" onPress={async () => { tap(); await post(conn, { type: 'new', proj }).catch((e) => setErr(String(e.message))); load(); }} style={st.hbtn}>
           <Text style={{ color: C.text, fontSize: 19 }}>✎</Text>
         </Press>
+        </View>
       } />
       <ScrollView ref={sv} onContentSizeChange={() => sv.current?.scrollToEnd({ animated: false })} contentContainerStyle={{ padding: 16, paddingLeft: 20, gap: 18, flexGrow: 1 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
         {!th ? <ActivityIndicator color={C.grey} style={{ marginTop: 40 }} /> : msgs.map((m) => <Bubble key={m.id} m={m} conn={conn} proj={proj} open={open} font={font} />)}
