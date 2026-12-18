@@ -1,7 +1,11 @@
 import { StatusBar } from 'expo-status-bar';
-import { View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { useWindowDimensions, View } from 'react-native';
+import { EdgeHold } from '../edgehold';
+import { TvIcon } from '../taivideo/TaiVideo';
 import { WebView } from 'react-native-webview';
 import html from './game';
+import { useAppActive } from '../apps/active';
 
 // Bida 3D tập đánh: game three.js chạy offline trong WebView, phủ kín màn hình dọc (trang tự lo vùng an toàn).
 // WebView thường, không dùng bộ chặn QC/kho dữ liệu riêng của Trình duyệt. Về Tivi: nút "‹ Tivi" chèn vào đầu
@@ -9,10 +13,18 @@ import html from './game';
 const BACK_JS = `(function(){function add(){var l=document.getElementById('list');if(!l||document.getElementById('xt-tivi'))return;var b=document.createElement('div');b.id='xt-tivi';b.textContent='‹ Tivi';b.style.cssText='display:inline-block;padding:10px 12px 10px 0;margin-bottom:2px;color:rgba(255,255,255,.5);font-size:15px;font-weight:600;cursor:pointer';b.addEventListener('click',function(){window.ReactNativeWebView&&window.ReactNativeWebView.postMessage('tivi')});l.insertBefore(b,l.firstChild)}if(document.readyState!=='loading')add();else document.addEventListener('DOMContentLoaded',add)})();true;`;
 
 export function Bida3D({ onBack }: { onBack: () => void }) {
+  // 4.5: game được giữ sống khi về Tivi; lúc ẩn thì ngừng vòng vẽ (requestAnimationFrame) để không tốn pin, không nóng máy.
+  const active = useAppActive();
+  const ref = useRef<WebView<object>>(null);
+  const { height } = useWindowDimensions();
+  useEffect(() => {
+    ref.current?.injectJavaScript?.(`window.__xtPause&&window.__xtPause(${active ? 'false' : 'true'});true;`);
+  }, [active]);
   return (
     <View style={{ flex: 1, backgroundColor: '#000' }}>
-      <StatusBar hidden style="light" />
+      {active && <StatusBar hidden style="light" />}
       <WebView
+        ref={ref}
         style={{ flex: 1, backgroundColor: '#000' }}
         source={{ html, baseUrl: 'https://localhost/' }}
         originWhitelist={['*']}
@@ -35,6 +47,8 @@ export function Bida3D({ onBack }: { onBack: () => void }) {
         showsHorizontalScrollIndicator={false}
         showsVerticalScrollIndicator={false}
       />
+      {/* 4.5: vuốt mép trái giữ 0,8 giây về Tivi như Trình duyệt; chỉ ở nửa trên để không chạm nhầm bi chấm tâm/nút ở dưới. */}
+      {active && <EdgeHold top={120} bottom={Math.round(height * 0.45)} icon={<TvIcon />} onDone={onBack} z={10} />}
     </View>
   );
 }

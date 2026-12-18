@@ -1,12 +1,13 @@
 import { BlurView } from 'expo-blur';
 import { memo, useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Image, Dimensions, PanResponder, Easing, Keyboard, Linking, Pressable, ScrollView, Share, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { Alert, Animated, AppState, Image, Dimensions, PanResponder, Easing, Keyboard, Linking, Pressable, ScrollView, Share, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { captureRef } from 'react-native-view-shot';
 import { WebView, WebViewNavigation } from 'react-native-webview';
 import * as Clipboard from 'expo-clipboard';
 import { EdgeHold } from '../edgehold';
+import { useAppActive } from '../apps/active';
 import { SMOOTH, SNAPPY, spring } from '../spring';
 import { useGlass } from '../glass';
 import { BET } from './rules';
@@ -187,7 +188,7 @@ const Page = memo(function Page({ tab, active, block, zoom, popups, bottomPad, s
         userAgent={tab.desk || deskAll ? `${DESK} ${ua}` : undefined}
         incognito={!!tab.priv}
         style={{ flex: 1, backgroundColor: '#000' }}
-        allowsBackForwardNavigationGestures
+        allowsBackForwardNavigationGestures={false}
         allowsInlineMediaPlayback
         allowsPictureInPictureMediaPlayback
         allowsFullscreenVideo
@@ -258,6 +259,8 @@ export function Browser({ onBack }: { onBack: () => void }) {
   const [navs, setNavs] = useState<Record<number, Nav>>({});
   const [edit, setEdit] = useState<string | null>(null);
   const [grid, setGrid] = useState(false);
+  const gridNow = useRef(false);
+  gridNow.current = grid;
   // 4.0: ảnh chụp nội dung từng tab cho màn tab kiểu Safari (chụp lúc mở màn tab, chỉ giữ trong phiên).
   const [shots, setShots] = useState<Record<number, string>>({});
   const pageBox = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -354,6 +357,13 @@ export function Browser({ onBack }: { onBack: () => void }) {
     return () => void (on = false);
   }, []);
 
+  // 4.5: hiện đủ thanh bất kể cờ cũ (cờ `shown` có thể lệch khi hoạt cảnh bị ngắt).
+  const showBar = () => {
+    shown.current = true;
+    setUp(true);
+    bar.stopAnimation();
+    spring(bar, 1, { cfg: SNAPPY }).start();
+  };
   const show = (v: boolean) => {
     if (shown.current === v) return;
     shown.current = v;
@@ -401,6 +411,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
       if (!zoomBusy.current) return;
       zA.stopAnimation();
       zFade.stopAnimation();
+      zA.setValue(gridNow.current ? 0 : 1);
       setZoom(null);
       zoomBusy.current = false;
     }, 1600);
@@ -428,9 +439,9 @@ export function Browser({ onBack }: { onBack: () => void }) {
       // Chờ màn tab dựng xong để đo vị trí thẻ.
       setTimeout(() => {
         const c = cardRefs.current[id];
-        if (!c) return (setZoom(null), unlock());
+        if (!c) return (zA.setValue(0), setZoom(null), unlock());
         c.measureInWindow((x, y, w, h) => {
-          if (!w || !h) return (setZoom(null), unlock());
+          if (!w || !h) return (zA.setValue(0), setZoom(null), unlock());
           setZoom({ id, shot, dir: 'out', r: { x, y, w, h } });
           spring(zA, 0, { native: false }).start(() => {
             setZoom(null);
@@ -464,12 +475,12 @@ export function Browser({ onBack }: { onBack: () => void }) {
         unlock();
       });
     };
-    if (!c) return pick();
+    if (!c) return (zA.setValue(1), pick());
     lock();
     // Như Safari: thanh dưới hiện ngay địa chỉ của tab sắp mở (chọn tab từ đầu, màn tab vẫn che trang cho tới khi thẻ phóng xong).
     { const j = bstate().tabs.findIndex((t) => t.id === id); if (j >= 0) setB({ cur: j }); }
     c.measureInWindow((x, y, w, h) => {
-      if (!w || !h) return (unlock(), pick());
+      if (!w || !h) return (zA.setValue(1), unlock(), pick());
       zA.setValue(0);
       zFade.setValue(1);
       setZoom({ id, shot: shots[id], dir: 'in', r: { x, y, w, h } });
@@ -595,7 +606,33 @@ export function Browser({ onBack }: { onBack: () => void }) {
   // Ra khỏi màn tab bằng cách nào cũng vậy: tab chờ thành tab thường (trang Mục ưa thích).
   useEffect(() => {
     if (!grid && bstate().tabs.some((t) => t.hold)) setB({ tabs: bstate().tabs.map((t) => ({ ...t, hold: undefined })) });
+    // 4.5: thanh dưới gắn với zA (1 = đang xem trang, 0 = màn tab). Ra/vào màn tab KHÔNG qua hoạt cảnh thẻ (Xong, mở từ
+    // Lịch sử, tab mới…) thì đặt zA đúng chỗ, và luôn hiện đủ thanh khi rời màn tab.
+    if (!zoomBusy.current) zA.setValue(grid ? 0 : 1);
+    if (!grid) showBar();
   }, [grid]);
+  // 4.5: Trình duyệt được giữ sống khi về Tivi / sang app khác: lúc ẩn tạm dừng video, tiếng trong mọi tab (trừ đang PiP),
+  // về lại thì phát tiếp đúng những cái đã dừng. Trang, vị trí cuộn, tab giữ nguyên vì WebView không bị gỡ.
+  const active = useAppActive();
+  useEffect(() => {
+    const js = active
+      ? `(function(){document.querySelectorAll('video,audio').forEach(function(m){if(m.dataset.xtp){delete m.dataset.xtp;var p=m.play();p&&p.catch&&p.catch(function(){})}})})();true;`
+      : `(function(){if(document.pictureInPictureElement)return;document.querySelectorAll('video,audio').forEach(function(m){if(!m.paused&&!m.ended){m.dataset.xtp='1';m.pause()}})})();true;`;
+    refs.forEach((w) => w?.injectJavaScript?.(js));
+    if (active && !gridNow.current) showBar();
+  }, [active]);
+  // Đổi tab hay app quay lại: thanh dưới luôn hiện đủ.
+  useEffect(() => {
+    if (!grid) showBar();
+  }, [b.cur]);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st !== 'active') return;
+      if (!zoomBusy.current) zA.setValue(gridNow.current ? 0 : 1);
+      if (!gridNow.current) showBar();
+    });
+    return () => sub.remove();
+  }, []);
   const shownTabs = b.tabs.map((t, i) => [t, i] as const).filter(([t]) => !!t.priv === privView && !t.hold);
 
   return (

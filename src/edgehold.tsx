@@ -9,6 +9,8 @@ const BLUE = '#0a84ff';
 // (rung nhẹ khi đầy). Đầy rồi thả tay thì về Tivi; thả sớm thì như Safari: còn trang để lùi thì lùi, hết trang thì thôi.
 const ACircle = Animated.createAnimatedComponent(Circle);
 const RING = 2 * Math.PI * 22;
+// 4.5: giữ 0,8 giây (trước 1 giây) cho cả hai chiều.
+const HOLD = 800;
 // 4.3: `side` = mép nào: Trình duyệt về Tivi kéo từ mép trái, Tivi sang Trình duyệt kéo từ mép phải.
 export function EdgeHold({ top, bottom, icon, canBack = false, onPageBack, onDone, side = 'left', z = 4 }: { z?: number; top: number; bottom: number; icon: ReactNode; canBack?: boolean; onPageBack?: () => void; onDone: () => void; side?: 'left' | 'right' }) {
   const sgn = side === 'left' ? 1 : -1;
@@ -34,17 +36,18 @@ export function EdgeHold({ top, bottom, icon, canBack = false, onPageBack, onDon
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
       onPanResponderTerminationRequest: () => false,
+      onShouldBlockNativeResponder: () => true,
       onPanResponderGrant: (e) => {
         st0.current.full = false;
         setY(e.nativeEvent.pageY);
         setOn(true);
         x.setValue(0);
         fill.setValue(0);
-        Animated.timing(fill, { toValue: 1, duration: 1000, easing: Easing.linear, useNativeDriver: false }).start();
+        Animated.timing(fill, { toValue: 1, duration: HOLD, easing: Easing.linear, useNativeDriver: false }).start();
         st0.current.t = setTimeout(() => {
           st0.current.full = true;
           tap();
-        }, 1000);
+        }, HOLD);
       },
       onPanResponderMove: (e, g) => {
         { const d = g.dx * sgn; x.setValue(d < 90 ? Math.max(0, d) : 90 + (d - 90) * 0.25); }
@@ -61,7 +64,7 @@ export function EdgeHold({ top, bottom, icon, canBack = false, onPageBack, onDon
   ).current;
   return (
     <>
-      <View style={{ position: 'absolute', [side]: 0, top, bottom, width: 18, zIndex: z }} {...pan.panHandlers} />
+      <View style={{ position: 'absolute', [side]: 0, top, bottom, width: 26, zIndex: z }} {...pan.panHandlers} />
       {on && (
         <Animated.View pointerEvents="none" style={{ position: 'absolute', zIndex: Math.max(30, z + 1), [side]: -40, top: y - 28, width: 56, height: 56, alignItems: 'center', justifyContent: 'center', transform: [{ translateX: x.interpolate({ inputRange: [0, 90, 200], outputRange: [20 * sgn, 110 * sgn, 137.5 * sgn] }) }, { scale: fill.interpolate({ inputRange: [0, 0.97, 1], outputRange: [0.9, 1, 1.12] }) }] }}>
           <View style={{ position: 'absolute', width: 56, height: 56, borderRadius: 28, backgroundColor: 'rgba(0,0,0,0.82)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' }} />

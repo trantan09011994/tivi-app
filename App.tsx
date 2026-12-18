@@ -107,6 +107,8 @@ function Root() {
   // Ngăn ứng dụng (giữ nút bánh răng): mở toàn màn hình, khóa dọc. Tivi dừng hẳn cho đỡ tốn mạng và pin
   // (bản ghi đang chạy không bị ảnh hưởng); quay lại thì mở lại đúng các kênh đang xem, bắt kịp trực tiếp.
   const [apps, setApps] = useState<false | '' | string>(false);
+  const appsEver = useRef(false);
+  if (apps !== false) appsEver.current = true;
   const paused = useRef<(Channel | null)[]>([]);
   const appsOn = useCallback((start?: unknown) => {
     void turn(false);
@@ -472,9 +474,10 @@ function Root() {
       <Sheet open={sheet} close={() => setSheet(null)} e={E[sheetI]} cur={onAir(E[sheetI].ch).cur} wide={wide} bottom={insets.bottom} />
       {/* 4.3: vuốt từ mép PHẢI, giữ 1 giây (vòng xanh đầy) rồi thả: sang Trình duyệt. Cùng cử chỉ để từ Trình duyệt về Tivi. */}
       {apps === false && !big && !gear && <EdgeHold top={insets.top} bottom={insets.bottom} icon={<WebIco />} side="right" onDone={() => appsOn('web')} />}
-      {apps !== false && (
-        <View style={[StyleSheet.absoluteFill, { zIndex: 100 }]}>
-          <Apps key={apps || 'tray'} onBack={appsOff} start={apps || undefined} />
+      {/* 4.5: ngăn ứng dụng gắn từ lần mở đầu tiên rồi giữ luôn (Trình duyệt, Bida 3D sống tiếp khi về Tivi). */}
+      {appsEver.current && (
+        <View style={[StyleSheet.absoluteFill, { zIndex: apps !== false ? 100 : -1 }]} pointerEvents={apps !== false ? 'auto' : 'none'}>
+          <Apps onBack={appsOff} start={apps || undefined} shown={apps !== false} />
         </View>
       )}
     </View>

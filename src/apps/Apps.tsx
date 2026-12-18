@@ -1,5 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { ComponentType, ReactElement, useEffect, useRef, useState } from 'react';
+import { Active } from './active';
 import { SMOOTH, spring } from '../spring';
 import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -107,36 +108,56 @@ export const APPS: AppDef[] = [
 ];
 
 // `app`: '' đang ở ngăn, còn lại là id app đang mở. Nút "‹ Tivi" trong app nào cũng về thẳng Xem Tivi.
-// 4.2: `start` = mở thẳng một app (vuốt mép trái giữ 1 giây ở màn Tivi mở Trình duyệt): app trượt vào từ phải,
+// 4.2: `start` = mở thẳng một app (vuốt mép giữ ở màn Tivi mở Trình duyệt): app trượt vào từ phải,
 // về Tivi thì trượt ra bên phải, cùng 300 ms cho hai chiều, thấy màn Tivi phía sau.
-export function Apps({ onBack, start }: { onBack: () => void; start?: string }) {
+// 4.5: "thoát ra vào lại y nguyên": Trình duyệt và Bida 3D (nạp lại tốn nhất) được GIỮ SỐNG khi về Tivi hay đổi app:
+// không gỡ, chỉ đẩy ra ngoài màn + báo `useAppActive()` = false để chúng tạm dừng (video trang, vòng vẽ của Bida).
+// Các app nhẹ còn lại vẫn mở mới mỗi lần như trước. Chỉ giữ tối đa 2 app này để không tốn RAM.
+const KEEP = ['web', 'bida3d'];
+
+export function Apps({ onBack, start, shown = true }: { onBack: () => void; start?: string; shown?: boolean }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [app, setApp] = useState(start ?? '');
+  const [direct, setDirect] = useState(!!start);
+  const [alive, setAlive] = useState<string[]>(start && KEEP.includes(start) ? [start] : []);
   const v = useRef(new Animated.Value(0)).current;
   const fade = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    Animated.timing(fade, { toValue: 1, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-    if (start) spring(v, 1).start();
-  }, []);
   const leaving = useRef(false);
+  const keep = (id: string) => KEEP.includes(id) && setAlive((a) => (a.includes(id) ? a : [...a, id]));
+  // Mỗi lần hiện ngăn (lần đầu hay quay lại từ Tivi): vào thẳng app `start`, hoặc hiện ngăn ứng dụng.
+  useEffect(() => {
+    if (!shown) return;
+    leaving.current = false;
+    const id = start ?? '';
+    setDirect(!!id);
+    setApp(id);
+    keep(id);
+    fade.setValue(0);
+    Animated.timing(fade, { toValue: 1, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    v.setValue(0);
+    if (id) spring(v, 1).start();
+  }, [shown, start]);
   const back = () => {
     if (leaving.current) return;
     leaving.current = true;
-    if (!start) return onBack();
+    if (!direct) return onBack();
     spring(v, 0, { away: true }).start(() => onBack());
   };
   const open = (id: string) => {
     setApp(id);
+    keep(id);
     v.setValue(0);
     spring(v, 1).start();
   };
   const cols = 3;
   const size = Math.floor((width - 32 - 16 * (cols - 1)) / cols);
   const cur = APPS.find((a) => a.id === app);
+  const off = { transform: [{ translateX: width * 2 }] };
+  const slide = { transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [width, 0] }) }] };
   return (
-    <View style={{ flex: 1, backgroundColor: start ? 'transparent' : C.bg }}>
-      {!start && (
+    <View style={[{ flex: 1, backgroundColor: direct || !shown ? 'transparent' : C.bg }, !shown && off]} pointerEvents={shown ? 'auto' : 'none'}>
+      {!direct && shown && (
       <Animated.View style={{ flex: 1, paddingTop: insets.top, opacity: fade, transform: [{ scale: fade.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] }) }] }}>
         <View style={st.top}><TiviBack onBack={onBack} /></View>
         <View style={{ paddingHorizontal: 16, gap: 4, marginBottom: 22 }}>
@@ -158,9 +179,20 @@ export function Apps({ onBack, start }: { onBack: () => void; start?: string }) 
         </View>
       </Animated.View>
       )}
-      {!start && <EdgeBack onBack={onBack} />}
-      {cur && (
-        <Animated.View style={[StyleSheet.absoluteFill, { zIndex: 60, backgroundColor: C.bg, transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [width, 0] }) }] }]}>
+      {!direct && shown && <EdgeBack onBack={onBack} />}
+      {/* App giữ sống: luôn gắn, chỉ app đang mở ở trong màn. */}
+      {APPS.filter((a) => alive.includes(a.id)).map((a) => {
+        const on = shown && a.id === app;
+        return (
+          <Animated.View key={a.id} pointerEvents={on ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, { zIndex: on ? 60 : 1, backgroundColor: C.bg }, on ? slide : off]}>
+            <Active.Provider value={on}>
+              <a.Screen onBack={back} />
+            </Active.Provider>
+          </Animated.View>
+        );
+      })}
+      {cur && !KEEP.includes(cur.id) && shown && (
+        <Animated.View style={[StyleSheet.absoluteFill, { zIndex: 60, backgroundColor: C.bg }, slide]}>
           <cur.Screen onBack={back} />
         </Animated.View>
       )}

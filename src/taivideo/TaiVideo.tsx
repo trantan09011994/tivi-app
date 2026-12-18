@@ -803,7 +803,7 @@ export function TaiVideo({ onBack }: { onBack: () => void }) {
             }}
             onError={(e) => nextSource(job, e.nativeEvent.description)}
             setSupportMultipleWindows={false}
-            allowsBackForwardNavigationGestures
+            allowsBackForwardNavigationGestures={false}
           />
         </View>
       )}
@@ -839,7 +839,7 @@ const styles = StyleSheet.create({
   closeText: { color: '#C2261B', fontSize: 16, fontWeight: '700' },
 });
 
-const TvIcon = () => (
+export const TvIcon = () => (
   <Svg width={20} height={20} viewBox="0 0 24 24">
     <SvgRect x={3} y={5} width={18} height={12} rx={2.5} stroke="#fff" strokeWidth={2} fill="none" />
     <SvgPath d="M8 21h8" stroke="#fff" strokeWidth={2} strokeLinecap="round" />
