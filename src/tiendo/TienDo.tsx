@@ -24,7 +24,8 @@ const POLL = 3_000; // nối thẳng PC: 3 giây; qua GitHub vẫn 10 giây (POL
 const POLL_GH = 10_000;
 const LIVE_EVERY = 150_000;
 const TITLES: Record<string, string> = { gator: 'Cá sấu trong hồ bơi', flash: 'Lũ quét', turtle: 'Rùa qua đường', hotcar: 'Chó trong xe nóng', stray: 'Chó hoang', doghouse: 'Nhà chó', xmas: 'Giáng sinh' };
-const GATE_NAME: Record<string, string> = { A: 'Kịch bản', B: 'Bối cảnh', C: 'Ảnh từng cảnh' };
+// Quy trình 10 bước bản 18/12 tối: 4 lần anh duyệt
+const GATE_NAME: Record<string, string> = { A: 'Kịch bản', B: 'Con vật, nhân vật, bối cảnh', C: 'Dáng người + ảnh từng cảnh', D: 'Bản nháp có giọng (trước render 4K)' };
 export type Open = (list: (Pic | string)[], i: number) => void;
 
 const two = (n: number) => String(n).padStart(2, '0');
@@ -292,7 +293,7 @@ function FilmCard({ f, w, conn, st, open, play, cmd, font }: CardProps) {
         {!!eta && <Text style={{ fontSize: 13, color: C.text }}>{`⏱ Dự kiến ${eta}`}</Text>}
         <Text style={[s.meta, { fontSize: 12 }]}>{`Sửa lần cuối ${ago(f.updated)} · chưa tính lúc chờ duyệt`}</Text>
       </View>
-      {wait && <GateBox f={f} g={wait} w={w} conn={conn} open={open} cmd={cmd} />}
+      {wait && <GateBox f={f} g={wait} w={w} conn={conn} open={open} cmd={cmd} play={play} />}
       <View style={[s.tabs, G.pill]}>
         {tabs.map((t) => (
           <Press key={t.id} label={t.t} onPress={() => (tap(), setSec(t.id))} style={[s.tab, sec === t.id && { backgroundColor: 'rgba(255,255,255,0.16)' }]}>
@@ -421,7 +422,7 @@ function Machine({ f, st, conn, w, open }: { f: Film; st: Status; conn: Conn; w:
   );
 }
 
-function GateBox({ f, g, w, conn, open, cmd }: { f: Film; g: Gate; w: number; conn: Conn; open: Open; cmd: CardProps['cmd'] }) {
+function GateBox({ f, g, w, conn, open, cmd, play }: { f: Film; g: Gate; w: number; conn: Conn; open: Open; cmd: CardProps['cmd']; play: (v: Video) => void }) {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -438,13 +439,26 @@ function GateBox({ f, g, w, conn, open, cmd }: { f: Film; g: Gate; w: number; co
     }
   };
   // Ảnh để duyệt: ảnh do quy trình gửi kèm, không có thì 4 ảnh thử mới nhất. Cổng C (ảnh từng cảnh) xếp 3 cột có số.
-  const pics: (Pic | string)[] = g.images.length ? g.images : f.images.slice(0, 4);
+  const vids = g.videos ?? [];
+  const pics: (Pic | string)[] = g.images.length ? g.images : vids.length ? [] : f.images.slice(0, 4);
   const cols = g.id === 'C' && pics.length > 4 ? 3 : 2;
   const tile = Math.floor((w - 56 - 6 * (cols - 1)) / cols);
   return (
     <View style={s.gate}>
       <Text style={[s.b, { color: '#f5c451' }]}>{`Chờ anh duyệt cổng ${g.id}: ${GATE_NAME[g.id]}${g.since ? ` · từ ${g.since}` : ''}`}</Text>
       {!!g.text && <Text style={{ color: C.text, lineHeight: 20 }}>{g.text}</Text>}
+      {vids.map((v) => {
+        const ok = !!videoSource(conn, v);
+        return (
+          <Press key={v.p} label={`Xem ${v.name}`} onPress={() => ok && play(v)} style={[s.vrow, G.pill]}>
+            <View style={[s.play, { backgroundColor: ok ? C.accent : C.line }]}><Text style={{ fontSize: 16, color: '#000' }}>▶</Text></View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: C.text, fontWeight: '600' }} numberOfLines={1}>{v.name}</Text>
+              <Text style={s.meta}>{ok ? `Bấm xem bản nháp · ${conn.pc ? mb(v.size) : 'bản 720p'}` : 'Đang nén bản 720p, chờ chút'}</Text>
+            </View>
+          </Press>
+        );
+      })}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
         {pics.map((p, i) => (
           <Pressable key={typeof p === 'string' ? p : p.f} accessibilityLabel="Ảnh duyệt" onPress={() => (tap(), open(pics, i))} onLongPress={() => (thud(), setNote((n) => `${n}${n ? '\n' : ''}Ảnh ${i + 1} (${nameOf(p)}): `))} style={{ width: tile }}>
@@ -453,7 +467,7 @@ function GateBox({ f, g, w, conn, open, cmd }: { f: Film; g: Gate; w: number; co
           </Pressable>
         ))}
       </View>
-      <Text style={s.meta}>Bấm ảnh để xem lớn, giữ lâu để ghi sửa cho đúng ảnh đó.</Text>
+      {!!pics.length && <Text style={s.meta}>Bấm ảnh để xem lớn, giữ lâu để ghi sửa cho đúng ảnh đó.</Text>}
       {/* 4.4.9: ô ghi sửa luôn có sẵn ngay trong khung duyệt */}
       <TextInput value={note} onChangeText={setNote} placeholder="Cần sửa gì thì ghi vào đây rồi bấm Gửi sửa" placeholderTextColor={C.dim} multiline style={s.input} />
       {!!err && <Text style={[s.meta, { color: C.red }]}>{err}</Text>}

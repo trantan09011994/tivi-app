@@ -7,7 +7,7 @@ import * as SecureStore from 'expo-secure-store';
 // 4.4.6: app ưu tiên đi thẳng tới PC (file gốc nguyên vẹn, video gốc, chat nhanh); PC không tới được thì đọc GitHub.
 export type Pic = { f: string; p?: string; name: string; at: number };
 export type Step = { n: number; name: string; sub: string; state: 'done' | 'doing' | 'todo'; start: string; end: string; min: string; note: string };
-export type Gate = { id: 'A' | 'B' | 'C'; after: number; state: 'chua' | 'cho' | 'duyet' | 'sua'; text: string; images: (Pic | string)[]; since: string; answer: { note?: string; ok?: boolean; from?: string } };
+export type Gate = { id: 'A' | 'B' | 'C' | 'D'; after: number; videos?: Video[]; state: 'chua' | 'cho' | 'duyet' | 'sua'; text: string; images: (Pic | string)[]; since: string; answer: { note?: string; ok?: boolean; from?: string } };
 export type Video = { name: string; p: string; at: number; size: number; f: string | null };
 export type Msg = { id: string; at: number; from: 'anh' | 'claude'; text: string; imgs: Pic[] };
 export type Film = {
