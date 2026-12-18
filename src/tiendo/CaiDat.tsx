@@ -76,7 +76,7 @@ export function Settings({ shown, repo, token, conn, videos, close, save }: {
           <Text style={[s.h2, { flex: 1 }]}>Cài đặt</Text>
           <Press label="Xong" onPress={close} style={[s.pill, G.pill]}><Text style={{ color: C.text, fontWeight: '700' }}>Xong</Text></Press>
         </View>
-        <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 0, paddingBottom: 60, gap: 8 }} keyboardShouldPersistTaps="handled">
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, paddingTop: 0, paddingBottom: 60, gap: 8 }} keyboardShouldPersistTaps="handled">
           {!!msg && <Text style={[s.meta, { color: C.accent }]}>{msg}</Text>}
 
           <Head t="XEM PHIM" />

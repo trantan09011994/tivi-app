@@ -168,6 +168,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
         </Press>
       </View>
       <ScrollView
+        showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
         contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 6, paddingBottom: insets.bottom + 24, gap: 12 }}
@@ -625,7 +626,7 @@ function FilmComposer({ f, conn, cmd, draft, setDraft, bottom }: { f: Film; conn
       {!!err && <Text style={[s.meta, { color: C.red, paddingHorizontal: 6 }]}>{err}</Text>}
       <View style={s.composer}>
         {!!imgs.length && (
-          <ScrollView horizontal contentContainerStyle={{ gap: 6, paddingBottom: 4 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingBottom: 4 }}>
             {imgs.map((x, i) => (
               <Press key={x.uri} label="Bỏ ảnh" onPress={() => setImgs((a) => a.filter((_, j) => j !== i))}>
                 <Image source={{ uri: x.uri }} style={{ width: 56, height: 56, borderRadius: 10 }} />
