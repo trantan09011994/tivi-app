@@ -150,7 +150,7 @@ type PageProps = {
   bottomPad: number;
   set: (id: number, r: WebView<object> | null) => void;
   onNav: (id: number, n: Partial<Nav>, url?: string, title?: string) => void;
-  onScrollY: (dy: number, y: number) => void;
+  onScrollY: (dy: number, y: number, end: boolean) => void;
   onNewTab: (url: string) => void;
   autoplay: boolean;
   deskAll: boolean;
@@ -162,6 +162,8 @@ type PageProps = {
 // cập nhật ngầm thì áp cho tab mở sau, không tải lại trang đang đọc.
 const Page = memo(function Page({ tab, active, block, zoom, popups, bottomPad, set, onNav, onScrollY, onNewTab, autoplay, deskAll, onMedia, onFile }: PageProps) {
   const lastY = useRef(0);
+  const activeRef = useRef(active);
+  activeRef.current = active;
   const touchAt = useRef(0);
   const cur = useRef(tab.url);
   cur.current = tab.url;
@@ -217,10 +219,15 @@ const Page = memo(function Page({ tab, active, block, zoom, popups, bottomPad, s
           // Trang tải xong (kể cả trang tự đổi nội dung): đặt lại cỡ chữ đã chọn cho tên miền này.
           ref.current?.injectJavaScript(zoomJs(zoomRef.current));
         }}
-        onScroll={(e: { nativeEvent: { contentOffset: { y: number } } }) => {
-          const y = e.nativeEvent.contentOffset.y;
-          onScrollY(y - lastY.current, y);
+        onScroll={(e: { nativeEvent: { contentOffset: { y: number }; contentSize?: { height: number }; layoutMeasurement?: { height: number } } }) => {
+          // 4.4.2: tab nền (trang mở phía sau tự cuộn, tự nhảy) không được đụng thanh dưới của tab đang xem.
+          const n = e.nativeEvent;
+          const y = n.contentOffset.y;
+          const d = y - lastY.current;
           lastY.current = y;
+          if (!activeRef.current) return;
+          const end = !!n.contentSize && !!n.layoutMeasurement && y + n.layoutMeasurement.height >= n.contentSize.height - 40;
+          onScrollY(d, y, end);
         }}
         contentInset={{ bottom: bottomPad }}
         onOpenWindow={(e) => onNewTab(e.nativeEvent.targetUrl)}
@@ -528,9 +535,11 @@ export function Browser({ onBack }: { onBack: () => void }) {
     if (url !== t.url || (title && title !== t.title)) setTabBy(id, { url, title: title || hostOf(url) });
     if (!t.priv) visit(url, title || '');
   }).current;
-  const onScrollY = useRef((d: number, y: number) => {
-    if (y < 30 || d < -8) show(true);
-    else if (d > 8) show(false);
+  // 4.4.2: chỉ thu thanh khi NGÓN cuộn xuống từ từ (mỗi nhịp 8–260 điểm). Trang tự nhảy một phát xa (anchor, SPA đổi nội dung,
+  // ảnh tải xong làm dài trang) thì không thu. Đầu trang, cuối trang, cuộn lên: hiện đủ.
+  const onScrollY = useRef((d: number, y: number, end: boolean) => {
+    if (y < 30 || d < -8 || end) show(true);
+    else if (d > 8 && d < 260) show(false);
   }).current;
   const setRef = useRef((id: number, r: WebView<object> | null) => void refs.set(id, r)).current;
   // 4.2: trang tự mở tab mới (web phim hay bật trang quảng cáo khi chạm) thì mở PHÍA SAU, không nhảy lên che trang đang xem.
@@ -567,7 +576,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
   const BOT = Math.max(0, insets.bottom - 16);
   // Trên cùng: trang bắt đầu ngay dưới đảo động (đảo cao tới ~48 điểm, vùng an toàn 59-62), chừa 1 chút.
   const TOP = insets.top >= 59 ? insets.top - 9 : insets.top;
-  const MINI = 26;
+  const MINI = 34;
   const lift = bar.interpolate({ inputRange: [0, 1], outputRange: [FULL - MINI, 0] });
   const sug = edit !== null && typed && b.sugg ? suggest(edit) : [];
   // Mục ưa thích: dấu trang trước, rồi vài trang hay dùng.
@@ -631,6 +640,14 @@ export function Browser({ onBack }: { onBack: () => void }) {
   useEffect(() => {
     if (!grid) showBar();
   }, [b.cur]);
+  // 4.4.2: tab đang xem sang trang khác (kể cả trang kiểu SPA tự đổi địa chỉ), đóng ô gõ địa chỉ, bàn phím đóng: hiện đủ thanh.
+  useEffect(() => {
+    if (!gridNow.current) showBar();
+  }, [tab.url, edit === null]);
+  useEffect(() => {
+    const k = Keyboard.addListener('keyboardDidHide', () => !gridNow.current && showBar());
+    return () => k.remove();
+  }, []);
   useEffect(() => {
     const sub = AppState.addEventListener('change', (st) => {
       if (st !== 'active') return;
@@ -677,7 +694,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
       {ready && !b.tvHint && edit === null && !grid && !panel && (
         <Press label="Đã hiểu" onPress={() => setB({ tvHint: true })} style={[st.pill, { top: TOP + 12, bottom: undefined, gap: 8 }]}>
           <TvIco />
-          <Text style={{ fontSize: 14 }}>Vuốt từ mép trái và giữ 1 giây để về Tivi</Text>
+          <Text style={{ fontSize: 14 }}>Vuốt từ mép trái và giữ một chút để về Tivi</Text>
           <Text style={{ fontSize: 14, color: BLUE }}>Đã hiểu</Text>
         </Press>
       )}
@@ -729,8 +746,11 @@ export function Browser({ onBack }: { onBack: () => void }) {
           </View>
         </Animated.View>
         <Animated.View style={[st.mini, { opacity: bar.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }]} pointerEvents={up ? 'none' : 'auto'}>
+          {/* 4.4.2: thu gọn kiểu Safari: viên tên miền luôn thấy rõ, chạm là bung lại đủ thanh. */}
           <Press label="Hiện thanh địa chỉ" onPress={() => show(true)} style={{ alignItems: 'center', height: MINI, justifyContent: 'center' }}>
-            <Text style={{ fontSize: 13, color: '#e5e5ea' }} numberOfLines={1}>{hostOf(tab.url)}</Text>
+            <View style={{ paddingHorizontal: 14, height: 26, borderRadius: 13, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)', maxWidth: '70%' }}>
+              <Text style={{ fontSize: 14, fontWeight: '500', color: '#fff' }} numberOfLines={1}>{tab.priv ? 'Riêng tư · ' : ''}{hostOf(tab.url) || 'Trang trống'}</Text>
+            </View>
           </Press>
         </Animated.View>
       </Animated.View>
@@ -874,7 +894,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
             })()
           )}
           {/* 4.4.2: nút X của thẻ hiện ngay trong lúc thẻ thu về lưới (như Safari), không đợi hoạt cảnh xong mới thấy. */}
-          <Animated.View style={[st.cardX, { opacity: zA.interpolate({ inputRange: [0, 0.35, 1], outputRange: [1, 0, 0] }) }]}><Ico d={I.stop} size={11} color="#fff" /></Animated.View>
+          <Animated.View style={[st.cardX, { opacity: zA.interpolate({ inputRange: [0, 0.85, 1], outputRange: [1, 1, 0] }) }]}><Ico d={I.stop} size={11} color="#fff" /></Animated.View>
         </Animated.View>
       )}
       {panel === 'bookq' && (
