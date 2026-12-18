@@ -631,18 +631,33 @@ export function Browser({ onBack }: { onBack: () => void }) {
   const urlX = useRef(new Animated.Value(0)).current;
   const urlPan = useRef(
     PanResponder.create({
-      onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 2,
-      onPanResponderMove: (_e, g) => urlX.setValue(g.dx),
-      onPanResponderRelease: (_e, g) => urlSwipe.current(g.dx, g.vx),
+      // 4.4.4: như Safari: vuốt ngang thanh địa chỉ = đổi tab; vuốt LÊN thanh địa chỉ = mở màn tab.
+      onMoveShouldSetPanResponder: (_e, g) => (Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 2) || (g.dy < -14 && Math.abs(g.dy) > Math.abs(g.dx) * 2),
+      onPanResponderMove: (_e, g) => (Math.abs(g.dx) > Math.abs(g.dy) ? urlX.setValue(g.dx) : null),
+      onPanResponderRelease: (_e, g) => {
+        if (Math.abs(g.dy) > Math.abs(g.dx) && (g.dy < -40 || g.vy < -0.4)) return void (spring(urlX, 0, { cfg: SNAPPY }).start(), urlUp.current());
+        urlSwipe.current(g.dx, g.vx);
+      },
       onPanResponderTerminate: () => spring(urlX, 0, { cfg: SNAPPY }).start(),
     }),
   ).current;
   const urlSwipe = useRef((_dx: number, _vx: number) => {});
+  const urlUp = useRef(() => {});
+  urlUp.current = () => openGrid();
   urlSwipe.current = (dx, vx) => {
     const dir = dx < -70 || vx < -0.5 ? 1 : dx > 70 || vx > 0.5 ? -1 : 0;
     const group = bstate().tabs.map((t, i) => [t, i] as const).filter(([t]) => !!t.priv === !!tab.priv && !t.hold);
     const at = group.findIndex(([t]) => t.id === tab.id);
     const nx = group[at + dir];
+    // 4.4.4: như Safari: vuốt trái ở tab cuối cùng thì mở tab mới.
+    if (dir === 1 && !nx && tab.url !== 'about:blank') {
+      tap();
+      return void Animated.timing(urlX, { toValue: -width, duration: 120, useNativeDriver: true }).start(() => {
+        freshTab();
+        urlX.setValue(width * 0.6);
+        spring(urlX, 0, { cfg: SNAPPY }).start();
+      });
+    }
     if (!dir || !nx) return void spring(urlX, 0, { velocity: vx, cfg: SNAPPY }).start();
     tap();
     Animated.timing(urlX, { toValue: -dir * width, duration: 120, useNativeDriver: true }).start(() => {
