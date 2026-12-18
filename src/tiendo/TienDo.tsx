@@ -260,7 +260,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
 }
 
 type CardProps = { f: Film; w: number; conn: Conn; st: Status; open: Open; play: (v: Video) => void; cmd: (c: Record<string, unknown>, done: string) => Promise<void>; font: number };
-type Sec = 'buoc' | 'anh' | 'video' | 'pc';
+type Sec = 'buoc' | 'anh' | 'video' | 'duyet' | 'pc';
 
 function Empty({ icon, title, text }: { icon: string; title: string; text: string }) {
   return (
@@ -282,6 +282,7 @@ function FilmCard({ f, w, conn, st, open, play, cmd, font }: CardProps) {
     { id: 'buoc', t: 'Bước' },
     { id: 'anh', t: 'Ảnh', n: f.images.length },
     { id: 'video', t: 'Video', n: f.videos?.length ?? 0 },
+    { id: 'duyet', t: 'Đã duyệt', n: f.history?.length ?? 0 },
     { id: 'pc', t: 'Máy' },
   ];
   const eta = f.eta && done < 10 ? `xong khoảng ${clock(f.eta.at)} (còn ${f.eta.min >= 60 ? `${Math.floor(f.eta.min / 60)} giờ ${f.eta.min % 60} phút` : `${f.eta.min} phút`})` : '';
@@ -311,6 +312,7 @@ function FilmCard({ f, w, conn, st, open, play, cmd, font }: CardProps) {
         ))}
       </View>
       {sec === 'buoc' && <Steps f={f} />}
+      {sec === 'duyet' && <History f={f} />}
       {sec === 'anh' && <Pics f={f} w={w} conn={conn} open={open} />}
       {sec === 'video' && (
         <View style={{ gap: 8 }}>
@@ -428,6 +430,35 @@ function Machine({ f, st, conn, w, open }: { f: Film; st: Status; conn: Conn; w:
       )}
     </View>
   );
+}
+
+// 4.5.1: các lần anh đã duyệt / yêu cầu sửa, mới nhất trên cùng, để mở lại đọc
+function History({ f }: { f: Film }) {
+  const h = f.history ?? [];
+  const [openI, setOpenI] = useState(-1);
+  if (!h.length) return <Empty icon="🗂️" title="Chưa có lần duyệt nào" text="Mỗi lần anh bấm Duyệt hay Gửi sửa sẽ được lưu ở đây, kèm ghi chú sửa." />;
+  return (
+    <View style={{ gap: 8 }}>
+      {h.map((x, i) => (
+        <Press key={`${x.at}-${i}`} label={`Cổng ${x.gate}`} onPress={() => (tap(), setOpenI(openI === i ? -1 : i))} style={[s.card, G.card, { gap: 6, padding: 12 }]}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Text style={{ color: x.ok ? C.accent : '#f5c451', fontWeight: '800', fontSize: 15 }}>{x.ok ? '✓ Duyệt' : '✎ Sửa'}</Text>
+            <Text style={{ color: C.text, fontWeight: '700', flex: 1 }} numberOfLines={1}>{`Cổng ${x.gate}: ${GATE_NAME[x.gate] ?? ''}`}</Text>
+            <Text style={s.meta}>{when(x.at)}</Text>
+          </View>
+          {!!x.note && <Text selectable style={{ color: C.text, fontSize: 15, lineHeight: 21 }}>{x.note}</Text>}
+          {!x.note && <Text style={s.meta}>Không ghi chú</Text>}
+          {openI === i && !!x.text && <Text selectable style={[s.meta, { lineHeight: 19 }]}>{`Lúc đó PC gửi: ${x.text}`}</Text>}
+        </Press>
+      ))}
+    </View>
+  );
+}
+
+function when(t: number) {
+  const d = new Date(t * 1000);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${p(d.getHours())}:${p(d.getMinutes())} ${p(d.getDate())}/${p(d.getMonth() + 1)}`;
 }
 
 function GateBox({ f, g, w, conn, open, cmd, play }: { f: Film; g: Gate; w: number; conn: Conn; open: Open; cmd: CardProps['cmd']; play: (v: Video) => void }) {
