@@ -167,11 +167,12 @@ function Root() {
   }, []);
   useEffect(() => {
     void QuickActions.setItems([
-      { id: 'taivideo', title: 'Tải Video', subtitle: 'Dán link là tải', icon: 'symbol:arrow.down.circle' },
+      // 4.4.8: chỉ còn 3 mục anh dùng nhiều nhất
       { id: 'web', title: 'Trình duyệt', subtitle: 'Không quảng cáo', icon: 'symbol:safari' },
-      { id: 'bida3d', title: 'Bida 3D', icon: 'symbol:circle.circle' },
-      { id: 'lich', title: 'Lịch Việt', icon: 'symbol:calendar' },
+      { id: 'taivideo', title: 'Tải Video', subtitle: 'Dán link là tải', icon: 'symbol:arrow.down.circle' },
+      { id: 'tiendo', title: 'Claude', subtitle: 'Chat dự án, duyệt phim', icon: 'symbol:sparkle' },
     ]).catch(() => {});
+    // "Claude" mở thẳng cuộc chat gần nhất (như app Claude)
     const go = (a?: QuickActions.Action | null) => a?.id && openApp(a.id);
     go(QuickActions.initial);
     const qa = QuickActions.addListener(go);

@@ -17,7 +17,7 @@ import { ago, clock, type Open, s } from './TienDo';
 type Model = { id: string; name: string };
 type Over = { pins: string[]; all: string[]; models: Model[]; model: string; last: Record<string, { at: number; text: string; running: boolean }> };
 type DMsg = { id: string; at: number; from: 'anh' | 'claude' | 'he'; text: string; files?: string[]; model?: string; steps?: string[]; secs?: number };
-type Thread = { msgs: DMsg[]; running: boolean; progress: string[]; started: number | null; partial?: string };
+type Thread = { msgs: DMsg[]; running: boolean; progress: string[]; started: number | null; partial?: string; queued?: number };
 type Att = { uri: string; name: string; kind: 'image' | 'video'; size?: number };
 
 async function get<T>(c: Conn, path: string): Promise<T> {
@@ -33,11 +33,20 @@ async function post(c: Conn, cmd: Record<string, unknown>) {
   if (!r.ok || !j.ok) throw new Error(j.err || `PC báo lỗi ${r.status}`);
 }
 const fileSrc = (c: Conn, proj: string, rel: string) => ({ uri: `${c.pc!.url}/f2?proj=${encodeURIComponent(proj)}&p=${encodeURIComponent(rel)}&k=${encodeURIComponent(c.pc!.key)}` });
+// Mục "Chung": Claude làm trong cả E:\5 Github, chat ngay không cần chọn dự án
+export const CHUNG = '_chung';
+export const nameOf = (p: string) => (p === CHUNG ? 'Chung' : p);
 const HUES = ['#c98a2b', '#3d7bd9', '#8e5bd6', '#2e9e7a', '#d0566b', '#5a8f3c', '#b86f2e'];
 const hue = (p: string) => HUES[[...p].reduce((a, c) => a + c.charCodeAt(0), 0) % HUES.length];
 
-export function DuAn({ conn, open }: { conn: Conn; open: Open }) {
+// 4.4.8: đây là khung chính của ngăn "Claude" (như app Claude trên iPhone): mở lên là vào thẳng cuộc chat,
+// ngăn bên trái có Phim đang dựng, Dự án, Cài đặt và nút về Tivi. Màn phim do TienDo.tsx vẽ (filmView).
+export type FilmItem = { id: string; title: string; done: number; wait: string | null };
+export function DuAn({ conn, open, films, filmView, settings, onBack }: {
+  conn: Conn; open: Open; films: FilmItem[]; filmView: (id: string, menu: () => void) => React.ReactNode; settings: () => void; onBack: () => void;
+}) {
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const prefs = usePrefs();
   const [ov, setOv] = useState<Over | null>(null);
   const [err, setErr] = useState('');
@@ -47,6 +56,7 @@ export function DuAn({ conn, open }: { conn: Conn; open: Open }) {
   const DW = Math.min(330, width * 0.84);
   const x = useRef(new Animated.Value(-DW)).current;
   const load = useCallback(async () => {
+    if (!conn.pc) return;
     try {
       const o = await get<Over>(conn, '/duan');
       // Cài đặt: mô hình mặc định
@@ -63,16 +73,21 @@ export function DuAn({ conn, open }: { conn: Conn; open: Open }) {
     return () => clearInterval(t);
   }, [load]);
   const slide = (on: boolean) => {
+    if (on) load(); // mở danh sách thì lấy tin mới nhất của từng dự án
     setDrawer(on);
     Animated.spring(x, { toValue: on ? 0 : -DW, useNativeDriver: true, bounciness: 0, speed: 18 }).start();
   };
-  // dự án mở sẵn: theo Cài đặt, không thì dự án mở gần nhất, không thì dự án ghim đầu
+  // mở sẵn: theo Cài đặt, không thì mục mở gần nhất (dự án hoặc phim), không thì dự án ghim đầu, không thì phim đầu.
+  // Phim ghi là "film:<id>".
+  const valid = (p: string) => (p.startsWith('film:') ? films.some((f) => `film:${f.id}` === p) : !!ov?.pins.includes(p));
   useEffect(() => {
-    if (!ov || (cur && ov.pins.includes(cur))) return;
-    const want = [prefs.proj, prefs.lastProj].find((p) => p && ov.pins.includes(p)) ?? ov.pins[0] ?? null;
+    if (cur && valid(cur)) return;
+    if (conn.pc && !ov) return; // chờ danh sách dự án
+    // mặc định mở mục Chung như app Claude (mở lên là chat); Cài đặt có thể chọn dự án khác hoặc mục mở gần nhất
+    const first = prefs.proj === '__last' ? prefs.lastProj : prefs.proj || CHUNG;
+    const want = [first, CHUNG, ...(ov?.pins ?? []), ...films.map((f) => `film:${f.id}`)].find((p) => p && valid(p)) ?? null;
     setCur(want);
-    if (!want) slide(true);
-  }, [ov?.pins.join('|')]);
+  }, [ov?.pins.join('|'), films.map((f) => f.id).join('|'), !!conn.pc]);
   const choose = (p: string) => {
     tap();
     setCur(p);
@@ -82,7 +97,10 @@ export function DuAn({ conn, open }: { conn: Conn; open: Open }) {
   // vuốt từ mép trái ra ngăn dự án; vuốt ngăn sang trái để đóng
   const edge = useRef(
     PanResponder.create({
+      // dải mép trái chỉ rộng 22pt: nhận luôn từ lúc chạm, để cử chỉ không bị khung tin nhắn giành mất
+      onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: (_, g) => g.dx > 8 && Math.abs(g.dy) < Math.abs(g.dx),
+      onPanResponderTerminationRequest: () => false,
       onPanResponderMove: (_, g) => x.setValue(Math.min(0, -DW + g.dx)),
       onPanResponderRelease: (_, g) => slide(g.dx > DW / 3 || g.vx > 0.5),
       onPanResponderTerminate: () => slide(false),
@@ -96,17 +114,39 @@ export function DuAn({ conn, open }: { conn: Conn; open: Open }) {
       onPanResponderTerminate: () => slide(true),
     }),
   ).current;
-  if (!conn.pc) return <Text style={[s.meta, { padding: 16 }]}>Chat dự án cần nối thẳng tới PC. PC đang tắt, hoặc cửa sổ "Tien do phim" trên PC chưa chạy.</Text>;
+  const item = (p: string) => {
+    const l = ov?.last[p];
+    const on = p === cur;
+    return (
+      <Press key={p} label={`Mở ${p}`} onPress={() => choose(p)} style={[st.item, on && { backgroundColor: 'rgba(255,255,255,0.1)' }]}>
+        <View style={[st.av, { backgroundColor: p === CHUNG ? '#d97757' : hue(p) }]}><Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>{p === CHUNG ? '✦' : p.slice(0, 1).toUpperCase()}</Text></View>
+        <View style={{ flex: 1 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Text style={{ color: C.text, fontSize: 15, fontWeight: on ? '700' : '500', flex: 1 }} numberOfLines={1}>{nameOf(p)}</Text>
+            {l?.running ? <Text style={{ color: C.accent, fontSize: 11, fontWeight: '700' }}>● đang làm</Text> : !!l?.at && <Text style={{ color: C.dim, fontSize: 11 }}>{ago(l.at).replace(' trước', '')}</Text>}
+          </View>
+          <Text style={{ color: C.grey, fontSize: 12.5 }} numberOfLines={1}>{l?.text || 'Chưa có tin nhắn'}</Text>
+        </View>
+      </Press>
+    );
+  };
   const shade = x.interpolate({ inputRange: [-DW, 0], outputRange: [0, 0.55], extrapolate: 'clamp' });
   return (
     <View style={{ flex: 1 }}>
-      {ov && cur ? (
+      {cur?.startsWith('film:') ? (
+        filmView(cur.slice(5), () => slide(true))
+      ) : ov && cur && conn.pc ? (
         <Room key={cur} conn={conn} proj={cur} ov={ov} setOv={setOv} menu={() => slide(true)} open={open} font={FONT[prefs.font]} />
       ) : (
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 10 }}>
-          {err ? <Text style={[s.meta, { color: C.red, textAlign: 'center' }]}>{err}</Text> : !ov ? <ActivityIndicator color={C.grey} /> : (
-            <Press label="Mở danh sách dự án" onPress={() => slide(true)} style={[s.btn, G.pill]}><Text style={{ color: C.text, fontWeight: '700' }}>☰ Chọn dự án</Text></Press>
-          )}
+        <View style={{ flex: 1 }}>
+          <Head menu={() => slide(true)} title="Claude" />
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 10 }}>
+            {!conn.pc ? (
+              <Text style={[s.meta, { textAlign: 'center' }]}>Chat cần nối thẳng tới PC. PC đang tắt, hoặc cửa sổ "Tien do phim" trên PC chưa chạy. Phim đang dựng vẫn xem được qua GitHub ở danh sách bên trái.</Text>
+            ) : err ? <Text style={[s.meta, { color: C.red, textAlign: 'center' }]}>{err}</Text> : !ov ? <ActivityIndicator color={C.grey} /> : (
+              <Press label="Mở danh sách" onPress={() => slide(true)} style={[s.btn, G.pill]}><Text style={{ color: C.text, fontWeight: '700' }}>☰ Chọn dự án</Text></Press>
+            )}
+          </View>
         </View>
       )}
       <View {...edge.panHandlers} style={st.edge} />
@@ -114,28 +154,39 @@ export function DuAn({ conn, open }: { conn: Conn; open: Open }) {
         <Press label="Đóng danh sách" onPress={() => slide(false)} style={{ flex: 1 }}><View /></Press>
       </Animated.View>
       <Animated.View {...back.panHandlers} style={[st.drawer, { width: DW, transform: [{ translateX: x }] }]}>
-        <ScrollView contentContainerStyle={{ padding: 14, gap: 6 }}>
-          <Text style={[s.h2, { marginBottom: 4 }]}>Dự án</Text>
-          {ov?.pins.map((p) => {
-            const l = ov.last[p];
-            const on = p === cur;
+        <ScrollView contentContainerStyle={{ padding: 14, paddingTop: insets.top + 6, paddingBottom: insets.bottom + 20, gap: 6 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
+            <Text style={[s.h1, { fontSize: 26, flex: 1 }]}>Claude</Text>
+            <Press label="Về Tivi" onPress={() => (slide(false), onBack())} style={[s.pill, G.pill]}>
+              <Text style={{ color: C.text, fontSize: 13, fontWeight: '600' }}>‹ Tivi</Text>
+            </Press>
+          </View>
+          {conn.pc && item(CHUNG)}
+          {!!films.length && <Text style={[s.label, { marginTop: 12, marginLeft: 4 }]}>PHIM ĐANG DỰNG</Text>}
+          {films.map((f) => {
+            const on = cur === `film:${f.id}`;
             return (
-              <Press key={p} label={`Mở ${p}`} onPress={() => choose(p)} style={[st.item, on && { backgroundColor: 'rgba(255,255,255,0.1)' }]}>
-                <View style={[st.av, { backgroundColor: hue(p) }]}><Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>{p.slice(0, 1).toUpperCase()}</Text></View>
+              <Press key={f.id} label={`Mở phim ${f.title}`} onPress={() => choose(`film:${f.id}`)} style={[st.item, on && { backgroundColor: 'rgba(255,255,255,0.1)' }]}>
+                <View style={[st.av, { backgroundColor: '#2a2b2e' }]}><Text style={{ fontSize: 15 }}>🎬</Text></View>
                 <View style={{ flex: 1 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Text style={{ color: C.text, fontSize: 15, fontWeight: on ? '700' : '500', flex: 1 }} numberOfLines={1}>{p}</Text>
-                    {l?.running ? <Text style={{ color: C.accent, fontSize: 11, fontWeight: '700' }}>● đang làm</Text> : !!l?.at && <Text style={{ color: C.dim, fontSize: 11 }}>{ago(l.at).replace(' trước', '')}</Text>}
-                  </View>
-                  <Text style={{ color: C.grey, fontSize: 12.5 }} numberOfLines={1}>{l?.text || 'Chưa có tin nhắn'}</Text>
+                  <Text style={{ color: C.text, fontSize: 15, fontWeight: on ? '700' : '500' }} numberOfLines={1}>{f.title}</Text>
+                  <Text style={{ color: f.wait ? '#f5c451' : C.grey, fontSize: 12.5 }} numberOfLines={1}>{f.wait ? `Chờ anh duyệt cổng ${f.wait}` : `${f.done}/10 bước`}</Text>
                 </View>
+                {!!f.wait && <View style={[st.dot, { backgroundColor: '#f5c451' }]} />}
               </Press>
             );
           })}
+          <Text style={[s.label, { marginTop: 12, marginLeft: 4 }]}>DỰ ÁN</Text>
+          {!conn.pc && <Text style={[s.meta, { fontSize: 12.5, paddingHorizontal: 4 }]}>Cần nối thẳng PC để chat.</Text>}
+          {ov?.pins.filter((p) => p !== CHUNG).map(item)}
           {!!ov && !ov.pins.length && <Text style={[s.meta, { paddingVertical: 8 }]}>Chưa ghim dự án nào.</Text>}
           <Press label="Ghim dự án" onPress={() => (tap(), setPick(true))} style={[st.item, { marginTop: 4 }]}>
             <View style={[st.av, { borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' }]}><Text style={{ color: C.text, fontSize: 18 }}>+</Text></View>
             <Text style={{ color: C.text, fontSize: 15 }}>Ghim dự án</Text>
+          </Press>
+          <Press label="Cài đặt" onPress={() => (slide(false), settings())} style={[st.item, { marginTop: 10 }]}>
+            <View style={[st.av, { backgroundColor: '#2a2b2e' }]}><Text style={{ color: C.text, fontSize: 16 }}>⚙︎</Text></View>
+            <Text style={{ color: C.text, fontSize: 15 }}>Cài đặt</Text>
           </Press>
           <View style={{ marginTop: 18, gap: 4, paddingHorizontal: 4 }}>
             <Text style={s.label}>CLAUDE TRÊN PC ĐƯỢC LÀM</Text>
@@ -175,6 +226,7 @@ function Pins({ shown, ov, close, toggle }: { shown: boolean; ov: Over | null; c
 }
 
 const IDEAS = ['Tóm tắt dự án này đang làm gì', 'Có lỗi hay việc dở dang nào không?', 'Liệt kê thay đổi gần đây'];
+const IDEAS_CHUNG = ['Dự án nào sửa gần đây nhất?', 'PC đang chạy những gì, GPU bận không?', 'Còn trống bao nhiêu ổ đĩa?'];
 
 function Room({ conn, proj, ov, setOv, menu, open, font }: { conn: Conn; proj: string; ov: Over; setOv: (o: Over) => void; menu: () => void; open: Open; font: number }) {
   const insets = useSafeAreaInsets();
@@ -212,7 +264,7 @@ function Room({ conn, proj, ov, setOv, menu, open, font }: { conn: Conn; proj: s
   };
   const go = async (say?: string) => {
     const words = (say ?? text).trim();
-    if ((!words && !atts.length) || busy || th?.running) return;
+    if ((!words && !atts.length) || busy) return; // Claude đang làm thì tin vào hàng chờ trên PC
     thud();
     setErr('');
     try {
@@ -244,26 +296,19 @@ function Room({ conn, proj, ov, setOv, menu, open, font }: { conn: Conn; proj: s
   const can = (!!text.trim() || !!atts.length) && !busy;
   const msgs = th?.msgs ?? [];
   return (
-    <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }} keyboardVerticalOffset={insets.top + 44}>
-      <View style={st.head}>
-        <Press label="Danh sách dự án" onPress={() => (tap(), menu())} style={st.hbtn}>
-          <Text style={{ color: C.text, fontSize: 20 }}>☰</Text>
-        </Press>
-        <View style={{ flex: 1, alignItems: 'center' }}>
-          <Text style={{ color: C.text, fontSize: 16, fontWeight: '700' }} numberOfLines={1}>{proj}</Text>
-          {th?.running && <Text style={{ color: C.accent, fontSize: 11.5 }}>đang làm</Text>}
-        </View>
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }} keyboardVerticalOffset={insets.top}>
+      <Head menu={menu} title={nameOf(proj)} sub={th?.running ? 'đang làm' : undefined} right={
         <Press label="Cuộc trò chuyện mới" onPress={async () => { tap(); await post(conn, { type: 'new', proj }).catch((e) => setErr(String(e.message))); load(); }} style={st.hbtn}>
           <Text style={{ color: C.text, fontSize: 19 }}>✎</Text>
         </Press>
-      </View>
+      } />
       <ScrollView ref={sv} onContentSizeChange={() => sv.current?.scrollToEnd({ animated: false })} contentContainerStyle={{ padding: 16, paddingLeft: 20, gap: 18, flexGrow: 1 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
         {!th ? <ActivityIndicator color={C.grey} style={{ marginTop: 40 }} /> : msgs.map((m) => <Bubble key={m.id} m={m} conn={conn} proj={proj} open={open} font={font} />)}
         {th && !msgs.filter((m) => m.from !== 'he').length && !th.running && (
           <View style={{ flex: 1, justifyContent: 'center', gap: 10, paddingVertical: 30 }}>
-            <Text style={{ color: C.text, fontSize: 24, fontWeight: '600', textAlign: 'center' }}>{`Làm gì với ${proj}?`}</Text>
-            <Text style={[s.meta, { textAlign: 'center', marginBottom: 8 }]}>Claude trên PC đọc, sửa file và chạy lệnh trong thư mục này.</Text>
-            {IDEAS.map((q) => (
+            <Text style={{ color: C.text, fontSize: 24, fontWeight: '600', textAlign: 'center' }}>{proj === CHUNG ? 'Hôm nay làm gì?' : `Làm gì với ${proj}?`}</Text>
+            <Text style={[s.meta, { textAlign: 'center', marginBottom: 8 }]}>{proj === CHUNG ? 'Claude trên PC làm được trong mọi thư mục ở E:\\5 Github.' : 'Claude trên PC đọc, sửa file và chạy lệnh trong thư mục này.'}</Text>
+            {(proj === CHUNG ? IDEAS_CHUNG : IDEAS).map((q) => (
               <Press key={q} label={q} onPress={() => go(q)} style={[st.idea, G.pill]}>
                 <Text style={{ color: C.text, fontSize: 14 }}>{q}</Text>
               </Press>
@@ -279,7 +324,7 @@ function Room({ conn, proj, ov, setOv, menu, open, font }: { conn: Conn; proj: s
               </View>
             ))}
             {!!th.partial && <Md text={th.partial} font={font} tail={<Text style={{ color: C.accent }}> ▍</Text>} />}
-            <Text style={{ color: C.dim, fontSize: 11.5 }}>{th.started ? `${Math.max(0, Math.round(Date.now() / 1000 - th.started))} giây` : ''}</Text>
+            <Text style={{ color: C.dim, fontSize: 11.5 }}>{`${th.started ? `${Math.max(0, Math.round(Date.now() / 1000 - th.started))} giây` : ''}${th.queued ? ` · ${th.queued} tin đang chờ, làm xong việc này sẽ làm tiếp` : ''}`}</Text>
           </View>
         )}
       </ScrollView>
@@ -313,7 +358,7 @@ function Room({ conn, proj, ov, setOv, menu, open, font }: { conn: Conn; proj: s
               ))}
             </ScrollView>
           )}
-          <TextInput value={text} onChangeText={setText} placeholder={`Nhắn Claude trong ${proj}…`} placeholderTextColor={C.dim} multiline style={s.cin} />
+          <TextInput value={text} onChangeText={setText} placeholder={proj === CHUNG ? 'Nhắn Claude…' : `Nhắn Claude trong ${proj}…`} placeholderTextColor={C.dim} multiline style={s.cin} />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Press label="Đính ảnh hoặc video" onPress={attach} style={s.cbtn}>
               <Text style={{ color: C.text, fontSize: 22, marginTop: -2 }}>+</Text>
@@ -322,7 +367,7 @@ function Room({ conn, proj, ov, setOv, menu, open, font }: { conn: Conn; proj: s
             <Press label="Chọn mô hình" onPress={() => (tap(), setModels(!models))} style={st.model}>
               <Text style={{ color: C.grey, fontSize: 13 }}>{`${model?.name} ⌄`}</Text>
             </Press>
-            {th?.running ? (
+            {th?.running && !can ? (
               <Press label="Dừng" onPress={stop} style={[s.send, { backgroundColor: C.text }]}>
                 <View style={{ width: 11, height: 11, borderRadius: 2, backgroundColor: '#000' }} />
               </Press>
@@ -387,7 +432,24 @@ function Bubble({ m, conn, proj, open, font }: { m: DMsg; conn: Conn; proj: stri
   );
 }
 
+// Thanh đầu như app Claude: ☰ bên trái, tên ở giữa, nút bên phải
+export function Head({ menu, title, sub, right }: { menu: () => void; title: string; sub?: string; right?: React.ReactNode }) {
+  return (
+    <View style={st.head}>
+      <Press label="Danh sách" onPress={() => (tap(), menu())} style={st.hbtn}>
+        <Text style={{ color: C.text, fontSize: 20 }}>☰</Text>
+      </Press>
+      <View style={{ flex: 1, alignItems: 'center' }}>
+        <Text style={{ color: C.text, fontSize: 16, fontWeight: '700' }} numberOfLines={1}>{title}</Text>
+        {!!sub && <Text style={{ color: C.accent, fontSize: 11.5 }} numberOfLines={1}>{sub}</Text>}
+      </View>
+      {right ?? <View style={st.hbtn} />}
+    </View>
+  );
+}
+
 const st = StyleSheet.create({
+  dot: { width: 8, height: 8, borderRadius: 4 },
   edge: { position: 'absolute', left: 0, top: 50, bottom: 120, width: 22 },
   drawer: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: '#121314', borderRightWidth: StyleSheet.hairlineWidth, borderRightColor: 'rgba(255,255,255,0.14)' },
   item: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 8 },

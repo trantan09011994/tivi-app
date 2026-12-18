@@ -163,16 +163,17 @@ export async function send(c: Conn, cmd: Record<string, unknown>): Promise<'pc' 
 // ---------- Cài đặt (4.4.7) ----------
 export type Prefs = {
   model: string; // mô hình mặc định cho Chat dự án ('' = theo PC)
-  proj: string; // dự án mở sẵn ('' = dự án mở gần nhất)
+  proj: string; // mở app lên là vào: '' = Chung, '__last' = mục mở gần nhất, hoặc tên dự án
   lastProj: string;
   font: 'nho' | 'vua' | 'lon';
   video: 'goc' | 'nhe4g' | 'nhe';
   autoSave: boolean;
   savedVids: string[];
   screen: 'live' | '1m' | 'off';
+  tab: 'phim' | 'chat'; // thẻ đang mở (nhớ lần trước; menu giữ biểu tượng "Claude" mở thẳng thẻ chat)
 };
 const PREFS = 'tiendo:prefs';
-export const DEF_PREFS: Prefs = { model: '', proj: '', lastProj: '', font: 'vua', video: 'goc', autoSave: false, savedVids: [], screen: 'live' };
+export const DEF_PREFS: Prefs = { model: '', proj: '', lastProj: '', font: 'vua', video: 'goc', autoSave: false, savedVids: [], screen: 'live', tab: 'chat' };
 let prefs: Prefs = DEF_PREFS;
 const subs = new Set<(p: Prefs) => void>();
 AsyncStorage.getItem(PREFS)

@@ -94,15 +94,22 @@ export const APPS: AppDef[] = [
   },
   {
     id: 'tiendo',
-    name: 'Tiến độ phim',
-    sub: 'Theo dõi, duyệt từ xa',
-    colors: ['#c98a2b', '#4a2e08'],
+    name: 'Claude',
+    sub: 'Chat dự án, duyệt phim',
+    colors: ['#d97757', '#8a3f22'],
+    // hình sao nhiều tia, tia dài ngắn so le
     icon: () => (
       <Svg width={40} height={40} viewBox="0 0 40 40">
-        <Rect x={6} y={11} width={28} height={20} rx={3} fill="#fff" />
-        <Path d="M6 16h28M6 26h28" stroke="#c98a2b" strokeWidth={1.6} />
-        <Path d="M10 11v5M16 11v5M22 11v5M28 11v5M10 26v5M16 26v5M22 26v5M28 26v5" stroke="#c98a2b" strokeWidth={1.4} />
-        <Path d="M17 18v6l5-3z" fill="#c98a2b" />
+        <Path
+          d={Array.from({ length: 12 }, (_, i) => {
+            const a = (i / 12) * Math.PI * 2 + 0.2;
+            const r = i % 2 ? 11 : 14.5;
+            return `M${(20 + Math.cos(a) * 3).toFixed(1)} ${(20 + Math.sin(a) * 3).toFixed(1)}L${(20 + Math.cos(a) * r).toFixed(1)} ${(20 + Math.sin(a) * r).toFixed(1)}`;
+          }).join('')}
+          stroke="#fff"
+          strokeWidth={3.4}
+          strokeLinecap="round"
+        />
       </Svg>
     ),
     Screen: TienDo,

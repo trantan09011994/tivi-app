@@ -11,7 +11,7 @@ import { G } from '../glass';
 import { Press, tap, Text, thud } from '../ui';
 import { CACHE, FONT, getPrefs, setPrefs, usePrefs, type Conn, DEF_REPO, type Film, type Gate, getRepo, getToken, loadStatus, type Msg, type Pic, picSource, screenSource, send, setRepo, setToken, type Status, type Video, videoSource } from './api';
 import * as Network from 'expo-network';
-import { DuAn } from './DuAn';
+import { DuAn, Head } from './DuAn';
 import { Md } from './md';
 import { Settings } from './CaiDat';
 
@@ -55,7 +55,6 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   const [gal, setGal] = useState<{ list: (Pic | string)[]; i: number } | null>(null);
   const [vid, setVid] = useState<Video | null>(null);
   const [sent, setSent] = useState('');
-  const [tab, setTab] = useState<'phim' | 'chat'>('phim');
   const lastLive = useRef(0);
   const lastGh = useRef(0);
   const saving = useRef(false);
@@ -143,66 +142,57 @@ export function TienDo({ onBack }: { onBack: () => void }) {
     setTimeout(() => refresh(), via === 'pc' ? 1500 : 15_000);
   };
 
-  const online = st && Date.now() / 1000 - st.at < 200;
+  const online = st && Date.now() / 1000 - st.at < (conn?.pc ? 60 : 200);
   const w = width - 32;
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top }}>
-      <View style={s.top}>
-        <TiviBack onBack={onBack} />
-        <View style={{ flex: 1, alignItems: 'center' }}>
-          <View style={[s.tabs, G.pill, { width: 200 }]}>
-            {(['phim', 'chat'] as const).map((t) => (
-              <Press key={t} label={t === 'phim' ? 'Tiến độ phim' : 'Chat dự án'} onPress={() => (tap(), setTab(t))} style={[s.tab, { minHeight: 30 }, tab === t && { backgroundColor: C.text }]}>
-                <Text style={{ fontSize: 13.5, fontWeight: '700', color: tab === t ? '#000' : C.grey }}>{t === 'phim' ? 'Phim' : 'Dự án'}</Text>
-              </Press>
-            ))}
+      {token === undefined ? null : !token || !conn ? (
+        <View style={{ flex: 1 }}>
+          <View style={s.top}>
+            <TiviBack onBack={onBack} />
+            <View style={{ flex: 1 }} />
+            <Press label="Cài đặt" onPress={() => (tap(), setSetup(true))} style={s.gear}>
+              <Text style={{ color: C.grey, fontSize: 20 }}>⚙︎</Text>
+            </Press>
           </View>
+          {!token ? <Empty icon="🔑" title="Chưa có mã GitHub" text="Bấm ⚙︎ ở góc trên để dán mã." /> : err ? <Empty icon="⚠️" title="Chưa nối được" text={err} /> : <ActivityIndicator color={C.grey} style={{ marginTop: 40 }} />}
         </View>
-        <Press label="Cài đặt Tiến độ" onPress={() => (tap(), setSetup(true))} style={s.gear}>
-          <Text style={{ color: C.grey, fontSize: 20 }}>⚙︎</Text>
-        </Press>
-      </View>
-      {tab === 'chat' ? (
-        conn ? <DuAn conn={conn} open={(list, i) => setGal({ list, i })} /> : <Text style={[s.meta, { padding: 16 }]}>Chưa nối được PC.</Text>
       ) : (
-      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }} keyboardVerticalOffset={insets.top + 44}>
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 6, paddingBottom: 24, gap: 12 }}
-          refreshControl={<RefreshControl refreshing={busy} onRefresh={() => ((lastLive.current = 0), refresh(true))} tintColor={C.grey} />}
-        >
-          {token === undefined ? null : !token ? (
-            <Empty icon="🔑" title="Chưa có mã GitHub" text="Bấm Cài đặt ở góc trên để dán mã." />
-          ) : !st || !conn ? (
-            err ? <Empty icon="⚠️" title="Chưa lấy được tiến độ" text={err} /> : <ActivityIndicator color={C.grey} style={{ marginTop: 40 }} />
-          ) : (
-            <>
-              <View style={[s.strip, G.pill]}>
-                <View style={[s.dot, { backgroundColor: online ? C.accent : C.red }]} />
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 13.5, fontWeight: '700', color: C.text }} numberOfLines={1}>{`${online ? 'PC đang chạy' : 'PC không trả lời'} · ${conn.pc ? 'nối thẳng, file gốc' : 'qua GitHub, bản nhẹ'}`}</Text>
-                  <Text style={[s.meta, { fontSize: 12 }]} numberOfLines={1}>
-                    {[`cập nhật ${ago(st.at)}`, st.pc.gpu && `GPU ${st.pc.gpu.use}% · ${st.pc.gpu.temp}°C`, st.pc.blender ? `${st.pc.blender} Blender` : '', st.pc.diskFreeGB != null && `trống ${st.pc.diskFreeGB} GB`].filter(Boolean).join(' · ')}
-                  </Text>
-                </View>
-              </View>
-              {!!err && <Text style={[s.meta, { color: C.red }]}>{err}</Text>}
-              {!!sent && <Text style={[s.meta, { color: C.accent }]}>{`✓ ${sent}`}</Text>}
-              {st.films.map((f) => (
-                <FilmCard key={f.id} f={f} w={w} conn={conn} st={st} open={(list, i) => setGal({ list, i })} play={setVid} cmd={cmd} setDraft={setDraft} font={FONT[prefs.font]} />
-              ))}
-              {!st.films.length && <Empty icon="🎬" title="Chưa có phim nào đang làm" text="Phim làm trong 3 ngày gần nhất sẽ hiện ở đây." />}
-              {!st.films.length && !!st.screen && <Screen st={st} conn={conn} w={w} open={(list, i) => setGal({ list, i })} />}
-            </>
-          )}
-        </ScrollView>
-        {!!st && !!conn && !!st.films.length && (
-          <FilmComposer f={st.films.find((f) => f.gates.some((g) => g.state === 'cho')) ?? st.films[0]} conn={conn} cmd={cmd} draft={draft} setDraft={setDraft} bottom={insets.bottom} />
-        )}
-      </KeyboardAvoidingView>
+        <DuAn
+          conn={conn}
+          open={(list, i) => setGal({ list, i })}
+          films={(st?.films ?? []).map((f) => ({ id: f.id, title: TITLES[f.id] ?? f.id, done: f.steps.filter((x) => x.state === 'done').length, wait: f.gates.find((g) => g.state === 'cho')?.id ?? null }))}
+          settings={() => setSetup(true)}
+          onBack={onBack}
+          filmView={(id, menu) => {
+            const f = st?.films.find((x) => x.id === id);
+            if (!st || !f) return <Head menu={menu} title="Phim" />;
+            return (
+              <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }} keyboardVerticalOffset={insets.top}>
+                <Head menu={menu} title={TITLES[f.id] ?? f.id} sub={online ? (conn.pc ? 'PC đang chạy · nối thẳng' : 'PC đang chạy · qua GitHub') : 'PC không trả lời'} />
+                <ScrollView
+                  keyboardShouldPersistTaps="handled"
+                  keyboardDismissMode="interactive"
+                  contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 24, gap: 12 }}
+                  refreshControl={<RefreshControl refreshing={busy} onRefresh={() => ((lastLive.current = 0), refresh(true))} tintColor={C.grey} />}
+                >
+                  <View style={[s.strip, G.pill]}>
+                    <View style={[s.dot, { backgroundColor: online ? C.accent : C.red }]} />
+                    <Text style={[s.meta, { fontSize: 12, flex: 1 }]} numberOfLines={1}>
+                      {[`cập nhật ${ago(st.at)}`, st.pc.gpu && `GPU ${st.pc.gpu.use}% · ${st.pc.gpu.temp}°C`, st.pc.blender ? `${st.pc.blender} Blender` : '', st.pc.diskFreeGB != null && `trống ${st.pc.diskFreeGB} GB`].filter(Boolean).join(' · ')}
+                    </Text>
+                  </View>
+                  {!!err && <Text style={[s.meta, { color: C.red }]}>{err}</Text>}
+                  {!!sent && <Text style={[s.meta, { color: C.accent }]}>{`✓ ${sent}`}</Text>}
+                  <FilmCard f={f} w={w} conn={conn} st={st} open={(list, i) => setGal({ list, i })} play={setVid} cmd={cmd} setDraft={setDraft} font={FONT[prefs.font]} />
+                </ScrollView>
+                <FilmComposer f={f} conn={conn} cmd={cmd} draft={draft} setDraft={setDraft} bottom={insets.bottom} />
+              </KeyboardAvoidingView>
+            );
+          }}
+        />
       )}
-      {tab === 'phim' && <EdgeBack onBack={onBack} />}
       {conn && <Gallery g={gal} conn={conn} screen={st?.screen} close={() => setGal(null)} />}
       {conn && <VideoBox v={vid} conn={conn} close={() => setVid(null)} />}
       <Settings
