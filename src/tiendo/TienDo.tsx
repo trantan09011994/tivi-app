@@ -17,6 +17,7 @@ import { KbView } from './kb';
 import { Md } from './md';
 import { Settings } from './CaiDat';
 import { DangChay } from './DangChay';
+import { choosing, GoiY } from './GoiY';
 
 // Ngăn "Tiến độ phim": xem PC đang dựng phim tới đâu (10 bước, ảnh, video, log, màn hình PC), duyệt cổng A/B/C
 // và nhắn tin kèm ảnh cho phiên dựng phim, từ xa.
@@ -161,6 +162,13 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   useEffect(() => {
     if (f && f.id !== filmId) setFilmId(f.id);
   }, [f?.id]);
+  // 4.5.6: thẻ đang mở (giữ khi đổi phim), và phim vừa ra lệnh làm: PC thêm xong là chuyển sang luôn
+  const [sec, setSec] = useState<Sec>('buoc');
+  const [newFilm, setNewFilm] = useState<string | null>(null);
+  useEffect(() => {
+    if (newFilm && films.some((x) => x.id === newFilm)) (setFilmId(newFilm), setSec('buoc'), setNewFilm(null));
+  }, [newFilm, films.map((x) => x.id).join()]);
+  const topic = st?.topics?.find(choosing);
   // gọi như hàm (không dùng <FilmsView />) để ô ghi sửa và thẻ đang mở không bị dựng lại mỗi lần cập nhật
   const FilmsView = () => (
     <KbView bottom={0}>
@@ -200,6 +208,13 @@ export function TienDo({ onBack }: { onBack: () => void }) {
                 </Press>
               ) : null;
             })}
+            {topic && f && sec !== 'goiy' && (
+              <Press label="Xem gợi ý chủ đề" onPress={() => (tap(), setSec('goiy'))} style={[s.strip, G.pill]}>
+                <View style={[s.dot, { backgroundColor: AM }]} />
+                <Text style={{ flex: 1, fontSize: 14, fontWeight: '700', color: AM }} numberOfLines={2}>{`Có ${topic.items.length} gợi ý phim mới chờ bạn chọn`}</Text>
+                <Text style={{ fontSize: 15, color: AM }}>›</Text>
+              </Press>
+            )}
             <View style={[s.strip, G.pill]}>
               <View style={[s.dot, { backgroundColor: online ? C.accent : C.red }]} />
               <Text style={[s.meta, { fontSize: 12, flex: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
@@ -209,10 +224,11 @@ export function TienDo({ onBack }: { onBack: () => void }) {
             {!!err && <Text style={[s.meta, { color: C.red }]}>{err}</Text>}
             {!!sent && <Text style={[s.meta, { color: C.accent }]}>{`✓ ${sent}`}</Text>}
             {f ? (
-              <FilmCard key={f.id} f={f} w={w} conn={conn} st={st} open={(list, i) => setGal({ list, i })} play={setVid} cmd={cmd} font={px} onLuong={setLuong} />
+              <FilmCard key={f.id} f={f} w={w} conn={conn} st={st} open={(list, i) => setGal({ list, i })} play={setVid} cmd={cmd} font={px} onLuong={setLuong} sec={sec} setSec={setSec} onPick={setNewFilm} />
             ) : (
               <>
-                <Empty icon="🎬" title="Chưa có phim nào đang làm" text="Phim làm trong 3 ngày gần nhất sẽ hiện ở đây." />
+                {!(st.topics ?? []).some(choosing) && <Empty icon="🎬" title="Chưa có phim nào đang làm" text="Phim làm trong 3 ngày gần nhất sẽ hiện ở đây." />}
+                <GoiY sets={st.topics ?? []} cmd={cmd} onPick={setNewFilm} />
                 {!!st.screen && <Screen st={st} conn={conn} w={w} open={(list, i) => setGal({ list, i })} />}
               </>
             )}
@@ -267,8 +283,8 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   );
 }
 
-type CardProps = { onLuong: (film: string) => void; f: Film; w: number; conn: Conn; st: Status; open: Open; play: (v: Video) => void; cmd: (c: Record<string, unknown>, done: string) => Promise<void>; font: number };
-type Sec = 'buoc' | 'anh' | 'video' | 'duyet' | 'luong';
+type CardProps = { onLuong: (film: string) => void; sec: Sec; setSec: (s: Sec) => void; onPick: (film: string) => void; f: Film; w: number; conn: Conn; st: Status; open: Open; play: (v: Video) => void; cmd: (c: Record<string, unknown>, done: string) => Promise<void>; font: number };
+type Sec = 'buoc' | 'anh' | 'video' | 'duyet' | 'luong' | 'goiy';
 
 const nameFilm = (x: Film) => x.title || TITLES[x.id] || x.id;
 
@@ -336,8 +352,7 @@ function Empty({ icon, title, text }: { icon: string; title: string; text: strin
   );
 }
 
-function FilmCard({ f, w, conn, st, open, play, cmd, font, onLuong }: CardProps) {
-  const [sec, setSec] = useState<Sec>('buoc');
+function FilmCard({ f, w, conn, st, open, play, cmd, font, onLuong, sec, setSec, onPick }: CardProps) {
   const done = f.steps.filter((x) => x.state === 'done').length;
   const doing = f.steps.find((x) => x.state === 'doing') ?? f.steps.find((x) => x.state === 'todo');
   const wait = f.gates.find((g) => g.state === 'cho');
@@ -348,10 +363,14 @@ function FilmCard({ f, w, conn, st, open, play, cmd, font, onLuong }: CardProps)
     { id: 'video', t: 'Video', n: f.videos?.length ?? 0 },
     { id: 'duyet', t: 'Duyệt', n: f.history?.length ?? 0 },
     { id: 'luong', t: 'Luồng' },
+    { id: 'goiy', t: 'Gợi ý', dot: choosing(st.topics?.find(choosing)) },
   ];
   const eta = f.eta && done < 10 ? `xong khoảng ${clock(f.eta.at)} (còn ${f.eta.min >= 60 ? `${Math.floor(f.eta.min / 60)} giờ ${f.eta.min % 60} phút` : `${f.eta.min} phút`})` : '';
   return (
     <View style={{ gap: 12 }}>
+      {/* thẻ Gợi ý là chuyện của phim mới: ẩn phần của phim đang xem để gợi ý hiện ngay trên cùng */}
+      {sec !== 'goiy' && (
+        <>
       <View style={[s.card, G.card, { gap: 10 }]}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
           <View style={{ flex: 1 }}>
@@ -367,6 +386,8 @@ function FilmCard({ f, w, conn, st, open, play, cmd, font, onLuong }: CardProps)
       </View>
       {wait && <GateBox f={f} g={wait} w={w} conn={conn} open={open} cmd={cmd} play={play} />}
       {f.run && done < 10 && <DangChay f={f} direct={!!conn.pc} />}
+        </>
+      )}
       <View style={[s.tabs, G.pill]}>
         {tabs.map((t) => (
           <Press key={t.id} label={t.t} onPress={() => (tap(), t.id === 'luong' ? onLuong(f.id) : setSec(t.id))} style={[s.tab, sec === t.id && { backgroundColor: 'rgba(255,255,255,0.16)' }]}>
@@ -377,6 +398,7 @@ function FilmCard({ f, w, conn, st, open, play, cmd, font, onLuong }: CardProps)
       </View>
       {sec === 'buoc' && <Steps f={f} />}
       {sec === 'duyet' && <History f={f} />}
+      {sec === 'goiy' && <GoiY sets={st.topics ?? []} cmd={cmd} onPick={onPick} />}
       {sec === 'anh' && <Pics f={f} w={w} conn={conn} open={open} />}
       {sec === 'video' && (
         <View style={{ gap: 8 }}>
@@ -1041,7 +1063,7 @@ export const s = StyleSheet.create({
   big: { minWidth: 54, alignItems: 'center', borderRadius: 12, paddingVertical: 4, paddingHorizontal: 8, backgroundColor: 'rgba(255,255,255,0.06)' },
   tabs: { flexDirection: 'row', borderRadius: 16, padding: 3 },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 13, minHeight: 38 },
-  badge: { position: 'absolute', top: 6, right: 8, width: 7, height: 7, borderRadius: 4, backgroundColor: C.accent },
+  badge: { position: 'absolute', top: 5, right: 4, width: 7, height: 7, borderRadius: 4, backgroundColor: AM },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.1)' },
   circle: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   play: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },

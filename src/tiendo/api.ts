@@ -15,6 +15,11 @@ export type Run = {
   acts: { at: number; k: string; t: string }[];
   errs: { at: number; text: string; scene: number | null; fixed: number | null }[];
 };
+// bộ gợi ý chủ đề: pick = mã phim anh chọn, other = anh muốn chủ đề khác, closed = có bộ mới hơn, got = lúc Claude trên PC đọc lệnh
+export type TopicSet = {
+  id: string; at: number; title: string; items: { film: string; name: string; text: string; best?: boolean }[];
+  pick?: string; other?: string; note?: string; pickAt?: number; got?: number; closed?: number; from?: string;
+};
 export type Gate = { id: 'A' | 'B' | 'C' | 'D'; after: number; videos?: Video[]; state: 'chua' | 'cho' | 'duyet' | 'sua'; text: string; images: (Pic | string)[]; since: string; answer: { note?: string; ok?: boolean; from?: string } };
 export type Video = { name: string; p: string; at: number; size: number; f: string | null };
 export type Msg = { id: string; at: number; from: 'anh' | 'claude'; text: string; imgs: Pic[] };
@@ -45,6 +50,7 @@ export type Status = {
   screenAt: number;
   live: boolean;
   films: Film[];
+  topics?: TopicSet[];
   events: { at: number; text: string }[];
 };
 
