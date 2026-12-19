@@ -16,6 +16,7 @@ import * as Network from 'expo-network';
 import { KbView } from './kb';
 import { Md } from './md';
 import { Settings } from './CaiDat';
+import { DangChay } from './DangChay';
 
 // Ngăn "Tiến độ phim": xem PC đang dựng phim tới đâu (10 bước, ảnh, video, log, màn hình PC), duyệt cổng A/B/C
 // và nhắn tin kèm ảnh cho phiên dựng phim, từ xa.
@@ -310,17 +311,17 @@ function FilmCard({ f, w, conn, st, open, play, cmd, font, onLuong }: CardProps)
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
           <View style={{ flex: 1 }}>
             <Text style={s.h2} numberOfLines={1}>{f.title || TITLES[f.id] || f.id}</Text>
-            <Text style={s.meta}>{doing && done < 10 ? `${f.redo ? 'Làm lại · ' : ''}Đang: ${doing.n}. ${doing.name}` : 'Đã xong cả 10 bước'}</Text>
+            <Text style={s.meta}>{done >= 10 ? 'Đã xong cả 10 bước' : f.run ? `Ghi sổ lần cuối ${ago(f.updated)}` : doing ? `${f.redo ? 'Làm lại · ' : ''}${doing.state === 'doing' ? 'Đang' : 'Tiếp theo'}: ${doing.n}. ${doing.name}` : ''}</Text>
           </View>
           <View style={s.big}>
             <Text style={{ fontSize: 20, fontWeight: '800', color: C.text }}>{done}<Text style={{ fontSize: 13, color: C.grey }}>/10</Text></Text>
           </View>
         </View>
         <View style={s.bar}><View style={{ width: `${done * 10}%`, height: '100%', backgroundColor: C.accent, borderRadius: 3 }} /></View>
-        {!!eta && <Text style={{ fontSize: 13, color: C.text }}>{`⏱ Dự kiến ${eta}`}</Text>}
-        <Text style={[s.meta, { fontSize: 12 }]}>{`Sửa lần cuối ${ago(f.updated)} · chưa tính lúc chờ duyệt`}</Text>
+        {!!eta && <Text style={{ fontSize: 13, color: C.text }}>{`⏱ Cả phim ${eta}, chưa tính lúc chờ duyệt`}</Text>}
       </View>
       {wait && <GateBox f={f} g={wait} w={w} conn={conn} open={open} cmd={cmd} play={play} />}
+      {f.run && done < 10 && <DangChay f={f} direct={!!conn.pc} />}
       <View style={[s.tabs, G.pill]}>
         {tabs.map((t) => (
           <Press key={t.id} label={t.t} onPress={() => (tap(), t.id === 'luong' ? onLuong(f.id) : setSec(t.id))} style={[s.tab, sec === t.id && { backgroundColor: 'rgba(255,255,255,0.16)' }]}>
@@ -354,32 +355,29 @@ function FilmCard({ f, w, conn, st, open, play, cmd, font, onLuong }: CardProps)
 }
 
 function Steps({ f }: { f: Film }) {
-  const [more, setMore] = useState(false);
+  const [openN, setOpenN] = useState<number | null>(null); // bước đang mở ghi chú
   return (
     <View style={[s.card, G.card, { paddingVertical: 6 }]}>
       {f.steps.map((x, i) => {
         const g = f.gates.find((y) => y.after === x.n);
-        const col = x.state === 'done' ? C.accent : x.state === 'doing' ? '#f5c451' : C.dim;
+        const doing = x.state === 'doing';
+        const col = x.state === 'done' ? C.accent : doing ? '#f5c451' : C.dim;
+        const gt = g && g.state !== 'chua' ? (g.state === 'cho' ? 'chờ duyệt' : g.state === 'duyet' ? 'đã duyệt' : 'đang sửa') : '';
         return (
-          <View key={x.n} style={[s.step, i > 0 && s.sep]}>
+          <Press key={x.n} label={`Bước ${x.n}`} onPress={() => x.note && (tap(), setOpenN(openN === x.n ? null : x.n))} style={[s.step, i > 0 && s.sep]}>
             <View style={[s.circle, { borderColor: col, backgroundColor: x.state === 'done' ? col : 'transparent' }]}>
               <Text style={{ fontSize: 11, fontWeight: '800', color: x.state === 'done' ? '#000' : col }}>{x.state === 'done' ? '✓' : x.n}</Text>
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={[s.stepT, x.state === 'todo' && { color: C.grey }]} numberOfLines={1}>{x.name}</Text>
-              {g && <Text style={{ fontSize: 12, color: g.state === 'cho' ? '#f5c451' : g.state === 'duyet' ? C.accent : g.state === 'sua' ? C.red : C.dim }}>{`Cổng ${g.id} ${g.state === 'cho' ? 'chờ duyệt' : g.state === 'duyet' ? 'đã duyệt' : g.state === 'sua' ? 'đang sửa' : 'sau bước này'}`}</Text>}
-              {more && !!x.note && <Text style={s.note}>{x.note}</Text>}
+              <Text style={[s.stepT, x.state === 'todo' && { color: C.grey }, doing && { color: '#f5c451' }]} numberOfLines={2}>{x.name}</Text>
+              {!!gt && g && <Text style={{ fontSize: 12, color: g.state === 'cho' ? '#f5c451' : g.state === 'duyet' ? C.accent : C.red }}>{`Cổng ${g.id} ${gt}`}</Text>}
+              {openN === x.n && <Text style={s.note}>{`${x.start ? `${x.start}${x.end ? `–${x.end}` : ''} · ` : ''}${x.note}`}</Text>}
             </View>
-            <View style={{ alignItems: 'flex-end' }}>
-              {!!x.start && <Text style={[s.meta, { fontSize: 12 }]}>{`${x.start}${x.end ? `–${x.end}` : ''}`}</Text>}
-              <Text style={[s.meta, { fontSize: 12, color: x.state === 'doing' ? '#f5c451' : C.grey }]}>{x.state === 'doing' ? 'đang làm' : x.min ? `${x.min} phút` : ''}</Text>
-            </View>
-          </View>
+            <Text style={[s.meta, { fontSize: 12, color: doing ? '#f5c451' : C.grey }]}>{doing ? (f.run?.idle ? 'đang nghỉ' : 'đang chạy') : x.state === 'done' && x.min && !Number.isNaN(+x.min) ? `${x.min} phút` : ''}</Text>
+          </Press>
         );
       })}
-      <Press label="Ghi chú" onPress={() => setMore(!more)} style={{ paddingVertical: 8, alignItems: 'center' }}>
-        <Text style={{ color: C.accent, fontWeight: '600', fontSize: 13 }}>{more ? 'Ẩn ghi chú' : 'Hiện ghi chú từng bước'}</Text>
-      </Press>
+      <Text style={[s.meta, { fontSize: 12, paddingVertical: 8, textAlign: 'center' }]}>Bấm vào một bước để đọc ghi chú</Text>
     </View>
   );
 }

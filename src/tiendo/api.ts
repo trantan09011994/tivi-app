@@ -7,6 +7,14 @@ import * as SecureStore from 'expo-secure-store';
 // 4.4.6: app ưu tiên đi thẳng tới PC (file gốc nguyên vẹn, video gốc, chat nhanh); PC không tới được thì đọc GitHub.
 export type Pic = { f: string; p?: string; name: string; at: number };
 export type Step = { n: number; name: string; sub: string; state: 'done' | 'doing' | 'todo'; start: string; end: string; min: string; note: string };
+// bước đang chạy (PC tính lúc app hỏi). scene đếm từ 0. errs.fixed: 0 = chưa sửa, giờ = đã sửa, null = lỗi lệnh (không biết)
+export type Run = {
+  step: number; since: number; prev: number; idle: boolean; last: number; now: number;
+  job: { kind: string; text: string; start: number; total: number; done: number[]; err: number[]; doing: { s: number; k: number; n: number }[]; frac?: number; eta?: number } | null;
+  list: { s: string; t: string }[]; listAt: number;
+  acts: { at: number; k: string; t: string }[];
+  errs: { at: number; text: string; scene: number | null; fixed: number | null }[];
+};
 export type Gate = { id: 'A' | 'B' | 'C' | 'D'; after: number; videos?: Video[]; state: 'chua' | 'cho' | 'duyet' | 'sua'; text: string; images: (Pic | string)[]; since: string; answer: { note?: string; ok?: boolean; from?: string } };
 export type Video = { name: string; p: string; at: number; size: number; f: string | null };
 export type Msg = { id: string; at: number; from: 'anh' | 'claude'; text: string; imgs: Pic[] };
@@ -26,6 +34,7 @@ export type Film = {
   videos?: Video[];
   chat?: Msg[];
   eta?: { at: number; min: number } | null;
+  run?: Run | null;
 };
 export type Status = {
   v: number;
