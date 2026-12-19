@@ -5,6 +5,7 @@ import { StyleSheet, type TextProps, type TextStyle } from 'react-native';
 import { Text as UText } from '../ui';
 import { type Conn } from './api';
 
+export const AM = '#f5c451'; // màu vàng chung: đang chạy, chờ duyệt, cần sửa
 export const SCALE = { nho: 0.9, vua: 1, lon: 1.15, rlon: 1.3 } as const;
 export const Scale = createContext(1);
 export const useScale = () => useContext(Scale);

@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, EdgeBack, TiviBack } from '../apps/kit';
 import { G } from '../glass';
 import { Press, tap, thud } from '../ui';
-import { basePx, getPc, Scale, scaled, Text, useScale } from './fs';
+import { AM, basePx, getPc, Scale, scaled, Text, useScale } from './fs';
 import { CACHE, FONT, getPrefs, setPrefs, usePrefs, type Conn, DEF_REPO, type Film, type Gate, getRepo, getToken, loadStatus, type Msg, type Pic, picSource, screenSource, send, setRepo, setToken, type Status, type Video, videoSource } from './api';
 import * as Network from 'expo-network';
 
@@ -169,7 +169,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
         <View style={{ flex: 1, alignItems: 'center', minWidth: 0 }}>
           {f ? <FilmPager films={films} id={f.id} pick={setFilmId} /> : <Text style={{ color: C.text, fontSize: 19, fontWeight: '800' }} numberOfLines={1}>Duyệt phim</Text>}
           {!!st && !!conn && (
-            <Text style={{ color: online ? C.accent : C.red, fontSize: 11.5 }} numberOfLines={1}>
+            <Text style={{ color: online ? C.accent : C.red, fontSize: 12 }} numberOfLines={1}>
               {`${online ? (conn.pc ? 'PC đang chạy · nối thẳng' : 'PC đang chạy · qua GitHub') : 'PC không trả lời'} · ${Date.now() / 1000 - st.at < 15 ? 'vừa cập nhật' : `cập nhật ${ago(st.at)}`}`}
             </Text>
           )}
@@ -194,9 +194,9 @@ export function TienDo({ onBack }: { onBack: () => void }) {
               const g = x.gates.find((y) => y.state === 'cho');
               return g ? (
                 <Press key={x.id} label={`Mở phim ${nameFilm(x)}`} onPress={() => (tap(), setFilmId(x.id))} style={[s.strip, G.pill]}>
-                  <View style={[s.dot, { backgroundColor: '#f5c451' }]} />
-                  <Text style={{ flex: 1, fontSize: 13.5, fontWeight: '700', color: '#f5c451' }} numberOfLines={2}>{`${nameFilm(x)} đang chờ duyệt cổng ${g.id}`}</Text>
-                  <Text style={{ fontSize: 15, color: '#f5c451' }}>›</Text>
+                  <View style={[s.dot, { backgroundColor: AM }]} />
+                  <Text style={{ flex: 1, fontSize: 14, fontWeight: '700', color: AM }} numberOfLines={2}>{`${nameFilm(x)} đang chờ duyệt cổng ${g.id}`}</Text>
+                  <Text style={{ fontSize: 15, color: AM }}>›</Text>
                 </Press>
               ) : null;
             })}
@@ -318,7 +318,7 @@ function FilmPager({ films, id, pick }: { films: Film[]; id: string; pick: (id: 
       {films.length > 1 && (
         <View style={{ flexDirection: 'row', gap: 6, paddingVertical: 3 }}>
           {films.map((x) => (
-            <View key={x.id} style={{ width: x.id === id ? 16 : 6, height: 6, borderRadius: 3, backgroundColor: x.gates.some((g) => g.state === 'cho') ? '#f5c451' : x.id === id ? C.accent : C.dim }} />
+            <View key={x.id} style={{ width: x.id === id ? 16 : 6, height: 6, borderRadius: 3, backgroundColor: x.gates.some((g) => g.state === 'cho') ? AM : x.id === id ? C.accent : C.dim }} />
           ))}
         </View>
       )}
@@ -386,7 +386,7 @@ function FilmCard({ f, w, conn, st, open, play, cmd, font, onLuong }: CardProps)
               <Press key={v.p} label={`Xem ${v.name}`} onPress={() => ok && play(v)} style={[s.vrow, G.pill]}>
                 <View style={[s.play, { backgroundColor: ok ? C.accent : C.line }]}><Text style={{ fontSize: 16, color: '#000' }}>▶</Text></View>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ color: C.text, fontWeight: '600' }} numberOfLines={1}>{v.name}</Text>
+                  <Text style={{ color: C.text, fontSize: 15, fontWeight: '600' }} numberOfLines={1}>{v.name}</Text>
                   <Text style={s.meta}>{`${ago(v.at)} · ${conn.pc ? `bản gốc ${mb(v.size)}` : v.f ? 'bản 720p qua GitHub' : 'đang nén bản 720p'}`}</Text>
                 </View>
               </Press>
@@ -406,7 +406,7 @@ function Steps({ f }: { f: Film }) {
       {f.steps.map((x, i) => {
         const g = f.gates.find((y) => y.after === x.n);
         const doing = x.state === 'doing';
-        const col = x.state === 'done' ? C.accent : doing ? '#f5c451' : C.dim;
+        const col = x.state === 'done' ? C.accent : doing ? AM : C.dim;
         const gt = g && g.state !== 'chua' ? (g.state === 'cho' ? 'chờ duyệt' : g.state === 'duyet' ? 'đã duyệt' : 'đang sửa') : '';
         return (
           <Press key={x.n} label={`Bước ${x.n}`} onPress={() => x.note && (tap(), setOpenN(openN === x.n ? null : x.n))} style={[s.step, i > 0 && s.sep]}>
@@ -414,11 +414,11 @@ function Steps({ f }: { f: Film }) {
               <Text style={{ fontSize: 11, fontWeight: '800', color: x.state === 'done' ? '#000' : col }}>{x.state === 'done' ? '✓' : x.n}</Text>
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={[s.stepT, x.state === 'todo' && { color: C.grey }, doing && { color: '#f5c451' }]} numberOfLines={2}>{x.name}</Text>
-              {!!gt && g && <Text style={{ fontSize: 12, color: g.state === 'cho' ? '#f5c451' : g.state === 'duyet' ? C.accent : C.red }}>{`Cổng ${g.id} ${gt}`}</Text>}
+              <Text style={[s.stepT, x.state === 'todo' && { color: C.grey }, doing && { color: AM }]} numberOfLines={2}>{x.name}</Text>
+              {!!gt && g && <Text style={{ fontSize: 12, color: g.state === 'cho' ? AM : g.state === 'duyet' ? C.accent : C.red }}>{`Cổng ${g.id} ${gt}`}</Text>}
               {openN === x.n && <Text style={s.note}>{`${x.start ? `${x.start}${x.end ? `–${x.end}` : ''} · ` : ''}${x.note}`}</Text>}
             </View>
-            <Text style={[s.meta, { fontSize: 12, color: doing ? '#f5c451' : C.grey }]}>{doing ? (f.run?.idle ? 'đang nghỉ' : 'đang chạy') : x.state === 'done' && x.min && !Number.isNaN(+x.min) ? `${x.min} phút` : ''}</Text>
+            <Text style={[s.meta, { fontSize: 12, color: doing ? AM : C.grey }]}>{doing ? (f.run?.idle ? 'đang nghỉ' : 'đang chạy') : x.state === 'done' && x.min && !Number.isNaN(+x.min) ? `${x.min} phút` : ''}</Text>
           </Press>
         );
       })}
@@ -662,14 +662,14 @@ function History({ f }: { f: Film }) {
   return (
     <View style={{ gap: 8 }}>
       {h.map((x, i) => (
-        <Press key={`${x.at}-${i}`} label={`Cổng ${x.gate}`} onPress={() => (tap(), setOpenI(openI === i ? -1 : i))} style={[s.card, G.card, { gap: 6, padding: 12 }]}>
+        <Press key={`${x.at}-${i}`} label={`Cổng ${x.gate}`} onPress={() => (tap(), setOpenI(openI === i ? -1 : i))} style={[s.card, G.card, { gap: 8 }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Text style={{ color: x.ok ? C.accent : '#f5c451', fontWeight: '800', fontSize: 15 }}>{x.ok ? '✓ Duyệt' : '✎ Sửa'}</Text>
-            <Text style={{ color: C.text, fontWeight: '700', flex: 1 }} numberOfLines={1}>{`Cổng ${x.gate}: ${GATE_NAME[x.gate] ?? ''}`}</Text>
+            <Text style={{ color: x.ok ? C.accent : AM, fontWeight: '800', fontSize: 15 }}>{x.ok ? '✓ Duyệt' : '✎ Sửa'}</Text>
+            <Text style={{ color: C.text, fontSize: 14, fontWeight: '700', flex: 1 }} numberOfLines={1}>{`Cổng ${x.gate}: ${GATE_NAME[x.gate] ?? ''}`}</Text>
             <Text style={s.meta}>{when(x.at)}</Text>
           </View>
           {!!x.note && (
-            <View style={{ borderLeftWidth: 3, borderLeftColor: x.ok ? C.accent : '#f5c451', paddingLeft: 10, gap: 2 }}>
+            <View style={{ borderLeftWidth: 3, borderLeftColor: x.ok ? C.accent : AM, paddingLeft: 10, gap: 2 }}>
               <Text style={[s.meta, { fontWeight: '700' }]}>{x.from === 'chat' ? 'Anh nhắn trong chat:' : 'Anh nhắn kèm:'}</Text>
               <Text selectable style={{ color: C.text, fontSize: 15, lineHeight: 21 }}>{x.note}</Text>
             </View>
@@ -719,11 +719,11 @@ function GateBox({ f, g, w, conn, open, cmd, play }: { f: Film; g: Gate; w: numb
   const vids = g.videos ?? [];
   const pics: (Pic | string)[] = g.images.length ? g.images : vids.length ? [] : f.images.slice(0, 4);
   const cols = g.id === 'C' && pics.length > 4 ? 3 : 2;
-  const tile = Math.floor((w - 56 - 6 * (cols - 1)) / cols);
+  const tile = Math.floor((w - 30 - 6 * (cols - 1)) / cols);
   return (
     <View style={s.gate}>
-      <Text style={[s.b, { color: '#f5c451', fontSize: 14 }]}>{`Chờ anh duyệt cổng ${g.id}: ${GATE_NAME[g.id]}${g.since ? ` · từ ${g.since}` : ''}`}</Text>
-      {!!g.text && <Text style={{ color: C.text, fontSize: 14, lineHeight: 19 }}>{g.text}</Text>}
+      <Text style={[s.b, { color: AM }]}>{`Chờ anh duyệt cổng ${g.id}: ${GATE_NAME[g.id]}${g.since ? ` · từ ${g.since}` : ''}`}</Text>
+      {!!g.text && <Text style={{ color: C.text, fontSize: 14, lineHeight: 20 }}>{g.text}</Text>}
       {g.id === 'A' && !!f.script?.text && (
         <View style={{ gap: 6 }}>
           <Press label="Đọc kịch bản đầy đủ" onPress={() => (tap(), setRead((r) => !r))} style={[s.vrow, G.pill, { paddingVertical: 9 }]}>
@@ -744,7 +744,7 @@ function GateBox({ f, g, w, conn, open, cmd, play }: { f: Film; g: Gate; w: numb
           <Press key={v.p} label={`Xem ${v.name}`} onPress={() => ok && play(v)} style={[s.vrow, G.pill]}>
             <View style={[s.play, { backgroundColor: ok ? C.accent : C.line }]}><Text style={{ fontSize: 16, color: '#000' }}>▶</Text></View>
             <View style={{ flex: 1 }}>
-              <Text style={{ color: C.text, fontWeight: '600' }} numberOfLines={1}>{v.name}</Text>
+              <Text style={{ color: C.text, fontSize: 15, fontWeight: '600' }} numberOfLines={1}>{v.name}</Text>
               <Text style={s.meta}>{ok ? `Bấm xem bản nháp · ${conn.pc ? mb(v.size) : 'bản 720p'}` : 'Đang nén bản 720p, chờ chút'}</Text>
             </View>
           </Press>
@@ -760,19 +760,19 @@ function GateBox({ f, g, w, conn, open, cmd, play }: { f: Film; g: Gate; w: numb
       </View>
       {!!pics.length && <Text style={s.meta}>Bấm ảnh để xem lớn, giữ lâu để ghi sửa cho đúng ảnh đó.</Text>}
       {/* 4.4.9: ô ghi sửa luôn có sẵn ngay trong khung duyệt */}
-      <TextInput value={note} onChangeText={setNote} placeholder="Cần sửa gì thì ghi vào đây rồi bấm Gửi sửa" placeholderTextColor={C.dim} multiline style={[s.input, { minHeight: 38, fontSize: 14, paddingVertical: 8 }]} />
+      <TextInput value={note} onChangeText={setNote} placeholder="Cần sửa gì thì ghi vào đây rồi bấm Gửi sửa" placeholderTextColor={C.dim} multiline style={[s.input, { minHeight: 44, fontSize: 15 }]} />
       {!!err && <Text style={[s.meta, { color: C.red }]}>{err}</Text>}
       {sent ? (
-        <View style={[s.btn, G.pill, { minHeight: 38, borderRadius: 11, flexDirection: 'row', gap: 8 }]}>
+        <View style={[s.btn, G.pill, { minHeight: 44, borderRadius: 13, flexDirection: 'row', gap: 8 }]}>
           <ActivityIndicator color={C.accent} />
           <Text style={{ color: C.accent, fontWeight: '700', fontSize: 15 }}>{`${sent.ok ? 'Đã gửi Duyệt' : 'Đã gửi yêu cầu sửa'} · chờ PC nhận`}</Text>
         </View>
       ) : (
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Press label="Duyệt" onPress={() => !busy && go(true)} style={[s.btn, { backgroundColor: C.accent, flex: 1, minHeight: 38, borderRadius: 11 }]}>
+        <Press label="Duyệt" onPress={() => !busy && go(true)} style={[s.btn, { backgroundColor: C.accent, flex: 1, minHeight: 44, borderRadius: 13 }]}>
           {busy ? <ActivityIndicator color="#000" /> : <Text style={{ color: '#000', fontWeight: '800', fontSize: 15 }}>Duyệt</Text>}
         </Press>
-        <Press label="Gửi sửa" onPress={() => (note.trim() ? !busy && go(false) : setErr('Ghi điều cần sửa vào ô trên trước.'))} style={[s.btn, G.pill, { flex: 1, minHeight: 38, borderRadius: 11, opacity: note.trim() ? 1 : 0.5 }]}>
+        <Press label="Gửi sửa" onPress={() => (note.trim() ? !busy && go(false) : setErr('Ghi điều cần sửa vào ô trên trước.'))} style={[s.btn, G.pill, { flex: 1, minHeight: 44, borderRadius: 13, opacity: note.trim() ? 1 : 0.5 }]}>
           <Text style={{ color: C.text, fontWeight: '700', fontSize: 15 }}>Gửi sửa</Text>
         </Press>
       </View>
@@ -1004,18 +1004,18 @@ export const s = StyleSheet.create({
   gear: { minHeight: 44, minWidth: 60, alignItems: 'flex-end', justifyContent: 'center', paddingHorizontal: 6 },
   seg: { borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 },
   h1: { fontSize: 32, fontWeight: '800' },
-  h2: { fontSize: 19, fontWeight: '800' },
+  h2: { fontSize: 17, fontWeight: '800' },
   b: { fontSize: 15, fontWeight: '700' },
   meta: { fontSize: 13, color: C.grey, lineHeight: 18 },
-  note: { fontSize: 12.5, color: C.grey, lineHeight: 17, marginTop: 2 },
-  card: { borderRadius: 18, padding: 14 },
+  note: { fontSize: 13, color: C.grey, lineHeight: 18, marginTop: 2 },
+  card: { borderRadius: 16, padding: 14 },
   dot: { width: 9, height: 9, borderRadius: 5 },
   tag: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
   bar: { height: 6, borderRadius: 3, backgroundColor: C.line, overflow: 'hidden' },
   step: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9 },
   ico: { width: 18, fontSize: 15, fontWeight: '800', textAlign: 'center', marginTop: 1 },
   stepT: { fontSize: 15, fontWeight: '600' },
-  gate: { borderRadius: 14, borderWidth: 1, borderColor: 'rgba(245,196,81,0.5)', backgroundColor: 'rgba(245,196,81,0.07)', paddingHorizontal: 11, paddingVertical: 9, gap: 7 },
+  gate: { borderRadius: 16, borderWidth: 1, borderColor: 'rgba(245,196,81,0.55)', backgroundColor: 'rgba(245,196,81,0.06)', padding: 14, gap: 10 },
   num: { position: 'absolute', left: 4, top: 4, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.7)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   btn: { minHeight: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
   round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
@@ -1026,7 +1026,7 @@ export const s = StyleSheet.create({
   newPill: { position: 'absolute', alignSelf: 'center', backgroundColor: '#6fd3a5', borderRadius: 20, paddingHorizontal: 16, paddingVertical: 9 },
   back2: { minHeight: 44, minWidth: 96, justifyContent: 'center' },
   jump: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
-  vrow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 12, padding: 10 },
+  vrow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 11 },
   bub: { maxWidth: '86%', borderRadius: 14, padding: 10, gap: 6 },
   mine: { alignSelf: 'flex-end', backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10 },
   theirs: { alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.08)' },
@@ -1037,10 +1037,10 @@ export const s = StyleSheet.create({
   cin: { color: C.text, fontSize: 16, minHeight: 26, maxHeight: 140, paddingVertical: 2, paddingHorizontal: 2 },
   cbtn: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.25)' },
   send: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
-  strip: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 },
+  strip: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 9 },
   big: { minWidth: 54, alignItems: 'center', borderRadius: 12, paddingVertical: 4, paddingHorizontal: 8, backgroundColor: 'rgba(255,255,255,0.06)' },
-  tabs: { flexDirection: 'row', borderRadius: 14, padding: 3 },
-  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 11, minHeight: 36 },
+  tabs: { flexDirection: 'row', borderRadius: 16, padding: 3 },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 13, minHeight: 38 },
   badge: { position: 'absolute', top: 6, right: 8, width: 7, height: 7, borderRadius: 4, backgroundColor: C.accent },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.1)' },
   circle: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },

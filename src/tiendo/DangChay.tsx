@@ -7,9 +7,8 @@ import { C } from '../apps/kit';
 import { G } from '../glass';
 import { Press } from '../ui';
 import { type Film, type Run } from './api';
-import { Text } from './fs';
+import { AM, Text } from './fs';
 
-const AM = '#f5c451';
 const two = (n: number) => String(n).padStart(2, '0');
 const hm = (t: number) => { const d = new Date(t * 1000); return `${two(d.getHours())}:${two(d.getMinutes())}`; };
 export const span = (s: number) => {
@@ -37,7 +36,7 @@ function Chip({ t, col, full }: { t: string; col: string; full?: boolean }) {
   );
 }
 
-const Muc = ({ t, col = C.grey }: { t: string; col?: string }) => <Text style={{ fontSize: 12, fontWeight: '700', color: col }}>{t}</Text>;
+const Muc = ({ t, col = C.grey }: { t: string; col?: string }) => <Text style={{ fontSize: 13, fontWeight: '700', color: col }}>{t}</Text>;
 
 // các lệnh của Claude ghi bằng tiếng Anh: đổi động từ đầu câu ra việc đang làm
 function viec(a: Run['acts'][number]) {
@@ -71,20 +70,20 @@ export function DangChay({ f, direct }: { f: Film; direct: boolean }) {
     <View style={[{ borderRadius: 16, padding: 14, gap: 10, borderWidth: 1 }, G.card, { borderColor: r.idle ? C.line : 'rgba(245,196,81,0.55)' }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: col }} />
-        <Text style={{ flex: 1, fontSize: 13, fontWeight: '800', color: col }}>{r.idle ? 'Đang nghỉ' : 'Đang chạy'}</Text>
+        <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: col }}>{r.idle ? 'Đang nghỉ' : 'Đang chạy'}</Text>
         {!r.idle && r.since > 0 && <Dem since={r.since} skew={skew} size={21} />}
       </View>
       <View style={{ gap: 2 }}>
-        <Text style={{ fontSize: 16, fontWeight: '700', color: C.text }}>{`Bước ${r.step}. ${step?.name ?? ''}`}</Text>
-        <Text style={{ fontSize: 12.5, color: C.grey }}>
+        <Text style={{ fontSize: 17, fontWeight: '800', color: C.text }}>{`Bước ${r.step}. ${step?.name ?? ''}`}</Text>
+        <Text style={{ fontSize: 13, color: C.grey }}>
           {[r.idle ? (r.last ? `làm lần cuối lúc ${hm(r.last)}` : 'chưa làm tiếp') : r.since ? `bắt đầu ${hm(r.since)}` : '', r.prev ? `trước đó đã làm ${span(r.prev * 60)}` : ''].filter(Boolean).join(' · ')}
         </Text>
       </View>
       {j && (
         <View style={{ gap: 7 }}>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Text style={{ flex: 1, fontSize: 14, fontWeight: '600', color: C.text }}>{j.text}{j.total ? ` · xong ${j.done.length}/${j.total} cảnh` : ''}</Text>
-            {pct != null && <Text style={{ fontSize: 14, fontWeight: '800', color: AM }}>{`${pct}%`}</Text>}
+            <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: C.text }}>{j.text}{j.total ? ` · xong ${j.done.length}/${j.total} cảnh` : ''}</Text>
+            {pct != null && <Text style={{ fontSize: 15, fontWeight: '800', color: AM }}>{`${pct}%`}</Text>}
           </View>
           {pct != null && (
             <View style={{ height: 6, borderRadius: 3, backgroundColor: C.line, overflow: 'hidden' }}>
@@ -107,8 +106,8 @@ export function DangChay({ f, direct }: { f: Film; direct: boolean }) {
         <Press label="Lỗi" onPress={() => setAll(!all)} style={{ gap: 4 }}>
           <Muc t={bad.length ? `Lỗi chưa sửa: ${bad.length}` : 'Lỗi đã gặp'} col={bad.length ? C.red : C.grey} />
           {errs.map((x, i) => (
-            <Text key={i} numberOfLines={all ? undefined : 2} style={{ fontSize: 13, color: C.text }}>
-              <Text style={{ fontSize: 13, fontWeight: '700', color: x.fixed ? C.accent : x.fixed === 0 ? C.red : C.grey }}>{x.fixed ? `✓ Đã sửa ${hm(x.fixed)} ` : `${hm(x.at)} `}</Text>
+            <Text key={i} numberOfLines={all ? undefined : 2} style={{ fontSize: 14, lineHeight: 20, color: C.text }}>
+              <Text style={{ fontSize: 14, fontWeight: '700', color: x.fixed ? C.accent : x.fixed === 0 ? C.red : C.grey }}>{x.fixed ? `✓ Đã sửa ${hm(x.fixed)} ` : `${hm(x.at)} `}</Text>
               {x.scene != null ? `Cảnh ${x.scene + 1}: ` : ''}{x.text}
             </Text>
           ))}
@@ -118,13 +117,13 @@ export function DangChay({ f, direct }: { f: Film; direct: boolean }) {
       {now.length > 0 && (
         <View style={{ gap: 4 }}>
           <Muc t={r.idle ? 'Đang làm dở' : 'Đang làm, đang sửa'} />
-          {now.map((x, i) => <Text key={i} style={{ fontSize: 13.5, lineHeight: 19, color: C.text }}>{`• ${x.t}`}</Text>)}
+          {now.map((x, i) => <Text key={i} style={{ fontSize: 14, lineHeight: 20, color: C.text }}>{`• ${x.t}`}</Text>)}
         </View>
       )}
       {next && (
         <View style={{ gap: 4 }}>
           <Muc t="Tiếp theo" />
-          <Text style={{ fontSize: 13, lineHeight: 18, color: C.grey }} numberOfLines={3}>{next.t}</Text>
+          <Text style={{ fontSize: 14, lineHeight: 20, color: C.grey }} numberOfLines={3}>{next.t}</Text>
         </View>
       )}
       {!r.idle && act && <Text style={{ fontSize: 12, color: C.grey }}>{`Việc mới nhất lúc ${hm(act.at)}: ${viec(act)}`}</Text>}
