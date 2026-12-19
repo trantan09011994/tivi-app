@@ -142,7 +142,15 @@ export function DangChay({ f, conn, cmd, many, nameOf }: { f: Film; conn: Conn; 
           )}
         </View>
       )}
-      {!!f.dk?.cho && <Text style={{ fontSize: 13, lineHeight: 18, color: AM }}>{`Đang nhường máy cho phim ${nameOf(f.dk.cho)}, phim đó render xong là tự chạy tiếp.`}</Text>}
+      {f.doi ? (
+        <View style={{ borderRadius: 11, padding: 10, gap: 2, backgroundColor: 'rgba(245,196,81,0.12)' }}>
+          <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '700', color: AM }}>{`${f.doi.ly === 'uu' ? 'Đang nhường phim được ưu tiên' : 'Đang chờ card đồ họa'} · đã chờ ${span(r.now - f.doi.tu)}`}</Text>
+          <Text style={{ fontSize: 13, lineHeight: 18, color: C.text }}>
+            {`Phim ${nameOf(f.doi.film)} đang dùng${f.doi.text ? `: ${f.doi.text}` : ''}${f.doi.den > r.now ? `, tới khoảng ${hm(f.doi.den)}` : ''}. ${f.doi.ly === 'uu' ? 'Phim đó render xong là phim này tự chạy tiếp.' : 'Việc không cần card vẫn làm tiếp.'}`}
+          </Text>
+        </View>
+      ) : !!f.dk?.cho && <Text style={{ fontSize: 13, lineHeight: 18, color: AM }}>{`Đang nhường máy cho phim ${nameOf(f.dk.cho)}, phim đó render xong là tự chạy tiếp.`}</Text>}
+      {!!f.giu?.length && <Text style={{ fontSize: 13, lineHeight: 18, color: AM }}>{`Vì ưu tiên phim này nên render của phim ${f.giu.map(nameOf).join(', ')} đang phải đứng chờ.`}</Text>}
       <DieuKhien f={f} cmd={cmd} many={many} />
       {!!f.hinh?.length && <KhungHinh film={f.id} hinh={f.hinh} conn={conn} />}
       {r.errs.length > 0 && (

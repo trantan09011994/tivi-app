@@ -18,6 +18,7 @@ import { Md } from './md';
 import { Settings } from './CaiDat';
 import { DangChay } from './DangChay';
 import { choosing, GoiY, TuMoPhim } from './GoiY';
+import { BangCanh } from './BangCanh';
 import { KhungHinh } from './KhungHinh';
 import { rungKhiCoViec } from './rung';
 
@@ -420,6 +421,7 @@ function FilmCard({ f, w, conn, st, open, play, cmd, font, onLuong, sec, setSec,
       {wait && <GateBox f={f} g={wait} w={w} conn={conn} open={open} cmd={cmd} play={play} />}
       <TuMoPhim film={f.id} tu={st.tu} cmd={cmd} />
       {f.run && done < 10 && <DangChay f={sec === 'video' ? { ...f, hinh: undefined } : f} conn={conn} cmd={cmd} many={st.films.filter((x) => x.steps.some((y) => y.state !== 'done')).length > 1} nameOf={(id) => { const x = st.films.find((y) => y.id === id); return x ? nameFilm(x) : id; }} />}
+        {sec === 'buoc' && !!f.bang?.rows.length && <BangCanh b={f.bang} />}
         </>
       )}
       <View style={[s.tabs, G.pill]}>

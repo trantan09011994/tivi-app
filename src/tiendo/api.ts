@@ -26,6 +26,10 @@ export type Idea = { id: string; at: number; text: string; state: 'nghi' | 'xong
 export type Gate = { id: 'A' | 'B' | 'C' | 'D'; after: number; videos?: Video[]; state: 'chua' | 'cho' | 'duyet' | 'sua'; text: string; images: (Pic | string)[]; since: string; answer: { note?: string; ok?: boolean; from?: string } };
 export type Video = { name: string; p: string; at: number; size: number; f: string | null };
 export type Msg = { id: string; at: number; from: 'anh' | 'claude'; text: string; imgs: Pic[] };
+// 4.6.0: giờ render từng cảnh; dung = số giây dựng cảnh trước khung đầu, con = số giây ước còn lại
+export type Bang = { kind: string; text: string; at: number; rows: { s: number; st: 'xong' | 'chay' | 'loi' | 'doi'; k: number; n: number; giay: number; dung?: number; con?: number }[] };
+// 4.6.0: phim đang chờ gì: uu = nhường phim được ưu tiên, card = chờ card đồ họa phim khác đang dùng; den = giờ phim kia render xong
+export type Doi = { ly: 'uu' | 'card'; film: string; text: string; den: number; tu: number };
 export type Film = {
   title?: string;
   redo?: boolean;
@@ -44,6 +48,9 @@ export type Film = {
   eta?: { at: number; min: number } | null;
   run?: Run | null;
   hinh?: Hinh[];
+  bang?: Bang | null;
+  doi?: Doi | null;
+  giu?: string[]; // phim này đang được ưu tiên nên các phim kia bị giữ lại
   dk?: { dung: boolean; uu: boolean; cho: string }; // tạm dừng, ưu tiên, đang nhường phim nào
   claude?: { s: 'lam' | 'cho' | 'nghi' | 'tat' | ''; last: number };
 };
