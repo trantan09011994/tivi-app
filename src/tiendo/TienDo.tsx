@@ -1000,7 +1000,7 @@ function VideoInner({ v, conn, close }: { v: Video; conn: Conn; close: () => voi
 }
 
 export const s = StyleSheet.create({
-  top: { height: 52, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12 },
+  top: { minHeight: 60, paddingBottom: 6, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12 },
   gear: { minHeight: 44, minWidth: 60, alignItems: 'flex-end', justifyContent: 'center', paddingHorizontal: 6 },
   seg: { borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 },
   h1: { fontSize: 32, fontWeight: '800' },
