@@ -61,7 +61,6 @@ export type Status = {
   hang?: { n: number; items: { film: string; name: string; text: string; note?: string; at: number }[] }; // hàng chờ chủ đề
   // PC tự mở Claude khi lệnh không ai nhận (mức nhẹ: nghiên cứu + kịch bản, dừng ở cổng A)
   tu?: { on: boolean; films: Record<string, { s: 'chay' | 'cho' | 'duyet' | 'loi' | 'dung'; start: number; err: string; got: boolean }> };
-  bao?: { on: boolean; topic: string; err: string; last: number }; // báo về điện thoại qua app ntfy
   events: { at: number; text: string }[];
 };
 
@@ -214,12 +213,13 @@ export type Prefs = {
   fontPx?: number; // 4.5.4: cỡ chữ cụ thể 12–26 (cỡ chữ chính); có thì thay cho font
   video: 'goc' | 'nhe4g' | 'nhe';
   autoSave: boolean;
+  rung: boolean; // rung khi có việc mới lúc app đang mở
   savedVids: string[];
   screen: 'live' | '1m' | 'off';
   tab: 'phim' | 'chat'; // thẻ đang mở (nhớ lần trước; menu giữ biểu tượng "Claude" mở thẳng thẻ chat)
 };
 const PREFS = 'tiendo:prefs';
-export const DEF_PREFS: Prefs = { model: '', proj: '', lastProj: '', font: 'vua', video: 'goc', autoSave: false, savedVids: [], screen: 'live', tab: 'chat' };
+export const DEF_PREFS: Prefs = { model: '', proj: '', lastProj: '', font: 'vua', video: 'goc', autoSave: false, rung: true, savedVids: [], screen: 'live', tab: 'chat' };
 let prefs: Prefs = DEF_PREFS;
 const subs = new Set<(p: Prefs) => void>();
 AsyncStorage.getItem(PREFS)

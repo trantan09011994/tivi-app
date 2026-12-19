@@ -19,6 +19,7 @@ import { Settings } from './CaiDat';
 import { DangChay } from './DangChay';
 import { choosing, GoiY, TuMoPhim } from './GoiY';
 import { KhungHinh } from './KhungHinh';
+import { rungKhiCoViec } from './rung';
 
 // Ngăn "Tiến độ phim": xem PC đang dựng phim tới đâu (10 bước, ảnh, video, log, màn hình PC), duyệt cổng A/B/C
 // và nhắn tin kèm ảnh cho phiên dựng phim, từ xa.
@@ -126,6 +127,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
       }
       AsyncStorage.setItem(CACHE, JSON.stringify(s)).catch(() => {});
       autoSave(s, c);
+      rungKhiCoViec(s).catch(() => {});
     } catch (e) {
       setErr(String((e as Error).message || e));
     } finally {
@@ -270,8 +272,6 @@ export function TienDo({ onBack }: { onBack: () => void }) {
         repo={repo}
         token={token ?? ''}
         conn={conn}
-        bao={st?.bao}
-        cmd={cmd}
         videos={(st?.films ?? []).flatMap((f) => f.videos ?? []).map((v) => `${v.p}|${v.at}`)}
         close={() => setSetup(false)}
         save={async (t, r) => {
