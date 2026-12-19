@@ -7,6 +7,8 @@ import * as SecureStore from 'expo-secure-store';
 // 4.4.6: app ưu tiên đi thẳng tới PC (file gốc nguyên vẹn, video gốc, chat nhanh); PC không tới được thì đọc GitHub.
 export type Pic = { f: string; p?: string; name: string; at: number };
 export type Step = { n: number; name: string; sub: string; state: 'done' | 'doing' | 'todo'; start: string; end: string; min: string; note: string };
+// khung hình đã render của một cảnh: k/n khung, ink = đã lên viền đen, v = lượt render
+export type Hinh = { s: number; k: number; n: number; ink: boolean; v: number };
 // bước đang chạy (PC tính lúc app hỏi). scene đếm từ 0. errs.fixed: 0 = chưa sửa, giờ = đã sửa, null = lỗi lệnh (không biết)
 export type Run = {
   step: number; since: number; prev: number; idle: boolean; last: number; now: number;
@@ -41,6 +43,8 @@ export type Film = {
   chat?: Msg[];
   eta?: { at: number; min: number } | null;
   run?: Run | null;
+  hinh?: Hinh[];
+  claude?: { s: 'lam' | 'cho' | 'nghi' | 'tat' | ''; last: number };
 };
 export type Status = {
   v: number;
@@ -53,11 +57,25 @@ export type Status = {
   films: Film[];
   topics?: TopicSet[];
   idea?: Idea | null;
+  bao?: { on: boolean; topic: string; err: string; last: number }; // báo về điện thoại qua app ntfy
   events: { at: number; text: string }[];
 };
 
 const TOKEN = 'tiendo-token';
 const REPO = 'tiendo:repo';
+// bấm vào thông báo: xemtivi://tiendo?film=<mã phim> mở đúng phim đó
+let wantFilm = '';
+const wantSubs = new Set<() => void>();
+export function filmLink(u?: string | null) {
+  const m = u?.match(/^xemtivi:\/\/tiendo\/?(?:\?film=([a-z0-9_-]{1,40}))?$/i);
+  if (!m) return false;
+  wantFilm = m[1] ?? '';
+  wantSubs.forEach((f) => f());
+  return true;
+}
+export const takeFilm = () => { const f = wantFilm; wantFilm = ''; return f; };
+export const onFilmLink = (f: () => void) => (wantSubs.add(f), () => void wantSubs.delete(f));
+
 export const DEF_REPO = 'trantan09011994/phim-tiendo';
 
 export const getToken = () => SecureStore.getItemAsync(TOKEN).catch(() => null);
@@ -77,6 +95,7 @@ const pathOf = (x: Pic | string) => (typeof x === 'string' ? { f: x } : x);
 export function picSource(c: Conn, x: Pic | string, thumb = false) {
   const it = pathOf(x) as Pic;
   if (/^https?:/.test(it.f)) return { uri: it.f };
+  if (c.pc && thumb && it.f) return screenSource(c, it.f); // ảnh nhỏ lấy thẳng từ PC, khỏi chờ đẩy lên GitHub
   if (c.pc && it.p && !thumb) return { uri: `${c.pc.url}/f?p=${encodeURIComponent(it.p)}&k=${encodeURIComponent(c.pc.key)}` };
   return { uri: `${api(c.repo, it.f)}?ref=data`, headers: headers(c.token) };
 }

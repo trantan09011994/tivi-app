@@ -6,7 +6,8 @@ import { View } from 'react-native';
 import { C } from '../apps/kit';
 import { G } from '../glass';
 import { Press } from '../ui';
-import { type Film, type Run } from './api';
+import { type Conn, type Film, type Run } from './api';
+import { KhungHinh } from './KhungHinh';
 import { AM, Text } from './fs';
 
 const two = (n: number) => String(n).padStart(2, '0');
@@ -48,7 +49,8 @@ function viec(a: Run['acts'][number]) {
   return 'Đọc, soát mã và kết quả';
 }
 
-export function DangChay({ f, direct }: { f: Film; direct: boolean }) {
+export function DangChay({ f, conn }: { f: Film; conn: Conn }) {
+  const direct = !!conn.pc;
   const r = f.run as Run; // chỉ gọi khi có run
   const [all, setAll] = useState(false);
   // lệch giờ giữa điện thoại và PC; qua GitHub thì dữ liệu cũ vài chục giây nên dùng giờ điện thoại
@@ -102,6 +104,7 @@ export function DangChay({ f, direct }: { f: Film; direct: boolean }) {
           )}
         </View>
       )}
+      {!!f.hinh?.length && <KhungHinh film={f.id} hinh={f.hinh} conn={conn} />}
       {r.errs.length > 0 && (
         <Press label="Lỗi" onPress={() => setAll(!all)} style={{ gap: 4 }}>
           <Muc t={bad.length ? `Lỗi chưa sửa: ${bad.length}` : 'Lỗi đã gặp'} col={bad.length ? C.red : C.grey} />

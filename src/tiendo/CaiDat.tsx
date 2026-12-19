@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Linking, Modal, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { C } from '../apps/kit';
 import { G } from '../glass';
 import { Press, tap } from '../ui';
 import { basePx, Text } from './fs';
-import { checkConn, type Conn, DEF_REPO, type Prefs, setPrefs, usePrefs } from './api';
+import { checkConn, type Conn, DEF_REPO, type Prefs, type Status, setPrefs, usePrefs } from './api';
 import { s } from './TienDo';
 
 // Cài đặt Tiến độ phim (4.4.7): 8 mục anh chọn.
@@ -45,8 +46,8 @@ function Row({ t, children, first }: { t: string; children?: React.ReactNode; fi
   );
 }
 
-export function Settings({ shown, repo, token, conn, videos, close, save }: {
-  shown: boolean; repo: string; token: string; conn: Conn | null; videos: string[]; close: () => void; save: (token: string | null, repo: string) => Promise<void>;
+export function Settings({ shown, repo, token, conn, bao, cmd, videos, close, save }: {
+  shown: boolean; repo: string; token: string; conn: Conn | null; bao?: Status['bao']; cmd: (c: Record<string, unknown>, done: string) => Promise<void>; videos: string[]; close: () => void; save: (token: string | null, repo: string) => Promise<void>;
 }) {
   const p = usePrefs();
   const [t, setT] = useState('');
@@ -95,6 +96,9 @@ export function Settings({ shown, repo, token, conn, videos, close, save }: {
           </View>
           <Seg<Prefs['font']> items={[['nho', 'Nhỏ 14'], ['vua', 'Vừa 16'], ['lon', 'Lớn 18'], ['rlon', 'Rất lớn 21']]} value={p.fontPx == null ? p.font : ('' as Prefs['font'])} pick={(v) => setPrefs({ font: v, fontPx: undefined })} />
 
+          <Head t="THÔNG BÁO" />
+          <Bao bao={bao} cmd={cmd} />
+
           <Head t="XEM PHIM" />
           <Text style={st.sub}>Video</Text>
           <Seg<Prefs['video']> items={[['goc', 'Luôn file gốc'], ['nhe4g', 'Bản nhẹ khi 4G'], ['nhe', 'Luôn bản nhẹ']]} value={p.video} pick={(v) => setPrefs({ video: v })} />
@@ -139,6 +143,37 @@ export function Settings({ shown, repo, token, conn, videos, close, save }: {
         </ScrollView>
       </KeyboardAvoidingView>
     </Modal>
+  );
+}
+
+/** 4.5.7: báo về điện thoại. App cài bằng Apple ID miễn phí không được nhận thông báo đẩy, nên đi nhờ app ntfy trên App Store. */
+function Bao({ bao, cmd }: { bao?: Status['bao']; cmd: (c: Record<string, unknown>, done: string) => Promise<void> }) {
+  const [want, setWant] = useState<boolean | null>(null); // vừa gạt, chờ PC báo lại
+  const [m, setM] = useState('');
+  useEffect(() => setWant(null), [bao?.on]);
+  const on = want ?? !!bao?.on;
+  const run = (c: Record<string, unknown>, done: string) => { setM(''); cmd(c, done).then(() => setM(done)).catch((e) => (setWant(null), setM(String((e as Error).message || e)))); };
+  const B = ({ t, go }: { t: string; go: () => void }) => (
+    <Press label={t} onPress={() => (tap(), go())} style={[s.btn, G.pill, { minHeight: 44 }]}><Text style={{ color: C.text, fontWeight: '700', fontSize: 15 }}>{t}</Text></Press>
+  );
+  return (
+    <View style={{ gap: 8 }}>
+      <View style={[s.card, G.card, { paddingVertical: 2 }]}>
+        <Row t="Báo khi chờ duyệt, lỗi, xong phim" first>
+          <Switch value={on} disabled={!bao} onValueChange={(v) => (setWant(v), run({ type: 'bao', on: v }, v ? 'Đã bật trên PC.' : 'Đã tắt trên PC.'))} trackColor={{ true: C.accent }} />
+        </Row>
+      </View>
+      <Hint t="Tin đi qua app ntfy (miễn phí, có trên App Store) và máy chủ ntfy.sh, chỉ gồm tên phim và việc cần làm. Tên kênh là chuỗi ngẫu nhiên, đừng đưa cho ai." />
+      {on && !!bao?.topic && (
+        <>
+          <B t="1. Cài app ntfy" go={() => void Linking.openURL('https://apps.apple.com/app/id1625396347').catch(() => setM('Không mở được App Store.'))} />
+          <B t="2. Chép tên kênh" go={() => void Clipboard.setStringAsync(bao.topic).then(() => setM('Đã chép. Mở ntfy, bấm dấu +, dán vào ô tên kênh rồi bấm Subscribe.'))} />
+          <B t="3. Gửi thử" go={() => run({ type: 'bao', test: true }, 'Đã gửi thử, điện thoại sẽ báo trong ít giây.')} />
+          {!!bao.err && <Text style={[s.meta, { color: C.red }]}>{`Gửi chưa được: ${bao.err}`}</Text>}
+        </>
+      )}
+      {!!m && <Text style={[s.meta, { color: C.accent }]}>{m}</Text>}
+    </View>
   );
 }
 

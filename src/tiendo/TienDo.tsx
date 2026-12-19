@@ -10,7 +10,7 @@ import { C, EdgeBack, TiviBack } from '../apps/kit';
 import { G } from '../glass';
 import { Press, tap, thud } from '../ui';
 import { AM, basePx, getPc, Scale, scaled, Text, useScale } from './fs';
-import { CACHE, FONT, getPrefs, setPrefs, usePrefs, type Conn, DEF_REPO, type Film, type Gate, getRepo, getToken, loadStatus, type Msg, type Pic, picSource, screenSource, send, setRepo, setToken, type Status, type Video, videoSource } from './api';
+import { CACHE, FONT, getPrefs, setPrefs, usePrefs, type Conn, DEF_REPO, type Film, type Gate, getRepo, getToken, loadStatus, onFilmLink, takeFilm, type Msg, type Pic, picSource, screenSource, send, setRepo, setToken, type Status, type Video, videoSource } from './api';
 import * as Network from 'expo-network';
 
 import { KbView } from './kb';
@@ -168,6 +168,12 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   useEffect(() => {
     if (newFilm && films.some((x) => x.id === newFilm)) (setFilmId(newFilm), setSec('buoc'), setNewFilm(null));
   }, [newFilm, films.map((x) => x.id).join()]);
+  // 4.5.7: mở từ thông báo thì sang đúng phim đó
+  useEffect(() => {
+    const go = () => { const x = takeFilm(); if (x) (setFilmId(x), setSec('buoc')); };
+    go();
+    return onFilmLink(go);
+  }, []);
   const topic = st?.topics?.find(choosing);
   // gọi như hàm (không dùng <FilmsView />) để ô ghi sửa và thẻ đang mở không bị dựng lại mỗi lần cập nhật
   const FilmsView = () => (
@@ -178,7 +184,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
           {f ? <FilmPager films={films} id={f.id} pick={setFilmId} /> : <Text style={{ color: C.text, fontSize: 19, fontWeight: '800' }} numberOfLines={1}>Duyệt phim</Text>}
           {!!st && !!conn && (
             <Text style={{ color: online ? C.accent : C.red, fontSize: 12 }} numberOfLines={1}>
-              {`${online ? (conn.pc ? 'PC đang chạy · nối thẳng' : 'PC đang chạy · qua GitHub') : 'PC không trả lời'} · ${Date.now() / 1000 - st.at < 15 ? 'vừa cập nhật' : `cập nhật ${ago(st.at)}`}`}
+              {`${online ? '' : 'PC không trả lời · '}${Date.now() / 1000 - st.at < 15 ? 'vừa cập nhật' : `cập nhật ${ago(st.at)}`}`}
             </Text>
           )}
         </View>
@@ -215,9 +221,9 @@ export function TienDo({ onBack }: { onBack: () => void }) {
                 <Text style={{ fontSize: 15, color: AM }}>›</Text>
               </Press>
             )}
-            <View style={[s.strip, G.pill]}>
-              <View style={[s.dot, { backgroundColor: online ? C.accent : C.red }]} />
-              <Text style={[s.meta, { fontSize: 12, flex: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+            <View style={[s.strip, G.pill, { flexDirection: 'column', alignItems: 'stretch', gap: 5 }]}>
+              <Den st={st} f={f} online={!!online} direct={!!conn.pc} />
+              <Text style={[s.meta, { fontSize: 12 }]} numberOfLines={2}>
                 {[st.pc.gpu && `GPU ${st.pc.gpu.use}% ${st.pc.gpu.temp}°C`, st.pc.gpu && `VRAM ${Math.round(st.pc.gpu.mem / 1024)}/${Math.round(st.pc.gpu.memTotal / 1024)}G`, st.pc.cpu != null && `CPU ${st.pc.cpu}%`, st.pc.ram && `RAM ${st.pc.ram[0]}/${st.pc.ram[1]}G`, st.pc.blender ? `${st.pc.blender} Blender` : '', st.pc.diskFreeGB != null && `ổ ${Math.round(st.pc.diskFreeGB)}G`].filter(Boolean).join(' · ') || 'PC'}
               </Text>
             </View>
@@ -263,6 +269,8 @@ export function TienDo({ onBack }: { onBack: () => void }) {
         repo={repo}
         token={token ?? ''}
         conn={conn}
+        bao={st?.bao}
+        cmd={cmd}
         videos={(st?.films ?? []).flatMap((f) => f.videos ?? []).map((v) => `${v.p}|${v.at}`)}
         close={() => setSetup(false)}
         save={async (t, r) => {
@@ -280,6 +288,31 @@ export function TienDo({ onBack }: { onBack: () => void }) {
       })()}
     </View>
     </Scale.Provider>
+  );
+}
+
+/** 4.5.7: đèn báo PC, đường truyền và phiên Claude của phim đang xem. Xanh = chạy, vàng = chờ bạn hoặc chạy đường chậm, xám = nghỉ, đỏ = tắt. */
+function Den({ st, f, online, direct }: { st: Status; f?: Film; online: boolean; direct: boolean }) {
+  const c = f?.claude;
+  const claude: [string, string] = !online || !c?.s ? ['Claude: chưa rõ', C.grey]
+    : c.s === 'lam' ? ['Claude đang làm', C.accent]
+    : c.s === 'cho' ? ['Claude chờ bạn duyệt', AM]
+    : c.s === 'tat' ? ['Claude chưa mở', C.red]
+    : ['Claude đang nghỉ', C.grey];
+  const ds: [string, string][] = [
+    online ? ['PC bật', C.accent] : [`PC mất tín hiệu ${ago(st.at)}`, C.red],
+    ...(online ? [(direct ? ['Nối thẳng', C.accent] : ['Qua GitHub, chậm hơn', AM]) as [string, string]] : []),
+    claude,
+  ];
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 3 }}>
+      {ds.map(([t, col]) => (
+        <View key={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <View style={[s.dot, { backgroundColor: col }]} />
+          <Text style={{ fontSize: 13, fontWeight: '700', color: col === C.grey ? C.grey : C.text }}>{t}</Text>
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -385,7 +418,7 @@ function FilmCard({ f, w, conn, st, open, play, cmd, font, onLuong, sec, setSec,
         {!!eta && <Text style={{ fontSize: 13, color: C.text }}>{`⏱ Cả phim ${eta}, chưa tính lúc chờ duyệt`}</Text>}
       </View>
       {wait && <GateBox f={f} g={wait} w={w} conn={conn} open={open} cmd={cmd} play={play} />}
-      {f.run && done < 10 && <DangChay f={f} direct={!!conn.pc} />}
+      {f.run && done < 10 && <DangChay f={f} conn={conn} />}
         </>
       )}
       <View style={[s.tabs, G.pill]}>

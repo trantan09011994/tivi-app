@@ -35,6 +35,7 @@ function autoSweep() {
     } catch {}
   }, 1500);
 }
+import { filmLink } from './src/tiendo/api';
 import { isSendUrl, pushSend, pushShared, sendDir, sharedOf } from './src/taivideo/inbox';
 import { followDevice, pin, turn } from './src/turn';
 import { Icon, Press, Text } from './src/ui';
@@ -194,6 +195,7 @@ function Root() {
     const qa = QuickActions.addListener(go);
     sendDir();
     const url = (u?: string | null) => {
+      if (filmLink(u)) return void openApp('tiendo');
       if (isSendUrl(u)) return void (pushSend(), openApp('taivideo'));
       const t = sharedOf(u);
       if (t === null) return;
