@@ -154,8 +154,9 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   const w = width - 32;
 
   // 4.4.9: anh bỏ phần chat; ngăn này chỉ còn xem trước ảnh, video và duyệt cảnh.
-  const films = st?.films ?? [];
-  const f = films.find((x) => x.id === filmId) ?? films.find((x) => x.gates.some((g) => g.state === 'cho')) ?? films[0];
+  // thứ tự cố định theo lúc bắt đầu (PC xếp theo lần sửa cuối, để vậy thì trang tiêu đề nhảy chỗ khi đang kéo)
+  const films = [...(st?.films ?? [])].sort((a, b) => b.started - a.started || a.id.localeCompare(b.id));
+  const f = films.find((x) => x.id === filmId) ?? films.find((x) => x.gates.some((g) => g.state === 'cho')) ?? films.find((x) => x.run && !x.run.idle) ?? films.find((x) => x.steps.some((y) => y.state !== 'done')) ?? films[0];
   // 4.5.2: phim tự chọn lúc mở thì giữ luôn, duyệt xong không bị nhảy sang phim khác
   useEffect(() => {
     if (f && f.id !== filmId) setFilmId(f.id);
@@ -166,7 +167,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
       <View style={s.top}>
         <TiviBack onBack={onBack} big />
         <View style={{ flex: 1, alignItems: 'center', minWidth: 0 }}>
-          <Text style={{ color: C.text, fontSize: 19, fontWeight: '800' }} numberOfLines={1}>{f ? f.title || TITLES[f.id] || f.id : 'Duyệt phim'}</Text>
+          {f ? <FilmPager films={films} id={f.id} pick={setFilmId} /> : <Text style={{ color: C.text, fontSize: 19, fontWeight: '800' }} numberOfLines={1}>Duyệt phim</Text>}
           {!!st && !!conn && (
             <Text style={{ color: online ? C.accent : C.red, fontSize: 11.5 }} numberOfLines={1}>
               {`${online ? (conn.pc ? 'PC đang chạy · nối thẳng' : 'PC đang chạy · qua GitHub') : 'PC không trả lời'} · ${Date.now() / 1000 - st.at < 15 ? 'vừa cập nhật' : `cập nhật ${ago(st.at)}`}`}
@@ -188,29 +189,17 @@ export function TienDo({ onBack }: { onBack: () => void }) {
           <ActivityIndicator color={C.grey} style={{ marginTop: 40 }} />
         ) : (
           <>
-            {/* 4.5.1: nhiều phim dựng song song: mỗi phim một thẻ nhỏ (tên, bước, thanh tiến độ, cổng đang chờ), bấm để chuyển */}
-            {films.length > 1 && (() => {
-              const k = scale;
-              const cards = films.map((x) => {
-                const on = x.id === f?.id;
-                const g = x.gates.find((y) => y.state === 'cho');
-                const done = x.steps.filter((y) => y.state === 'done').length;
-                return (
-                  <Press key={x.id} label={`Mở phim ${x.title || TITLES[x.id] || x.id}`} onPress={() => (tap(), setFilmId(x.id))} style={[s.fcard, G.card, films.length <= 3 ? { flex: on ? 1.8 : 1 } : { width: on ? 190 : 120 }, on && { borderColor: C.accent, borderWidth: 1.5 }]}>
-                    {/* 4.5.1: thẻ nhỏ, tên dài thì chạy chữ như tên kênh Tivi */}
-                    <Text style={{ color: on ? C.text : C.grey, fontSize: on ? 18 : 15, fontWeight: '700', lineHeight: (on ? 22 : 19) }} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>{x.title || TITLES[x.id] || x.id}</Text>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                      <View style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: C.line }}>
-                        <View style={{ height: 3, borderRadius: 2, width: `${done * 10}%`, backgroundColor: g ? '#f5c451' : C.accent }} />
-                      </View>
-                      <Text style={{ fontSize: on ? 14 : 13, fontWeight: '700', color: C.grey }}>{`${done}/10`}</Text>
-                      {!!g && <Text style={{ fontSize: on ? 14 : 13, fontWeight: '800', color: '#f5c451' }}>{`● ${g.id}`}</Text>}
-                    </View>
-                  </Press>
-                );
-              });
-              return films.length <= 3 ? <View style={{ flexDirection: 'row', gap: 8 }}>{cards}</View> : <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>{cards}</ScrollView>;
-            })()}
+            {/* 4.5.5: đổi phim bằng cách kéo tiêu đề; phim khác đang chờ duyệt thì nhắc một dòng, bấm là sang */}
+            {films.filter((x) => x.id !== f?.id).map((x) => {
+              const g = x.gates.find((y) => y.state === 'cho');
+              return g ? (
+                <Press key={x.id} label={`Mở phim ${nameFilm(x)}`} onPress={() => (tap(), setFilmId(x.id))} style={[s.strip, G.pill]}>
+                  <View style={[s.dot, { backgroundColor: '#f5c451' }]} />
+                  <Text style={{ flex: 1, fontSize: 13.5, fontWeight: '700', color: '#f5c451' }} numberOfLines={2}>{`${nameFilm(x)} đang chờ duyệt cổng ${g.id}`}</Text>
+                  <Text style={{ fontSize: 15, color: '#f5c451' }}>›</Text>
+                </Press>
+              ) : null;
+            })}
             <View style={[s.strip, G.pill]}>
               <View style={[s.dot, { backgroundColor: online ? C.accent : C.red }]} />
               <Text style={[s.meta, { fontSize: 12, flex: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
@@ -281,6 +270,62 @@ export function TienDo({ onBack }: { onBack: () => void }) {
 type CardProps = { onLuong: (film: string) => void; f: Film; w: number; conn: Conn; st: Status; open: Open; play: (v: Video) => void; cmd: (c: Record<string, unknown>, done: string) => Promise<void>; font: number };
 type Sec = 'buoc' | 'anh' | 'video' | 'duyet' | 'luong';
 
+const nameFilm = (x: Film) => x.title || TITLES[x.id] || x.id;
+
+/** 4.5.5: tên phim ở trên cùng, kéo qua lại (hoặc bấm) để đổi phim; chấm bên dưới cho biết đang ở phim nào, chấm vàng = phim đang chờ duyệt. */
+function FilmPager({ films, id, pick }: { films: Film[]; id: string; pick: (id: string) => void }) {
+  const [w, setW] = useState(0);
+  const ref = useRef<ScrollViewInstance>(null);
+  const wait = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const drag = useRef(false);
+  const i = Math.max(0, films.findIndex((x) => x.id === id));
+  const ids = films.map((x) => x.id).join();
+  const at = useRef(0);
+  useEffect(() => {
+    if (w && Math.round(at.current / w) !== i) ref.current?.scrollTo({ x: i * w, animated: at.current > 0 || i > 0 });
+  }, [i, w, ids]);
+  useEffect(() => () => clearTimeout(wait.current), []);
+  const settle = () => {
+    clearTimeout(wait.current);
+    wait.current = setTimeout(() => {
+      if (drag.current || !w) return;
+      const x = films[Math.round(at.current / w)];
+      if (x && x.id !== id) (tap(), pick(x.id));
+    }, 90);
+  };
+  return (
+    <View style={{ alignSelf: 'stretch', alignItems: 'center' }} onLayout={(e) => setW(Math.floor(e.nativeEvent.layout.width))}>
+      {w > 0 && (
+        <ScrollView
+          ref={ref}
+          horizontal
+          pagingEnabled
+          scrollEnabled={films.length > 1}
+          showsHorizontalScrollIndicator={false}
+          scrollEventThrottle={16}
+          onScrollBeginDrag={() => (drag.current = true)}
+          onScrollEndDrag={() => ((drag.current = false), settle())}
+          onScroll={(e) => ((at.current = e.nativeEvent.contentOffset.x), settle())}
+          style={{ width: w, flexGrow: 0 }}
+        >
+          {films.map((x) => (
+            <Pressable key={x.id} accessibilityLabel={`Phim ${nameFilm(x)}, kéo ngang để đổi`} onPress={() => films.length > 1 && (tap(), pick(films[(i + 1) % films.length].id))} style={{ width: w, paddingHorizontal: 4, paddingVertical: 3, alignItems: 'center' }}>
+              <Text style={{ color: C.text, fontSize: 19, fontWeight: '800' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{nameFilm(x)}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+      )}
+      {films.length > 1 && (
+        <View style={{ flexDirection: 'row', gap: 6, paddingVertical: 3 }}>
+          {films.map((x) => (
+            <View key={x.id} style={{ width: x.id === id ? 16 : 6, height: 6, borderRadius: 3, backgroundColor: x.gates.some((g) => g.state === 'cho') ? '#f5c451' : x.id === id ? C.accent : C.dim }} />
+          ))}
+        </View>
+      )}
+    </View>
+  );
+}
+
 function Empty({ icon, title, text }: { icon: string; title: string; text: string }) {
   return (
     <View style={{ alignItems: 'center', gap: 6, paddingVertical: 40, paddingHorizontal: 24 }}>
@@ -310,8 +355,8 @@ function FilmCard({ f, w, conn, st, open, play, cmd, font, onLuong }: CardProps)
       <View style={[s.card, G.card, { gap: 10 }]}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
           <View style={{ flex: 1 }}>
-            <Text style={s.h2} numberOfLines={1}>{f.title || TITLES[f.id] || f.id}</Text>
-            <Text style={s.meta}>{done >= 10 ? 'Đã xong cả 10 bước' : f.run ? `Ghi sổ lần cuối ${ago(f.updated)}` : doing ? `${f.redo ? 'Làm lại · ' : ''}${doing.state === 'doing' ? 'Đang' : 'Tiếp theo'}: ${doing.n}. ${doing.name}` : ''}</Text>
+            <Text style={s.h2} numberOfLines={1}>{done >= 10 ? 'Đã xong phim' : `Đã xong ${done} bước`}</Text>
+            <Text style={s.meta}>{done >= 10 ? `Ghi sổ lần cuối ${ago(f.updated)}` : f.run ? `Ghi sổ lần cuối ${ago(f.updated)}` : doing ? `${f.redo ? 'Làm lại · ' : ''}${doing.state === 'doing' ? 'Đang' : 'Tiếp theo'}: ${doing.n}. ${doing.name}` : ''}</Text>
           </View>
           <View style={s.big}>
             <Text style={{ fontSize: 20, fontWeight: '800', color: C.text }}>{done}<Text style={{ fontSize: 13, color: C.grey }}>/10</Text></Text>
@@ -975,7 +1020,6 @@ export const s = StyleSheet.create({
   btn: { minHeight: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
   round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   input: { minHeight: 46, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', backgroundColor: 'rgba(255,255,255,0.05)', color: C.text, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15 },
-  fcard: { borderRadius: 12, paddingHorizontal: 9, paddingVertical: 8, gap: 4, overflow: 'hidden', borderWidth: 1, borderColor: 'transparent' },
   lFile: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(255,255,255,0.07)', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
   lAnh: { alignSelf: 'flex-end', maxWidth: '88%', gap: 4, backgroundColor: 'rgba(76,201,145,0.20)', borderColor: 'rgba(76,201,145,0.55)', borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10 },
   lClaude: { gap: 4, backgroundColor: 'rgba(120,150,255,0.10)', borderLeftWidth: 3, borderLeftColor: '#7d9bff', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
