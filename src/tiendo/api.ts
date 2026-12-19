@@ -23,7 +23,8 @@ export type TopicSet = {
   pick?: string; other?: string; note?: string; pickAt?: number; got?: number; closed?: number; from?: string;
 };
 export type Idea = { id: string; at: number; text: string; state: 'nghi' | 'xong' | 'loi'; err?: string }; // ý anh gõ, PC đang nghĩ gợi ý
-export type Gate = { id: 'A' | 'B' | 'C' | 'D'; after: number; videos?: Video[]; state: 'chua' | 'cho' | 'duyet' | 'sua'; text: string; images: (Pic | string)[]; since: string; answer: { note?: string; ok?: boolean; from?: string } };
+export type Gate = { id: 'A' | 'B' | 'C' | 'D'; after: number; videos?: Video[]; state: 'chua' | 'cho' | 'duyet' | 'sua'; text: string; images: (Pic | string)[]; since: string; answer: { note?: string; ok?: boolean; from?: string }; tuLuc?: number; giu?: boolean }; // tuLuc = lúc PC tự duyệt, giu = anh bấm đợi
+export type TuDuyetCfg = { on: boolean; phut: number; cong: Gate['id'][] };
 export type Video = { name: string; p: string; at: number; size: number; f: string | null };
 export type Msg = { id: string; at: number; from: 'anh' | 'claude'; text: string; imgs: Pic[] };
 // 4.6.0: giờ render từng cảnh; dung = số giây dựng cảnh trước khung đầu, con = số giây ước còn lại
@@ -67,6 +68,7 @@ export type Status = {
   idea?: Idea | null;
   hang?: { n: number; items: { film: string; name: string; text: string; note?: string; at: number }[] }; // hàng chờ chủ đề
   // PC tự mở Claude khi lệnh không ai nhận (mức nhẹ: nghiên cứu + kịch bản, dừng ở cổng A)
+  tuDuyet?: TuDuyetCfg; // duyệt tự động
   tu?: { on: boolean; films: Record<string, { s: 'chay' | 'cho' | 'duyet' | 'loi' | 'dung'; start: number; err: string; got: boolean }> };
   events: { at: number; text: string }[];
 };

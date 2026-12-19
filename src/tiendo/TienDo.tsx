@@ -19,6 +19,7 @@ import { Settings } from './CaiDat';
 import { DangChay } from './DangChay';
 import { choosing, GoiY, TuMoPhim } from './GoiY';
 import { BangCanh } from './BangCanh';
+import { DemNguoc, TuDuyet } from './TuDuyet';
 import { KhungHinh } from './KhungHinh';
 import { rungKhiCoViec } from './rung';
 
@@ -419,6 +420,7 @@ function FilmCard({ f, w, conn, st, open, play, cmd, font, onLuong, sec, setSec,
         {!!eta && <Text style={{ fontSize: 13, color: C.text }}>{`⏱ Cả phim ${eta}, chưa tính lúc chờ duyệt`}</Text>}
       </View>
       {wait && <GateBox f={f} g={wait} w={w} conn={conn} open={open} cmd={cmd} play={play} />}
+      {!!st.tuDuyet && done < 10 && <TuDuyet v={st.tuDuyet} cmd={cmd} />}
       <TuMoPhim film={f.id} tu={st.tu} cmd={cmd} />
       {f.run && done < 10 && <DangChay f={sec === 'video' ? { ...f, hinh: undefined } : f} conn={conn} cmd={cmd} many={st.films.filter((x) => x.steps.some((y) => y.state !== 'done')).length > 1} nameOf={(id) => { const x = st.films.find((y) => y.id === id); return x ? nameFilm(x) : id; }} />}
         {sec === 'buoc' && !!f.bang?.rows.length && <BangCanh b={f.bang} />}
@@ -723,13 +725,13 @@ function History({ f }: { f: Film }) {
       {h.map((x, i) => (
         <Press key={`${x.at}-${i}`} label={`Cổng ${x.gate}`} onPress={() => (tap(), setOpenI(openI === i ? -1 : i))} style={[s.card, G.card, { gap: 8 }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Text style={{ color: x.ok ? C.accent : AM, fontWeight: '800', fontSize: 15 }}>{x.ok ? '✓ Duyệt' : '✎ Sửa'}</Text>
+            <Text style={{ color: x.ok ? C.accent : AM, fontWeight: '800', fontSize: 15 }}>{x.from === 'tu_dong' ? '⏱ Tự duyệt' : x.ok ? '✓ Duyệt' : '✎ Sửa'}</Text>
             <Text style={{ color: C.text, fontSize: 14, fontWeight: '700', flex: 1 }} numberOfLines={1}>{`Cổng ${x.gate}: ${GATE_NAME[x.gate] ?? ''}`}</Text>
             <Text style={s.meta}>{when(x.at)}</Text>
           </View>
           {!!x.note && (
             <View style={{ borderLeftWidth: 3, borderLeftColor: x.ok ? C.accent : AM, paddingLeft: 10, gap: 2 }}>
-              <Text style={[s.meta, { fontWeight: '700' }]}>{x.from === 'chat' ? 'Anh nhắn trong chat:' : 'Anh nhắn kèm:'}</Text>
+              <Text style={[s.meta, { fontWeight: '700' }]}>{x.from === 'tu_dong' ? 'PC ghi:' : x.from === 'chat' ? 'Anh nhắn trong chat:' : 'Anh nhắn kèm:'}</Text>
               <Text selectable style={{ color: C.text, fontSize: 15, lineHeight: 21 }}>{x.note}</Text>
             </View>
           )}
@@ -782,6 +784,7 @@ function GateBox({ f, g, w, conn, open, cmd, play }: { f: Film; g: Gate; w: numb
   return (
     <View style={s.gate}>
       <Text style={[s.b, { color: AM }]}>{`Chờ anh duyệt cổng ${g.id}: ${GATE_NAME[g.id]}${g.since ? ` · từ ${g.since}` : ''}`}</Text>
+      {!sent && <DemNguoc film={f.id} g={g} cmd={cmd} />}
       {!!g.text && <Text style={{ color: C.text, fontSize: 14, lineHeight: 20 }}>{g.text}</Text>}
       {g.id === 'A' && !!f.script?.text && (
         <View style={{ gap: 6 }}>
