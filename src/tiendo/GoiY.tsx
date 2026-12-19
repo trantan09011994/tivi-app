@@ -1,6 +1,6 @@
 // 4.5.6: thẻ "Gợi ý": Claude trên PC gửi vài chủ đề phim (tiendo/goi_y.py), anh bấm một cái để ra lệnh làm.
 // PC nhận lệnh thì tạo phim mới ngay, app tự chuyển sang phim đó; phiên đang chờ trên PC đọc lựa chọn và bắt đầu.
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { ActivityIndicator, Switch, TextInput, View } from 'react-native';
 import { C } from '../apps/kit';
 import { G } from '../glass';
@@ -8,7 +8,7 @@ import { Press, tap, thud } from '../ui';
 import { type Idea, type Status, type TopicSet } from './api';
 import { AM, scaled, Text, useScale } from './fs';
 
-export const choosing = (x?: TopicSet) => !!x && !x.pick && !x.other && !x.closed;
+export const choosing = (x?: TopicSet) => !!x && !!x.items.length && !x.pick && !x.other && !x.closed;
 const hm = (t: number) => {
   const d = new Date(t * 1000);
   const p = (n: number) => String(n).padStart(2, '0');
@@ -23,27 +23,36 @@ export function GoiY({ sets, idea, tu, hang, busy, cmd, onPick }: Props) {
   return (
     <View style={{ gap: 12 }}>
       <YCuaBan idea={idea} cmd={cmd} />
-      {now ? (
-        <Chon key={now.id} x={now} queued={(hang?.items ?? []).map((q) => q.film)} cmd={cmd} onPick={onPick} />
-      ) : (
-        <View style={[box, G.card, { alignItems: 'center', gap: 6 }]}>
-          <Text style={{ fontSize: 30 }}>💡</Text>
-          <Text style={{ fontSize: 17, fontWeight: '800', color: C.text }}>Chưa có gợi ý mới</Text>
-          <Text style={{ fontSize: 14, lineHeight: 20, color: C.grey, textAlign: 'center' }}>Gõ ý của bạn ở ô trên, hoặc nhờ Claude trên PC gợi ý, các chủ đề sẽ hiện ở đây để bạn chọn.</Text>
-        </View>
-      )}
+      {!!now?.items.length && <Chon key={now.id} x={now} queued={(hang?.items ?? []).map((q) => q.film)} cmd={cmd} onPick={onPick} />}
       {hang && <HangCho hang={hang} busy={busy} cmd={cmd} />}
-      {old.map((x) => {
+      {!!old.length && <DaChon old={old} />}
+      {tu && <TuMo tu={tu} cmd={cmd} />}
+    </View>
+  );
+}
+
+/** Các lệnh đã gửi, gom vào một khung, mới nhất ở trên. */
+function DaChon({ old }: { old: TopicSet[] }) {
+  const [all, setAll] = useState(false);
+  return (
+    <View style={[box, G.card]}>
+      <Text style={{ fontSize: 17, fontWeight: '800', color: C.text }}>Đã chọn</Text>
+      {(all ? old : old.slice(0, 3)).map((x) => {
         const it = x.items.find((i) => i.film === x.pick);
+        const note = x.note || x.other;
         return (
-          <View key={x.id} style={[box, G.card, { gap: 4 }]}>
-            <Text style={{ fontSize: 15, fontWeight: '700', color: it ? C.accent : AM }}>{it ? `✓ Làm phim: ${it.name}` : '✎ Muốn chủ đề khác'}</Text>
-            {!!(x.note || x.other) && <Text style={{ fontSize: 14, lineHeight: 20, color: C.text }}>{`Bạn ghi: ${x.note || x.other}`}</Text>}
-            <Text style={{ fontSize: 13, color: x.got ? C.grey : AM }}>{`${x.from === 'chat' ? 'Chọn trong chat' : 'Chọn trên app'} ${hm(x.pickAt ?? x.at)} · ${x.got ? 'Claude đã nhận lệnh' : 'chờ Claude trên PC đọc lệnh'}`}</Text>
+          <View key={x.id} style={{ gap: 2 }}>
+            <Text style={{ fontSize: 15, fontWeight: '700', color: C.text }}>{it ? it.name : 'Muốn chủ đề khác'}</Text>
+            {!!note && <Text style={{ fontSize: 13, lineHeight: 18, color: C.text }}>{`Bạn ghi: ${note}`}</Text>}
+            <Text style={{ fontSize: 13, color: x.got ? C.grey : AM }}>{`${hm(x.pickAt ?? x.at)} · ${x.got ? 'Claude đã nhận' : 'chờ Claude trên PC nhận'}`}</Text>
           </View>
         );
       })}
-      {tu && <TuMo tu={tu} cmd={cmd} />}
+      {old.length > 3 && (
+        <Press label={all ? 'Thu gọn' : 'Xem hết'} onPress={() => (tap(), setAll(!all))} style={{ minHeight: 44, justifyContent: 'center' }}>
+          <Text style={{ fontSize: 14, fontWeight: '700', color: C.accent }}>{all ? 'Thu gọn' : `Xem hết ${old.length} lệnh`}</Text>
+        </Press>
+      )}
     </View>
   );
 }
@@ -52,45 +61,46 @@ export function GoiY({ sets, idea, tu, hang, busy, cmd, onPick }: Props) {
 function YCuaBan({ idea, cmd }: { idea?: Idea | null; cmd: Props['cmd'] }) {
   const k = useScale();
   const [text, setText] = useState('');
-  const [sent, setSent] = useState(''); // ý vừa gửi, chờ PC báo đang nghĩ
+  const [sent, setSent] = useState<string | null>(null); // ý vừa gửi ('' = để Claude tự nghĩ), chờ PC báo đang nghĩ
+  const from = useRef<string | undefined>(undefined); // lần nghĩ trước lúc gửi
   const [err, setErr] = useState('');
   useEffect(() => {
-    if (!sent) return;
-    if (idea?.text === sent) return setSent('');
-    const t = setTimeout(() => (setSent(''), setText((x) => x || sent), setErr('PC chưa nhận được, bấm gửi lại giúp.')), 60_000);
+    if (sent === null) return;
+    if (idea && idea.id !== from.current) return setSent(null);
+    const t = setTimeout(() => (setSent(null), setText((x) => x || sent), setErr('PC chưa nhận được, bấm gửi lại giúp.')), 60_000);
     return () => clearTimeout(t);
   }, [sent, idea?.id]);
-  const think = sent || (idea?.state === 'nghi' ? idea.text : '');
+  const think = sent ?? (idea?.state === 'nghi' ? idea.text : null);
   const go = async () => {
     const v = text.trim();
-    if (think) return;
-    if (!v) return setErr('Ghi ý của bạn vào ô trên trước.');
+    if (think !== null) return;
+    from.current = idea?.id;
     thud();
     setErr('');
     setSent(v);
     setText('');
     try {
-      await cmd({ type: 'idea', text: v }, 'Đã gửi ý của bạn.');
+      await cmd({ type: 'idea', text: v }, v ? 'Đã gửi ý của bạn.' : 'Đã nhờ Claude nghĩ ý mới.');
     } catch (e) {
-      setSent('');
+      setSent(null);
       setText(v);
       setErr(String((e as Error).message || e));
     }
   };
   return (
     <View style={[box, G.card]}>
-      <Text style={{ fontSize: 17, fontWeight: '800', color: C.text }}>Ý của bạn</Text>
-      {think ? (
+      <Text style={{ fontSize: 17, fontWeight: '800', color: C.text }}>Tìm chủ đề mới</Text>
+      {think !== null ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}>
           <ActivityIndicator color={C.accent} />
-          <Text style={{ flex: 1, fontSize: 14, lineHeight: 20, color: C.text }}>{`Claude đang nghĩ 3 gợi ý từ: ${think}`}</Text>
+          <Text style={{ flex: 1, fontSize: 14, lineHeight: 20, color: C.text }}>{think ? `Claude đang nghĩ 3 gợi ý từ: ${think}` : 'Claude đang tự nghĩ 3 gợi ý mới'}</Text>
         </View>
       ) : (
         <>
-          <TextInput value={text} onChangeText={setText} multiline maxLength={600} placeholder="Ví dụ: gấu đen vào bếp, mùa đông có tuyết" placeholderTextColor={C.dim} style={[INPUT, scaled({ fontSize: 15 }, k)]} />
-          {!!(err || idea?.state === 'loi') && <Text style={{ fontSize: 13, lineHeight: 18, color: C.red }}>{err || `Chưa nghĩ được cho ý "${idea?.text}": ${idea?.err ?? ''}`}</Text>}
-          <Press label="Gợi ý từ ý này" onPress={go} style={{ minHeight: 44, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: C.accent, opacity: text.trim() ? 1 : 0.5 }}>
-            <Text style={{ fontSize: 15, fontWeight: '800', color: '#000' }}>Gợi ý từ ý này</Text>
+          <TextInput value={text} onChangeText={setText} multiline maxLength={600} placeholder="Ghi ý của bạn, ví dụ: gấu đen vào bếp" placeholderTextColor={C.dim} style={[INPUT, scaled({ fontSize: 15 }, k)]} />
+          {!!(err || idea?.state === 'loi') && <Text style={{ fontSize: 13, lineHeight: 18, color: C.red }}>{err || `Chưa nghĩ được${idea?.text ? ` cho ý "${idea.text}"` : ''}: ${idea?.err ?? ''}`}</Text>}
+          <Press label={text.trim() ? 'Gợi ý từ ý này' : 'Claude tự nghĩ 3 ý'} onPress={go} style={{ minHeight: 44, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: text.trim() ? C.accent : 'rgba(255,255,255,0.08)' }}>
+            <Text style={{ fontSize: 15, fontWeight: '800', color: text.trim() ? '#000' : C.text }}>{text.trim() ? 'Gợi ý từ ý này' : 'Claude tự nghĩ 3 ý'}</Text>
           </Press>
         </>
       )}
@@ -111,7 +121,7 @@ function TuMo({ tu, cmd }: { tu: NonNullable<Status['tu']>; cmd: Props['cmd'] })
         <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: C.text }}>PC tự mở Claude khi không ai nhận lệnh</Text>
         <Switch value={want ?? tu.on} onValueChange={(v) => (tap(), setWant(v), setErr(''), void cmd({ type: 'tu', do: v ? 'bat' : 'tat' }, v ? 'Đã bật tự mở Claude.' : 'Đã tắt tự mở Claude.').catch((e) => (setWant(null), setErr(String((e as Error).message || e)))))} trackColor={{ true: C.accent }} />
       </View>
-      <Text style={{ fontSize: 13, lineHeight: 18, color: C.grey }}>Chỉ nghiên cứu và viết kịch bản rồi gửi bạn duyệt cổng A. Không chạy lệnh trên PC, không render, không tốn tiền giọng đọc.</Text>
+      <Text style={{ fontSize: 13, lineHeight: 18, color: C.grey }}>Chỉ nghiên cứu, viết kịch bản rồi chờ bạn duyệt cổng A.</Text>
       {!!err && <Text style={{ fontSize: 13, color: C.red }}>{err}</Text>}
     </View>
   );
@@ -153,9 +163,11 @@ function HangCho({ hang, busy, cmd }: { hang: NonNullable<Status['hang']>; busy:
   const sm = { minWidth: 44, minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.07)' } as const;
   return (
     <View style={[box, G.card]}>
-      <Text style={{ fontSize: 17, fontWeight: '800', color: C.text }}>{`Hàng chờ${hang.items.length ? ` · ${hang.items.length} phim` : ''}`}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Text style={{ flex: 1, fontSize: 14, color: C.text }}>Số phim làm cùng lúc</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontSize: 17, fontWeight: '800', color: C.text }}>{`Hàng chờ${hang.items.length ? ` · ${hang.items.length}` : ''}`}</Text>
+          <Text style={{ fontSize: 13, color: C.grey }}>Số phim làm cùng lúc</Text>
+        </View>
         {[1, 2, 3].map((x) => (
           <Press key={x} label={`Làm cùng lúc ${x} phim`} onPress={() => cur !== x && (setN(x), run({ do: 'n', n: x }, `Làm cùng lúc ${x} phim.`))} style={[sm, cur === x && { backgroundColor: C.text }]}>
             <Text style={{ fontSize: 15, fontWeight: '800', color: cur === x ? '#000' : C.grey }}>{x}</Text>
@@ -163,7 +175,7 @@ function HangCho({ hang, busy, cmd }: { hang: NonNullable<Status['hang']>; busy:
         ))}
       </View>
       <Text style={{ fontSize: 13, lineHeight: 18, color: C.grey }}>
-        {hang.items.length ? (busy >= hang.n ? `Đang làm ${busy} phim. Khi còn dưới ${hang.n} phim thì PC tự ra lệnh phim đầu hàng.` : 'PC sắp ra lệnh phim đầu hàng.') : 'Chọn một gợi ý rồi bấm "Vào hàng chờ", phim đang làm xong thì PC tự làm tiếp phim đó.'}
+        {!hang.items.length ? 'Chưa có phim nào chờ.' : busy >= hang.n ? `Đang làm ${busy} phim, còn dưới ${hang.n} phim thì PC tự làm phim đầu hàng.` : 'PC sắp ra lệnh phim đầu hàng.'}
       </Text>
       {hang.items.map((x, i) => (
         <View key={x.film} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -181,6 +193,7 @@ function Chon({ x, queued, cmd, onPick }: { x: TopicSet; queued: string[]; cmd: 
   const k = useScale();
   const [sel, setSel] = useState<string | null>(null); // mã phim đang chọn
   const [note, setNote] = useState('');
+  const [gone, setGone] = useState<string[]>([]); // vừa bỏ, ẩn ngay không đợi PC
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [err, setErr] = useState('');
@@ -204,18 +217,6 @@ function Chon({ x, queued, cmd, onPick }: { x: TopicSet; queued: string[]; cmd: 
       setBusy(false);
     }
   };
-  // gọi như hàm để ô nhập không bị dựng lại khi đang gõ
-  const form = (btn: string, hint: string) => (
-    <View style={{ gap: 10 }}>
-      <TextInput value={note} onChangeText={setNote} editable={!sent} multiline placeholder={hint} placeholderTextColor={C.dim}
-        style={[INPUT, scaled({ fontSize: 15 }, k)]} />
-      {!!err && <Text style={{ fontSize: 13, color: C.red }}>{err}</Text>}
-      <Press label={btn} onPress={go} style={{ minHeight: 44, borderRadius: 13, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, backgroundColor: sent ? 'rgba(255,255,255,0.08)' : C.accent }}>
-        {(busy || sent) && <ActivityIndicator color={sent ? C.accent : '#000'} />}
-        <Text style={{ fontSize: 15, fontWeight: '800', color: sent ? C.accent : '#000' }}>{sent ? 'Đã gửi · chờ PC nhận' : btn}</Text>
-      </Press>
-    </View>
-  );
   const wait = async (it: TopicSet['items'][number]) => {
     if (busy || sent) return;
     thud();
@@ -230,31 +231,57 @@ function Chon({ x, queued, cmd, onPick }: { x: TopicSet; queued: string[]; cmd: 
       setBusy(false);
     }
   };
+  const drop = (it: TopicSet['items'][number]) => {
+    if (busy || sent) return;
+    tap();
+    setErr('');
+    setGone((g) => [...g, it.film]);
+    setSel(null);
+    setNote('');
+    cmd({ type: 'bo_goi_y', set: x.id, film: it.film }, `Đã bỏ gợi ý ${it.name}.`).catch((e) => (setGone((g) => g.filter((q) => q !== it.film)), setErr(String((e as Error).message || e))));
+  };
   const pick = (id: string) => !busy && !sent && (tap(), setErr(''), setSel(sel === id ? null : id));
+  const items = x.items.filter((it) => !gone.includes(it.film));
+  const btn = { flex: 1, minHeight: 44, borderRadius: 13, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 } as const;
   return (
-    <View style={{ gap: 12 }}>
-      <View style={{ gap: 2 }}>
-        <Text style={{ fontSize: 17, fontWeight: '800', color: AM }}>Chọn chủ đề phim mới</Text>
-        <Text style={{ fontSize: 13, lineHeight: 18, color: C.grey }}>{`${x.title} · gửi ${hm(x.at)}`}</Text>
-      </View>
-      {x.items.map((it, i) => {
+    <View style={[box, G.card, { gap: 0, paddingVertical: 6 }]}>
+      <Text style={{ fontSize: 17, fontWeight: '800', color: AM, paddingVertical: 8 }}>{`Gợi ý mới · ${items.length}`}</Text>
+      {!!err && <Text style={{ fontSize: 13, color: C.red, paddingBottom: 8 }}>{err}</Text>}
+      {items.map((it, i) => {
         const on = sel === it.film;
+        const q = queued.includes(it.film);
         return (
-          <View key={it.film} style={[box, G.card, on && { borderColor: C.accent }]}>
-            <Press label={`Gợi ý ${i + 1}: ${it.name}`} onPress={() => pick(it.film)} style={{ gap: 6 }}>
-              {!!it.idea && <Text style={{ fontSize: 13, color: AM }} numberOfLines={2}>{`Từ ý của bạn: ${it.idea}`}</Text>}
-              {it.best && <Text style={{ fontSize: 13, fontWeight: '700', color: C.accent }}>★ Claude đề xuất</Text>}
-              <Text style={{ fontSize: 17, fontWeight: '800', color: C.text }}>{`${i + 1}. ${it.name}`}</Text>
-              <Text style={{ fontSize: 14, lineHeight: 20, color: C.text }}>{it.text}</Text>
-              {!on && <Text style={{ fontSize: 13, fontWeight: '700', color: C.accent }}>Bấm để chọn</Text>}
+          <View key={it.film} style={{ borderTopWidth: 1, borderTopColor: C.line, paddingVertical: 12, gap: 10 }}>
+            <Press label={`Gợi ý ${i + 1}: ${it.name}`} onPress={() => pick(it.film)} style={{ gap: 4 }}>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <Text style={{ flex: 1, fontSize: 16, lineHeight: 22, fontWeight: '800', color: on ? C.accent : C.text }}>{it.name}</Text>
+                <Text style={{ fontSize: 16, lineHeight: 22, color: C.grey }}>{on ? '⌃' : '⌄'}</Text>
+              </View>
+              {(it.best || q) && <Text style={{ fontSize: 13, fontWeight: '700', color: q ? AM : C.accent }}>{q ? 'Đang ở trong hàng chờ' : '★ Claude đề xuất'}</Text>}
+              <Text numberOfLines={on ? undefined : 2} style={{ fontSize: 14, lineHeight: 20, color: on ? C.text : C.grey }}>{it.text}</Text>
+              {on && !!it.idea && <Text style={{ fontSize: 13, lineHeight: 18, color: C.grey }}>{`Từ ý của bạn: ${it.idea}`}</Text>}
             </Press>
-            {on && !queued.includes(it.film) && !sent && (
-              <Press label="Vào hàng chờ" onPress={() => wait(it)} style={{ minHeight: 44, borderRadius: 13, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' }}>
-                <Text style={{ fontSize: 15, fontWeight: '700', color: C.text }}>Vào hàng chờ, làm sau</Text>
-              </Press>
+            {on && (
+              <>
+                <TextInput value={note} onChangeText={setNote} editable={!sent} multiline placeholder="Dặn thêm gì thì ghi vào đây" placeholderTextColor={C.dim} style={[INPUT, scaled({ fontSize: 15 }, k)]} />
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  {!q && !sent && (
+                    <Press label="Vào hàng chờ" onPress={() => wait(it)} style={[btn, { borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' }]}>
+                      <Text style={{ fontSize: 15, fontWeight: '700', color: C.text }}>Vào hàng chờ</Text>
+                    </Press>
+                  )}
+                  <Press label="Làm phim này" onPress={go} style={[btn, { backgroundColor: sent ? 'rgba(255,255,255,0.08)' : C.accent }]}>
+                    {(busy || sent) && <ActivityIndicator color={sent ? C.accent : '#000'} />}
+                    <Text style={{ fontSize: 15, fontWeight: '800', color: sent ? C.accent : '#000' }}>{sent ? 'Đã gửi · chờ PC nhận' : 'Làm ngay'}</Text>
+                  </Press>
+                </View>
+                {!sent && !q && (
+                  <Press label="Bỏ gợi ý này" onPress={() => drop(it)} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 14, color: C.red }}>Bỏ gợi ý này</Text>
+                  </Press>
+                )}
+              </>
             )}
-            {queued.includes(it.film) && <Text style={{ fontSize: 13, fontWeight: '700', color: AM }}>Đang ở trong hàng chờ</Text>}
-            {on && form('Làm phim này', 'Dặn thêm gì thì ghi vào đây (không bắt buộc)')}
           </View>
         );
       })}

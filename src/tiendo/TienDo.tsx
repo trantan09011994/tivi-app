@@ -18,6 +18,7 @@ import { Md } from './md';
 import { Settings } from './CaiDat';
 import { DangChay } from './DangChay';
 import { choosing, GoiY, TuMoPhim } from './GoiY';
+import { KhungHinh } from './KhungHinh';
 
 // Ngăn "Tiến độ phim": xem PC đang dựng phim tới đâu (10 bước, ảnh, video, log, màn hình PC), duyệt cổng A/B/C
 // và nhắn tin kèm ảnh cho phiên dựng phim, từ xa.
@@ -419,7 +420,7 @@ function FilmCard({ f, w, conn, st, open, play, cmd, font, onLuong, sec, setSec,
       </View>
       {wait && <GateBox f={f} g={wait} w={w} conn={conn} open={open} cmd={cmd} play={play} />}
       <TuMoPhim film={f.id} tu={st.tu} cmd={cmd} />
-      {f.run && done < 10 && <DangChay f={f} conn={conn} cmd={cmd} many={st.films.filter((x) => x.steps.some((y) => y.state !== 'done')).length > 1} nameOf={(id) => { const x = st.films.find((y) => y.id === id); return x ? nameFilm(x) : id; }} />}
+      {f.run && done < 10 && <DangChay f={sec === 'video' ? { ...f, hinh: undefined } : f} conn={conn} cmd={cmd} many={st.films.filter((x) => x.steps.some((y) => y.state !== 'done')).length > 1} nameOf={(id) => { const x = st.films.find((y) => y.id === id); return x ? nameFilm(x) : id; }} />}
         </>
       )}
       <View style={[s.tabs, G.pill]}>
@@ -436,6 +437,7 @@ function FilmCard({ f, w, conn, st, open, play, cmd, font, onLuong, sec, setSec,
       {sec === 'anh' && <Pics f={f} w={w} conn={conn} open={open} />}
       {sec === 'video' && (
         <View style={{ gap: 8 }}>
+          {!!f.hinh?.length && <View style={{ marginBottom: 8 }}><KhungHinh film={f.id} hinh={f.hinh} conn={conn} w={w} /></View>}
           {(f.videos ?? []).map((v) => {
             const ok = !!videoSource(conn, v);
             return (
@@ -448,7 +450,7 @@ function FilmCard({ f, w, conn, st, open, play, cmd, font, onLuong, sec, setSec,
               </Press>
             );
           })}
-          {!f.videos?.length && <Empty icon="🎞️" title="Chưa có video" text="Video xuất ra thư mục final sẽ tự hiện ở đây." />}
+          {!f.videos?.length && !f.hinh?.length && <Empty icon="🎞️" title="Chưa có video" text="Video xuất ra thư mục final sẽ tự hiện ở đây." />}
         </View>
       )}
     </View>

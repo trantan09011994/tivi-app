@@ -40,21 +40,26 @@ function Muot({ uri, onShown }: { uri: string; onShown?: (ok: boolean) => void }
 
 const tile = { width: 84, height: 149, borderRadius: 10, overflow: 'hidden', backgroundColor: '#111' } as const;
 
-export function KhungHinh({ film, hinh, conn }: { film: string; hinh: Hinh[]; conn: Conn }) {
+/** w: bề rộng khung chứa, có thì xếp lưới 3 cột (thẻ Video); không có thì một hàng kéo ngang (khung Đang chạy). */
+export function KhungHinh({ film, hinh, conn, w }: { film: string; hinh: Hinh[]; conn: Conn; w?: number }) {
   const [open, setOpen] = useState<number | null>(null);
   const cur = hinh.find((x) => x.s === open);
   if (!conn.pc) return <Text style={{ fontSize: 13, color: C.grey }}>Khung hình đang render chỉ xem được khi app nối thẳng PC.</Text>;
+  const size = w ? { ...tile, width: Math.floor((w - 16) / 3), height: Math.floor(((w - 16) / 3) * (16 / 9)) } : tile;
+  const tiles = [...hinh].sort((a, b) => Number(!live(a)) - Number(!live(b)) || a.s - b.s).map((h) => (
+    <Press key={h.s} label={`Xem khung hình cảnh ${h.s + 1}`} onPress={() => (tap(), setOpen(h.s))} style={{ gap: 3 }}>
+      <View style={[size, { borderWidth: 1, borderColor: live(h) ? AM : C.line }]}><Muot uri={src(conn, film, h, h.k - 1, 360)} /></View>
+      <Text style={{ width: size.width, textAlign: 'center', fontSize: 12, fontWeight: '700', color: live(h) ? AM : C.accent, fontVariant: ['tabular-nums'] }} numberOfLines={1}>{w ? `Cảnh ${h.s + 1}: ${dem(h)}` : `${h.s + 1}: ${dem(h)}`}</Text>
+    </Press>
+  ));
   return (
     <View style={{ gap: 6 }}>
-      <Text style={{ fontSize: 13, fontWeight: '700', color: C.grey }}>Khung hình vừa render, bấm để xem to</Text>
+      <Text style={{ fontSize: 13, fontWeight: '700', color: C.grey }}>{w ? 'Xem trước bản đang render, bấm vào để xem và phát lại' : 'Khung hình vừa render, bấm để xem to'}</Text>
+      {w ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{tiles}</View> : (
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-        {[...hinh].sort((a, b) => Number(!live(a)) - Number(!live(b)) || a.s - b.s).map((h) => (
-          <Press key={h.s} label={`Xem khung hình cảnh ${h.s + 1}`} onPress={() => (tap(), setOpen(h.s))} style={{ gap: 3 }}>
-            <View style={[tile, { borderWidth: 1, borderColor: live(h) ? AM : C.line }]}><Muot uri={src(conn, film, h, h.k - 1, 360)} /></View>
-            <Text style={{ width: tile.width, textAlign: 'center', fontSize: 12, fontWeight: '700', color: live(h) ? AM : C.accent, fontVariant: ['tabular-nums'] }} numberOfLines={1}>{`${h.s + 1}: ${dem(h)}`}</Text>
-          </Press>
-        ))}
+        {tiles}
       </ScrollView>
+      )}
       {cur && <XemKhung key={cur.s} film={film} h={cur} conn={conn} close={() => setOpen(null)} />}
     </View>
   );
