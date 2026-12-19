@@ -6,7 +6,7 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type ScrollViewInstance, ActivityIndicator, Animated, AppState, Linking, PanResponder, FlatList, Image, KeyboardAvoidingView, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { C, EdgeBack, TiviBack } from '../apps/kit';
+import { C, TiviBack } from '../apps/kit';
 import { G } from '../glass';
 import { Press, tap, thud } from '../ui';
 import { AM, basePx, getPc, Scale, scaled, Text, useScale } from './fs';
@@ -264,7 +264,6 @@ export function TienDo({ onBack }: { onBack: () => void }) {
       ) : (
         FilmsView()
       )}
-      <EdgeBack onBack={onBack} />
       {conn && <Gallery g={gal} conn={conn} screen={st?.screen} close={() => setGal(null)} />}
       {conn && <VideoBox v={vid} conn={conn} close={() => setVid(null)} />}
       <Settings
