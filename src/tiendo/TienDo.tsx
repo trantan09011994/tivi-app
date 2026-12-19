@@ -17,7 +17,7 @@ import { KbView } from './kb';
 import { Md } from './md';
 import { Settings } from './CaiDat';
 import { DangChay } from './DangChay';
-import { choosing, GoiY } from './GoiY';
+import { choosing, GoiY, TuMoPhim } from './GoiY';
 
 // Ngăn "Tiến độ phim": xem PC đang dựng phim tới đâu (10 bước, ảnh, video, log, màn hình PC), duyệt cổng A/B/C
 // và nhắn tin kèm ảnh cho phiên dựng phim, từ xa.
@@ -234,7 +234,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
             ) : (
               <>
                 {!(st.topics ?? []).some(choosing) && <Empty icon="🎬" title="Chưa có phim nào đang làm" text="Phim làm trong 3 ngày gần nhất sẽ hiện ở đây." />}
-                <GoiY sets={st.topics ?? []} idea={st.idea} cmd={cmd} onPick={setNewFilm} />
+                <GoiY sets={st.topics ?? []} idea={st.idea} tu={st.tu} hang={st.hang} busy={st.films.filter((x) => x.steps.some((y) => y.state !== 'done')).length} cmd={cmd} onPick={setNewFilm} />
                 {!!st.screen && <Screen st={st} conn={conn} w={w} open={(list, i) => setGal({ list, i })} />}
               </>
             )}
@@ -418,7 +418,8 @@ function FilmCard({ f, w, conn, st, open, play, cmd, font, onLuong, sec, setSec,
         {!!eta && <Text style={{ fontSize: 13, color: C.text }}>{`⏱ Cả phim ${eta}, chưa tính lúc chờ duyệt`}</Text>}
       </View>
       {wait && <GateBox f={f} g={wait} w={w} conn={conn} open={open} cmd={cmd} play={play} />}
-      {f.run && done < 10 && <DangChay f={f} conn={conn} />}
+      <TuMoPhim film={f.id} tu={st.tu} cmd={cmd} />
+      {f.run && done < 10 && <DangChay f={f} conn={conn} cmd={cmd} many={st.films.filter((x) => x.steps.some((y) => y.state !== 'done')).length > 1} nameOf={(id) => { const x = st.films.find((y) => y.id === id); return x ? nameFilm(x) : id; }} />}
         </>
       )}
       <View style={[s.tabs, G.pill]}>
@@ -431,7 +432,7 @@ function FilmCard({ f, w, conn, st, open, play, cmd, font, onLuong, sec, setSec,
       </View>
       {sec === 'buoc' && <Steps f={f} />}
       {sec === 'duyet' && <History f={f} />}
-      {sec === 'goiy' && <GoiY sets={st.topics ?? []} idea={st.idea} cmd={cmd} onPick={onPick} />}
+      {sec === 'goiy' && <GoiY sets={st.topics ?? []} idea={st.idea} tu={st.tu} hang={st.hang} busy={st.films.filter((x) => x.steps.some((y) => y.state !== 'done')).length} cmd={cmd} onPick={onPick} />}
       {sec === 'anh' && <Pics f={f} w={w} conn={conn} open={open} />}
       {sec === 'video' && (
         <View style={{ gap: 8 }}>

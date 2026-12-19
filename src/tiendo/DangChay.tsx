@@ -2,10 +2,10 @@
 // xong bao nhiêu, dự kiến xong lúc nào, lỗi gì (đã sửa chưa), đang sửa gì, việc tiếp theo.
 // Dữ liệu `run` do PC tính ngay lúc app hỏi (tiendo/dang_chay.py), app hỏi 2 giây một lần.
 import { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { C } from '../apps/kit';
 import { G } from '../glass';
-import { Press } from '../ui';
+import { Press, tap } from '../ui';
 import { type Conn, type Film, type Run } from './api';
 import { KhungHinh } from './KhungHinh';
 import { AM, Text } from './fs';
@@ -49,7 +49,45 @@ function viec(a: Run['acts'][number]) {
   return 'Đọc, soát mã và kết quả';
 }
 
-export function DangChay({ f, conn }: { f: Film; conn: Conn }) {
+type Cmd = (c: Record<string, unknown>, done: string) => Promise<void>;
+/** 4.5.8: tạm dừng / chạy tiếp / ưu tiên render của phim này. PC cho Blender đứng yên tại chỗ, không tắt, nên không mất gì. */
+function DieuKhien({ f, cmd, many }: { f: Film; cmd: Cmd; many: boolean }) {
+  const [wait, setWait] = useState('');
+  const [err, setErr] = useState('');
+  const d = f.dk;
+  useEffect(() => setWait(''), [d?.dung, d?.uu]);
+  useEffect(() => {
+    if (!wait) return;
+    const t = setTimeout(() => setWait(''), 30_000);
+    return () => clearTimeout(t);
+  }, [wait]);
+  if (!d) return null;
+  const go = (k: string, done: string) => {
+    if (wait) return;
+    tap();
+    setErr('');
+    setWait(k);
+    cmd({ type: 'dk', film: f.id, do: k }, done).catch((e) => (setWait(''), setErr(String((e as Error).message || e))));
+  };
+  const B = (k: string, t: string, done: string, on: boolean) => (
+    <Press label={t} onPress={() => go(k, done)} style={{ flex: 1, minHeight: 44, borderRadius: 13, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: on ? AM : C.line, backgroundColor: on ? 'rgba(245,196,81,0.16)' : 'rgba(255,255,255,0.05)' }}>
+      {wait === k && <ActivityIndicator color={AM} />}
+      <Text style={{ fontSize: 14, fontWeight: '700', color: on ? AM : C.text }}>{t}</Text>
+    </Press>
+  );
+  return (
+    <View style={{ gap: 6 }}>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {d.dung ? B('chay', 'Chạy tiếp', 'Đã gửi lệnh chạy tiếp.', true) : B('dung', 'Tạm dừng', 'Đã gửi lệnh tạm dừng.', false)}
+        {(many || d.uu) && (d.uu ? B('thoi_uu', 'Đang ưu tiên', 'Đã thôi ưu tiên.', true) : B('uu', 'Ưu tiên phim này', 'Đã gửi lệnh ưu tiên.', false))}
+      </View>
+      {d.dung && <Text style={{ fontSize: 13, lineHeight: 18, color: AM }}>Render của phim này đang đứng yên, bấm Chạy tiếp là làm nốt. Phim khác có thể phải chờ tới lúc đó mới render được.</Text>}
+      {!!err && <Text style={{ fontSize: 13, color: C.red }}>{err}</Text>}
+    </View>
+  );
+}
+
+export function DangChay({ f, conn, cmd, many, nameOf }: { f: Film; conn: Conn; cmd: Cmd; many: boolean; nameOf: (id: string) => string }) {
   const direct = !!conn.pc;
   const r = f.run as Run; // chỉ gọi khi có run
   const [all, setAll] = useState(false);
@@ -72,7 +110,7 @@ export function DangChay({ f, conn }: { f: Film; conn: Conn }) {
     <View style={[{ borderRadius: 16, padding: 14, gap: 10, borderWidth: 1 }, G.card, { borderColor: r.idle ? C.line : 'rgba(245,196,81,0.55)' }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: col }} />
-        <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: col }}>{r.idle ? 'Đang nghỉ' : 'Đang chạy'}</Text>
+        <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: col }}>{f.dk?.dung ? 'Đang tạm dừng render' : r.idle ? 'Đang nghỉ' : 'Đang chạy'}</Text>
         {!r.idle && r.since > 0 && <Dem since={r.since} skew={skew} size={21} />}
       </View>
       <View style={{ gap: 2 }}>
@@ -93,7 +131,7 @@ export function DangChay({ f, conn }: { f: Film; conn: Conn }) {
             </View>
           )}
           <Text style={{ fontSize: 13, color: C.text }}>
-            {`Đã chạy ${span(r.now - j.start)} · `}{j.eta ? `xong khoảng ${hm(j.eta)} (còn ${span(j.eta - r.now)})` : j.total ? 'đang tính giờ xong' : `từ ${hm(j.start)}`}
+            {`Đã chạy ${span(r.now - j.start)} · `}{f.dk?.dung || f.dk?.cho ? 'đang đứng chờ' : j.eta ? `xong khoảng ${hm(j.eta)} (còn ${span(j.eta - r.now)})` : j.total ? 'đang tính giờ xong' : `từ ${hm(j.start)}`}
           </Text>
           {j.total > 0 && (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5 }}>
@@ -104,6 +142,8 @@ export function DangChay({ f, conn }: { f: Film; conn: Conn }) {
           )}
         </View>
       )}
+      {!!f.dk?.cho && <Text style={{ fontSize: 13, lineHeight: 18, color: AM }}>{`Đang nhường máy cho phim ${nameOf(f.dk.cho)}, phim đó render xong là tự chạy tiếp.`}</Text>}
+      <DieuKhien f={f} cmd={cmd} many={many} />
       {!!f.hinh?.length && <KhungHinh film={f.id} hinh={f.hinh} conn={conn} />}
       {r.errs.length > 0 && (
         <Press label="Lỗi" onPress={() => setAll(!all)} style={{ gap: 4 }}>

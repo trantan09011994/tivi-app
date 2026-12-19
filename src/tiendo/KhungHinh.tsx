@@ -10,6 +10,9 @@ import { Press, tap } from '../ui';
 import { type Conn, type Hinh } from './api';
 import { AM, Text } from './fs';
 
+// n = 0: PC chưa biết tổng số khung của cảnh này
+const live = (h: { k: number; n: number }) => !h.n || h.k < h.n;
+const dem = (h: { k: number; n: number }) => (h.n ? `${h.k}/${h.n}` : `${h.k} khung`);
 const src = (c: Conn, film: string, h: Hinh, i: number, w: number) =>
   // v + ink trong địa chỉ: render lại hoặc vừa lên viền mực thì là ảnh khác, không lấy nhầm ảnh cũ đã nhớ
   `${c.pc!.url}/khung?film=${film}&s=${h.s}&i=${i}&w=${w}&v=${h.v}${h.ink ? 'm' : ''}&k=${encodeURIComponent(c.pc!.key)}`;
@@ -45,10 +48,10 @@ export function KhungHinh({ film, hinh, conn }: { film: string; hinh: Hinh[]; co
     <View style={{ gap: 6 }}>
       <Text style={{ fontSize: 13, fontWeight: '700', color: C.grey }}>Khung hình vừa render, bấm để xem to</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-        {[...hinh].sort((a, b) => Number(a.k === a.n) - Number(b.k === b.n) || a.s - b.s).map((h) => (
+        {[...hinh].sort((a, b) => Number(!live(a)) - Number(!live(b)) || a.s - b.s).map((h) => (
           <Press key={h.s} label={`Xem khung hình cảnh ${h.s + 1}`} onPress={() => (tap(), setOpen(h.s))} style={{ gap: 3 }}>
-            <View style={[tile, { borderWidth: 1, borderColor: h.k < h.n ? AM : C.line }]}><Muot uri={src(conn, film, h, h.k - 1, 360)} /></View>
-            <Text style={{ width: tile.width, textAlign: 'center', fontSize: 12, fontWeight: '700', color: h.k < h.n ? AM : C.accent, fontVariant: ['tabular-nums'] }} numberOfLines={1}>{`${h.s + 1}: ${h.k}/${h.n}`}</Text>
+            <View style={[tile, { borderWidth: 1, borderColor: live(h) ? AM : C.line }]}><Muot uri={src(conn, film, h, h.k - 1, 360)} /></View>
+            <Text style={{ width: tile.width, textAlign: 'center', fontSize: 12, fontWeight: '700', color: live(h) ? AM : C.accent, fontVariant: ['tabular-nums'] }} numberOfLines={1}>{`${h.s + 1}: ${dem(h)}`}</Text>
           </Press>
         ))}
       </ScrollView>
@@ -111,7 +114,7 @@ function XemKhung({ film, h, conn, close }: { film: string; h: Hinh; conn: Conn;
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, minHeight: 50, gap: 10 }}>
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 17, fontWeight: '800', color: C.text }}>{`Cảnh ${h.s + 1}`}</Text>
-            <Text style={{ fontSize: 13, color: C.grey, fontVariant: ['tabular-nums'] }}>{`khung ${at + 1} · đã render ${h.k}/${h.n}${h.ink ? '' : ' · chưa lên viền'}`}</Text>
+            <Text style={{ fontSize: 13, color: C.grey, fontVariant: ['tabular-nums'] }}>{`khung ${at + 1} · đã render ${dem(h)}${h.ink ? '' : ' · chưa lên viền'}`}</Text>
           </View>
           {ok !== uri && !play && <ActivityIndicator color={C.grey} />}
           <Press label="Đóng" onPress={close} style={[btn, G.pill]}><Text style={{ fontSize: 15, fontWeight: '700', color: C.text }}>Đóng</Text></Press>
@@ -127,7 +130,7 @@ function XemKhung({ film, h, conn, close }: { film: string; h: Hinh; conn: Conn;
           <Press label="Lùi một khung" onPress={() => (tap(), go(at - 1))} style={[btn, G.pill]}><Text style={{ fontSize: 20, color: C.text }}>‹</Text></Press>
           <Press label={play ? 'Dừng xem' : 'Xem đoạn đã render'} onPress={start} style={[btn, G.pill, { minWidth: 96 }]}><Text style={{ fontSize: 15, fontWeight: '700', color: C.text }}>{play ? 'Dừng' : '▶ Xem lại'}</Text></Press>
           <Press label="Tới một khung" onPress={() => (tap(), go(at + 1))} style={[btn, G.pill]}><Text style={{ fontSize: 20, color: C.text }}>›</Text></Press>
-          <Press label="Trực tiếp" onPress={() => (tap(), setPlay(false), setI(null))} style={[btn, { backgroundColor: i === null ? C.red : 'rgba(255,255,255,0.12)' }]}><Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>{h.k < h.n ? 'Trực tiếp' : 'Mới nhất'}</Text></Press>
+          <Press label="Trực tiếp" onPress={() => (tap(), setPlay(false), setI(null))} style={[btn, { backgroundColor: i === null ? C.red : 'rgba(255,255,255,0.12)' }]}><Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>{live(h) ? 'Trực tiếp' : 'Mới nhất'}</Text></Press>
         </View>
       </View>
     </Modal>

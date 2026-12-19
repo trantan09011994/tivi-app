@@ -44,6 +44,7 @@ export type Film = {
   eta?: { at: number; min: number } | null;
   run?: Run | null;
   hinh?: Hinh[];
+  dk?: { dung: boolean; uu: boolean; cho: string }; // tạm dừng, ưu tiên, đang nhường phim nào
   claude?: { s: 'lam' | 'cho' | 'nghi' | 'tat' | ''; last: number };
 };
 export type Status = {
@@ -57,6 +58,9 @@ export type Status = {
   films: Film[];
   topics?: TopicSet[];
   idea?: Idea | null;
+  hang?: { n: number; items: { film: string; name: string; text: string; note?: string; at: number }[] }; // hàng chờ chủ đề
+  // PC tự mở Claude khi lệnh không ai nhận (mức nhẹ: nghiên cứu + kịch bản, dừng ở cổng A)
+  tu?: { on: boolean; films: Record<string, { s: 'chay' | 'cho' | 'duyet' | 'loi' | 'dung'; start: number; err: string; got: boolean }> };
   bao?: { on: boolean; topic: string; err: string; last: number }; // báo về điện thoại qua app ntfy
   events: { at: number; text: string }[];
 };
