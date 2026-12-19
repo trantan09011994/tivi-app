@@ -17,9 +17,10 @@ export type Run = {
 };
 // bộ gợi ý chủ đề: pick = mã phim anh chọn, other = anh muốn chủ đề khác, closed = có bộ mới hơn, got = lúc Claude trên PC đọc lệnh
 export type TopicSet = {
-  id: string; at: number; title: string; items: { film: string; name: string; text: string; best?: boolean }[];
+  id: string; at: number; title: string; items: { film: string; name: string; text: string; best?: boolean; idea?: string }[];
   pick?: string; other?: string; note?: string; pickAt?: number; got?: number; closed?: number; from?: string;
 };
+export type Idea = { id: string; at: number; text: string; state: 'nghi' | 'xong' | 'loi'; err?: string }; // ý anh gõ, PC đang nghĩ gợi ý
 export type Gate = { id: 'A' | 'B' | 'C' | 'D'; after: number; videos?: Video[]; state: 'chua' | 'cho' | 'duyet' | 'sua'; text: string; images: (Pic | string)[]; since: string; answer: { note?: string; ok?: boolean; from?: string } };
 export type Video = { name: string; p: string; at: number; size: number; f: string | null };
 export type Msg = { id: string; at: number; from: 'anh' | 'claude'; text: string; imgs: Pic[] };
@@ -51,6 +52,7 @@ export type Status = {
   live: boolean;
   films: Film[];
   topics?: TopicSet[];
+  idea?: Idea | null;
   events: { at: number; text: string }[];
 };
 

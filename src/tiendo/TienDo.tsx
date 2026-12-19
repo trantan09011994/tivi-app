@@ -228,7 +228,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
             ) : (
               <>
                 {!(st.topics ?? []).some(choosing) && <Empty icon="🎬" title="Chưa có phim nào đang làm" text="Phim làm trong 3 ngày gần nhất sẽ hiện ở đây." />}
-                <GoiY sets={st.topics ?? []} cmd={cmd} onPick={setNewFilm} />
+                <GoiY sets={st.topics ?? []} idea={st.idea} cmd={cmd} onPick={setNewFilm} />
                 {!!st.screen && <Screen st={st} conn={conn} w={w} open={(list, i) => setGal({ list, i })} />}
               </>
             )}
@@ -398,7 +398,7 @@ function FilmCard({ f, w, conn, st, open, play, cmd, font, onLuong, sec, setSec,
       </View>
       {sec === 'buoc' && <Steps f={f} />}
       {sec === 'duyet' && <History f={f} />}
-      {sec === 'goiy' && <GoiY sets={st.topics ?? []} cmd={cmd} onPick={onPick} />}
+      {sec === 'goiy' && <GoiY sets={st.topics ?? []} idea={st.idea} cmd={cmd} onPick={onPick} />}
       {sec === 'anh' && <Pics f={f} w={w} conn={conn} open={open} />}
       {sec === 'video' && (
         <View style={{ gap: 8 }}>
