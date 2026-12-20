@@ -167,7 +167,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   const isCat = (x: Film) => prefs.cat.includes(x.id) && x.steps.every((y) => y.state === 'done');
   const films = all.filter((x) => !isCat(x));
   const xongs = all.filter(isCat);
-  const f = all.find((x) => x.id === filmId && (!isCat(x) || xemId === x.id)) ?? films.find((x) => x.gates.some((g) => g.state === 'cho')) ?? films.find((x) => x.run && !x.run.idle) ?? films.find((x) => x.steps.some((y) => y.state !== 'done')) ?? films[0];
+  const f = all.find((x) => x.id === filmId && (!isCat(x) || xemId === x.id)) ?? films.find((x) => x.gates.some((g) => g.state === 'cho')) ?? films.find((x) => x.run && !x.run.idle && x.steps.some((y) => y.state !== 'done')) ?? films.find((x) => x.steps.some((y) => y.state !== 'done')) ?? films[0];
   // 4.5.2: phim tự chọn lúc mở thì giữ luôn, duyệt xong không bị nhảy sang phim khác
   useEffect(() => {
     if (f && f.id !== filmId) setFilmId(f.id);
@@ -194,7 +194,8 @@ export function TienDo({ onBack }: { onBack: () => void }) {
     go();
     return onFilmLink(go);
   }, []);
-  const topic = st?.topics?.find(choosing);
+  // gợi ý đã đưa vào hàng chờ thì không đếm là đang chờ chọn nữa
+  const moi = st?.topics?.find(choosing)?.items.filter((x) => !st?.hang?.items.some((y) => y.film === x.film)).length ?? 0;
   // gọi như hàm (không dùng <FilmsView />) để ô ghi sửa và thẻ đang mở không bị dựng lại mỗi lần cập nhật
   const FilmsView = () => (
     <KbView bottom={0}>
@@ -234,10 +235,10 @@ export function TienDo({ onBack }: { onBack: () => void }) {
                 </Press>
               ) : null;
             })}
-            {topic && f && sec !== 'goiy' && (
+            {moi > 0 && f && sec !== 'goiy' && (
               <Press label="Xem gợi ý chủ đề" onPress={() => (tap(), setSec('goiy'))} style={[s.strip, G.pill]}>
                 <View style={[s.dot, { backgroundColor: AM }]} />
-                <Text style={{ flex: 1, fontSize: 14, fontWeight: '700', color: AM }} numberOfLines={2}>{`Có ${topic.items.length} gợi ý phim mới chờ bạn chọn`}</Text>
+                <Text style={{ flex: 1, fontSize: 14, fontWeight: '700', color: AM }} numberOfLines={2}>{`Có ${moi} gợi ý phim mới chờ bạn chọn`}</Text>
                 <Text style={{ fontSize: 15, color: AM }}>›</Text>
               </Press>
             )}

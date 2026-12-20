@@ -8,9 +8,10 @@ import { Press, tap } from '../ui';
 import { type Bang } from './api';
 import { AM, Text } from './fs';
 
-const dai = (s: number) => {
+const dai = (x: number) => {
+  const s = Math.round(x);
   const p = Math.floor(s / 60);
-  return p >= 60 ? `${Math.floor(p / 60)}g ${String(p % 60).padStart(2, '0')}p` : p ? `${p}p ${String(Math.round(s % 60)).padStart(2, '0')}s` : `${Math.round(s)}s`;
+  return p >= 60 ? `${Math.floor(p / 60)}g ${String(p % 60).padStart(2, '0')}p` : p ? `${p}p ${String(s % 60).padStart(2, '0')}s` : `${s}s`;
 };
 
 export function BangCanh({ b }: { b: Bang }) {
