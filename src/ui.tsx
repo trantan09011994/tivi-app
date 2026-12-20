@@ -119,7 +119,9 @@ export const Logo = memo(function Logo({ ch, size }: { ch: Channel; size: number
   const glass = useGlass();
   return (
     <View style={[{ width: w, height: size, borderRadius: size * 0.24, alignItems: 'center', justifyContent: 'center', backgroundColor: '#1c1d1f' }, glass && { backgroundColor: 'rgba(0,0,0,0.78)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' }]}>
-      {ch.yt ? (
+      {ch.site ? (
+        <Text style={{ paddingHorizontal: 3, fontSize: size * 0.27, fontWeight: '800', textAlign: 'center', color: ch.c[0] }} numberOfLines={1} adjustsFontSizeToFit>{ch.tag}</Text>
+      ) : ch.yt ? (
         <View style={{ width: size * 0.9, height: size * 0.63, borderRadius: size * 0.17, backgroundColor: '#f03', alignItems: 'center', justifyContent: 'center' }}>
           <View style={{ marginLeft: size * 0.05, borderLeftWidth: size * 0.26, borderTopWidth: size * 0.155, borderBottomWidth: size * 0.155, borderLeftColor: '#fff', borderTopColor: 'transparent', borderBottomColor: 'transparent' }} />
         </View>

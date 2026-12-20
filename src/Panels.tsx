@@ -42,7 +42,7 @@ export function Glow({ color }: { color: string }) {
   );
 }
 
-export const Info = memo(function Info({ ch, cur, next, now, onRec, muted, onMute, onFull, res }: { ch: Channel; cur?: Program; next?: Program; now: number; onRec: () => void; muted?: boolean; onMute?: () => void; onFull?: () => void; res?: number }) {
+export const Info = memo(function Info({ ch, cur, next, now, onRec, muted, onMute, onFull, onList, res }: { ch: Channel; cur?: Program; next?: Program; now: number; onRec: () => void; muted?: boolean; onMute?: () => void; onFull?: () => void; onList?: () => void; res?: number }) {
   const glass = useGlass();
   const ytName = useYtTitle(ch);
   const pct = cur ? Math.min(100, Math.max(0, ((now - cur.from) / (cur.to - cur.from)) * 100)) : 0;
@@ -51,11 +51,12 @@ export const Info = memo(function Info({ ch, cur, next, now, onRec, muted, onMut
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Logo ch={ch} size={46} />
         <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 13, fontWeight: '700', color: GREY }} numberOfLines={1}>{ch.yt && res ? `YouTube · ${res}p` : isReplay(ch) ? ch.tag : ch.name}</Text>
+          <Text style={{ fontSize: 13, fontWeight: '700', color: GREY }} numberOfLines={1}>{ch.yt && res ? `${ch.tag} · ${res}p` : isReplay(ch) ? ch.tag : ch.name}</Text>
           <Marquee text={isReplay(ch) ? ytName : cur?.title ?? (hasStream(ch) ? 'Đang phát trực tiếp' : 'Xem trên trang của đài')} style={{ fontSize: 17, fontWeight: '800' }} />
         </View>
         {ch.yt ? (
           <>
+            {!!ch.site && <Press label="Chọn tập" onPress={onList!} style={glass ? [st.rec, G.btn] : st.rec}><Text style={{ fontSize: 14, fontWeight: '800' }}>Tập</Text></Press>}
             <Press label={muted ? 'Bật tiếng' : 'Tắt tiếng'} onPress={onMute!} style={glass ? [st.rec, G.btn] : st.rec}><Icon name={muted ? 'mute' : 'sound'} size={20} /></Press>
             <Press label="Toàn màn hình" onPress={onFull!} style={glass ? [st.rec, G.btn] : st.rec}><Icon name="full" size={20} /></Press>
           </>

@@ -2,12 +2,53 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
+import type { Channel } from './channels';
 import type { Page, useEngine } from './engine';
 import { hasRules, refresh } from './browser/store';
+import { FRAME_JS, HUSH_ALL, NOISE_JS, Picker, pickJs, Site, siteChannel, siteOf, stay } from './sites';
 import { Icon, Press, Text } from './ui';
-import { DARK_JS, HUSH_JS, keepPos, onOpen, openInTab, PICK_JS, setTitle, YT_BASE, ytChannel, ytHtml, ytId, YtVideo } from './yt';
+import { DARK_JS, HUSH_JS, keepPos, onOpen, openInTab, PICK_JS, setTitle, YT_BASE, ytChannel, ytHtml, ytId } from './yt';
 
 const http = (r: { url: string }) => /^(https?:|about:)/i.test(r.url); // không cho trang tự nhảy sang app YouTube
+
+// 4.6.7: phim ở TV360, VieON, WeTV, TED, Vimeo: trang xem của họ, hình phóng kín khung, nút và quảng cáo giữ nguyên.
+export function SiteFrame({ e, p, bind }: { e: ReturnType<typeof useEngine>; p: Page; bind: (v: WebView<object> | null) => void }) {
+  const s = siteOf(p.ch.site);
+  const [none, setNone] = useState(false);
+  return (
+    <>
+      <WebView
+        ref={bind}
+        source={{ uri: p.ch.web }}
+        applicationNameForUserAgent="XTWeb Version/17.7 Mobile/15E148 Safari/604.1"
+        injectedJavaScriptBeforeContentLoaded={FRAME_JS}
+        onShouldStartLoadWithRequest={stay}
+        onMessage={(m: WebViewMessageEvent) => {
+          const t = m.nativeEvent.data;
+          if (t.startsWith('ytten:')) return setTitle(p.ch.id, t.slice(6).replace(/\s*\|\s*(VieON|WeTV|TV360|TED Talk)\s*$/i, '').replace(/ on Vimeo$/, ''));
+          if (t === 'tx:co') return setNone(false);
+          if (t === 'tx:khong') return setNone(true), e.pageSays(p.key, 'cinema');
+          e.pageSays(p.key, t);
+        }}
+        scrollEnabled={!e.cinema}
+        bounces={false}
+        style={{ flex: 1, backgroundColor: '#000' }}
+        allowsInlineMediaPlayback
+        allowsPictureInPictureMediaPlayback
+        allowsFullscreenVideo
+        mediaPlaybackRequiresUserAction={false}
+        onError={() => e.webFailed(p.key)}
+        onContentProcessDidTerminate={() => e.webGone(p.key)}
+      />
+      {none && (
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: '#000', alignItems: 'center', justifyContent: 'center', gap: 10, padding: 16 }]}>
+          <Text style={{ fontSize: 15, fontWeight: '700', textAlign: 'center' }}>{`Chưa phát được. Phim này có thể cần đăng nhập hoặc mua gói ${s?.name ?? ''}.`}</Text>
+          <Press label="Mở trong thẻ" onPress={() => openInTab(`${p.ch.site} ${p.ch.web}`)} style={st.pill}><Text style={st.pillT}>Mở trong thẻ</Text></Press>
+        </View>
+      )}
+    </>
+  );
+}
 
 // Khung phát: trình phát nhúng chính thức, giữ nguyên nút và quảng cáo của YouTube.
 export function YtFrame({ e, p, wide, bind }: { e: ReturnType<typeof useEngine>; p: Page; wide: boolean; bind: (v: WebView<object> | null) => void }) {
@@ -72,12 +113,31 @@ export function YtFrame({ e, p, wide, bind }: { e: ReturnType<typeof useEngine>;
 const KEY = 'yt.cung';
 // Thẻ YouTube: trang m.youtube.com để tìm và chọn; bấm video thì phát ở khung trên. Dùng chung bộ lọc, cookie và đăng nhập
 // với Trình duyệt (dấu XTWeb, XTNoAds, xem scripts/patch-native.js).
-export const YouTubeTab = memo(function YouTubeTab({ show, bottom, dual, onPlay, onNoise, onShow }: { show: boolean; bottom: number; dual: boolean; onNoise: (on: boolean) => void; onShow: () => void; onPlay: (v: YtVideo, both: boolean) => void }) {
+export const YouTubeTab = memo(function YouTubeTab({ show, bottom, dual, onPlay, onNoise, onShow }: { show: boolean; bottom: number; dual: boolean; onNoise: (on: boolean) => void; onShow: () => void; onPlay: (c: Channel, both: boolean) => void }) {
   const [ever, setEver] = useState(false);
   const [back, setBack] = useState(false);
   const [both, setBoth] = useState(false);
   const [bad, setBad] = useState(false);
   const web = useRef<WebView<object>>(null);
+  // 4.6.7: trang khác (VieON, iQIYI, TED…) mở trong thẻ này; YouTube vẫn giữ nguyên bên dưới.
+  const other = useRef<WebView<object>>(null);
+  const [site, setSite] = useState<Site | null>(null);
+  const [choose, setChoose] = useState(false);
+  const [siteBack, setSiteBack] = useState(false);
+  const [siteBad, setSiteBad] = useState(false);
+  const [n, setN] = useState(0);
+  const [at, setAt] = useState(''); // trang xem mở thẳng (phim cần đăng nhập hoặc mua gói)
+  const hush = () => (web.current?.injectJavaScript(HUSH_JS), other.current?.injectJavaScript(HUSH_ALL));
+  const pickSite = (s: Site | null) => {
+    hush();
+    onNoise(false);
+    setChoose(false);
+    setSiteBad(false);
+    setAt('');
+    if (s?.id !== site?.id) setSiteBack(false), setSite(s);
+  };
+  const goBack = () => (choose ? setChoose(false) : site ? (siteBack ? other.current?.goBack() : pickSite(null)) : web.current?.goBack());
+  const canBack = choose || !!site || back;
   useEffect(() => void AsyncStorage.getItem(KEY).then((v) => setBoth(v === '1')).catch(() => {}), []);
   useEffect(() => {
     if (!show || ever) return;
@@ -87,33 +147,39 @@ export const YouTubeTab = memo(function YouTubeTab({ show, bottom, dual, onPlay,
     return () => void (on = false);
   }, [show, ever]);
   useEffect(() => {
-    if (!show) web.current?.injectJavaScript(HUSH_JS); // rời thẻ thì Shorts trong trang dừng
+    if (!show) hush(); // rời thẻ thì Shorts hay phim trong trang dừng
   }, [show]);
   useEffect(() => {
-    onOpen((id) => (onShow(), web.current?.injectJavaScript(`location.href='https://m.youtube.com/watch?v=${id}';true;`)));
+    onOpen((id) => {
+      const [sid, url] = id.split(' ');
+      if (url) return onShow(), setChoose(false), setSite(siteOf(sid) ?? null), setAt(url), setN((x) => x + 1);
+      onShow(), setChoose(false), other.current?.injectJavaScript(HUSH_ALL), setSite(null), web.current?.injectJavaScript(`location.href='https://m.youtube.com/watch?v=${id}';true;`);
+    });
     return () => onOpen(null);
   }, []);
   useEffect(() => {
-    if (!show || !back) return;
-    const h = BackHandler.addEventListener('hardwareBackPress', () => (web.current?.goBack(), true));
+    if (!show || !canBack) return;
+    const h = BackHandler.addEventListener('hardwareBackPress', () => (goBack(), true));
     return () => h.remove();
-  }, [show, back]);
+  }, [show, canBack, choose, site, siteBack]);
   return (
     <View style={{ flex: 1, paddingTop: 8, paddingBottom: bottom }}>
       <View style={st.row}>
-        <Press label="Trang trước" onPress={() => web.current?.goBack()} style={[st.sq, !back && { opacity: 0.35 }]}><Icon name="prev" size={18} /></Press>
-        <Press label="Trang chủ YouTube" onPress={() => web.current?.injectJavaScript(`location.href='https://m.youtube.com/';true;`)} style={st.pill}><Text style={st.pillT}>Trang chủ</Text></Press>
+        <Press label="Trang trước" onPress={goBack} style={[st.sq, !canBack && { opacity: 0.35 }]}><Icon name="prev" size={18} /></Press>
+        <Press label="Chọn trang xem" onPress={() => (choose || hush(), setChoose(!choose))} style={st.pill}><Text style={st.pillT}>{site?.name ?? 'YouTube'}  ▾</Text></Press>
+        <Press label={`Trang chủ ${site?.name ?? 'YouTube'}`} onPress={() => (setChoose(false), site ? (setSiteBad(false), setAt(''), setN(n + 1)) : web.current?.injectJavaScript(`location.href='https://m.youtube.com/';true;`))} style={st.pill}><Text style={st.pillT}>Trang chủ</Text></Press>
         <View style={{ flex: 1 }} />
-        {!dual && (
+        {!dual && (!site || !!site.play) && !choose && (
           <Press
             label={both ? 'Đang bật xem cùng tivi' : 'Đang tắt xem cùng tivi'}
             onPress={() => (setBoth(!both), void AsyncStorage.setItem(KEY, both ? '0' : '1').catch(() => {}))}
             style={[st.pill, both && { backgroundColor: 'rgba(108,196,155,0.28)', borderColor: 'rgba(108,196,155,0.7)' }]}>
             <Icon name="two" size={16} />
-            <Text style={st.pillT}>Xem cùng tivi</Text>
+            <Text style={st.pillT}>Cùng tivi</Text>
           </Press>
         )}
       </View>
+      <View style={{ flex: 1 }}>
       {ever && !bad && (
         <WebView
           ref={web}
@@ -124,7 +190,7 @@ export const YouTubeTab = memo(function YouTubeTab({ show, bottom, dual, onPlay,
             try {
               const v = JSON.parse(m.nativeEvent.data) as { yt?: string; title?: string; list?: string; keu?: boolean };
               if (v.keu !== undefined) onNoise(v.keu);
-              if (v.yt) onPlay({ id: v.yt, title: v.list ? '' : v.title ?? '', list: v.list || undefined }, both);
+              if (v.yt) onPlay(ytChannel({ id: v.yt, title: v.list ? '' : v.title ?? '', list: v.list || undefined }), both);
             } catch {}
           }}
           onShouldStartLoadWithRequest={http}
@@ -143,6 +209,43 @@ export const YouTubeTab = memo(function YouTubeTab({ show, bottom, dual, onPlay,
           <Press label="Thử lại" onPress={() => setBad(false)} style={st.pill}><Text style={st.pillT}>Thử lại</Text></Press>
         </View>
       )}
+      {site && (
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: '#000' }]}>
+          {siteBad ? (
+            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
+              <Text style={{ fontSize: 15 }}>{`Không mở được ${site.name}. Kiểm tra mạng.`}</Text>
+              <Press label={`Thử lại ${site.name}`} onPress={() => setSiteBad(false)} style={st.pill}><Text style={st.pillT}>Thử lại</Text></Press>
+            </View>
+          ) : (
+            <WebView
+              key={`${site.id}-${n}`}
+              ref={other}
+              source={{ uri: at || site.url }}
+              applicationNameForUserAgent="XTWeb Version/17.7 Mobile/15E148 Safari/604.1"
+              injectedJavaScriptBeforeContentLoaded={NOISE_JS + pickJs(site)}
+              injectedJavaScriptBeforeContentLoadedForMainFrameOnly={false}
+              onMessage={(m: WebViewMessageEvent) => {
+                try {
+                  const v = JSON.parse(m.nativeEvent.data) as { keu?: boolean; phim?: string; title?: string };
+                  if (v.keu !== undefined) onNoise(v.keu);
+                  if (v.phim) onPlay(siteChannel(site, v.phim, v.title ?? ''), both);
+                } catch {}
+              }}
+              onShouldStartLoadWithRequest={stay}
+              onNavigationStateChange={(x) => setSiteBack(x.canGoBack)}
+              onError={() => setSiteBad(true)}
+              onContentProcessDidTerminate={() => other.current?.reload()}
+              allowsInlineMediaPlayback
+              allowsFullscreenVideo
+              mediaPlaybackRequiresUserAction
+              decelerationRate="normal"
+              style={{ flex: 1, backgroundColor: '#000' }}
+            />
+          )}
+        </View>
+      )}
+      {choose && <Picker now={site?.id ?? 'yt'} bottom={0} onPick={pickSite} />}
+      </View>
     </View>
   );
 });

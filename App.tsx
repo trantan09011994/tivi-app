@@ -1,7 +1,7 @@
 import * as SplashScreen from 'expo-splash-screen';
 import { isVod } from './src/rec/ui';
 import { YouTubeTab } from './src/YouTube';
-import { isYt, ytChannel, YtVideo } from './src/yt';
+import { isYt } from './src/yt';
 import { logError } from './src/errlog';
 import { StatusBar } from 'expo-status-bar';
 import { Component, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
@@ -313,9 +313,8 @@ function Root() {
   }, []);
   // 4.6.6: video YouTube. Bật "Xem cùng tivi" (hoặc đang mời chọn kênh thứ hai) thì mở ở khung dưới, kênh tivi giữ nguyên ở trên.
   // Đang xem 2 khung: thay ở khung đang có YouTube, chưa có thì thay ở khung đang chọn.
-  const playYt = useCallback((v: YtVideo, both: boolean) => {
+  const playYt = useCallback((c: Channel, both: boolean) => {
     const { E, e, aim, two } = at.current;
-    const c = ytChannel(v);
     if (two === 'mo') {
       const i = E.findIndex((x) => isYt(x.ch));
       return void E[i < 0 ? aim : i].tune(c);
@@ -467,7 +466,7 @@ function Root() {
   const split = !!two && !big;
   const V = Math.round((P * 9) / 16);
   // Trang THVLi có lúc hỏi tuổi, đăng nhập nên cần khung cao hơn 16:9 để bấm. Đài địa phương thì khung luôn giữ nguyên cỡ.
-  const boxH = big ? H : !two && e.web && !e.cinema && !e.ch.yt && e.ch.group !== 'DP' ? Math.round(H * 0.56) : V;
+  const boxH = big ? H : !two && e.web && !e.cinema && (!e.ch.yt || !!e.ch.site) && e.ch.group !== 'DP' ? Math.round(H * 0.56) : V;
   const tall = V + ROW2;
   const topY = big ? 0 : insets.top;
   if (!fly) {
@@ -488,7 +487,7 @@ function Root() {
   useEffect(() => {
     slide.forEach((v, i) => Animated.timing(v, { toValue: i === top ? 0 : 1, duration: two ? 0 : 280, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start());
   }, [top]);
-  const name = (c: Channel) => c.yt ? 'YouTube' : onAir(c).cur?.title ?? 'Trực tiếp';
+  const name = (c: Channel) => c.yt ? c.tag ?? c.name : onAir(c).cur?.title ?? 'Trực tiếp';
 
   return (
     <View style={bg}>
@@ -518,7 +517,7 @@ function Root() {
       <View style={big ? { display: 'none' } : { flex: 1, overflow: 'hidden' }}>
         <RecBar open={pick} two={two || recCh === e.ch.id ? undefined : openTwo} hide={two ? [e.ch.id, ...(dual ? [o.ch.id] : [])] : NONE} />
         {/* Hai khung đã có hàng tên riêng, nhường chỗ cho danh sách kênh. */}
-        {!two && <Info ch={e.ch} cur={cur} next={next} now={now} onRec={record} muted={e.muted} onMute={e.toggleMute} onFull={full} res={e.res} />}
+        {!two && <Info ch={e.ch} cur={cur} next={next} now={now} onRec={record} muted={e.muted} onMute={e.toggleMute} onFull={full} onList={() => e.js(e.web, 'window.__xtPage&&__xtPage()')} res={e.res} />}
         <Tabs tab={tab} setTab={setTab} W={P} onGear={gearOn} onApps={appsOn} />
         <Pages tab={tab} W={P}>
           <Grid W={P} bottom={insets.bottom} active={E[aimI].ch} other={dual ? E[1 - aimI].ch : undefined} show={!big && !gear && tab === 0} onAir={onAir} pick={pick} hold={hold} />

@@ -8,7 +8,7 @@ import { chosen } from './api';
 import { CINEMA, INLINE } from './cinema';
 import { isReplay } from './channels';
 import { AdClock, useEngine } from './engine';
-import { YtFrame } from './YouTube';
+import { SiteFrame, YtFrame } from './YouTube';
 import { usePrefs } from './prefs';
 import { G, useGlass } from './glass';
 import { isVod, RecButton, RecChip } from './rec/ui';
@@ -290,7 +290,7 @@ export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull
       {e.pages.map((p) => (
         // Trang mới nạp trong suốt ở trên cùng, có hình mới hiện dần; người xem không thấy giao diện trang.
         <Animated.View key={p.key} pointerEvents={p.key === e.web && (touch || hole || !!p.ch.yt) ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, { zIndex: 4, backgroundColor: '#000', opacity: p.op }]}>
-          {p.ch.yt ? <YtFrame e={e} p={p} wide={wide} bind={(v) => void (e.refs[p.key] = v)} /> : <WebView
+          {p.ch.site ? <SiteFrame e={e} p={p} bind={(v) => void (e.refs[p.key] = v)} /> : p.ch.yt ? <YtFrame e={e} p={p} wide={wide} bind={(v) => void (e.refs[p.key] = v)} /> : <WebView
             ref={(v: WebView<object> | null) => void (e.refs[p.key] = v)}
             injectedJavaScript={skip ? CINEMA : `window.__xtNoSkip=true;${CINEMA}`}
             injectedJavaScriptForMainFrameOnly={false}
