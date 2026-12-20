@@ -353,8 +353,9 @@ export const CINEMA = `(function () {
     b.dispatchEvent(new MouseEvent('mouseup', o));
     b.click();
   }
+  var gate = 0; // TV360 đòi đăng nhập: báo app về VTVgo ngay
   function advert() {
-    var v = vids().filter(function (x) { return !x.paused && x.duration > 0 && x.duration < 300 && x.offsetWidth > 120 && !/vjs-tech/.test(x.className); })[0];
+    var v = vids().filter(function (x) { return !x.paused && x.duration > 0 && x.duration < 300 && x.offsetWidth > 120 && !/vjs-tech/.test(x.className) && !(/(^|\\.)tv360\\.vn$/.test(location.hostname) && /^blob:/.test(x.currentSrc)); })[0]; // TV360: luồng trực tiếp chỉ dài 30 giây, không phải quảng cáo
     var b = (v || ad) && skipBtn();
     if (b) { skip = 0; skipAt = Date.now(); }
     if (v) say('ad:' + Math.max(0, v.duration - v.currentTime).toFixed(1) + ':' + v.duration.toFixed(1) + ':' + (Date.now() - skipAt < 1500 ? skip : -1));
@@ -464,6 +465,7 @@ export const CINEMA = `(function () {
       // Chỉ thoát toàn màn hình; cửa sổ nhỏ (cũng tính là toàn màn hình trong WebKit) thì để yên.
       if (!fullOn && x.webkitDisplayingFullscreen && x.webkitExitFullscreen && x.webkitPresentationMode !== 'picture-in-picture') x.webkitExitFullscreen();
     });
+    if (!gate && /(^|\\.)tv360\\.vn$/.test(location.hostname) && /Vui lòng đăng nhập/.test((document.body || {}).innerText || '')) { gate = 1; say('khong'); }
     advert();
     // Chỉ báo đã lên hình khi hình trong khung đang chạy thật.
     var run = null;

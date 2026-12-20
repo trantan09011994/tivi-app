@@ -22,7 +22,7 @@ const size = (b: number) => (b < 1e9 ? `${Math.round(b / 1e6)} MB` : `${(b / 1e9
 
 // Trang trượt vào từ bên phải, vẫn thấy kênh đang phát ở trên.
 export const Settings = memo(Panel);
-function Panel({ open, close, W, bottom, onView, toAcct, }: { open: boolean; close: () => void; W: number; bottom: number; onView: () => void; toAcct?: boolean }) {
+function Panel({ open, close, W, bottom, onView, onVtv, toAcct, }: { open: boolean; close: () => void; W: number; bottom: number; onView: () => void; onVtv: () => void; toAcct?: boolean }) {
   const v = useRef(new Animated.Value(0)).current;
   const [alive, setAlive] = useState(false);
   const [sort, setSort] = useState(false);
@@ -41,7 +41,7 @@ function Panel({ open, close, W, bottom, onView, toAcct, }: { open: boolean; clo
   const x = v.interpolate({ inputRange: [0, 1], outputRange: [W, 0] });
   return (
     <Animated.View pointerEvents={open ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, { zIndex: 10, backgroundColor: '#000', transform: [{ translateX: x }] }]}>
-      <Main close={close} bottom={bottom} onSort={() => setSort(true)} onLinks={() => setLinks(true)} onAcct={() => setAcct(true)} onView={onView} />
+      <Main close={close} bottom={bottom} onSort={() => setSort(true)} onLinks={() => setLinks(true)} onAcct={() => setAcct(true)} onView={onView} onVtv={onVtv} />
       <Swipe v={v} W={W} close={close} />
       <Slide open={sort} W={W} close={() => setSort(false)}>
         <Sort close={() => setSort(false)} bottom={bottom} />
@@ -168,7 +168,7 @@ const hm = (t: number) => { const d = new Date(t); return `${String(d.getHours()
 // Màu ô biểu tượng: dịu, không chói trên nền đen.
 const TINT = { blue: '#3d6ea8', amber: '#a87a2f', violet: '#6a5aa8', red: '#a8463f', teal: '#2f8291', green: '#3f8a63', grey: '#4a4d52' };
 
-function Main({ close, bottom, onSort, onLinks, onAcct, onView }: { close: () => void; bottom: number; onSort: () => void; onLinks: () => void; onAcct: () => void; onView: () => void }) {
+function Main({ close, bottom, onSort, onLinks, onAcct, onView, onVtv }: { close: () => void; bottom: number; onSort: () => void; onLinks: () => void; onAcct: () => void; onView: () => void; onVtv: () => void }) {
   const glass = useGlass();
   const chk = useCheck();
   const vg = useVtvgo();
@@ -241,6 +241,7 @@ function Main({ close, bottom, onSort, onLinks, onAcct, onView }: { close: () =>
           <Row icon="grip" tint={TINT.green} title="Đài địa phương" sub={`Sắp xếp, ẩn${gone ? ` · ${gone} đang ẩn` : ''}`} label="Sắp xếp và xóa đài" onPress={onSort} />
           <Row icon="link" tint={TINT.green} title="Sửa link" sub={linkSub} label="Kiểm tra và sửa link" onPress={onLinks} />
           <Row icon="user" tint={TINT.blue} title="Tài khoản VTVgo" sub={vg.token ? (vg.exp > Date.now() ? 'Đã liên kết · VTV 1080p' : 'Phiên hết hạn, mở để đăng nhập lại') : 'Gói VTV GO PLUS: VTV lên 1080p'} label="Tài khoản VTVgo" onPress={onAcct} />
+          <Row icon="source" tint={TINT.red} title="Nguồn phát VTV" sub={p.vtv === 'tv360' ? 'Kênh bị khóa tự về VTVgo' : 'VTVgo, theo tài khoản của bạn'} right={<Seg label="Nguồn phát VTV" k="vtv" items={[['vtvgo', 'VTVgo'], ['tv360', 'TV360']]} after={onVtv} />} />
         </Group>
 
         <Group title="Bộ nhớ">

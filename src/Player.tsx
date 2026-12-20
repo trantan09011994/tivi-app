@@ -6,7 +6,7 @@ import Svg, { Circle } from 'react-native-svg';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import { chosen } from './api';
 import { CINEMA, INLINE } from './cinema';
-import { isReplay } from './channels';
+import { is360, isReplay } from './channels';
 import { AdClock, useEngine } from './engine';
 import { SiteFrame, YtFrame } from './YouTube';
 import { usePrefs } from './prefs';
@@ -259,7 +259,7 @@ export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull
   const still = dual && !wide;
   const side = wide ? Math.max(insets.left, insets.right, 16) : 10;
   const q0 = e.sources[e.idx] && chosen(e.sources[e.idx]).q;
-  const q = e.web && e.res ? `${q0 || 'Trang đài'} · ${e.res}p` : q0;
+  const q = e.web && e.res ? `${is360(e.pages.find((x) => x.key === e.web)?.url ?? '') ? 'TV360' : q0 || 'Trang đài'} · ${e.res}p` : q0;
   const sizeBtn = iphone ? (
     // Chỉ là hình vẽ: chạm xuyên xuống nút trong suốt của trang để mở trình phát iPhone.
     <View pointerEvents="none" accessibilityLabel="Toàn màn hình" style={sq}><Icon name="full" size={20} /></View>
@@ -299,7 +299,9 @@ export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull
             onMessage={(m: WebViewMessageEvent) => e.pageSays(p.key, m.nativeEvent.data)}
             scrollEnabled={!e.cinema}
             bounces={false}
-            sharedCookiesEnabled
+            // TV360 dùng chung đăng nhập với thẻ TV360 (kho cookie XTWeb).
+            sharedCookiesEnabled={!is360(p.url)}
+            applicationNameForUserAgent={is360(p.url) ? 'XTWeb Version/17.7 Mobile/15E148 Safari/604.1' : undefined}
             source={{ uri: p.url }}
             style={{ flex: 1, backgroundColor: '#000' }}
             allowsInlineMediaPlayback

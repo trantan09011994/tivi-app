@@ -12,11 +12,12 @@ export type Prefs = {
   rec: 0 | 720 | 480; // chất lượng ghi, 0 là mức cao nhất của đài
   end: 'het' | 'dung'; // bấm Ghi là ghi luôn: hết chương trình (kênh chưa có lịch thì đến khi dừng) hay đến khi bấm dừng
   album: string;
+  vtv: 'vtvgo' | 'tv360'; // nguồn phát kênh VTV; TV360 không mở được thì tự về VTVgo
   turn: boolean; // xoay máy thì màn hình xoay theo
   low: 1 | 2 | 5; // còn ít hơn bấy nhiêu GB thì cảnh báo
   glass: boolean; // chủ đề iOS 26: kính tối
 };
-const BASE: Prefs = { groups: GROUPS.map((g) => g[0]), order: [], hidden: [], view: 0, skip: true, rec: 0, end: 'het', album: 'Xem Tivi', turn: true, low: 2, glass: true };
+const BASE: Prefs = { groups: GROUPS.map((g) => g[0]), order: [], hidden: [], view: 0, vtv: 'vtvgo', skip: true, rec: 0, end: 'het', album: 'Xem Tivi', turn: true, low: 2, glass: true };
 const KEY = 'cai-dat';
 const LOCAL = CHANNELS.filter((c) => c.group === 'DP');
 

@@ -7,9 +7,9 @@ import { StatusBar } from 'expo-status-bar';
 import { Component, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Animated, AppState, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { chosen, getEpg, hhmm, Program, scan, vnDay, warm } from './src/api';
-import { Channel, replay } from './src/channels';
-import { useEngine } from './src/engine';
+import { chosen, forgetAll, getEpg, hhmm, Program, scan, vnDay, warm } from './src/api';
+import { Channel, replay, tv360Url } from './src/channels';
+import { useEngine, retry360 } from './src/engine';
 import { loadFixes } from './src/fix';
 import { Day, Grid, Info, Pages, Schedule, Sheet, Tabs } from './src/Panels';
 import { Player } from './src/Player';
@@ -464,6 +464,12 @@ function Root() {
   const gearOn = useCallback(() => setGear(true), []);
   const gearOff = useCallback(() => (setGear(false), setToAcct(false)), []);
   const onView = useCallback(() => at.current.E.forEach((x) => x.phase !== 'off' && !x.web && void x.tune(x.ch, { pick: x.idx })), []);
+  // Đổi nguồn phát VTV: quên link đã nhớ, kênh VTV đang mở thì mở lại ngay theo nguồn mới.
+  const onVtv = useCallback(() => {
+    forgetAll();
+    retry360();
+    at.current.E.forEach((x) => x.phase !== 'off' && !!tv360Url(x.ch.id) && void x.tune(x.ch));
+  }, []);
   const split = !!two && !big;
   const V = Math.round((P * 9) / 16);
   // Trang THVLi có lúc hỏi tuổi, đăng nhập nên cần khung cao hơn 16:9 để bấm. Đài địa phương thì khung luôn giữ nguyên cỡ.
@@ -527,7 +533,7 @@ function Root() {
           <Plus W={P} bottom={insets.bottom} show={!big && !gear && tab === 3} onPlay={play} onAcct={acctOn} />
           <Schedule epg={epg} load={loadDay} active={e.ch} now={now} bottom={insets.bottom} show={!big && !gear && tab === 4} onRec={recRow} onReplay={replayRow} />
         </Pages>
-        <Settings open={gear} close={gearOff} W={P} bottom={insets.bottom} onView={onView} toAcct={toAcct} />
+        <Settings open={gear} close={gearOff} W={P} bottom={insets.bottom} onView={onView} onVtv={onVtv} toAcct={toAcct} />
         <VtvgoKeep />
       </View>
       {!!note && (

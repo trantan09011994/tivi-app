@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Channel, CHANNELS, hasEpg, hasStream } from './channels';
+import { Channel, CHANNELS, hasEpg, hasStream, tv360Url } from './channels';
 import { beside, prefs } from './prefs';
 import { vtvgoToken } from './vtvgo';
 
@@ -264,7 +264,9 @@ async function build(ch: Channel): Promise<Source[]> {
   // Nguồn nhẹ để dành cho mạng yếu, ưu tiên máy chủ khác nguồn chính.
   const low = [...ok].reverse().map((m) => m.v.find((x) => x.h > 0 && x.h <= 480)).find((x) => !!x);
   if (low) add(low.url, low.h);
-  return [...out.slice(0, 3), { kind: 'web', url: ch.web, q: 'Trang đài', host: host(ch.web) }];
+  const t360 = prefs().vtv === 'tv360' ? tv360Url(ch.id) : '';
+  const web = t360 || ch.web;
+  return [...out.slice(0, 3), { kind: 'web', url: web, q: t360 ? 'TV360' : 'Trang đài', host: host(web) }];
 }
 
 // Tự động (người xem dặn 16/12/2026): luôn vào thẳng mức 1080p nếu nguồn có; mạng yếu (đứng hình 2 lần trong 2 phút)
