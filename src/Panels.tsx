@@ -93,9 +93,9 @@ function Gear({ onPress, onHold }: { onPress: () => void; onHold: () => void }) 
       onPress={() => (tap(), onPress())}
       onLongPress={() => (thud(), onHold())}
       style={({ pressed }) => [st.gear, glass && G.btn, { overflow: 'hidden' }, pressed && { opacity: 0.8 }]}>
-      {glass && <Sheen r={14} />}
+      {glass && <Sheen r={13} />}
       <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, bottom: 0, right: 0, backgroundColor: '#6cc49b', opacity: 0.45, height: v.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }} />
-      <View pointerEvents="none"><Icon name="gear" size={21} /></View>
+      <View pointerEvents="none"><Icon name="gear" size={20} /></View>
     </Pressable>
   );
 }
@@ -108,7 +108,7 @@ export const Tabs = memo(function Tabs({ tab, setTab, W, onGear, onApps }: { tab
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 16, marginTop: 12 }}>
     <View style={[st.tabs, glass && G.btn]}>
-      {glass && <Sheen r={14} />}
+      {glass && <Sheen r={13} />}
       <Animated.View style={[st.thumb, glass && G.thumb, { width: w, transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [0, w] }) }] }]} />
       {TABS.map((t, i) => (
         <Press key={t} label={t} onPress={() => setTab(i)} style={{ width: w, alignItems: 'center', justifyContent: 'center' }}>
@@ -187,7 +187,7 @@ const Cell = memo(function Cell({ c, w, logo, on, other, title, live, dim, pick,
   );
 });
 
-const CELL = 52; // cao một hàng kể cả khe
+const CELL = 45; // cao một hàng kể cả khe (4.6.5: ô thấp đi 15%, 47 còn 40)
 type GridProps = { W: number; bottom: number; active: Channel; other?: Channel; show: boolean; onAir: (c: Channel) => { cur?: Program }; pick: (c: Channel) => void; hold?: (c: Channel) => void };
 export const Grid = memo(function Grid({ W, bottom, active, other, show, onAir, pick, hold }: GridProps) {
   const w = Math.floor((W - 16 - 10) / 3);
@@ -219,7 +219,7 @@ export const Grid = memo(function Grid({ W, bottom, active, other, show, onAir, 
             )}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5 }}>
               {list.map((c, i) => (
-                <Cell key={c.id} c={c} w={w} logo={W < 400 ? 29 : 33} on={c.id === active.id} other={c.id === other?.id} title={c.acct && !linked ? 'Cần tài khoản VTVgo' : onAir(c).cur?.title ?? 'Trực tiếp'} live={show && win.seen(top + Math.floor(i / 3) * CELL)} dim={c.acct && !linked} pick={pick} hold={hold} />
+                <Cell key={c.id} c={c} w={w} logo={W < 400 ? 25 : 28} on={c.id === active.id} other={c.id === other?.id} title={c.acct && !linked ? 'Cần tài khoản VTVgo' : onAir(c).cur?.title ?? 'Trực tiếp'} live={show && win.seen(top + Math.floor(i / 3) * CELL)} dim={c.acct && !linked} pick={pick} hold={hold} />
               ))}
             </View>
           </View>
@@ -374,9 +374,9 @@ const st = StyleSheet.create({
   rec: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
   time: { fontSize: 12, color: GREY, fontVariant: ['tabular-nums'] },
   bar: { flex: 1, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.16)' },
-  tabs: { flexDirection: 'row', flex: 1, height: 42, padding: 3, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.08)' },
-  gear: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
-  thumb: { position: 'absolute', left: 3, top: 3, bottom: 3, borderRadius: 11, backgroundColor: 'rgba(255,255,255,0.18)' },
+  tabs: { flexDirection: 'row', flex: 1, height: 36, padding: 3, borderRadius: 13, backgroundColor: 'rgba(255,255,255,0.08)' },
+  gear: { width: 42, height: 36, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
+  thumb: { position: 'absolute', left: 3, top: 3, bottom: 3, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.18)' },
   prog: { fontSize: 10.5, color: GREY },
   h: { marginLeft: 6, fontSize: 14, fontWeight: '700', color: GREY, marginTop: 12, marginBottom: 6 },
   cell: { flexDirection: 'row', alignItems: 'center', gap: 7, height: CELL - 5, paddingHorizontal: 5, borderRadius: 13, borderWidth: 1.5, borderColor: 'transparent', backgroundColor: '#121314' },

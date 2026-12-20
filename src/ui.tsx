@@ -119,7 +119,6 @@ export const Logo = memo(function Logo({ ch, size }: { ch: Channel; size: number
   const glass = useGlass();
   return (
     <View style={[{ width: w, height: size, borderRadius: size * 0.24, alignItems: 'center', justifyContent: 'center', backgroundColor: '#1c1d1f' }, glass && { backgroundColor: 'rgba(0,0,0,0.78)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' }]}>
-      {glass && <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: size * 0.2, right: size * 0.2, height: 1, backgroundColor: 'rgba(255,255,255,0.24)' }} />}
       {img ? (
         <Image source={img} style={{ width: w, height: size }} resizeMode="contain" fadeDuration={0} />
       ) : (

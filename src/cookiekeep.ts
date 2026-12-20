@@ -28,24 +28,26 @@ const CookieManager = new Proxy({} as CM, {
 });
 const KEEP = 30 * 864e5;
 
-async function put(k: string, v: string) {
+export async function put(k: string, v: string) {
   const n = Math.ceil(v.length / PART);
   await SecureStore.setItemAsync(`${k}.n`, String(n));
   for (let i = 0; i < n; i++) await SecureStore.setItemAsync(`${k}.${i}`, v.slice(i * PART, (i + 1) * PART));
 }
-async function take(k: string) {
+export async function take(k: string) {
   const n = Number(await SecureStore.getItemAsync(`${k}.n`)) || 0;
   let v = '';
   for (let i = 0; i < n; i++) v += (await SecureStore.getItemAsync(`${k}.${i}`)) ?? '';
   return v;
 }
 
+let restored = false; // 4.6.5: chưa đặt lại xong thì chưa chép, kẻo bản chép tốt bị ghi đè bằng kho đang thiếu
 export async function backupCookies() {
-  if (Platform.OS !== 'ios') return;
+  if (Platform.OS !== 'ios' || !restored) return;
   for (const u of SITES) {
     try {
       const c = await CookieManager.get(u, true);
-      await put(KEY(u), JSON.stringify(Object.values(c)));
+      const list = Object.values(c);
+      if (list.length) await put(KEY(u), JSON.stringify(list));
     } catch {}
   }
 }
@@ -80,5 +82,5 @@ export function keepCookies() {
   AppState.addEventListener('change', (s) => {
     if (s === 'background' || s === 'inactive') void backupCookies();
   });
-  return (started = restoreCookies());
+  return (started = restoreCookies().finally(() => void (restored = true)));
 }

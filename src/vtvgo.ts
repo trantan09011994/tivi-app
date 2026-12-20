@@ -1,6 +1,7 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import { useEffect, useState } from 'react';
-import { forgetCookies } from './cookiekeep';
+import { forgetCookies, put, take } from './cookiekeep';
 
 // Tài khoản VTVgo của chính người xem (gói VTV GO PLUS, người xem mua 16/12/2026).
 // Người xem tự đăng nhập trong trang vtvgo.vn mở trong app (số điện thoại, mã OTP do họ tự gõ).
@@ -58,6 +59,7 @@ export function saveVtvgo(token: string) {
 
 export function clearVtvgo() {
   emit({ token: '', exp: 0 });
+  void savePair(null);
   void forgetCookies();
   SecureStore.deleteItemAsync(KEY).catch(() => {});
 }
@@ -72,13 +74,101 @@ export function useVtvgo() {
   return s;
 }
 
+// 4.6.5: đọc mã trang vtvgo.vn ngày 20/12/2026: cookie vtvgo.auth2.token chỉ sống 24 giờ, còn mã để trang tự gia hạn nằm ở
+// localStorage (vtvgo.auth2.refresh), không phải cookie, nên cách giữ cookie của 4.3 không giữ được nó. Mất mã này là phải
+// đăng nhập lại. Giờ app chép trọn bộ phiên vào Keychain; trang mở ra mà thiếu thì đặt lại trước khi trang chạy.
+export type Pair = { t: string; r: string; d: string; s: string }; // phiên, mã gia hạn, mã máy, hồ sơ trang lưu
+const PAIR = 'vtvgo.pair';
+let pair: Pair | null | undefined;
+export async function loadPair() {
+  if (pair !== undefined) return pair;
+  let p: Pair | null = null;
+  try {
+    const x = JSON.parse((await take(PAIR)) || 'null');
+    if (x?.t && x?.r) p = x;
+  } catch {}
+  return pair === undefined ? (pair = p) : pair;
+}
+let writing: Promise<void> = Promise.resolve();
+export function savePair(p: Pair | null) {
+  if (p && pair && p.t === pair.t && p.r === pair.r && p.d === pair.d && p.s === pair.s) return writing;
+  pair = p;
+  return (writing = writing.then(() => put(PAIR, JSON.stringify(p))).catch(() => {}));
+}
+
+// Nhật ký ngắn để biết vì sao lần này phải đăng nhập lại (không ghi mã phiên).
+const LOG = 'vtvgo.nhatky';
+export const vtvgoLog = () => AsyncStorage.getItem(LOG).then((v) => JSON.parse(v || '[]') as { at: number; t: string }[]).catch(() => []);
+async function note(t: string) {
+  const l = await vtvgoLog();
+  AsyncStorage.setItem(LOG, JSON.stringify([{ at: Date.now(), t }, ...l].slice(0, 5))).catch(() => {});
+}
+
+// Chỉ một trang vtvgo.vn được mở một lúc: hai trang cùng gia hạn bằng một mã thì trang sau có thể bị từ chối.
+let pageOpen = false;
+const pageSubs = new Set<(v: boolean) => void>();
+export const vtvgoPage = {
+  get: () => pageOpen,
+  set: (v: boolean) => ((pageOpen = v), pageSubs.forEach((f) => f(v))),
+  sub: (f: (v: boolean) => void) => (pageSubs.add(f), () => void pageSubs.delete(f)),
+};
+
+// Chạy trước mã của trang, chỉ trên vtvgo.vn: còn đủ thì không đụng gì. Thiếu mã gia hạn: đặt lại trọn bộ.
+// Còn mã mà mất cookie phiên: đặt lại cookie cũ, vì trang chỉ chịu gia hạn khi thấy có phiên (thử 20/12/2026).
+export const restoreScript = (p: Pair | null) => `(function () {
+  if (!/(^|\\.)vtvgo\\.vn$/.test(location.hostname)) return;
+  var p = ${JSON.stringify(p).replace(/</g, '\\u003c')};
+  try {
+    if (!p || sessionStorage.getItem('xt.datlai')) return;
+    var r = localStorage.getItem('vtvgo.auth2.refresh'), co = /(^|; )vtvgo\\.auth2\\.token=[^;]/.test(document.cookie);
+    if (r && co) return;
+    sessionStorage.setItem('xt.datlai', '1');
+    var ck = function (k, v) { if (v) document.cookie = k + '=' + encodeURIComponent(v) + '; path=/; max-age=2592000; samesite=lax'; };
+    ck('vtvgo.auth2.token', p.t);
+    ck('vtvgo.auth2.dataStore', p.s);
+    if (p.d && !r) localStorage.setItem('vtvgo.deviceId.v2', p.d);
+    if (!r) localStorage.setItem('vtvgo.auth2.refresh', p.r);
+    window.__xtDatLai = true;
+  } catch (e) {}
+})();
+true;`;
+
+/** Tin từ READ_SESSION. Trả về true khi có phiên mới. */
+export function onSession(data: string) {
+  try {
+    const m = JSON.parse(data) as { vtvgo?: string; r?: string; d?: string; s?: string; het?: boolean; lai?: boolean };
+    if (m.lai) void note('Trang bị mất phiên lưu, app đã đặt lại');
+    // trang đang có phiên rồi tự xóa: VTVgo từ chối hoặc bạn bấm đăng xuất, giữ bản cũ cũng không dùng được nữa
+    if (m.het) return void savePair(null), void note('VTVgo đã kết thúc phiên đăng nhập'), false;
+    if (typeof m.vtvgo !== 'string' || !m.vtvgo) return false;
+    if (m.r) void savePair({ t: m.vtvgo, r: m.r, d: m.d || '', s: m.s || '' });
+    const moi = saveVtvgo(m.vtvgo);
+    if (moi) void note('Có phiên mới');
+    return moi;
+  } catch {
+    return false;
+  }
+}
+
 // Chạy trong trang vtvgo.vn: đọc phiên đăng nhập trang lưu (không đọc mật khẩu hay mã OTP) và báo về app.
 export const READ_SESSION = `(function () {
-  function send() {
-    var c = document.cookie.split('; ').filter(function (x) { return x.indexOf('vtvgo.auth2.token=') === 0; })[0];
-    var t = c ? decodeURIComponent(c.slice('vtvgo.auth2.token='.length)) : '';
-    try { window.ReactNativeWebView.postMessage(JSON.stringify({ vtvgo: t })); } catch (e) {}
+  if (!/(^|\\.)vtvgo\\.vn$/.test(location.hostname)) return;
+  var had = false;
+  function ck(k) {
+    var c = document.cookie.split('; ').filter(function (x) { return x.indexOf(k + '=') === 0; })[0];
+    try { return c ? decodeURIComponent(c.slice(k.length + 1)) : ''; } catch (e) { return ''; }
   }
+  function post(m) { try { window.ReactNativeWebView.postMessage(JSON.stringify(m)); } catch (e) {} }
+  if (window.__xtDatLai) post({ lai: true });
+  function send() {
+    var r = '', d = '';
+    try { r = localStorage.getItem('vtvgo.auth2.refresh') || ''; d = localStorage.getItem('vtvgo.deviceId.v2') || ''; } catch (e) {}
+    var t = ck('vtvgo.auth2.token');
+    if (had && !r && !t) { had = false; return post({ het: true }); }
+    if (r) had = true;
+    post({ vtvgo: t, r: r, d: d, s: ck('vtvgo.auth2.dataStore') });
+  }
+  if (window.__xtDatLai) had = true;
   send();
   setInterval(send, 2000);
 })();

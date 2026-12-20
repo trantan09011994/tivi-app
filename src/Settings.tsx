@@ -11,8 +11,8 @@ import { clearTemp, freeGB, savePending, tempInfo, useRec } from './rec/store';
 import { Icon, Logo, Press, Text } from './ui';
 import { WebView } from 'react-native-webview';
 import { forgetAll } from './api';
-import { clearVtvgo, READ_SESSION, saveVtvgo, useVtvgo } from './vtvgo';
-import { backupCookies } from './cookiekeep';
+import { clearVtvgo, loadPair, onSession, type Pair, READ_SESSION, restoreScript, useVtvgo, vtvgoLog, vtvgoPage } from './vtvgo';
+import { backupCookies, keepCookies } from './cookiekeep';
 import { G, useGlass } from './glass';
 import { clearErrors, ErrRow, readErrors } from './errlog';
 
@@ -22,7 +22,7 @@ const size = (b: number) => (b < 1e9 ? `${Math.round(b / 1e6)} MB` : `${(b / 1e9
 
 // Trang trượt vào từ bên phải, vẫn thấy kênh đang phát ở trên.
 export const Settings = memo(Panel);
-function Panel({ open, close, W, bottom, onView, toAcct, onBidaTest }: { open: boolean; close: () => void; W: number; bottom: number; onView: () => void; toAcct?: boolean; onBidaTest?: () => void }) {
+function Panel({ open, close, W, bottom, onView, toAcct, }: { open: boolean; close: () => void; W: number; bottom: number; onView: () => void; toAcct?: boolean }) {
   const v = useRef(new Animated.Value(0)).current;
   const [alive, setAlive] = useState(false);
   const [sort, setSort] = useState(false);
@@ -41,7 +41,7 @@ function Panel({ open, close, W, bottom, onView, toAcct, onBidaTest }: { open: b
   const x = v.interpolate({ inputRange: [0, 1], outputRange: [W, 0] });
   return (
     <Animated.View pointerEvents={open ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, { zIndex: 10, backgroundColor: '#000', transform: [{ translateX: x }] }]}>
-      <Main close={close} bottom={bottom} onSort={() => setSort(true)} onLinks={() => setLinks(true)} onAcct={() => setAcct(true)} onView={onView} onBidaTest={onBidaTest} />
+      <Main close={close} bottom={bottom} onSort={() => setSort(true)} onLinks={() => setLinks(true)} onAcct={() => setAcct(true)} onView={onView} />
       <Swipe v={v} W={W} close={close} />
       <Slide open={sort} W={W} close={() => setSort(false)}>
         <Sort close={() => setSort(false)} bottom={bottom} />
@@ -168,7 +168,7 @@ const hm = (t: number) => { const d = new Date(t); return `${String(d.getHours()
 // Màu ô biểu tượng: dịu, không chói trên nền đen.
 const TINT = { blue: '#3d6ea8', amber: '#a87a2f', violet: '#6a5aa8', red: '#a8463f', teal: '#2f8291', green: '#3f8a63', grey: '#4a4d52' };
 
-function Main({ close, bottom, onSort, onLinks, onAcct, onView, onBidaTest }: { close: () => void; bottom: number; onSort: () => void; onLinks: () => void; onAcct: () => void; onView: () => void; onBidaTest?: () => void }) {
+function Main({ close, bottom, onSort, onLinks, onAcct, onView }: { close: () => void; bottom: number; onSort: () => void; onLinks: () => void; onAcct: () => void; onView: () => void }) {
   const glass = useGlass();
   const chk = useCheck();
   const vg = useVtvgo();
@@ -252,7 +252,6 @@ function Main({ close, bottom, onSort, onLinks, onAcct, onView, onBidaTest }: { 
 
         <Group title="Thông tin">
           <Row icon="info" tint={TINT.grey} title="Phiên bản" right={<Text style={{ fontSize: 14, color: GREY }}>{app.expo.version} ({COMMIT})</Text>} />
-          {!!onBidaTest && <Row icon="info" tint={TINT.grey} title="Kiểm tra Bida 3D" sub="So số đo với bida thật, xem độ sâu màn hình của máy" label="Kiểm tra Bida 3D" onPress={onBidaTest} />}
           <Row icon="file" tint={TINT.grey} title="Nhật ký lỗi" sub={errs.length ? `${errs.length} lỗi, lần cuối ${new Date(errs[0].at).toLocaleString('vi-VN')}` : 'Chưa có lỗi nào'} label="Nhật ký lỗi" onPress={errs.length ? () => setErrOpen(!errOpen) : undefined} />
           {errOpen && errs.map((e) => (
             <Text key={e.at} selectable style={{ color: GREY, fontSize: 11, paddingHorizontal: 16, paddingVertical: 6 }}>{new Date(e.at).toLocaleString('vi-VN')}{'\n'}{e.msg}</Text>
@@ -416,11 +415,16 @@ function Account({ close, bottom }: { close: () => void; bottom: number }) {
   const ok = !!vg.token && vg.exp > Date.now();
   const d = new Date(vg.exp);
   const until = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} ${d.getDate()}/${d.getMonth() + 1}`;
+  const [pair, setPair] = useState<Pair | null | undefined>(undefined); // undefined: đang đọc Keychain, chưa mở trang
+  const [nk, setNk] = useState<{ at: number; t: string }[]>([]);
+  useEffect(() => {
+    vtvgoPage.set(true);
+    void keepCookies().then(loadPair).then(setPair);
+    void vtvgoLog().then(setNk);
+    return () => vtvgoPage.set(false);
+  }, []);
   const onMessage = (e: { nativeEvent: { data: string } }) => {
-    try {
-      const t = JSON.parse(e.nativeEvent.data).vtvgo;
-      if (typeof t === 'string' && t && saveVtvgo(t)) (forgetAll(), void backupCookies());
-    } catch {}
+    if (onSession(e.nativeEvent.data)) (forgetAll(), void backupCookies());
   };
   const unlink = () =>
     Alert.alert('Bỏ liên kết VTVgo?', 'Các kênh VTV về lại 720p miễn phí. Tài khoản VTVgo của bạn không bị đổi gì.', [
@@ -434,11 +438,12 @@ function Account({ close, bottom }: { close: () => void; bottom: number }) {
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: 14, fontWeight: '700', color: ok ? '#41d67c' : GREY }}>{ok ? `Đã liên kết · VTV 1080p tới ${until}` : 'Chưa liên kết'}</Text>
           <Note>{ok ? 'Phiên tự gia hạn khi bạn mở app. Hết hạn thì mở lại trang này.' : 'Đăng nhập tài khoản có gói VTV GO PLUS ở trang dưới. App tự liên kết khi bạn đăng nhập xong.'}</Note>
+          {!!nk[0] && <Note>{`Gần nhất ${new Date(nk[0].at).getHours()}:${String(new Date(nk[0].at).getMinutes()).padStart(2, '0')} ${new Date(nk[0].at).getDate()}/${new Date(nk[0].at).getMonth() + 1}: ${nk[0].t}`}</Note>}
         </View>
         {!!vg.token && <Press label="Bỏ liên kết VTVgo" onPress={unlink} style={[st.btn, glass && G.pill]}><Text style={st.btnT}>Bỏ liên kết</Text></Press>}
       </View>
       <View style={{ flex: 1, paddingBottom: bottom }}>
-        <WebView source={{ uri: 'https://vtvgo.vn/' }} injectedJavaScript={READ_SESSION} onMessage={onMessage} sharedCookiesEnabled style={{ flex: 1, backgroundColor: '#000' }} />
+        {pair !== undefined && <WebView source={{ uri: 'https://vtvgo.vn/' }} injectedJavaScriptBeforeContentLoaded={restoreScript(pair)} injectedJavaScript={READ_SESSION} onMessage={onMessage} style={{ flex: 1, backgroundColor: '#000' }} />}
       </View>
     </View>
   );
