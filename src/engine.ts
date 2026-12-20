@@ -218,7 +218,12 @@ export function useEngine(first: string, idle = false) {
         js(key, `window.__xtSound&&__xtSound(${!mute()})`);
       }
     } else if (m === 'khong') {
-      r.on[key]?.(false);
+      // Đang xem mà TV360 khóa lại (hết phiên): về VTVgo ngay.
+      if (r.on[key]) r.on[key](false);
+      else if (key === r.web) {
+        no360[r.ch.id] = Date.now();
+        void tune(r.ch, { stream: true, pick: 0 });
+      }
     } else if (m.startsWith('res:')) {
       if (key === r.web) setRes(Number(m.slice(4)) || 0);
     } else if (m.startsWith('bars:')) {

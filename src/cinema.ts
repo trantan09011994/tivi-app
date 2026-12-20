@@ -465,7 +465,7 @@ export const CINEMA = `(function () {
       // Chỉ thoát toàn màn hình; cửa sổ nhỏ (cũng tính là toàn màn hình trong WebKit) thì để yên.
       if (!fullOn && x.webkitDisplayingFullscreen && x.webkitExitFullscreen && x.webkitPresentationMode !== 'picture-in-picture') x.webkitExitFullscreen();
     });
-    if (!gate && /(^|\\.)tv360\\.vn$/.test(location.hostname) && /Vui lòng đăng nhập/.test((document.body || {}).innerText || '')) { gate = 1; say('khong'); }
+    if (!gate && !vids().some(function (x) { return !x.paused && x.readyState >= 3; }) && /(^|\\.)tv360\\.vn$/.test(location.hostname) && /Vui lòng đăng nhập/.test((document.body || {}).innerText || '')) { gate = 1; say('khong'); }
     advert();
     // Chỉ báo đã lên hình khi hình trong khung đang chạy thật.
     var run = null;

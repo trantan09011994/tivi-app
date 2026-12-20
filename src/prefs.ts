@@ -46,7 +46,7 @@ const listen = (f: () => void) => {
   return () => void subs.delete(f);
 };
 
-const ready = AsyncStorage.getItem(KEY)
+export const ready = AsyncStorage.getItem(KEY)
   .then((s) => {
     if (!s) return;
     const old = JSON.parse(s);
