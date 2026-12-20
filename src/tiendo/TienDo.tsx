@@ -70,6 +70,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   const lastGh = useRef(0);
   const saving = useRef(false);
   const [filmId, setFilmId] = useState<string | null>(null);
+  const [xemId, setXemId] = useState<string | null>(null); // phim đã cất mà anh đang mở xem lại
   const prefs = usePrefs();
   const px = basePx(prefs);
   const scale = px / 16;
@@ -161,8 +162,12 @@ export function TienDo({ onBack }: { onBack: () => void }) {
 
   // 4.4.9: anh bỏ phần chat; ngăn này chỉ còn xem trước ảnh, video và duyệt cảnh.
   // thứ tự cố định theo lúc bắt đầu (PC xếp theo lần sửa cuối, để vậy thì trang tiêu đề nhảy chỗ khi đang kéo)
-  const films = [...(st?.films ?? [])].sort((a, b) => b.started - a.started || a.id.localeCompare(b.id));
-  const f = films.find((x) => x.id === filmId) ?? films.find((x) => x.gates.some((g) => g.state === 'cho')) ?? films.find((x) => x.run && !x.run.idle) ?? films.find((x) => x.steps.some((y) => y.state !== 'done')) ?? films[0];
+  const all = [...(st?.films ?? [])].sort((a, b) => b.started - a.started || a.id.localeCompare(b.id));
+  // 4.6.2: phim đã cất không hiện trên tiêu đề nữa; nếu phim đó được làm lại (chưa đủ 10 bước) thì tự hiện lại
+  const isCat = (x: Film) => prefs.cat.includes(x.id) && x.steps.every((y) => y.state === 'done');
+  const films = all.filter((x) => !isCat(x));
+  const xongs = all.filter(isCat);
+  const f = all.find((x) => x.id === filmId && (!isCat(x) || xemId === x.id)) ?? films.find((x) => x.gates.some((g) => g.state === 'cho')) ?? films.find((x) => x.run && !x.run.idle) ?? films.find((x) => x.steps.some((y) => y.state !== 'done')) ?? films[0];
   // 4.5.2: phim tự chọn lúc mở thì giữ luôn, duyệt xong không bị nhảy sang phim khác
   useEffect(() => {
     if (f && f.id !== filmId) setFilmId(f.id);
@@ -173,9 +178,19 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   useEffect(() => {
     if (newFilm && films.some((x) => x.id === newFilm)) (setFilmId(newFilm), setSec('buoc'), setNewFilm(null));
   }, [newFilm, films.map((x) => x.id).join()]);
+  const [moXong, setMoXong] = useState(false);
+  const cat = (id: string) => {
+    thud();
+    setPrefs({ cat: [...getPrefs().cat.filter((x) => x !== id), id].slice(-100) });
+    setXemId(null);
+    setFilmId(null);
+    setSec('buoc');
+  };
+  const boCat = (id: string) => (thud(), setPrefs({ cat: getPrefs().cat.filter((x) => x !== id) }), setFilmId(id));
+  const xemCat = !!f && isCat(f);
   // 4.5.7: mở từ thông báo thì sang đúng phim đó
   useEffect(() => {
-    const go = () => { const x = takeFilm(); if (x) (setFilmId(x), setSec('buoc')); };
+    const go = () => { const x = takeFilm(); if (x) (setXemId(x), setFilmId(x), setSec('buoc')); };
     go();
     return onFilmLink(go);
   }, []);
@@ -186,7 +201,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
       <View style={s.top}>
         <TiviBack onBack={onBack} big />
         <View style={{ flex: 1, alignItems: 'center', minWidth: 0 }}>
-          {f ? <FilmPager films={films} id={f.id} pick={setFilmId} /> : <Text style={{ color: C.text, fontSize: 19, fontWeight: '800' }} numberOfLines={1}>Duyệt phim</Text>}
+          {f ? <FilmPager films={xemCat ? [f] : films} id={f.id} pick={setFilmId} /> : <Text style={{ color: C.text, fontSize: 19, fontWeight: '800' }} numberOfLines={1}>Duyệt phim</Text>}
           {!!st && !!conn && (
             <Text style={{ color: online ? C.accent : C.red, fontSize: 12 }} numberOfLines={1}>
               {`${online ? '' : 'PC không trả lời · '}${Date.now() / 1000 - st.at < 15 ? 'vừa cập nhật' : `cập nhật ${ago(st.at)}`}`}
@@ -232,6 +247,23 @@ export function TienDo({ onBack }: { onBack: () => void }) {
                 {[st.pc.gpu && `GPU ${st.pc.gpu.use}% ${st.pc.gpu.temp}°C`, st.pc.gpu && `VRAM ${Math.round(st.pc.gpu.mem / 1024)}/${Math.round(st.pc.gpu.memTotal / 1024)}G`, st.pc.cpu != null && `CPU ${st.pc.cpu}%`, st.pc.ram && `RAM ${st.pc.ram[0]}/${st.pc.ram[1]}G`, st.pc.blender ? `${st.pc.blender} Blender` : '', st.pc.diskFreeGB != null && `ổ ${Math.round(st.pc.diskFreeGB)}G`].filter(Boolean).join(' · ') || 'PC'}
               </Text>
             </View>
+            {f && xemCat && (
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                {films.length > 0 && (
+                  <Press label="Về phim đang làm" onPress={() => (tap(), setFilmId(null), setSec('buoc'))} style={[s.cat, G.pill]}>
+                    <Text style={s.catT}>‹ Về phim đang làm</Text>
+                  </Press>
+                )}
+                <Press label="Đưa phim lên lại" onPress={() => boCat(f.id)} style={[s.cat, G.pill]}>
+                  <Text style={s.catT}>Đưa lên lại</Text>
+                </Press>
+              </View>
+            )}
+            {f && !xemCat && f.steps.every((x) => x.state === 'done') && (
+              <Press label="Cất phim vào mục Phim đã xong" onPress={() => cat(f.id)} style={[s.cat, { backgroundColor: C.accent, flex: undefined }]}>
+                <Text style={[s.catT, { color: '#000' }]}>✓ Cất vào mục Phim đã xong</Text>
+              </Press>
+            )}
             {!!err && <Text style={[s.meta, { color: C.red }]}>{err}</Text>}
             {!!sent && <Text style={[s.meta, { color: C.accent }]}>{`✓ ${sent}`}</Text>}
             {f ? (
@@ -242,6 +274,23 @@ export function TienDo({ onBack }: { onBack: () => void }) {
                 <GoiY sets={st.topics ?? []} idea={st.idea} tu={st.tu} hang={st.hang} busy={st.films.filter((x) => x.steps.some((y) => y.state !== 'done')).length} cmd={cmd} onPick={setNewFilm} />
                 {!!st.screen && <Screen st={st} conn={conn} w={w} open={(list, i) => setGal({ list, i })} />}
               </>
+            )}
+            {xongs.length > 0 && !xemCat && (
+              <View style={[s.card, G.card, { paddingVertical: 2 }]}>
+                <Press label={`Phim đã xong, ${xongs.length} phim`} onPress={() => (tap(), setMoXong(!moXong))} style={s.xrow}>
+                  <Text style={[s.b, { flex: 1 }]}>{`Phim đã xong (${xongs.length})`}</Text>
+                  <Text style={{ fontSize: 15, color: C.grey }}>{moXong ? '⌃' : '⌄'}</Text>
+                </Press>
+                {moXong && xongs.map((x) => (
+                  <Press key={x.id} label={`Xem lại phim ${nameFilm(x)}`} onPress={() => (tap(), setXemId(x.id), setFilmId(x.id), setSec('video'))} style={[s.xrow, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line }]}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ color: C.text, fontSize: 15, fontWeight: '600' }} numberOfLines={1}>{nameFilm(x)}</Text>
+                      <Text style={s.meta}>{`${x.videos?.length ?? 0} video · xong ${ago(x.updated)}`}</Text>
+                    </View>
+                    <Text style={{ fontSize: 15, color: C.grey }}>›</Text>
+                  </Press>
+                ))}
+              </View>
             )}
           </>
         )}
@@ -1099,6 +1148,9 @@ export const s = StyleSheet.create({
   cin: { color: C.text, fontSize: 16, minHeight: 26, maxHeight: 140, paddingVertical: 2, paddingHorizontal: 2 },
   cbtn: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.25)' },
   send: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  cat: { flex: 1, minHeight: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
+  catT: { color: C.text, fontSize: 15, fontWeight: '800' },
+  xrow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 50, paddingVertical: 8 },
   strip: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 9 },
   big: { minWidth: 54, alignItems: 'center', borderRadius: 12, paddingVertical: 4, paddingHorizontal: 8, backgroundColor: 'rgba(255,255,255,0.06)' },
   tabs: { flexDirection: 'row', borderRadius: 16, padding: 3 },

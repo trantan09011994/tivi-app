@@ -224,11 +224,12 @@ export type Prefs = {
   autoSave: boolean;
   rung: boolean; // rung khi có việc mới lúc app đang mở
   savedVids: string[];
+  cat: string[]; // 4.6.2: phim đã xong mà anh cất vào mục "Phim đã xong"
   screen: 'live' | '1m' | 'off';
   tab: 'phim' | 'chat'; // thẻ đang mở (nhớ lần trước; menu giữ biểu tượng "Claude" mở thẳng thẻ chat)
 };
 const PREFS = 'tiendo:prefs';
-export const DEF_PREFS: Prefs = { model: '', proj: '', lastProj: '', font: 'vua', video: 'goc', autoSave: false, rung: true, savedVids: [], screen: 'live', tab: 'chat' };
+export const DEF_PREFS: Prefs = { model: '', proj: '', lastProj: '', font: 'vua', video: 'goc', autoSave: false, rung: true, savedVids: [], cat: [], screen: 'live', tab: 'chat' };
 let prefs: Prefs = DEF_PREFS;
 const subs = new Set<(p: Prefs) => void>();
 AsyncStorage.getItem(PREFS)
