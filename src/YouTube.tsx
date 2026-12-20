@@ -9,6 +9,7 @@ import { FRAME_JS, HUSH_ALL, NOISE_JS, Picker, pickJs, Site, siteChannel, siteOf
 import { Icon, Press, Text } from './ui';
 import { DARK_JS, HUSH_JS, keepPos, onOpen, openInTab, PICK_JS, setTitle, YT_BASE, ytChannel, ytHtml, ytId } from './yt';
 
+const root = (u: string) => (u.split('/')[2] ?? '').split(':')[0].split('.').slice(-2).join('.');
 const http = (r: { url: string }) => /^(https?:|about:)/i.test(r.url); // không cho trang tự nhảy sang app YouTube
 
 // 4.6.7: phim ở TV360, VieON, WeTV, TED, Vimeo: trang xem của họ, hình phóng kín khung, nút và quảng cáo giữ nguyên.
@@ -22,7 +23,13 @@ export function SiteFrame({ e, p, bind }: { e: ReturnType<typeof useEngine>; p: 
         source={{ uri: p.ch.web }}
         applicationNameForUserAgent="XTWeb Version/17.7 Mobile/15E148 Safari/604.1"
         injectedJavaScriptBeforeContentLoaded={FRAME_JS}
-        onShouldStartLoadWithRequest={stay}
+        onShouldStartLoadWithRequest={(r) => {
+          // Bấm quảng cáo thì mở ngoài, khung phim không bị trang quảng cáo chiếm mất.
+          if (!stay(r)) return false;
+          if (r.isTopFrame === false || !/^https?:/i.test(r.url) || root(r.url) === root(p.ch.web)) return true;
+          void Linking.openURL(r.url).catch(() => {});
+          return false;
+        }}
         onMessage={(m: WebViewMessageEvent) => {
           const t = m.nativeEvent.data;
           if (t.startsWith('ytten:')) return setTitle(p.ch.id, t.slice(6).replace(/\s*\|\s*(VieON|WeTV|TV360|TED Talk)\s*$/i, '').replace(/ on Vimeo$/, ''));
@@ -113,7 +120,7 @@ export function YtFrame({ e, p, wide, bind }: { e: ReturnType<typeof useEngine>;
 const KEY = 'yt.cung';
 // Thẻ YouTube: trang m.youtube.com để tìm và chọn; bấm video thì phát ở khung trên. Dùng chung bộ lọc, cookie và đăng nhập
 // với Trình duyệt (dấu XTWeb, XTNoAds, xem scripts/patch-native.js).
-export const YouTubeTab = memo(function YouTubeTab({ show, bottom, dual, onPlay, onNoise, onShow }: { show: boolean; bottom: number; dual: boolean; onNoise: (on: boolean) => void; onShow: () => void; onPlay: (c: Channel, both: boolean) => void }) {
+export const YouTubeTab = memo(function YouTubeTab({ show, bottom, dual, onPlay, onNoise, onShow, only }: { only?: string; show: boolean; bottom: number; dual: boolean; onNoise: (on: boolean) => void; onShow: () => void; onPlay: (c: Channel, both: boolean) => void }) {
   const [ever, setEver] = useState(false);
   const [back, setBack] = useState(false);
   const [both, setBoth] = useState(false);
@@ -121,7 +128,7 @@ export const YouTubeTab = memo(function YouTubeTab({ show, bottom, dual, onPlay,
   const web = useRef<WebView<object>>(null);
   // 4.6.7: trang khác (VieON, iQIYI, TED…) mở trong thẻ này; YouTube vẫn giữ nguyên bên dưới.
   const other = useRef<WebView<object>>(null);
-  const [site, setSite] = useState<Site | null>(null);
+  const [site, setSite] = useState<Site | null>(() => siteOf(only) ?? null);
   const [choose, setChoose] = useState(false);
   const [siteBack, setSiteBack] = useState(false);
   const [siteBad, setSiteBad] = useState(false);
@@ -136,11 +143,12 @@ export const YouTubeTab = memo(function YouTubeTab({ show, bottom, dual, onPlay,
     setAt('');
     if (s?.id !== site?.id) setSiteBack(false), setSite(s);
   };
-  const goBack = () => (choose ? setChoose(false) : site ? (siteBack ? other.current?.goBack() : pickSite(null)) : web.current?.goBack());
-  const canBack = choose || !!site || back;
+  const goBack = () => (choose ? setChoose(false) : site ? (siteBack ? other.current?.goBack() : only ? undefined : pickSite(null)) : web.current?.goBack());
+  const canBack = only ? siteBack : choose || !!site || back;
   useEffect(() => void AsyncStorage.getItem(KEY).then((v) => setBoth(v === '1')).catch(() => {}), []);
   useEffect(() => {
     if (!show || ever) return;
+    if (only) return setEver(true); // thẻ một trang không dùng bộ lọc
     // Chưa mở Trình duyệt lần nào thì tải bộ lọc trước (chờ tối đa 6 giây), có rồi thì mở ngay.
     let on = true;
     void (hasRules() ? Promise.resolve() : Promise.race([refresh().catch(() => {}), new Promise((r) => setTimeout(r, 6000))])).then(() => on && setEver(true));
@@ -154,8 +162,8 @@ export const YouTubeTab = memo(function YouTubeTab({ show, bottom, dual, onPlay,
       const [sid, url] = id.split(' ');
       if (url) return onShow(), setChoose(false), setSite(siteOf(sid) ?? null), setAt(url), setN((x) => x + 1);
       onShow(), setChoose(false), other.current?.injectJavaScript(HUSH_ALL), setSite(null), web.current?.injectJavaScript(`location.href='https://m.youtube.com/watch?v=${id}';true;`);
-    });
-    return () => onOpen(null);
+    }, only);
+    return () => onOpen(null, only);
   }, []);
   useEffect(() => {
     if (!show || !canBack) return;
@@ -166,7 +174,7 @@ export const YouTubeTab = memo(function YouTubeTab({ show, bottom, dual, onPlay,
     <View style={{ flex: 1, paddingTop: 8, paddingBottom: bottom }}>
       <View style={st.row}>
         <Press label="Trang trước" onPress={goBack} style={[st.sq, !canBack && { opacity: 0.35 }]}><Icon name="prev" size={18} /></Press>
-        <Press label="Chọn trang xem" onPress={() => (choose || hush(), setChoose(!choose))} style={st.pill}><Text style={st.pillT}>{site?.name ?? 'YouTube'}  ▾</Text></Press>
+        {!only && <Press label="Chọn trang xem" onPress={() => (choose || hush(), setChoose(!choose))} style={st.pill}><Text style={st.pillT}>{site?.name ?? 'YouTube'}  ▾</Text></Press>}
         <Press label={`Trang chủ ${site?.name ?? 'YouTube'}`} onPress={() => (setChoose(false), site ? (setSiteBad(false), setAt(''), setN(n + 1)) : web.current?.injectJavaScript(`location.href='https://m.youtube.com/';true;`))} style={st.pill}><Text style={st.pillT}>Trang chủ</Text></Press>
         <View style={{ flex: 1 }} />
         {!dual && (!site || !!site.play) && !choose && (
@@ -180,7 +188,7 @@ export const YouTubeTab = memo(function YouTubeTab({ show, bottom, dual, onPlay,
         )}
       </View>
       <View style={{ flex: 1 }}>
-      {ever && !bad && (
+      {ever && !only && !bad && (
         <WebView
           ref={web}
           source={{ uri: 'https://m.youtube.com/' }}
@@ -203,13 +211,13 @@ export const YouTubeTab = memo(function YouTubeTab({ show, bottom, dual, onPlay,
           style={{ flex: 1, backgroundColor: '#000' }}
         />
       )}
-      {bad && (
+      {bad && !only && (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
           <Text style={{ fontSize: 15 }}>Không mở được YouTube. Kiểm tra mạng.</Text>
           <Press label="Thử lại" onPress={() => setBad(false)} style={st.pill}><Text style={st.pillT}>Thử lại</Text></Press>
         </View>
       )}
-      {site && (
+      {site && ever && (
         <View style={[StyleSheet.absoluteFill, { backgroundColor: '#000' }]}>
           {siteBad ? (
             <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
@@ -228,7 +236,7 @@ export const YouTubeTab = memo(function YouTubeTab({ show, bottom, dual, onPlay,
                 try {
                   const v = JSON.parse(m.nativeEvent.data) as { keu?: boolean; phim?: string; title?: string };
                   if (v.keu !== undefined) onNoise(v.keu);
-                  if (v.phim) onPlay(siteChannel(site, v.phim, v.title ?? ''), both);
+                  if (v.phim) hush(), onPlay(siteChannel(site, v.phim, v.title ?? ''), both);
                 } catch {}
               }}
               onShouldStartLoadWithRequest={stay}

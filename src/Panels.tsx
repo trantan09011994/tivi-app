@@ -110,7 +110,7 @@ function Gear({ onPress, onHold }: { onPress: () => void; onHold: () => void }) 
   );
 }
 
-const TABS = ['Kênh', 'YouTube', 'VTVgo+', 'Lịch chiếu'];
+const TABS = ['Kênh', 'YouTube', 'TV360', 'VTVgo+', 'Lịch'];
 export const Tabs = memo(function Tabs({ tab, setTab, W, onGear, onApps }: { tab: number; setTab: (n: number) => void; W: number; onGear: () => void; onApps: () => void }) {
   const v = useSlide(tab);
   const w = (W - 32 - 6 - 50) / TABS.length;

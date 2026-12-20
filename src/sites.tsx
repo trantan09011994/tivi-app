@@ -8,7 +8,7 @@ export type Site = { id: string; name: string; url: string; note: string; color:
 export const SITES: { title: string; list: Site[] }[] = [
   { title: 'Phim và show Việt', list: [
     { id: 'vieon', name: 'VieON', url: 'https://vieon.vn/', note: 'Phát khung trên', color: '#3ac882', play: '^https://vieon\\.vn/[^?#]+\\.html' },
-    { id: 'tv360', name: 'TV360', url: 'https://tv360.vn/', note: 'Phát khung trên', color: '#ee0033', play: '^https://(m\\.)?tv360\\.vn/(video|movie)/' },
+    { id: 'tv360', name: 'TV360', url: 'https://tv360.vn/', note: 'Phát khung trên', color: '#ee0033', play: '^https://(m\\.)?tv360\\.vn/(video|movie|tv)/' },
   ] },
   { title: 'Phim Hàn, Trung, Thái và anime', list: [
     { id: 'wetv', name: 'WeTV', url: 'https://wetv.vip/vi', note: 'Phát khung trên', color: '#ff7a22', play: '^https://wetv\\.vip/(\\w\\w/)?play/' },
@@ -34,12 +34,14 @@ export const NOISE_JS = `(function(){
 export const HUSH_ALL = `window.postMessage('xt-hush','*');true;`;
 // Bấm một phim ở trang chọn: báo app phát ở khung trên thay vì mở trang xem.
 export const pickJs = (s: Site) => !s.play ? '' : `(function(){
-  if(window.top!==window||window.__xtPick)return;window.__xtPick=true;var re=new RegExp(${JSON.stringify(s.play)}),last=location.href;
-  function go(u,t){window.ReactNativeWebView.postMessage(JSON.stringify({phim:u,title:(t||'').replace(/\\s+/g,' ').replace(/^\\s*Xem ngay /,'').replace(/^avatar$/,'').trim().slice(0,140)}))}
+  if(window.top!==window||window.__xtPick)return;window.__xtPick=true;var re=new RegExp(${JSON.stringify(s.play)}),last=location.href,im=0;
+  function V(){[].forEach.call(document.querySelectorAll('video'),function(v){v.pause()})}
+  document.addEventListener('play',function(){if(Date.now()<im)V()},true);
+  function go(u,t){im=Date.now()+12000;V();window.ReactNativeWebView.postMessage(JSON.stringify({phim:u,title:(t||'').replace(/\\s+/g,' ').replace(/^\\s*Xem ngay /,'').replace(/^avatar$/,'').trim().slice(0,140)}))}
   document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a[href]');if(!a||!re.test(a.href))return;
     e.preventDefault();e.stopImmediatePropagation();var g=a.querySelector('img[alt]');go(a.href,a.getAttribute('title')||a.getAttribute('aria-label')||(g&&g.alt)||a.textContent)},true);
   // Trang đổi địa chỉ bằng mã (không có liên kết) sang trang xem: lùi lại và phát ở khung trên.
-  setInterval(function(){var h=location.href;if(h===last)return;var was=re.test(last);last=h;if(!was&&re.test(h)){go(h,'');history.back()}},300);
+  setInterval(function(){var h=location.href;if(h===last)return;var was=re.test(last),tv=/\\/tv\\/[^?#]+/,a=tv.exec(last),b=tv.exec(h);last=h;if(a&&b){if(a[0]!==b[0])go(h,'');return}if(!was&&re.test(h)&&!/\\/tv\\//.test(h)){go(h,'');history.back()}},300);
 })();true;`;
 export const siteOf = (id?: string) => SITES.flatMap((g) => g.list).find((s) => s.id === id);
 export const siteChannel = (s: Site, url: string, title: string): Channel => ({
@@ -67,7 +69,12 @@ export const FRAME_JS = `(function(){
     for(e=top.parentElement;e&&e!==document.body;e=e.parentElement){var q=e.getBoundingClientRect();if(q.width>r.width*1.1||q.height>r.height*1.25)break;mid.push(top);top=e}
     mid.forEach(function(x){x.setAttribute('data-xs','in')});v.setAttribute('data-xs-v','');top.setAttribute('data-xs','box');hide(top);document.documentElement.classList.add('xts');box=top;window.dispatchEvent(new Event('resize'))}
   function hide(top){for(var e=top;e&&e!==document.body;e=e.parentElement){if(e!==top)e.setAttribute('data-xs','up');[].forEach.call(e.parentElement?e.parentElement.children:[],function(x){if(x!==e&&!x.hasAttribute('data-xs')&&!/^(SCRIPT|STYLE|LINK)$/.test(x.tagName))x.setAttribute('data-xs','no')})}}
+  // Vừa bấm mà trang hiện bảng hỏi (mua gói, đăng nhập) nằm ngoài khung phát thì hiện lại trang cho thấy bảng đó.
+  var cham=0;document.addEventListener('click',function(){cham=Date.now()},true);
+  function hoi(){if(!box||Date.now()-cham>6000)return false;return [].some.call(document.querySelectorAll('[role=dialog],[class*="modal" i],[class*="popup" i],[class*="dialog" i]'),function(x){
+    if(box.contains(x)||x.contains(box))return false;var r=x.getBoundingClientRect();if(r.width<innerWidth*.5||r.height<80)return false;var fx=false;for(var y=x;y&&y!==document.documentElement;y=y.parentElement)if(getComputedStyle(y).position==='fixed')fx=true;return fx&&/VIP|mua gói|đăng ký gói|đăng nhập/i.test(x.innerText||x.textContent||'')})}
   setInterval(function(){
+    if(!list&&hoi()){cham=0;window.__xtPage()}
     if(!css.isConnected)(document.head||document.documentElement).appendChild(css);
     vp();if(location.href!==at){at=location.href;list=false;since=Date.now();tell=false}
     mute();V().forEach(function(v){if(!v.hasAttribute('playsinline')){v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.playsInline=true}});
@@ -75,7 +82,7 @@ export const FRAME_JS = `(function(){
     var v=big();
     if(!box&&!list&&v&&v.readyState>=2)open(v);else if(box)hide(box);
     if(box&&!told){told=true;say('cinema');say('tx:co')}
-    if(!told&&!tell&&!list&&Date.now()-since>20000){tell=true;say('tx:khong')}
+    if(!told&&!tell&&!list&&Date.now()-since>12000){tell=true;say('tx:khong')}
     if(box&&v&&v.paused&&!v.currentTime&&!v.__xtGo){v.__xtGo=1;v.play().catch(function(){})}
     if(v&&v.videoHeight){var h=v.videoWidth>v.videoHeight?Math.max(v.videoHeight,Math.round(v.videoWidth*9/16)):v.videoWidth;if(h!==rez||++nhac%10===0){rez=h;say('res:'+h)}}
     var m=document.querySelector('meta[property="og:title"]'),t=((m&&m.content)||document.title||'').trim();if(t&&t!==ten){ten=t;say('ytten:'+t.slice(0,140))}
@@ -97,10 +104,11 @@ export function Picker({ now, bottom, onPick }: { now: string; bottom: number; o
   return (
     <ScrollView style={[StyleSheet.absoluteFill, { backgroundColor: '#000' }]} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: bottom + 16 }}>
       <View style={[st.grid, { marginTop: 4 }]}>{cell('yt', 'YouTube', 'Phát khung trên', '#ff0033', () => onPick(null))}</View>
+      {/* TV360 có thẻ riêng trên thanh thẻ. */}
       {SITES.map((g) => (
         <View key={g.title}>
           <Text style={st.head}>{g.title}</Text>
-          <View style={st.grid}>{g.list.map((s) => cell(s.id, s.name, s.note, s.color, () => onPick(s)))}</View>
+          <View style={st.grid}>{g.list.filter((s) => s.id !== 'tv360').map((s) => cell(s.id, s.name, s.note, s.color, () => onPick(s)))}</View>
         </View>
       ))}
     </ScrollView>

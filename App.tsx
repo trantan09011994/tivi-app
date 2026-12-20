@@ -298,6 +298,7 @@ function Root() {
   }, []);
   // 4.6.7: Shorts phát có tiếng ngay trong thẻ YouTube: tắt tiếng khung trên cho khỏi chồng hai tiếng, xong thì bật lại.
   const showYt = useCallback(() => setTab(1), []);
+  const show360 = useCallback(() => setTab(2), []);
   const hushed = useRef(-1);
   const onNoise = useCallback((on: boolean) => {
     const { E, main } = at.current;
@@ -522,8 +523,9 @@ function Root() {
         <Pages tab={tab} W={P}>
           <Grid W={P} bottom={insets.bottom} active={E[aimI].ch} other={dual ? E[1 - aimI].ch : undefined} show={!big && !gear && tab === 0} onAir={onAir} pick={pick} hold={hold} />
           <YouTubeTab show={!big && !gear && tab === 1} bottom={insets.bottom} dual={!!two} onPlay={playYt} onNoise={onNoise} onShow={showYt} />
-          <Plus W={P} bottom={insets.bottom} show={!big && !gear && tab === 2} onPlay={play} onAcct={acctOn} />
-          <Schedule epg={epg} load={loadDay} active={e.ch} now={now} bottom={insets.bottom} show={!big && !gear && tab === 3} onRec={recRow} onReplay={replayRow} />
+          <YouTubeTab only="tv360" show={!big && !gear && tab === 2} bottom={insets.bottom} dual={!!two} onPlay={playYt} onNoise={onNoise} onShow={show360} />
+          <Plus W={P} bottom={insets.bottom} show={!big && !gear && tab === 3} onPlay={play} onAcct={acctOn} />
+          <Schedule epg={epg} load={loadDay} active={e.ch} now={now} bottom={insets.bottom} show={!big && !gear && tab === 4} onRec={recRow} onReplay={replayRow} />
         </Pages>
         <Settings open={gear} close={gearOff} W={P} bottom={insets.bottom} onView={onView} toAcct={toAcct} />
         <VtvgoKeep />
