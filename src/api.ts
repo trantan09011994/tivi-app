@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Channel, CHANNELS, hasEpg, hasStream, tv360Url } from './channels';
+import { Channel, CHANNELS, hasEpg, hasStream, oneLevel, tv360Url } from './channels';
 import { beside, prefs, ready } from './prefs';
 import { vtvgoToken } from './vtvgo';
 
@@ -258,8 +258,12 @@ async function build(ch: Channel): Promise<Source[]> {
   if (ch.group !== 'DP') ok.sort((a, b) => b.v[0].h - a.v[0].h);
   const out: Source[] = [];
   const add = (url: string, h: number, v?: Variant[]) => out.push({ kind: 'hls', url, q: h ? `${h}p` : 'Tự động', host: host(url), v });
-  if (hd) add(hd.url, hd.v[0].h, hd.v);
+  const top = hd && (hd.v[0].h || oneLevel(hd.url));
+  // Người xem chọn 720p mà luồng của đài chỉ có 1080p: VTVgo 720p đứng trước cho nhẹ mạng.
+  const light = !!hd && !!ok[0] && prefs().view === 720 && hd.v.every((x) => (x.h || top || 0) > 720);
+  if (hd && !light) add(hd.url, top || 0, hd.v);
   if (ok[0]) add(ok[0].url, ok[0].v[0].h, ok[0].v);
+  if (hd && light) add(hd.url, top || 0, hd.v);
   if (out.length < 2 && ok[1]) add(ok[1].url, ok[1].v[0].h, ok[1].v);
   // Nguồn nhẹ để dành cho mạng yếu, ưu tiên máy chủ khác nguồn chính.
   const low = [...ok].reverse().map((m) => m.v.find((x) => x.h > 0 && x.h <= 480)).find((x) => !!x);

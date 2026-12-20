@@ -463,7 +463,10 @@ function Root() {
   }, []);
   const gearOn = useCallback(() => setGear(true), []);
   const gearOff = useCallback(() => (setGear(false), setToAcct(false)), []);
-  const onView = useCallback(() => at.current.E.forEach((x) => x.phase !== 'off' && !x.web && void x.tune(x.ch, { pick: x.idx })), []);
+  const onView = useCallback(() => {
+    forgetAll(); // đài có luồng riêng 1080p đổi thứ tự nguồn theo mức hình đã chọn
+    at.current.E.forEach((x) => x.phase !== 'off' && !x.web && void x.tune(x.ch, { pick: x.ch.group === 'DP' ? 0 : x.idx }));
+  }, []);
   // Đổi nguồn phát VTV: quên link đã nhớ, kênh VTV đang mở thì mở lại ngay theo nguồn mới.
   const onVtv = useCallback(() => {
     forgetAll();

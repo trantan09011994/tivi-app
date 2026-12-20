@@ -2,6 +2,8 @@ export type Area = 'Nam' | 'Trung' | 'Bắc';
 export const AREAS: Area[] = ['Nam', 'Trung', 'Bắc'];
 export type Channel = { yt?: string; ytList?: string; site?: string; id: string; group: 'VTV' | 'THVL' | 'QT' | 'SCTV' | 'HTV' | 'KHAC' | 'DP' | 'XEM'; tag?: string; area?: Area; n: number | string; name: string; vtvgo?: string; web: string; hd?: string; page?: string; htv?: number; thvl?: string; atv?: string; pageFirst?: boolean; acct?: boolean; plain?: boolean; vert?: boolean; of?: string; c: [string, string] };
 export const GROUPS = [['VTV', 'Đài Truyền hình Việt Nam'], ['THVL', 'Đài Vĩnh Long'], ['HTV', 'Đài TP.HCM (HTV)'], ['KHAC', 'Kênh khác'], ['DP', 'Đài Địa Phương']] as const;
+// Luồng riêng của đài chỉ có một mức hình (không ghi mức trong danh sách phát), đã đo là 1080p: QN3, Lào Cai, Lâm Đồng, Quảng Trị.
+export const oneLevel = (u: string) => (/\/\/(live\.baoquangninh|live\.baolaocai|live\.baolamdong|tructuyen\.baoquangtri)\.vn[:/]/.test(u) ? 1080 : 0);
 export const hasStream = (c: Channel) => !!(c.vtvgo || c.hd || c.page);
 // Kênh chủ đề FAST của VTVgo phát lặp kho chương trình, không có lịch.
 export const isFast = (c: Channel) => !!c.vtvgo?.startsWith('vtvgo-fast');
@@ -25,10 +27,27 @@ const A = (n: number, atv: string, c: [string, string], vtvgo?: string): Channel
 
 // Đài tỉnh, thành có trên VTVgo, luồng miễn phí không khoá.
 const HUES: [string, string][] = [['#4fb3ff', '#1257b8'], ['#ffb13d', '#c2540c'], ['#5fd3c4', '#0c7c78'], ['#ff7aa8', '#b3225f'], ['#7ed957', '#23803a'], ['#c07bff', '#6427b8'], ['#ff8552', '#b8321a'], ['#8f9bff', '#3a3fc2']];
+// 4.7.0: luồng 1080p trên trang của chính đài (đo 20/12/2026), VTVgo chỉ 720p để dự phòng.
+const DAI: Record<string, string> = {
+  '175': 'https://live.mediatech.vn/live/285b59a111d76974225a8e3004bfc31a509/playlist.m3u8', // Đà Nẵng 1
+  '121': 'https://live.mediatech.vn/live/2859591eef2e92249b682db021f4247c364/playlist.m3u8', // Nghệ An
+  '183': 'https://live.mediatech.vn/live/28597f8fd7ea5064d0f84ab00b3699dfd86/playlist.m3u8', // Ninh Bình
+  '145_nb': 'https://live.mediatech.vn/live/285aaa79b4b265a457d81bb72bc32e2c114/playlist.m3u8', // Quảng Ngãi
+  '230': 'https://live.mediatech.vn/live/2855dfeccb7f49a41a2b0441b3bfeda413c/playlist.m3u8', // Điện Biên
+  '219': 'https://live.mediatech.vn/live/285f5f227e988ab4445a2138091d3d62e8d/playlist.m3u8', // Bắc Ninh
+  '444': 'https://cdn.thhp.vn/live/285a4c99665fdf84e94956c66bc7dc7eb5d/playlist.m3u8', // Hải Phòng
+  '321': 'https://stream.langsontv.vn/live/285c78da0c246524c90917842f8de03bd21/playlist.m3u8', // Lạng Sơn
+  '119': 'https://cdn.baoquangninh.vn/live/285f5e4256ea38d48eebdc6175909c847fe/playlist.m3u8', // Quảng Ninh 1
+  '120': 'https://live.baoquangninh.vn/qtvlive/tv3live.m3u8', // Quảng Ninh 3
+  '254': 'https://cdn.sonlatv.vn/live/28595222e707a364251b8724717894baa46/playlist.m3u8', // Sơn La
+  '247': 'https://live.baolaocai.vn/channel2/stream.m3u8', // Lào Cai
+  '224': 'https://live.baolamdong.vn/ltv1/index.m3u8', // Lâm Đồng
+  '236': 'https://tructuyen.baoquangtri.vn:5443/LiveApp/streams/20VcR6dL2B9Krwob13486956694488871.m3u8', // Quảng Trị
+};
 const P = (area: Area, list: string): Channel[] =>
   list.trim().split('\n').map((l) => {
     const [vtvgo, slug, tag, name, short] = l.trim().split('|');
-    return { id: `dp${vtvgo}`, group: 'DP', area, tag, n: short ?? name, name, vtvgo, web: go(slug), c: HUES[[...slug].reduce((s, x) => s + x.charCodeAt(0), 0) % HUES.length] };
+    return { id: `dp${vtvgo}`, group: 'DP', area, tag, n: short ?? name, name, vtvgo, web: go(slug), hd: DAI[vtvgo], c: HUES[[...slug].reduce((s, x) => s + x.charCodeAt(0), 0) % HUES.length] };
   });
 
 // Kênh thứ hai, thứ ba chỉ có luồng công khai trên trang của chính đài.
