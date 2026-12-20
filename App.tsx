@@ -296,6 +296,21 @@ function Root() {
     const { E, aim, two } = at.current;
     void E[two === 'mo' ? aim : at.current.main].tune(c);
   }, []);
+  // 4.6.7: Shorts phát có tiếng ngay trong thẻ YouTube: tắt tiếng khung trên cho khỏi chồng hai tiếng, xong thì bật lại.
+  const showYt = useCallback(() => setTab(1), []);
+  const hushed = useRef(-1);
+  const onNoise = useCallback((on: boolean) => {
+    const { E, main } = at.current;
+    if (on) {
+      if (E[main].phase === 'off' || E[main].muted) return;
+      hushed.current = main;
+      E[main].toggleMute();
+    } else if (hushed.current >= 0) {
+      const i = hushed.current;
+      hushed.current = -1;
+      if (i === main && E[i].muted) E[i].toggleMute();
+    }
+  }, []);
   // 4.6.6: video YouTube. Bật "Xem cùng tivi" (hoặc đang mời chọn kênh thứ hai) thì mở ở khung dưới, kênh tivi giữ nguyên ở trên.
   // Đang xem 2 khung: thay ở khung đang có YouTube, chưa có thì thay ở khung đang chọn.
   const playYt = useCallback((v: YtVideo, both: boolean) => {
@@ -507,7 +522,7 @@ function Root() {
         <Tabs tab={tab} setTab={setTab} W={P} onGear={gearOn} onApps={appsOn} />
         <Pages tab={tab} W={P}>
           <Grid W={P} bottom={insets.bottom} active={E[aimI].ch} other={dual ? E[1 - aimI].ch : undefined} show={!big && !gear && tab === 0} onAir={onAir} pick={pick} hold={hold} />
-          <YouTubeTab show={!big && !gear && tab === 1} bottom={insets.bottom} dual={!!two} onPlay={playYt} />
+          <YouTubeTab show={!big && !gear && tab === 1} bottom={insets.bottom} dual={!!two} onPlay={playYt} onNoise={onNoise} onShow={showYt} />
           <Plus W={P} bottom={insets.bottom} show={!big && !gear && tab === 2} onPlay={play} onAcct={acctOn} />
           <Schedule epg={epg} load={loadDay} active={e.ch} now={now} bottom={insets.bottom} show={!big && !gear && tab === 3} onRec={recRow} onReplay={replayRow} />
         </Pages>

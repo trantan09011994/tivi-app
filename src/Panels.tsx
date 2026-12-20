@@ -7,6 +7,7 @@ import { useEngine } from './engine';
 import { useChannels, usePrefs } from './prefs';
 import { G, Sheen, useGlass } from './glass';
 import { useVtvgo } from './vtvgo';
+import { useYtTitle } from './yt';
 import { canRecord } from './rec/store';
 import { RecButton, RecSheet } from './rec/ui';
 import { HOLD, Icon, Logo, Marquee, Press, tap, Text, thud } from './ui';
@@ -43,6 +44,7 @@ export function Glow({ color }: { color: string }) {
 
 export const Info = memo(function Info({ ch, cur, next, now, onRec, muted, onMute, onFull, res }: { ch: Channel; cur?: Program; next?: Program; now: number; onRec: () => void; muted?: boolean; onMute?: () => void; onFull?: () => void; res?: number }) {
   const glass = useGlass();
+  const ytName = useYtTitle(ch);
   const pct = cur ? Math.min(100, Math.max(0, ((now - cur.from) / (cur.to - cur.from)) * 100)) : 0;
   return (
     <View style={{ paddingHorizontal: 16, paddingTop: 12, gap: 8 }}>
@@ -50,7 +52,7 @@ export const Info = memo(function Info({ ch, cur, next, now, onRec, muted, onMut
         <Logo ch={ch} size={46} />
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: 13, fontWeight: '700', color: GREY }} numberOfLines={1}>{ch.yt && res ? `YouTube · ${res}p` : isReplay(ch) ? ch.tag : ch.name}</Text>
-          <Marquee text={isReplay(ch) ? ch.name : cur?.title ?? (hasStream(ch) ? 'Đang phát trực tiếp' : 'Xem trên trang của đài')} style={{ fontSize: 17, fontWeight: '800' }} />
+          <Marquee text={isReplay(ch) ? ytName : cur?.title ?? (hasStream(ch) ? 'Đang phát trực tiếp' : 'Xem trên trang của đài')} style={{ fontSize: 17, fontWeight: '800' }} />
         </View>
         {ch.yt ? (
           <>

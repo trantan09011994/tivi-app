@@ -6,6 +6,7 @@ import { prefs } from '../prefs';
 import { Icon, Logo, Marquee, Press, tap, Text } from '../ui';
 import { canRecord, freeGB, Rec, recNow, startRec, stopRec, useRec, useRecCh } from './store';
 import { G } from '../glass';
+import { useYtTitle } from '../yt';
 
 const RED = '#e5534b';
 const GREY = '#8a8f94';
@@ -89,6 +90,7 @@ export const ROW2 = 46;
 // đang ghi thì có nền tròn như nút đang chọn và ô vuông đỏ nhỏ để dừng.
 export function FrameRow({ ch, title, sound, aim, onAim, onSound, onRec, onClose }: { ch: Channel; title: string; sound: boolean; aim: boolean; onAim: () => void; onSound: () => void; onRec: () => void; onClose: () => void }) {
   const r = useRec();
+  const ytName = useYtTitle(ch);
   const mine = r?.ch.id === ch.id ? r : null;
   const ok = canRecord(ch);
   return (
@@ -96,7 +98,7 @@ export function FrameRow({ ch, title, sound, aim, onAim, onSound, onRec, onClose
       <Press label={`Chọn kênh ${ch.name} để đổi`} onPress={onAim} style={st.name}>
         <Logo ch={ch} size={24} />
         <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 14, fontWeight: '700' }} numberOfLines={1}>{ch.name}</Text>
+          <Text style={{ fontSize: 14, fontWeight: '700' }} numberOfLines={1}>{ytName}</Text>
           {mine ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
               <Dot on={!mine.saving && mine.stat.live} s={7} />

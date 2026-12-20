@@ -1,17 +1,24 @@
 // 4.6.6: thẻ YouTube. Trang tìm và chọn video là m.youtube.com; bấm một video thì phát ở khung trên bằng trình phát nhúng
 // chính thức của YouTube (IFrame API). App không đụng vào quảng cáo hay nút của trình phát.
+import { useSyncExternalStore } from 'react';
 import type { Channel } from './channels';
 
 export const isYt = (c: Channel) => !!c.yt;
-export type YtVideo = { id: string; title: string };
+export type YtVideo = { id: string; title: string; list?: string };
 export const ytChannel = (v: YtVideo): Channel => ({
-  id: `yt-${v.id}`, group: 'XEM', yt: v.id, n: 'YouTube', name: v.title || 'Video YouTube', tag: 'YouTube', web: `https://m.youtube.com/watch?v=${v.id}`, c: ['#ff4e45', '#8c1410'],
+  id: `yt-${v.id}`, group: 'XEM', yt: v.id, ytList: v.list, n: 'YouTube', name: v.title || 'Video YouTube', tag: 'YouTube', web: `https://m.youtube.com/watch?v=${v.id}`, c: ['#ff4e45', '#8c1410'],
 });
 export const ytId = (url: string) => /(?:[?&]v=|\/shorts\/|\/embed\/|\/live\/|youtu\.be\/)([\w-]{11})(?![\w-])/.exec(url)?.[1] ?? '';
 
 // Chỗ đang xem của từng video, để về Tivi từ ngăn ứng dụng thì xem tiếp đúng chỗ.
 const pos: Record<string, number> = {};
 export const keepPos = (id: string, t: number) => void (pos[id] = t);
+
+// Tên thật của video do trình phát báo (video kế trong danh sách phát, video gợi ý thì lúc bấm chưa biết tên).
+const titles: Record<string, string> = {};
+const subs = new Set<() => void>();
+export const setTitle = (chId: string, t: string) => void (titles[chId] = t, subs.forEach((f) => f()));
+export const useYtTitle = (c: Channel) => useSyncExternalStore((f) => (subs.add(f), () => void subs.delete(f)), () => (c.yt && titles[c.id]) || c.name);
 
 // Khung trên hỏi thẻ YouTube mở trang xem của một video (chủ video không cho phát ở khung nhúng).
 let opener: ((id: string) => void) | null = null;
@@ -34,36 +41,44 @@ export const PICK_JS = `(function(){
   document.addEventListener('click', function (e) {
     var a = e.target && e.target.closest && e.target.closest('a[href]');
     if (!a) return;
-    var m = /(?:[?&]v=|\\/shorts\\/)([\\w-]{11})(?![\\w-])/.exec(a.getAttribute('href') || '');
+    var h0 = a.getAttribute('href') || '', m = /(?:[?&]v=|\\/shorts\\/|\\/live\\/)([\\w-]{11})(?![\\w-])/.exec(h0), li = /[?&]list=((?:PL|UU|OLAK)[\\w-]+)/.exec(h0);
     if (!m) return;
     e.preventDefault(); e.stopImmediatePropagation();
+    [].forEach.call(document.querySelectorAll('video'), function (v) { v.pause(); }); // Shorts đang chạy trong trang thì dừng
     var box = a, t = '';
     for (var i = 0; i < 7 && box && !t; i++, box = box.parentElement) {
       var h = box.querySelector && box.querySelector('h3,h4,.media-item-headline,[class*="headline"],[class*="metadata-title"]');
       t = h ? (h.textContent || '').trim() : '';
     }
-    window.ReactNativeWebView.postMessage(JSON.stringify({ yt: m[1], title: (t || a.getAttribute('aria-label') || '').slice(0, 140) }));
+    window.ReactNativeWebView.postMessage(JSON.stringify({ yt: m[1], list: li ? li[1] : '', title: (t || a.getAttribute('aria-label') || '').slice(0, 140) }));
   }, true);
+  // Trang tự phát có tiếng (Shorts) thì báo app tắt tiếng khung trên, dừng thì báo trả tiếng lại.
+  var keu = false;
+  setInterval(function () {
+    var k = [].some.call(document.querySelectorAll('video'), function (v) { return !v.paused && !v.muted && v.volume > 0 && v.currentTime > 0; });
+    if (k !== keu) { keu = k; window.ReactNativeWebView.postMessage(JSON.stringify({ keu: k })); }
+  }, 600);
 })();true;`;
+export const HUSH_JS = `[].forEach.call(document.querySelectorAll('video'),function(v){v.pause()});true;`;
 
 const RES: Record<string, number> = { highres: 4320, hd2160: 2160, hd1440: 1440, hd1080: 1080, hd720: 720, large: 480, medium: 360, small: 240, tiny: 144 };
 // YouTube tự chọn mức hình theo cỡ khung: trang dựng rộng ${W} điểm (máy 3x là 1920 điểm ảnh) nên mức hợp cỡ là 1080p.
 const W = 640;
-export const ytHtml = (id: string, sound: boolean) => `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" id="vp" content="width=${W},user-scalable=no"><meta name="referrer" content="strict-origin-when-cross-origin">
+export const ytHtml = (id: string, sound: boolean, list = '') => `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" id="vp" content="width=${W},user-scalable=no"><meta name="referrer" content="strict-origin-when-cross-origin">
 <style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#p,iframe{position:fixed;left:0;top:0;width:100%;height:100%;border:0}</style></head><body><div id="p"></div><script>
-var RES=${JSON.stringify(RES)},want=${sound},P,ok=false,run=false;
+var RES=${JSON.stringify(RES)},want=${sound},P,ok=false,run=false,ten='';setTimeout(function(){if(!ok)say('yterr:mang')},15000);
 function say(m){window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(m)}
 function res(q){say('res:'+(RES[q]||0))}
 window.__xtSound=function(on){want=on;if(ok){on?P.unMute():P.mute()}};
 window.__xtResume=function(){if(ok&&run&&document.visibilityState==='visible'){run=false;P.playVideo()}};
 window.__xtWide=function(w){document.getElementById('vp').setAttribute('content','width='+(w?852:${W})+',user-scalable=no')};
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')run=ok&&P.getPlayerState()===1});
-function onYouTubeIframeAPIReady(){P=new YT.Player('p',{width:'100%',height:'100%',videoId:'${id}',playerVars:{autoplay:1,playsinline:1,rel:0,hl:'vi',start:${Math.floor(pos[id] ?? 0)}},events:{
+function onYouTubeIframeAPIReady(){P=new YT.Player('p',{width:'100%',height:'100%',videoId:'${id}',playerVars:{autoplay:1,playsinline:1,rel:0,hl:'vi',start:${Math.floor(pos[id] ?? 0)}${list ? `,listType:'playlist',list:'${list}'` : ''}},events:{
 onReady:function(){ok=true;if(!want)P.mute();P.playVideo();say('cinema')},
-onStateChange:function(e){if(e.data===1&&P.getPlaybackQuality)res(P.getPlaybackQuality());if(e.data===0)say('yt:0')},
+onStateChange:function(e){var d=P.getVideoData&&P.getVideoData();if(d&&d.title&&d.title!==ten){ten=d.title;say('ytten:'+ten)}if(e.data===1&&P.getPlaybackQuality)res(P.getPlaybackQuality());if(e.data===0)say('yt:0')},
 onPlaybackQualityChange:function(e){res(e.data)},
 onError:function(e){say('cinema');say('yterr:'+e.data)}}});
-setInterval(function(){if(ok&&P.getPlayerState()===1)say('yt:'+Math.floor(P.getCurrentTime()))},5000)}
-</script><script src="https://www.youtube.com/iframe_api"></script></body></html>`;
+setInterval(function(){if(ok&&P.getPlayerState()===1)say((P.getVideoData().video_id||'${id}')!=='${id}'?'yt:0':'yt:'+Math.floor(P.getCurrentTime()))},5000)}
+</script><script src="https://www.youtube.com/iframe_api" onerror="say('yterr:mang')"></script></body></html>`;
 // Trang chứa trình phát cần một địa chỉ gốc để YouTube nhận ra nơi nhúng (thiếu thì báo lỗi 153); YouTube dặn dùng mã app.
 export const YT_BASE = 'https://com.trantan.xemtivi/';
