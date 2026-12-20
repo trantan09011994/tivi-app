@@ -103,9 +103,10 @@ export const CHANNELS: Channel[] = [
   A(3, 'TV2', ['#5aa9ff', '#1d4fb0']),
   ...P('Nam', '133|truyen-hinh-dong-thap-1|THĐT|Đồng Tháp 1|Đồng Tháp 1'),
   S('thdt2', 'Nam', 'THĐT', 'Đồng Tháp 2', 'Miền Tây', 'https://thdt.vn/truyen-hinh', 'https://618b88f69e53b.streamlock.net/THDT2/thdttv2/playlist.m3u8', ['#7ed957', '#23803a']),
-  ...P('Nam', '243|truyen-hinh-can-tho-1|THTPCT|Cần Thơ 1|Cần Thơ 1'),
-  S('ct2', 'Nam', 'THTPCT', 'Cần Thơ 2', 'Cần Thơ 2', 'https://canthotv.vn/can-tho-2/', 'https://live.canthotv.vn/cs2/live.stream/playlist.m3u8', ['#ff8552', '#b8321a']),
-  S('ct3', 'Nam', 'THTPCT', 'Cần Thơ 3', 'Cần Thơ 3', 'https://canthotv.vn/can-tho-3/', 'https://live.canthotv.vn/cs3/tv/playlist.m3u8', ['#ff7aa8', '#b3225f']),
+  // 4.6.6: trang canthotv.vn phát 1080p (VTVgo chỉ 720p), VTVgo để dự phòng.
+  ...P('Nam', '243|truyen-hinh-can-tho-1|THTPCT|Cần Thơ 1|Cần Thơ 1').map((c) => ({ ...c, hd: 'https://cdn.canthotv.vn/CT1/ngrp:cantho1_all/playlist.m3u8' })),
+  S('ct2', 'Nam', 'THTPCT', 'Cần Thơ 2', 'Cần Thơ 2', 'https://canthotv.vn/can-tho-2/', 'https://cdn.canthotv.vn/CT2/ngrp:cantho2_all/playlist.m3u8', ['#ff8552', '#b8321a']),
+  S('ct3', 'Nam', 'THTPCT', 'Cần Thơ 3', 'Cần Thơ 3', 'https://canthotv.vn/can-tho-3/', 'https://cdn.canthotv.vn/CT3/ngrp:cantho3_all/playlist.m3u8', ['#ff7aa8', '#b3225f']),
   ...P('Nam', `
     218|truyen-hinh-ca-mau|CTV|Cà Mau
     255|truyen-hinh-tay-ninh-1|TN|Tây Ninh 1|Tây Ninh
