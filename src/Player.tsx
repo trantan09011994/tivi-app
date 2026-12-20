@@ -8,6 +8,7 @@ import { chosen } from './api';
 import { CINEMA, INLINE } from './cinema';
 import { isReplay } from './channels';
 import { AdClock, useEngine } from './engine';
+import { YtFrame } from './YouTube';
 import { usePrefs } from './prefs';
 import { G, useGlass } from './glass';
 import { isVod, RecButton, RecChip } from './rec/ui';
@@ -32,6 +33,8 @@ export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull
   const dim = useRef(new Animated.Value(0)).current;
   // Trang đài đã đầy khung thì điều khiển y như kênh thường. Chỉ lúc trang cần bấm (hỏi tuổi, chưa vào khung phát)
   // hoặc quảng cáo phải tự bấm Bỏ qua thì mới nhường chạm cho trang.
+  // 4.6.6: video YouTube dùng nguyên trình phát của YouTube (nút, quảng cáo, chỉnh mức hình), app không phủ gì lên trên.
+  const yt = !!e.ch.yt;
   const touch = focus && !!e.web && (!e.cinema || (e.ad && !skip));
   const views = useRef<(VideoView | null)[]>([]);
   const [canPip] = useState(() => isPictureInPictureSupported());
@@ -286,8 +289,8 @@ export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { zIndex: 3, backgroundColor: '#000', opacity: dim }]} />
       {e.pages.map((p) => (
         // Trang mới nạp trong suốt ở trên cùng, có hình mới hiện dần; người xem không thấy giao diện trang.
-        <Animated.View key={p.key} pointerEvents={p.key === e.web && (touch || hole) ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, { zIndex: 4, backgroundColor: '#000', opacity: p.op }]}>
-          <WebView
+        <Animated.View key={p.key} pointerEvents={p.key === e.web && (touch || hole || !!p.ch.yt) ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, { zIndex: 4, backgroundColor: '#000', opacity: p.op }]}>
+          {p.ch.yt ? <YtFrame e={e} p={p} wide={wide} bind={(v) => void (e.refs[p.key] = v)} /> : <WebView
             ref={(v: WebView<object> | null) => void (e.refs[p.key] = v)}
             injectedJavaScript={skip ? CINEMA : `window.__xtNoSkip=true;${CINEMA}`}
             injectedJavaScriptForMainFrameOnly={false}
@@ -304,11 +307,14 @@ export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull
             mediaPlaybackRequiresUserAction={false}
             onError={() => e.webFailed(p.key)}
             onContentProcessDidTerminate={() => e.webGone(p.key)}
-          />
+          />}
         </Animated.View>
       ))}
 
-      {touch ? (
+      {yt ? (
+        // Xem ngang: nút thu nhỏ nằm ở viền đen bên phải, ngoài hình.
+        wide && <Press label="Thu nhỏ" onPress={onFull} style={[sq, { position: 'absolute', zIndex: 6, right: 16, top: Math.max(insets.top, 12) }]}><Icon name="small" size={20} /></Press>
+      ) : touch ? (
         // Trang đài đang cần chạm trực tiếp (hỏi tuổi, chưa vào khung phát, quảng cáo phải tự bấm Bỏ qua):
         // vẫn đúng các nút như kênh thường, cùng chỗ cùng kiểu, chỉ bỏ lớp tối và hai mũi tên giữa để không che nút của trang.
         <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { zIndex: 6 }]}>

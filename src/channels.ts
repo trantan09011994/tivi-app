@@ -1,6 +1,6 @@
 export type Area = 'Nam' | 'Trung' | 'Bắc';
 export const AREAS: Area[] = ['Nam', 'Trung', 'Bắc'];
-export type Channel = { id: string; group: 'VTV' | 'THVL' | 'QT' | 'SCTV' | 'HTV' | 'KHAC' | 'DP' | 'XEM'; tag?: string; area?: Area; n: number | string; name: string; vtvgo?: string; web: string; hd?: string; page?: string; htv?: number; thvl?: string; atv?: string; pageFirst?: boolean; acct?: boolean; plain?: boolean; vert?: boolean; of?: string; c: [string, string] };
+export type Channel = { yt?: string; id: string; group: 'VTV' | 'THVL' | 'QT' | 'SCTV' | 'HTV' | 'KHAC' | 'DP' | 'XEM'; tag?: string; area?: Area; n: number | string; name: string; vtvgo?: string; web: string; hd?: string; page?: string; htv?: number; thvl?: string; atv?: string; pageFirst?: boolean; acct?: boolean; plain?: boolean; vert?: boolean; of?: string; c: [string, string] };
 export const GROUPS = [['VTV', 'Đài Truyền hình Việt Nam'], ['THVL', 'Đài Vĩnh Long'], ['HTV', 'Đài TP.HCM (HTV)'], ['KHAC', 'Kênh khác'], ['DP', 'Đài Địa Phương']] as const;
 export const hasStream = (c: Channel) => !!(c.vtvgo || c.hd || c.page);
 // Kênh chủ đề FAST của VTVgo phát lặp kho chương trình, không có lịch.

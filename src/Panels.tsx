@@ -41,7 +41,7 @@ export function Glow({ color }: { color: string }) {
   );
 }
 
-export const Info = memo(function Info({ ch, cur, next, now, onRec }: { ch: Channel; cur?: Program; next?: Program; now: number; onRec: () => void }) {
+export const Info = memo(function Info({ ch, cur, next, now, onRec, muted, onMute, onFull, res }: { ch: Channel; cur?: Program; next?: Program; now: number; onRec: () => void; muted?: boolean; onMute?: () => void; onFull?: () => void; res?: number }) {
   const glass = useGlass();
   const pct = cur ? Math.min(100, Math.max(0, ((now - cur.from) / (cur.to - cur.from)) * 100)) : 0;
   return (
@@ -49,10 +49,17 @@ export const Info = memo(function Info({ ch, cur, next, now, onRec }: { ch: Chan
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Logo ch={ch} size={46} />
         <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 13, fontWeight: '700', color: GREY }} numberOfLines={1}>{isReplay(ch) ? ch.tag : ch.name}</Text>
+          <Text style={{ fontSize: 13, fontWeight: '700', color: GREY }} numberOfLines={1}>{ch.yt && res ? `YouTube · ${res}p` : isReplay(ch) ? ch.tag : ch.name}</Text>
           <Marquee text={isReplay(ch) ? ch.name : cur?.title ?? (hasStream(ch) ? 'Đang phát trực tiếp' : 'Xem trên trang của đài')} style={{ fontSize: 17, fontWeight: '800' }} />
         </View>
-        <RecButton ch={ch} ask={onRec} box={glass ? [st.rec, G.btn] : st.rec} />
+        {ch.yt ? (
+          <>
+            <Press label={muted ? 'Bật tiếng' : 'Tắt tiếng'} onPress={onMute!} style={glass ? [st.rec, G.btn] : st.rec}><Icon name={muted ? 'mute' : 'sound'} size={20} /></Press>
+            <Press label="Toàn màn hình" onPress={onFull!} style={glass ? [st.rec, G.btn] : st.rec}><Icon name="full" size={20} /></Press>
+          </>
+        ) : (
+          <RecButton ch={ch} ask={onRec} box={glass ? [st.rec, G.btn] : st.rec} />
+        )}
       </View>
       {cur && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -100,7 +107,7 @@ function Gear({ onPress, onHold }: { onPress: () => void; onHold: () => void }) 
   );
 }
 
-const TABS = ['Kênh', 'VTVgo+', 'Lịch chiếu'];
+const TABS = ['Kênh', 'YouTube', 'VTVgo+', 'Lịch chiếu'];
 export const Tabs = memo(function Tabs({ tab, setTab, W, onGear, onApps }: { tab: number; setTab: (n: number) => void; W: number; onGear: () => void; onApps: () => void }) {
   const v = useSlide(tab);
   const w = (W - 32 - 6 - 50) / TABS.length;
@@ -113,9 +120,9 @@ export const Tabs = memo(function Tabs({ tab, setTab, W, onGear, onApps }: { tab
       {TABS.map((t, i) => (
         <Press key={t} label={t} onPress={() => setTab(i)} style={{ width: w, alignItems: 'center', justifyContent: 'center' }}>
           {t === 'VTVgo+' ? (
-            <Text style={{ fontSize: 15, fontWeight: '700', color: tab === i ? '#fff' : '#9aa3b2' }} numberOfLines={1}>VTVgo<Text style={{ fontSize: 15, fontWeight: '800', color: '#6cc49b' }}>+</Text></Text>
+            <Text style={{ fontSize: 14, fontWeight: '700', color: tab === i ? '#fff' : '#9aa3b2' }} numberOfLines={1}>VTVgo<Text style={{ fontSize: 14, fontWeight: '800', color: '#6cc49b' }}>+</Text></Text>
           ) : (
-            <Text style={{ fontSize: 15, fontWeight: '700', color: tab === i ? '#fff' : '#9aa3b2' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>{t}</Text>
+            <Text style={{ fontSize: 14, fontWeight: '700', color: tab === i ? '#fff' : '#9aa3b2' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>{t}</Text>
           )}
         </Press>
       ))}
