@@ -49,11 +49,16 @@ export async function vtvgoToken() {
 // Đọc ngay (không chờ Keychain): đã liên kết và phiên còn hạn chưa.
 export const vtvgoNow = () => !!now.token && now.exp > Date.now();
 
+// 4.6.6: có phiên mới (vừa đăng nhập, hoặc phiên 24 giờ vừa được gia hạn ngầm): báo cho khung đang phát xin lại luồng.
+const fresh = new Set<() => void>();
+export const onFresh = (f: () => void) => (fresh.add(f), () => void fresh.delete(f));
 export function saveVtvgo(token: string) {
   token = token.trim();
   if (!token || token === now.token) return false;
+  const can = !vtvgoNow() || pageOpen; // phiên cũ còn hạn mà chỉ gia hạn ngầm thì để yên, kênh đang xem đã đúng luồng
   emit({ token, exp: expOf(token) });
   SecureStore.setItemAsync(KEY, token).catch(() => {});
+  if (can) setTimeout(() => fresh.forEach((f) => f()), 300); // sau khi nơi gọi đã xóa link cũ (forgetAll)
   return true;
 }
 

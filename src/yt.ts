@@ -18,6 +18,16 @@ let opener: ((id: string) => void) | null = null;
 export const onOpen = (f: ((id: string) => void) | null) => void (opener = f);
 export const openInTab = (id: string) => opener?.(id);
 
+// Giao diện tối có sẵn của YouTube (lựa chọn lưu ở cookie PREF, f6=400), nền đổi sang đen như app.
+export const DARK_JS = `(function(){try{
+  if(!/(^|\\.)youtube\\.com$/.test(location.hostname))return;
+  var m=/(?:^|; )PREF=([^;]*)/.exec(document.cookie),v=m?m[1]:'';
+  if(!/(^|&)f6=400(&|$)/.test(v)){v=v.split('&').filter(function(x){return x&&x.indexOf('f6=')!==0}).concat('f6=400').join('&');document.cookie='PREF='+v+'; domain=.youtube.com; path=/; max-age=31536000; secure';if(!sessionStorage.getItem('xt.toi')){sessionStorage.setItem('xt.toi','1');location.reload();return}}
+  var go=function(){var h=document.documentElement;if(!h)return setTimeout(go,0);var s=document.createElement('style');
+  s.textContent=':root,html,body,ytm-app,[dark]{--yt-spec-base-background:#000!important;--yt-spec-general-background-a:#000!important;--yt-spec-brand-background-solid:#000!important;--yt-spec-brand-background-primary:#000!important;--ytm-app-background:#000!important}html,body,ytm-app,ytm-mobile-topbar-renderer,.mobile-topbar-header,ytm-pivot-bar-renderer,ytm-browse,ytm-search,ytm-feed-filter-chip-bar-renderer,.chip-bar{background-color:#000!important}';
+  h.appendChild(s)};go();
+}catch(e){}})();true;`;
+
 // Trong trang YouTube: bấm vào video thì báo cho app thay vì mở trang xem.
 export const PICK_JS = `(function(){
   if (window.__xtYt) return; window.__xtYt = true;

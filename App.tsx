@@ -7,7 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Component, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Animated, AppState, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { getEpg, hhmm, Program, scan, vnDay, warm } from './src/api';
+import { chosen, getEpg, hhmm, Program, scan, vnDay, warm } from './src/api';
 import { Channel, replay } from './src/channels';
 import { useEngine } from './src/engine';
 import { loadFixes } from './src/fix';
@@ -19,7 +19,7 @@ import { FrameRow, RecBar, ROW2 } from './src/rec/ui';
 import { Plus } from './src/Plus';
 import { Settings } from './src/Settings';
 import { VtvgoKeep } from './src/VtvgoKeep';
-import { vtvgoNow } from './src/vtvgo';
+import { onFresh, vtvgoNow } from './src/vtvgo';
 import Svg, { Circle as SvgCircle, Path as SvgPath } from 'react-native-svg';
 import { Apps } from './src/apps/Apps';
 import { EdgeHold } from './src/edgehold';
@@ -244,6 +244,14 @@ function Root() {
       still();
     };
   }, []);
+
+  // 4.6.6: phiên VTVgo hết hạn qua đêm nên kênh mở lúc vào app là luồng miễn phí 720p; phiên vừa gia hạn (hoặc vừa đăng nhập)
+  // thì kênh đang phát tự xin lại luồng 1080p, trước đây phải đổi kênh mới lên. Hình cũ giữ tới khi luồng mới chạy.
+  useEffect(() => onFresh(() => at.current.E.forEach((x) => {
+    if (x.phase === 'off' || x.web || !x.ch.vtvgo || x.ch.group === 'XEM') return;
+    const s = x.sources[x.idx];
+    if (!s || parseInt(chosen(s).q, 10) < 1080 || Number.isNaN(parseInt(chosen(s).q, 10))) void x.tune(x.ch, { fresh: true, pick: 0 });
+  })), []);
 
   const today = epg[vnDay()];
   const onAir = useCallback((c: Channel): { cur?: Program; next?: Program } => {

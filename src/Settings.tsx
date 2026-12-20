@@ -10,7 +10,7 @@ import { Prefs, resetOrder, setPrefs, useChannels, usePrefs } from './prefs';
 import { clearTemp, freeGB, savePending, tempInfo, useRec } from './rec/store';
 import { Icon, Logo, Press, Text } from './ui';
 import { WebView } from 'react-native-webview';
-import { forgetAll } from './api';
+import { checkPlan, forgetAll } from './api';
 import { clearVtvgo, loadPair, onSession, type Pair, READ_SESSION, restoreScript, useVtvgo, vtvgoLog, vtvgoPage } from './vtvgo';
 import { backupCookies, keepCookies } from './cookiekeep';
 import { G, useGlass } from './glass';
@@ -417,6 +417,13 @@ function Account({ close, bottom }: { close: () => void; bottom: number }) {
   const until = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} ${d.getDate()}/${d.getMonth() + 1}`;
   const [pair, setPair] = useState<Pair | null | undefined>(undefined); // undefined: đang đọc Keychain, chưa mở trang
   const [nk, setNk] = useState<{ at: number; t: string }[]>([]);
+  const [goi, setGoi] = useState<'' | 'co' | 'khong' | 'tu-choi' | 'loi'>('');
+  useEffect(() => {
+    let on = true;
+    setGoi('');
+    if (ok) void checkPlan().then((g) => on && setGoi(g));
+    return () => void (on = false);
+  }, [vg.token, ok]);
   useEffect(() => {
     vtvgoPage.set(true);
     void keepCookies().then(loadPair).then(setPair);
@@ -436,8 +443,8 @@ function Account({ close, bottom }: { close: () => void; bottom: number }) {
       <Head title="Tài khoản VTVgo" back="Về Cài đặt" close={close} />
       <View style={{ paddingHorizontal: 16, paddingBottom: 10, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 14, fontWeight: '700', color: ok ? '#41d67c' : GREY }}>{ok ? `Đã liên kết · VTV 1080p tới ${until}` : 'Chưa liên kết'}</Text>
-          <Note>{ok ? 'Phiên tự gia hạn khi bạn mở app. Hết hạn thì mở lại trang này.' : 'Đăng nhập tài khoản có gói VTV GO PLUS ở trang dưới. App tự liên kết khi bạn đăng nhập xong.'}</Note>
+          <Text style={{ fontSize: 14, fontWeight: '700', color: ok && (goi === 'co' || !goi) ? '#41d67c' : ok ? '#ffb340' : GREY }}>{!ok ? 'Chưa liên kết' : goi === 'co' ? `Đã liên kết · VTV 1080p tới ${until}` : goi === 'khong' ? 'Đã liên kết · chưa có 1080p' : goi === 'tu-choi' ? 'VTVgo không nhận phiên này' : goi === 'loi' ? 'Đã liên kết · chưa kiểm tra được gói' : 'Đã liên kết · đang kiểm tra gói…'}</Text>
+          <Note>{goi === 'khong' ? 'VTVgo không cấp luồng 1080p cho tài khoản đang đăng nhập. Xem lại có đúng tài khoản đã mua gói VTV GO PLUS không (đăng nhập bằng số điện thoại hay Google có thể là hai tài khoản khác nhau).' : goi === 'tu-choi' ? 'Bỏ liên kết rồi đăng nhập lại ở trang dưới.' : ok ? 'Phiên tự gia hạn khi bạn mở app. Hết hạn thì mở lại trang này.' : 'Đăng nhập tài khoản có gói VTV GO PLUS ở trang dưới. App tự liên kết khi bạn đăng nhập xong.'}</Note>
           {!!nk[0] && <Note>{`Gần nhất ${new Date(nk[0].at).getHours()}:${String(new Date(nk[0].at).getMinutes()).padStart(2, '0')} ${new Date(nk[0].at).getDate()}/${new Date(nk[0].at).getMonth() + 1}: ${nk[0].t}`}</Note>}
         </View>
         {!!vg.token && <Press label="Bỏ liên kết VTVgo" onPress={unlink} style={[st.btn, glass && G.pill]}><Text style={st.btnT}>Bỏ liên kết</Text></Press>}

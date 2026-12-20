@@ -113,7 +113,12 @@ async function vtvgo0(id: string): Promise<string[]> {
   const token = await vtvgoToken();
   const headers: Record<string, string> = { 'content-type': 'application/json' };
   if (token) headers.authorization = `Bearer ${token}`;
-  const r = await req(`${API}/live-channel/v21.0/playback/source`, { method: 'POST', headers, body });
+  // 4.6.6: máy chủ không nhận phiên (hết hạn, bị đăng xuất) thì xin luồng miễn phí, kênh vẫn xem được.
+  const ask = (h: Record<string, string>) => req(`${API}/live-channel/v21.0/playback/source`, { method: 'POST', headers: h, body });
+  const r = await ask(headers).catch((e) => {
+    if (!token || !/HTTP 40[13]/.test(String(e))) throw e;
+    return ask({ 'content-type': 'application/json' });
+  });
   const modes: any[] = JSON.parse(r.text).data?.sourceModes ?? [];
   // Chỉ lấy luồng không DRM. Luồng của gói (isVip) chỉ có khi tài khoản đã mua gói; có thì đứng trước.
   const pick = (vip: boolean) =>
@@ -125,6 +130,21 @@ async function vtvgo0(id: string): Promise<string[]> {
       .flatMap((s: any) => (s.sources ?? []).map((x: any) => x.url as string));
   // Giữ một chỗ cho luồng miễn phí (trong 3 nguồn đầu): có kênh luồng miễn phí lại nét hơn (ANTV).
   return token ? [...pick(true).slice(0, 2), ...pick(false)] : pick(false);
+}
+
+// 4.6.6: tài khoản đang liên kết có mở được luồng 1080p của gói không, hỏi thẳng máy chủ bằng kênh VTV2.
+// 'co' có 1080p; 'khong' máy chủ nhận phiên nhưng không cấp luồng của gói; 'tu-choi' máy chủ không nhận phiên; 'loi' lỗi mạng.
+export async function checkPlan(): Promise<'co' | 'khong' | 'tu-choi' | 'loi'> {
+  const token = await vtvgoToken();
+  if (!token) return 'tu-choi';
+  try {
+    const body = JSON.stringify({ channelId: '2', platform: 'webPC', appVersion: '20261210', deviceId: await deviceId() });
+    const r = await req(`${API}/live-channel/v21.0/playback/source`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body });
+    const vip = ((JSON.parse(r.text).data?.sourceModes ?? []) as any[]).filter((m) => m.isVip);
+    return vip.some((m) => (m.multiSource ?? []).some((s: any) => (s.sources ?? []).length)) ? 'co' : 'khong';
+  } catch (e) {
+    return /HTTP 40[13]/.test(String(e)) ? 'tu-choi' : 'loi';
+  }
 }
 
 // Video VTVgo+ có luồng không khóa bản quyền không (2.7). Lỗi mạng thì cứ cho thử phát.

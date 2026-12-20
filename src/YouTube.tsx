@@ -5,7 +5,7 @@ import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import type { Page, useEngine } from './engine';
 import { hasRules, refresh } from './browser/store';
 import { Icon, Press, Text } from './ui';
-import { keepPos, onOpen, openInTab, PICK_JS, YT_BASE, ytHtml, YtVideo } from './yt';
+import { DARK_JS, keepPos, onOpen, openInTab, PICK_JS, YT_BASE, ytHtml, YtVideo } from './yt';
 
 const http = (r: { url: string }) => /^(https?:|about:)/i.test(r.url); // không cho trang tự nhảy sang app YouTube
 
@@ -103,7 +103,7 @@ export const YouTubeTab = memo(function YouTubeTab({ show, bottom, dual, onPlay 
           ref={web}
           source={{ uri: 'https://m.youtube.com/' }}
           applicationNameForUserAgent="XTWeb XTNoAds Mobile/15E148 Safari/604.1"
-          injectedJavaScriptBeforeContentLoaded={PICK_JS}
+          injectedJavaScriptBeforeContentLoaded={DARK_JS + PICK_JS}
           onMessage={(m: WebViewMessageEvent) => {
             try {
               const v = JSON.parse(m.nativeEvent.data) as { yt?: string; title?: string };
@@ -118,7 +118,7 @@ export const YouTubeTab = memo(function YouTubeTab({ show, bottom, dual, onPlay 
           mediaPlaybackRequiresUserAction
           contentInset={{ bottom }}
           decelerationRate="normal"
-          style={{ flex: 1, backgroundColor: '#0f0f0f' }}
+          style={{ flex: 1, backgroundColor: '#000' }}
         />
       )}
       {bad && (
