@@ -37,7 +37,7 @@ export const pickJs = (s: Site) => !s.play ? '' : `(function(){
   if(window.top!==window||window.__xtPick)return;window.__xtPick=true;var re=new RegExp(${JSON.stringify(s.play)}),last=location.href,im=0;
   function V(){[].forEach.call(document.querySelectorAll('video'),function(v){v.pause()})}
   document.addEventListener('play',function(){if(Date.now()<im)V()},true);
-  function go(u,t){im=Date.now()+12000;V();window.ReactNativeWebView.postMessage(JSON.stringify({phim:u,title:(t||'').replace(/\\s+/g,' ').replace(/^\\s*Xem ngay /,'').replace(/^avatar$/,'').trim().slice(0,140)}))}
+  function go(u,t){im=Date.now()+12000;V();window.ReactNativeWebView.postMessage(JSON.stringify({phim:u,title:(t||'').replace(/\\s+/g,' ').replace(/^\\s*(Xem ngay|Chi tiết) /,'').replace(/^avatar$/,'').trim().slice(0,140)}))}
   document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a[href]');if(!a||!re.test(a.href))return;
     e.preventDefault();e.stopImmediatePropagation();var g=a.querySelector('img[alt]');go(a.href,a.getAttribute('title')||a.getAttribute('aria-label')||(g&&g.alt)||a.textContent)},true);
   // Trang đổi địa chỉ bằng mã (không có liên kết) sang trang xem: lùi lại và phát ở khung trên.
@@ -76,16 +76,16 @@ export const FRAME_JS = `(function(){
   setInterval(function(){
     if(!list&&hoi()){cham=0;window.__xtPage()}
     if(!css.isConnected)(document.head||document.documentElement).appendChild(css);
-    vp();if(location.href!==at){at=location.href;list=false;since=Date.now();tell=false}
+    vp();if(location.href!==at){at=location.href;list=false;since=Date.now();tell=false;ten='';say('tai:'+at)}
     mute();V().forEach(function(v){if(!v.hasAttribute('playsinline')){v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.playsInline=true}});
     if(box&&!(box.isConnected&&box.querySelector('video')))clear();
     var v=big();
     if(!box&&!list&&v&&v.readyState>=2)open(v);else if(box)hide(box);
     if(box&&!told){told=true;say('cinema');say('tx:co')}
-    if(!told&&!tell&&!list&&Date.now()-since>12000){tell=true;say('tx:khong')}
+    if(!told&&!tell&&!list&&(Date.now()-since>12000||(Date.now()-since>1500&&/(^|\\.)tv360\\.vn$/.test(location.hostname)&&/Vui lòng đăng nhập/.test((document.body||{}).innerText||'')))){tell=true;say('tx:khong')}
     if(box&&v&&v.paused&&!v.currentTime&&!v.__xtGo){v.__xtGo=1;v.play().catch(function(){})}
     if(v&&v.videoHeight){var h=v.videoWidth>v.videoHeight?Math.max(v.videoHeight,Math.round(v.videoWidth*9/16)):v.videoWidth;if(h!==rez||++nhac%10===0){rez=h;say('res:'+h)}}
-    var m=document.querySelector('meta[property="og:title"]'),t=((m&&m.content)||document.title||'').trim();if(t&&t!==ten){ten=t;say('ytten:'+t.slice(0,140))}
+    var m=document.querySelector('meta[property="og:title"]'),t=((m&&m.content)||document.title||'').trim(),tp=/-tap-(\\d+)\\b/.exec(location.pathname);if(t&&tp&&!/Tập \\d/i.test(t))t=t.slice(0,120)+' - Tập '+tp[1];if(t&&t!==ten){ten=t;say('ytten:'+t.slice(0,140))}
   },500);
 })();true;`;
 // Trang tự đẩy sang App Store hay app của họ thì bỏ qua.

@@ -336,6 +336,8 @@ export function useEngine(first: string, idle = false) {
         setIdx(i);
         if (ok) return phaseTo('ok');
         if (pageFirst && is360(s.url)) no360[next.id] = Date.now();
+        // Trang TV360 đang xem đứng hình, nạp lại vẫn không lên: về VTVgo, không để màn hình báo lỗi.
+        if (!pageFirst && n && is360(s.url)) return tune(next, { stream: true, pick: 0 });
         if (pageFirst) return tune(next, { stream: true, pick: 0 });
         return fail(i);
       }

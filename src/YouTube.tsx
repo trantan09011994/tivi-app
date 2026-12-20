@@ -3,7 +3,7 @@ import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import type { Channel } from './channels';
-import type { Page, useEngine } from './engine';
+import { type Page, retry360, type useEngine } from './engine';
 import { hasRules, refresh } from './browser/store';
 import { FRAME_JS, HUSH_ALL, NOISE_JS, Picker, pickJs, Site, siteChannel, siteOf, stay } from './sites';
 import { Icon, Press, Text } from './ui';
@@ -12,15 +12,20 @@ import { DARK_JS, HUSH_JS, keepPos, onOpen, openInTab, PICK_JS, setTitle, YT_BAS
 const root = (u: string) => (u.split('/')[2] ?? '').split(':')[0].split('.').slice(-2).join('.');
 const http = (r: { url: string }) => /^(https?:|about:)/i.test(r.url); // không cho trang tự nhảy sang app YouTube
 
+// Tập đang xem trong khung: iPhone thu hồi trang (để app ở nền lâu) thì nạp lại đúng tập đó, không về tập đầu.
+const again: Record<string, string> = {};
 // 4.6.7: phim ở TV360, VieON, WeTV, TED, Vimeo: trang xem của họ, hình phóng kín khung, nút và quảng cáo giữ nguyên.
 export function SiteFrame({ e, p, bind }: { e: ReturnType<typeof useEngine>; p: Page; bind: (v: WebView<object> | null) => void }) {
   const s = siteOf(p.ch.site);
   const [none, setNone] = useState(false);
+  const [uri] = useState(() => again[p.ch.id] ?? p.ch.web);
+  const last = useRef(uri);
+  useEffect(() => void delete again[p.ch.id], []);
   return (
     <>
       <WebView
         ref={bind}
-        source={{ uri: p.ch.web }}
+        source={{ uri }}
         applicationNameForUserAgent="XTWeb Version/17.7 Mobile/15E148 Safari/604.1"
         injectedJavaScriptBeforeContentLoaded={FRAME_JS}
         onShouldStartLoadWithRequest={(r) => {
@@ -33,6 +38,7 @@ export function SiteFrame({ e, p, bind }: { e: ReturnType<typeof useEngine>; p: 
         onMessage={(m: WebViewMessageEvent) => {
           const t = m.nativeEvent.data;
           if (t.startsWith('ytten:')) return setTitle(p.ch.id, t.slice(6).replace(/\s*\|\s*(VieON|WeTV|TV360|TED Talk)\s*$/i, '').replace(/ on Vimeo$/, ''));
+          if (t.startsWith('tai:')) return void (last.current = t.slice(4));
           if (t === 'tx:co') return setNone(false);
           if (t === 'tx:khong') return setNone(true), e.pageSays(p.key, 'cinema');
           e.pageSays(p.key, t);
@@ -45,12 +51,12 @@ export function SiteFrame({ e, p, bind }: { e: ReturnType<typeof useEngine>; p: 
         allowsFullscreenVideo
         mediaPlaybackRequiresUserAction={false}
         onError={() => e.webFailed(p.key)}
-        onContentProcessDidTerminate={() => e.webGone(p.key)}
+        onContentProcessDidTerminate={() => (void (again[p.ch.id] = last.current), e.webGone(p.key))}
       />
       {none && (
         <View style={[StyleSheet.absoluteFill, { backgroundColor: '#000', alignItems: 'center', justifyContent: 'center', gap: 10, padding: 16 }]}>
-          <Text style={{ fontSize: 15, fontWeight: '700', textAlign: 'center' }}>{`Chưa phát được. Phim này có thể cần đăng nhập hoặc mua gói ${s?.name ?? ''}.`}</Text>
-          <Press label="Mở trong thẻ" onPress={() => openInTab(`${p.ch.site} ${p.ch.web}`)} style={st.pill}><Text style={st.pillT}>Mở trong thẻ</Text></Press>
+          <Text style={{ fontSize: 15, fontWeight: '700', textAlign: 'center' }}>{`Chưa phát được. Phim này cần đăng nhập, mua gói hoặc chỉ mở trong app ${s?.name ?? ''}.`}</Text>
+          <Press label="Mở trong thẻ" onPress={() => openInTab(`${p.ch.site} ${last.current}`)} style={st.pill}><Text style={st.pillT}>Mở trong thẻ</Text></Press>
         </View>
       )}
     </>
@@ -155,6 +161,7 @@ export const YouTubeTab = memo(function YouTubeTab({ show, bottom, dual, onPlay,
     return () => void (on = false);
   }, [show, ever]);
   useEffect(() => {
+    if (!show && only === 'tv360') retry360(); // có thể vừa đăng nhập TV360: kênh VTV thử lại nguồn này
     if (!show) hush(); // rời thẻ thì Shorts hay phim trong trang dừng
   }, [show]);
   useEffect(() => {
