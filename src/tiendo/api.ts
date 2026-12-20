@@ -53,6 +53,7 @@ export type Film = {
   doi?: Doi | null;
   giu?: string[]; // phim này đang được ưu tiên nên các phim kia bị giữ lại
   dk?: { dung: boolean; uu: boolean; cho: string }; // tạm dừng, ưu tiên, đang nhường phim nào
+  nhac?: { cho: string; bam: number; toi: number }; // 4.6.3: việc kế phiên ghi, lúc bấm Nhắc làm, lúc lời nhắc tới phiên
   claude?: { s: 'lam' | 'cho' | 'nghi' | 'tat' | ''; last: number };
 };
 export type Status = {

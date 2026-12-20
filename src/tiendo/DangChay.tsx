@@ -87,6 +87,44 @@ function DieuKhien({ f, cmd, many }: { f: Film; cmd: Cmd; many: boolean }) {
   );
 }
 
+/** 4.6.3: phim chưa xong mà phiên Claude đang nghỉ: nói đang chờ việc gì, và nút nhắc PC làm tiếp. */
+export function NhacLam({ f, cmd }: { f: Film; cmd: Cmd }) {
+  const [gui, setGui] = useState(0); // lúc vừa bấm, trước khi PC báo đã nhận
+  const [err, setErr] = useState('');
+  const n = f.nhac;
+  useEffect(() => {
+    if (!gui) return;
+    const t = setTimeout(() => setGui(0), 30_000);
+    return () => clearTimeout(t);
+  }, [gui]);
+  useEffect(() => setGui(0), [n?.bam]);
+  if (!n || f.dk?.dung || (f.claude?.s !== 'nghi' && f.claude?.s !== 'tat')) return null;
+  const cho = n.bam > n.toi; // đã bấm, lời nhắc chưa tới phiên
+  const xong = !cho && n.toi > 0 && n.toi > (f.claude?.last ?? 0) - 60;
+  const go = () => {
+    tap();
+    setErr('');
+    setGui(Date.now());
+    cmd({ type: 'nhac', film: f.id }, 'Đã gửi lời nhắc.').catch((e) => (setGui(0), setErr(String((e as Error).message || e))));
+  };
+  return (
+    <View style={[{ borderRadius: 16, padding: 14, gap: 10, borderWidth: 1, borderColor: C.line }, G.card]}>
+      <View style={{ gap: 3 }}>
+        <Text style={{ fontSize: 15, fontWeight: '700', color: AM }}>{`Phim đang dừng${f.claude.last ? ` · làm lần cuối lúc ${hm(f.claude.last)}` : ''}`}</Text>
+        {!!n.cho && <Text style={{ fontSize: 14, lineHeight: 20, color: C.text }} numberOfLines={4}>{`Việc kế: ${n.cho}`}</Text>}
+      </View>
+      <Press label="Nhắc làm" onPress={() => !gui && !cho && go()} style={{ minHeight: 46, borderRadius: 13, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: gui || cho ? 'rgba(255,255,255,0.08)' : C.accent }}>
+        {!!gui && <ActivityIndicator color={AM} />}
+        <Text style={{ fontSize: 15, fontWeight: '800', color: gui || cho ? C.grey : '#000' }}>{gui ? 'Đang gửi' : cho ? `Đã nhắc lúc ${hm(n.bam)}` : 'Nhắc làm'}</Text>
+      </Press>
+      {f.claude.s === 'tat' ? <Text style={{ fontSize: 13, lineHeight: 18, color: C.red }}>App Claude trên PC đang tắt. Mở app đó lên thì lời nhắc mới tới được.</Text>
+        : cho ? <Text style={{ fontSize: 13, lineHeight: 18, color: C.grey }}>PC đang gọi phiên của phim này dậy: vài giây nếu phiên còn thức, chậm nhất khoảng 30 phút nếu phiên đã ngủ.</Text>
+        : xong ? <Text style={{ fontSize: 13, lineHeight: 18, color: C.accent }}>{`Lời nhắc đã chuyển đi lúc ${hm(n.toi)}.`}</Text> : null}
+      {!!err && <Text style={{ fontSize: 13, color: C.red }}>{err}</Text>}
+    </View>
+  );
+}
+
 export function DangChay({ f, conn, cmd, many, nameOf }: { f: Film; conn: Conn; cmd: Cmd; many: boolean; nameOf: (id: string) => string }) {
   const direct = !!conn.pc;
   const r = f.run as Run; // chỉ gọi khi có run
