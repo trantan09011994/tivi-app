@@ -17,7 +17,7 @@ import { KbView } from './kb';
 import { Md } from './md';
 import { Settings } from './CaiDat';
 import { ChatClaude } from './ChatClaude';
-import { DangChay, NhacLam } from './DangChay';
+import { DangChay, DieuKhien, NhacLam } from './DangChay';
 import { TuMoPhim } from './GoiY';
 import { BangCanh } from './BangCanh';
 import { DemNguoc, TuDuyet } from './TuDuyet';
@@ -469,6 +469,7 @@ function FilmCard({ f, w, conn, st, open, play, cmd, font, onLuong, sec, setSec,
       {!!st.tuDuyet && done < 10 && <TuDuyet v={st.tuDuyet} cmd={cmd} />}
       <TuMoPhim film={f.id} tu={st.tu} cmd={cmd} />
       {f.run && done < 10 && <DangChay f={sec === 'anh' ? { ...f, hinh: undefined } : f} conn={conn} cmd={cmd} many={st.films.filter((x) => x.steps.some((y) => y.state !== 'done')).length > 1} nameOf={(id) => { const x = st.films.find((y) => y.id === id); return x ? nameFilm(x) : id; }} />}
+        {done < 10 && <DieuKhien f={f} cmd={cmd} />}
         {done < 10 && !wait && <NhacLam f={f} cmd={cmd} />}
         {sec === 'buoc' && !!f.bang?.rows.length && <BangCanh b={f.bang} />}
         </>

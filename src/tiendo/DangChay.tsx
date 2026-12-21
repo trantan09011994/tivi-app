@@ -51,11 +51,12 @@ function viec(a: Run['acts'][number]) {
 
 type Cmd = (c: Record<string, unknown>, done: string) => Promise<void>;
 /** 4.5.8: tạm dừng / chạy tiếp / ưu tiên render của phim này. PC cho Blender đứng yên tại chỗ, không tắt, nên không mất gì. */
-function DieuKhien({ f, cmd, many }: { f: Film; cmd: Cmd; many: boolean }) {
+// 4.7.1 anh dặn: luôn đủ 4 nút Ưu tiên, Tạm dừng, Nhắc làm, Theo dõi sát cho phim chưa xong (không chỉ lúc đang render)
+export function DieuKhien({ f, cmd }: { f: Film; cmd: Cmd }) {
   const [wait, setWait] = useState('');
   const [err, setErr] = useState('');
   const d = f.dk;
-  useEffect(() => setWait(''), [d?.dung, d?.uu]);
+  useEffect(() => setWait(''), [d?.dung, d?.uu, d?.sat, f.nhac?.bam]);
   useEffect(() => {
     if (!wait) return;
     const t = setTimeout(() => setWait(''), 30_000);
@@ -67,7 +68,7 @@ function DieuKhien({ f, cmd, many }: { f: Film; cmd: Cmd; many: boolean }) {
     tap();
     setErr('');
     setWait(k);
-    cmd({ type: 'dk', film: f.id, do: k }, done).catch((e) => (setWait(''), setErr(String((e as Error).message || e))));
+    cmd(k === 'nhac' ? { type: 'nhac', film: f.id } : { type: 'dk', film: f.id, do: k }, done).catch((e) => (setWait(''), setErr(String((e as Error).message || e))));
   };
   const B = (k: string, t: string, done: string, on: boolean) => (
     <Press label={t} onPress={() => go(k, done)} style={{ flex: 1, minHeight: 44, borderRadius: 13, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: on ? AM : C.line, backgroundColor: on ? 'rgba(245,196,81,0.16)' : 'rgba(255,255,255,0.05)' }}>
@@ -78,9 +79,14 @@ function DieuKhien({ f, cmd, many }: { f: Film; cmd: Cmd; many: boolean }) {
   return (
     <View style={{ gap: 6 }}>
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        {d.dung ? B('chay', 'Chạy tiếp', 'Đã gửi lệnh chạy tiếp.', true) : B('dung', 'Tạm dừng', 'Đã gửi lệnh tạm dừng.', false)}
-        {(many || d.uu) && (d.uu ? B('thoi_uu', 'Đang ưu tiên', 'Đã thôi ưu tiên.', true) : B('uu', 'Ưu tiên phim này', 'Đã gửi lệnh ưu tiên.', false))}
+        {d.uu ? B('thoi_uu', '★ Đang ưu tiên', 'Đã thôi ưu tiên.', true) : B('uu', '☆ Ưu tiên', 'Đã gửi lệnh ưu tiên.', false)}
+        {d.dung ? B('chay', '▶ Chạy tiếp', 'Đã gửi lệnh chạy tiếp.', true) : B('dung', '⏸ Tạm dừng', 'Đã gửi lệnh tạm dừng.', false)}
       </View>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {f.nhac && f.nhac.bam > f.nhac.toi ? B('nhac', `Đã nhắc ${hm(f.nhac.bam)}`, 'Đã gửi lời nhắc.', true) : B('nhac', '🔔 Nhắc làm', 'Đã gửi lời nhắc.', false)}
+        {d.sat ? B('thoi_sat', '👁 Đang theo dõi sát', 'Đã thôi theo dõi sát.', true) : B('sat', '👁 Theo dõi sát', 'PC sẽ tự nhắc khi phim nghỉ quá 10 phút.', false)}
+      </View>
+      {d.sat && <Text style={{ fontSize: 13, lineHeight: 18, color: C.grey }}>Phim nghỉ quá 10 phút (không phải chờ duyệt) là PC tự bấm Nhắc làm, 15 phút một lần.</Text>}
       {d.dung && <Text style={{ fontSize: 13, lineHeight: 18, color: AM }}>Render của phim này đang đứng yên, bấm Chạy tiếp là làm nốt. Phim khác có thể phải chờ tới lúc đó mới render được.</Text>}
       {!!err && <Text style={{ fontSize: 13, color: C.red }}>{err}</Text>}
     </View>
@@ -113,10 +119,7 @@ export function NhacLam({ f, cmd }: { f: Film; cmd: Cmd }) {
         <Text style={{ fontSize: 15, fontWeight: '700', color: AM }}>{`Phim đang dừng${f.claude.last ? ` · làm lần cuối lúc ${hm(f.claude.last)}` : ''}`}</Text>
         {!!n.cho && <Text style={{ fontSize: 14, lineHeight: 20, color: C.text }} numberOfLines={4}>{`Việc kế: ${n.cho}`}</Text>}
       </View>
-      <Press label="Nhắc làm" onPress={() => !gui && !cho && go()} style={{ minHeight: 46, borderRadius: 13, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: gui || cho ? 'rgba(255,255,255,0.08)' : C.accent }}>
-        {!!gui && <ActivityIndicator color={AM} />}
-        <Text style={{ fontSize: 15, fontWeight: '800', color: gui || cho ? C.grey : '#000' }}>{gui ? 'Đang gửi' : cho ? `Đã nhắc lúc ${hm(n.bam)}` : 'Nhắc làm'}</Text>
-      </Press>
+      {/* 4.7.1: nút Nhắc làm nằm ở hàng 4 nút bên trên, khung này chỉ còn báo phim đang dừng */}
       {f.claude.s === 'tat' ? <Text style={{ fontSize: 13, lineHeight: 18, color: C.red }}>App Claude trên PC đang tắt. Mở app đó lên thì lời nhắc mới tới được.</Text>
         : cho ? <Text style={{ fontSize: 13, lineHeight: 18, color: C.grey }}>PC đang gọi phiên của phim này dậy: vài giây nếu phiên còn thức, chậm nhất khoảng 30 phút nếu phiên đã ngủ.</Text>
         : xong ? <Text style={{ fontSize: 13, lineHeight: 18, color: C.accent }}>{`Lời nhắc đã chuyển đi lúc ${hm(n.toi)}.`}</Text> : null}
@@ -189,7 +192,6 @@ export function DangChay({ f, conn, cmd, many, nameOf }: { f: Film; conn: Conn; 
         </View>
       ) : !!f.dk?.cho && <Text style={{ fontSize: 13, lineHeight: 18, color: AM }}>{`Đang nhường máy cho phim ${nameOf(f.dk.cho)}, phim đó render xong là tự chạy tiếp.`}</Text>}
       {!!f.giu?.length && <Text style={{ fontSize: 13, lineHeight: 18, color: AM }}>{`Vì ưu tiên phim này nên render của phim ${f.giu.map(nameOf).join(', ')} đang phải đứng chờ.`}</Text>}
-      <DieuKhien f={f} cmd={cmd} many={many} />
       {!!f.hinh?.length && <KhungHinh film={f.id} hinh={f.hinh} conn={conn} />}
       {r.errs.length > 0 && (
         <Press label="Lỗi" onPress={() => setAll(!all)} style={{ gap: 4 }}>

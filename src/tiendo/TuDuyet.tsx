@@ -9,7 +9,7 @@ import { type Gate, type TuDuyetCfg } from './api';
 import { AM, Text } from './fs';
 
 type Cmd = (c: Record<string, unknown>, done: string) => Promise<void>;
-const PHUT = [5, 10, 15];
+const PHUT = [5, 10]; // 4.7.1 anh dặn: chỉ 5 và 10 phút
 const CONG: [Gate['id'], string][] = [['A', 'A. Kịch bản'], ['B', 'B. Con vật, nhân vật, bối cảnh'], ['C', 'C. Ảnh từng cảnh'], ['D', 'D. Bản nháp']];
 const two = (n: number) => String(n).padStart(2, '0');
 
