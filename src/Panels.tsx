@@ -188,7 +188,11 @@ const Cell = memo(function Cell({ c, w, logo, on, other, title, live, dim, pick,
       style={({ pressed }) => [st.cell, { width: w }, glass && G.faux, (on || other) && (glass ? (on ? G.on : { borderColor: 'rgba(255,255,255,0.3)' }) : { borderColor: on ? c.c[0] : '#4a4d52', backgroundColor: '#1c1d1f' }), dim && { opacity: 0.4 }, pressed && (glass ? { transform: [{ scale: 0.95 }] } : { opacity: 0.8 })]}>
       {can && <Animated.View pointerEvents="none" style={[st.hold, { backgroundColor: c.c[0], width: v.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />}
       <Logo ch={c} size={logo} />
-      {is1080(c) && <Text style={st.fhd}>1080p</Text>}
+      {is1080(c) && (
+        <View pointerEvents="none" style={st.fhd}>
+          <Text style={st.fhdT}>1080p</Text>
+        </View>
+      )}
       <View style={{ flex: 1, gap: 1 }}>
         {/* Logo đã ghi HTV/HTVC nên kênh có tên riêng chỉ cần phần tên. */}
         <Text style={{ fontSize: c.name.length > 9 ? 12.5 : 13.5, fontWeight: '800' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{c.tag && c.tag !== 'ATV' ? c.name : typeof c.n === 'string' ? c.n : c.name.split(' B ')[0]}</Text>
@@ -389,7 +393,8 @@ const st = StyleSheet.create({
   gear: { width: 42, height: 36, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
   thumb: { position: 'absolute', left: 3, top: 3, bottom: 3, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.18)' },
   prog: { fontSize: 11.5, color: GREY },
-  fhd: { position: 'absolute', top: -6, right: 10, paddingHorizontal: 4, borderRadius: 5, overflow: 'hidden', backgroundColor: '#000', fontSize: 8.5, lineHeight: 11, fontWeight: '800', color: '#ffd76a', letterSpacing: 0.2 },
+  fhd: { position: 'absolute', top: -6, right: 12, paddingHorizontal: 5, height: 12, justifyContent: 'center', borderRadius: 6, borderWidth: 0.8, borderColor: 'rgba(255,214,110,0.6)', backgroundColor: '#0a0a0b' },
+  fhdT: { fontSize: 7.5, lineHeight: 9, fontWeight: '800', color: '#ffd66e', letterSpacing: 0.5 },
   h: { marginLeft: 6, fontSize: 14, fontWeight: '700', color: GREY, marginTop: 12, marginBottom: 6 },
   cell: { flexDirection: 'row', alignItems: 'center', gap: 6, height: CELL - 5, paddingHorizontal: 4, borderRadius: 13, borderWidth: 1.5, borderColor: 'transparent', backgroundColor: '#121314' },
   q: { alignSelf: 'flex-start', fontSize: 11, fontWeight: '700', color: '#c8ccd0', backgroundColor: 'rgba(255,255,255,0.1)', paddingHorizontal: 6, paddingVertical: 1, borderRadius: 5, overflow: 'hidden' },
