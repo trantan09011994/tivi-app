@@ -47,12 +47,25 @@ function Row({ t, children, first }: { t: string; children?: React.ReactNode; fi
   );
 }
 
-export function Settings({ shown, repo, token, conn, videos, close, save }: {
-  shown: boolean; repo: string; token: string; conn: Conn | null; videos: string[]; close: () => void; save: (token: string | null, repo: string) => Promise<void>;
+function Line({ t, v, first, open, dot, onPress }: { t: string; v?: string; first?: boolean; open?: boolean; dot?: string; onPress: () => void }) {
+  return (
+    <Press label={t} onPress={onPress} style={[st.row, !first && s.sep]}>
+      {!!dot && <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: dot }} />}
+      <Text style={{ color: C.text, fontSize: 15, flex: 1 }}>{t}</Text>
+      {!!v && <Text style={{ color: C.grey, fontSize: 14 }}>{v}</Text>}
+      <Text style={{ color: C.dim, fontSize: 16, marginLeft: 2 }}>{open ? '⌄' : '›'}</Text>
+    </Press>
+  );
+}
+
+export function Settings({ shown, repo, token, conn, videos, hw, close, save }: {
+  shown: boolean; repo: string; token: string; conn: Conn | null; videos: string[]; hw?: string; close: () => void; save: (token: string | null, repo: string) => Promise<void>;
 }) {
   const p = usePrefs();
   const [t, setT] = useState('');
   const [dn, setDn] = useState(false); // 4.7.1: trang đăng nhập Claude cho thẻ Chat
+  const [mo, setMo] = useState(''); // 4.7.1: dòng đang mở ra (Cài đặt gọn: mỗi dòng 1 giá trị, bấm mới mở phần chọn)
+  const xo = (k: string) => (tap(), setMo(mo === k ? '' : k));
   const [r, setR] = useState(repo);
   const [ov, setOv] = useState<Over | null>(null);
   const [chk, setChk] = useState<Awaited<ReturnType<typeof checkConn>> | 'dang' | null>(null);
@@ -82,78 +95,77 @@ export function Settings({ shown, repo, token, conn, videos, close, save }: {
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, paddingTop: 0, paddingBottom: 60, gap: 8 }} keyboardShouldPersistTaps="handled">
           {!!msg && <Text style={[s.meta, { color: C.accent }]}>{msg}</Text>}
 
-          <Head t="CHAT" />
-          <View style={[s.card, G.card, { gap: 6 }]}>
-            <Press label="Đăng nhập Claude" onPress={() => (tap(), setDn(true))} style={[s.btn, G.pill, { minHeight: 42 }]}>
-              <Text style={{ color: C.text, fontWeight: '700' }}>Đăng nhập Claude</Text>
-            </Press>
+          {/* 4.7.1 anh chọn bản gọn: 4 nhóm, mỗi nhóm 1 khung, bấm dòng nào mới mở phần chọn của dòng đó */}
+          <Head t="TÀI KHOẢN" />
+          <View style={[s.card, G.card, { paddingVertical: 2 }]}>
+            <Line t="Đăng nhập Claude" v="mở trang" first onPress={() => (tap(), setDn(true))} />
+            <Line t="Mã GitHub" v={token ? 'đã lưu' : 'chưa có'} open={mo === 'gh'} onPress={() => xo('gh')} />
+            {mo === 'gh' && (
+              <View style={{ gap: 8, paddingBottom: 12 }}>
+                <TextInput value={t} onChangeText={setT} placeholder={token ? 'Đã lưu mã · dán mã mới để thay' : 'github_pat_...'} placeholderTextColor={C.dim} autoCapitalize="none" autoCorrect={false} secureTextEntry style={s.input} />
+                <TextInput value={r} onChangeText={setR} placeholder={DEF_REPO} placeholderTextColor={C.dim} autoCapitalize="none" autoCorrect={false} style={s.input} />
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <Press label="Lưu mã" onPress={() => save(t.trim() ? t : null, r).then(() => setMsg('Đã lưu.'))} style={[s.btn, { backgroundColor: C.accent, flex: 1 }]}>
+                    <Text style={{ color: '#000', fontWeight: '800', fontSize: 15 }}>Lưu</Text>
+                  </Press>
+                  <Press label="Xóa mã" onPress={() => Alert.alert('Xóa mã GitHub khỏi máy?', 'App sẽ không xem được tiến độ cho tới khi dán mã mới.', [{ text: 'Thôi', style: 'cancel' }, { text: 'Xóa', style: 'destructive', onPress: () => save('', r).then(() => setMsg('Đã xóa mã.')) }])} style={[s.btn, G.pill, { flex: 1 }]}>
+                    <Text style={{ color: C.red, fontWeight: '700', fontSize: 15 }}>Xóa mã</Text>
+                  </Press>
+                </View>
+              </View>
+            )}
           </View>
-          <Hint t="Đăng nhập một lần để thẻ Chat nhắn thẳng vào dự án 3D MỚI Làm Phim. App giữ đăng nhập trong máy (Keychain), iOS tắt app cũng không bị thoát. Mật khẩu và mã do anh tự gõ trên trang Claude." />
+          <Hint t="Đăng nhập Claude một lần, app giữ trong máy, không tự thoát." />
 
-          <Head t="CHỮ" />
-          <Text style={st.sub}>Cỡ chữ (cả ngăn Claude)</Text>
-          <View style={[s.card, G.card, { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 8, gap: 8 }]}>
-            <Press label="Chữ nhỏ hơn" onPress={() => (tap(), setPrefs({ fontPx: Math.max(12, basePx(p) - 1) }))} style={st.step}>
-              <Text style={{ color: C.text, fontSize: 15, fontWeight: '700' }}>A−</Text>
-            </Press>
-            <View style={{ flex: 1, alignItems: 'center' }}>
-              <Text style={{ color: C.text, fontSize: 22, fontWeight: '800' }}>{`${basePx(p)}`}</Text>
-              <Text style={[s.meta, { fontSize: 11 }]}>cỡ chữ, từ 12 tới 26</Text>
-            </View>
-            <Press label="Chữ to hơn" onPress={() => (tap(), setPrefs({ fontPx: Math.min(26, basePx(p) + 1) }))} style={st.step}>
-              <Text style={{ color: C.text, fontSize: 20, fontWeight: '700' }}>A+</Text>
-            </Press>
-          </View>
-          <Seg<Prefs['font']> items={[['nho', 'Nhỏ 14'], ['vua', 'Vừa 16'], ['lon', 'Lớn 18'], ['rlon', 'Rất lớn 21']]} value={p.fontPx == null ? p.font : ('' as Prefs['font'])} pick={(v) => setPrefs({ font: v, fontPx: undefined })} />
-
-          <Head t="RUNG" />
+          <Head t="THÔNG BÁO" />
           <View style={[s.card, G.card, { paddingVertical: 2 }]}>
             <Row t="Rung khi có việc mới" first>
               <Switch value={p.rung} onValueChange={(v) => { setPrefs({ rung: v }); if (v) buzz(); }} trackColor={{ true: C.accent }} />
             </Row>
           </View>
-          <Hint t="Rung khi phim chờ duyệt, lỗi chưa sửa, phim xong hoặc có gợi ý mới. Chỉ rung lúc app đang mở trang này." />
 
           <Head t="XEM PHIM" />
-          <Text style={st.sub}>Video</Text>
-          <Seg<Prefs['video']> items={[['goc', 'Luôn file gốc'], ['nhe4g', 'Bản nhẹ khi 4G'], ['nhe', 'Luôn bản nhẹ']]} value={p.video} pick={(v) => setPrefs({ video: v })} />
-          <Hint t="Bản nhẹ là bản 720p PC nén sẵn, đỡ tốn 4G. Ảnh bấm xem lớn vẫn là ảnh gốc khi nối thẳng PC." />
           <View style={[s.card, G.card, { paddingVertical: 2 }]}>
-            <Row t="Tự lưu video mới vào Ảnh" first>
+            <Line t="Video" v={{ goc: 'Luôn file gốc', nhe4g: 'Bản nhẹ khi 4G', nhe: 'Luôn bản nhẹ' }[p.video]} first open={mo === 'vd'} onPress={() => xo('vd')} />
+            {mo === 'vd' && <View style={{ paddingBottom: 12 }}><Seg<Prefs['video']> items={[['goc', 'Luôn file gốc'], ['nhe4g', 'Nhẹ khi 4G'], ['nhe', 'Luôn bản nhẹ']]} value={p.video} pick={(v) => setPrefs({ video: v })} /></View>}
+            <Row t="Tự lưu video mới vào Ảnh">
               <Switch value={p.autoSave} onValueChange={(v) => setPrefs(v ? { autoSave: true, savedVids: [...new Set([...p.savedVids, ...videos])] } : { autoSave: false })} trackColor={{ true: C.accent }} />
             </Row>
-          </View>
-          <Hint t="Video phim xuất ra sau lúc bật sẽ tự tải bản gốc về Ảnh khi app đang mở và nối thẳng PC." />
-          <Text style={st.sub}>Ảnh màn hình PC</Text>
-          <Seg<Prefs['screen']> items={[['live', 'Trực tiếp'], ['1m', '1 phút'], ['off', 'Tắt']]} value={p.screen} pick={(v) => setPrefs({ screen: v })} />
-
-          <Head t="KẾT NỐI" />
-          <View style={[s.card, G.card, { gap: 6 }]}>
-            <Press label="Kiểm tra kết nối" onPress={test} style={[s.btn, G.pill, { minHeight: 42 }]}>
-              {chk === 'dang' ? <ActivityIndicator color={C.grey} /> : <Text style={{ color: C.text, fontWeight: '700' }}>Kiểm tra kết nối</Text>}
-            </Press>
-            {!!chk && chk !== 'dang' && (
-              <>
-                <Text style={s.meta}>{`Nối thẳng PC: ${conn?.pc ? ms(chk.pc) : 'chưa có đường hầm (PC tắt, hoặc cửa sổ Tien do phim chưa chạy)'}`}</Text>
-                <Text style={s.meta}>{`GitHub: ${ms(chk.github)}`}</Text>
-                <Text style={s.meta}>{chk.pc != null && chk.pc > 0 ? 'Đang dùng: nối thẳng PC, ảnh và video gốc.' : 'Đang dùng: qua GitHub, bản nhẹ.'}</Text>
-              </>
+            <Line t="Cỡ chữ" v={`${basePx(p)}`} open={mo === 'cz'} onPress={() => xo('cz')} />
+            {mo === 'cz' && (
+              <View style={{ gap: 8, paddingBottom: 12 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Press label="Chữ nhỏ hơn" onPress={() => (tap(), setPrefs({ fontPx: Math.max(12, basePx(p) - 1) }))} style={st.step}>
+                    <Text style={{ color: C.text, fontSize: 15, fontWeight: '700' }}>A−</Text>
+                  </Press>
+                  <Text style={{ flex: 1, textAlign: 'center', color: C.text, fontSize: 22, fontWeight: '800' }}>{`${basePx(p)}`}</Text>
+                  <Press label="Chữ to hơn" onPress={() => (tap(), setPrefs({ fontPx: Math.min(26, basePx(p) + 1) }))} style={st.step}>
+                    <Text style={{ color: C.text, fontSize: 20, fontWeight: '700' }}>A+</Text>
+                  </Press>
+                </View>
+                <Seg<Prefs['font']> items={[['nho', 'Nhỏ 14'], ['vua', 'Vừa 16'], ['lon', 'Lớn 18'], ['rlon', 'Rất lớn 21']]} value={p.fontPx == null ? p.font : ('' as Prefs['font'])} pick={(v) => setPrefs({ font: v, fontPx: undefined })} />
+              </View>
             )}
           </View>
 
-          <Head t="GITHUB" />
-          <Hint t="Mã chỉ có quyền vào kho phim-tiendo, lưu trong Keychain của máy, bắt đầu bằng github_pat_." />
-          <TextInput value={t} onChangeText={setT} placeholder={token ? 'Đã lưu mã · dán mã mới để thay' : 'github_pat_...'} placeholderTextColor={C.dim} autoCapitalize="none" autoCorrect={false} secureTextEntry style={s.input} />
-          <TextInput value={r} onChangeText={setR} placeholder={DEF_REPO} placeholderTextColor={C.dim} autoCapitalize="none" autoCorrect={false} style={s.input} />
-          {!!chk && chk !== 'dang' && chk.sizeMB != null && <Hint t={`Kho đang dùng khoảng ${chk.sizeMB.toFixed(1)} MB (GitHub cho kho riêng tới vài GB).`} />}
-          {(!chk || chk === 'dang') && <Hint t="Bấm Kiểm tra kết nối để xem dung lượng kho." />}
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Press label="Lưu mã" onPress={() => save(t.trim() ? t : null, r).then(() => setMsg('Đã lưu.'))} style={[s.btn, { backgroundColor: C.accent, flex: 1 }]}>
-              <Text style={{ color: '#000', fontWeight: '800', fontSize: 15 }}>Lưu</Text>
-            </Press>
-            <Press label="Xóa mã" onPress={() => Alert.alert('Xóa mã GitHub khỏi máy?', 'App sẽ không xem được tiến độ cho tới khi dán mã mới.', [{ text: 'Thôi', style: 'cancel' }, { text: 'Xóa', style: 'destructive', onPress: () => save('', r).then(() => setMsg('Đã xóa mã.')) }])} style={[s.btn, G.pill, { flex: 1 }]}>
-              <Text style={{ color: C.red, fontWeight: '700', fontSize: 15 }}>Xóa mã</Text>
-            </Press>
+          <Head t="MÁY PC" />
+          <View style={[s.card, G.card, { paddingVertical: 2 }]}>
+            <Line
+              t={conn?.pc ? 'Đang nối thẳng PC' : 'Chưa nối thẳng PC'}
+              dot={conn?.pc ? C.accent : C.red}
+              v={chk === 'dang' ? 'đang thử…' : 'Kiểm tra'}
+              first
+              onPress={() => (tap(), test())}
+            />
+            {!!chk && chk !== 'dang' && (
+              <View style={{ gap: 2, paddingBottom: 10 }}>
+                <Text style={s.meta}>{`Nối thẳng PC: ${conn?.pc ? ms(chk.pc) : 'chưa có (PC tắt, hoặc Tien do phim chưa chạy)'}`}</Text>
+                <Text style={s.meta}>{`GitHub: ${ms(chk.github)}${chk.sizeMB != null ? ` · kho ${chk.sizeMB.toFixed(1)} MB` : ''}`}</Text>
+              </View>
+            )}
+            {!!hw && <Text style={[s.meta, { fontSize: 13, paddingVertical: 10 }, s.sep]}>{hw}</Text>}
+            <Line t="Ảnh màn hình PC" v={{ live: 'Trực tiếp', '1m': '1 phút', off: 'Tắt' }[p.screen]} open={mo === 'mh'} onPress={() => xo('mh')} />
+            {mo === 'mh' && <View style={{ paddingBottom: 12 }}><Seg<Prefs['screen']> items={[['live', 'Trực tiếp'], ['1m', '1 phút'], ['off', 'Tắt']]} value={p.screen} pick={(v) => setPrefs({ screen: v })} /></View>}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
