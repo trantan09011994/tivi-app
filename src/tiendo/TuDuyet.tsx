@@ -33,7 +33,8 @@ export function TuDuyet({ v, cmd }: { v: TuDuyetCfg; cmd: Cmd }) {
     const t = setTimeout(() => setWant(null), 30_000);
     return () => clearTimeout(t);
   }, [want]);
-  const s = want ?? v;
+  const s0 = want ?? v;
+  const s = { ...s0, phut: s0.phut <= 5 ? 5 : 10 }; // 4.7.1 anh dặn: chỉ 5 hoặc 10 phút, PC còn mức cũ thì hiện theo mức gần nhất
   const dat = (p: Partial<TuDuyetCfg>) => {
     const n = { ...s, ...p };
     if (!n.cong.length) n.on = false;

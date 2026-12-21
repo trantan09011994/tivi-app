@@ -204,9 +204,16 @@ export function TienDo({ onBack }: { onBack: () => void }) {
         <View style={{ flex: 1, alignItems: 'center', minWidth: 0 }}>
           {f ? <FilmPager films={xemCat ? [f] : films} id={f.id} pick={setFilmId} /> : <Text style={{ color: C.text, fontSize: 19, fontWeight: '800' }} numberOfLines={1}>Duyệt phim</Text>}
           {!!st && !!conn && (
-            <Text style={{ color: online ? C.accent : C.red, fontSize: 12 }} numberOfLines={1}>
-              {`${online ? '' : 'PC mất tín hiệu · '}${Date.now() / 1000 - st.at < 15 ? 'vừa cập nhật' : `cập nhật ${ago(st.at)}`}`}
-            </Text>
+            // 4.7.1 anh dặn: PC và Claude gộp 1 dòng dưới tên phim, chấm xanh = ổn, chấm đỏ = chưa
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+              <View style={[s.dot, { width: 7, height: 7, backgroundColor: online ? C.accent : C.red }]} />
+              <Text style={{ color: online ? C.grey : C.red, fontSize: 12, fontWeight: '700' }}>PC</Text>
+              <View style={[s.dot, { width: 7, height: 7, marginLeft: 4, backgroundColor: online && f?.claude?.s && f.claude.s !== 'tat' ? C.accent : C.red }]} />
+              <Text style={{ color: C.grey, fontSize: 12, fontWeight: '700' }}>Claude</Text>
+              <Text style={{ color: online ? C.grey : C.red, fontSize: 12 }} numberOfLines={1}>
+                {` · ${Date.now() / 1000 - st.at < 15 ? 'vừa cập nhật' : `cập nhật ${ago(st.at)}`}`}
+              </Text>
+            </View>
           )}
         </View>
         <Press label="Cài đặt" onPress={() => (tap(), setSetup(true))} style={s.gear}>
@@ -236,7 +243,6 @@ export function TienDo({ onBack }: { onBack: () => void }) {
               ) : null;
             })}
             <View style={[s.strip, G.pill, { flexDirection: 'column', alignItems: 'stretch', gap: 5 }]}>
-              <Den st={st} f={f} online={!!online} direct={!!conn.pc} />
               <Text style={[s.meta, { fontSize: 12 }]} numberOfLines={2}>
                 {[st.pc.gpu && `GPU ${st.pc.gpu.use}% ${st.pc.gpu.temp}°C`, st.pc.gpu && `VRAM ${Math.round(st.pc.gpu.mem / 1024)}/${Math.round(st.pc.gpu.memTotal / 1024)}G`, st.pc.cpu != null && `CPU ${st.pc.cpu}%`, st.pc.ram && `RAM ${st.pc.ram[0]}/${st.pc.ram[1]}G`, st.pc.blender ? `${st.pc.blender} Blender` : '', st.pc.diskFreeGB != null && `ổ ${Math.round(st.pc.diskFreeGB)}G`].filter(Boolean).join(' · ') || 'PC'}
               </Text>
