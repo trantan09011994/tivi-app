@@ -16,8 +16,9 @@ import * as Network from 'expo-network';
 import { KbView } from './kb';
 import { Md } from './md';
 import { Settings } from './CaiDat';
+import { ChatClaude } from './ChatClaude';
 import { DangChay, NhacLam } from './DangChay';
-import { choosing, GoiY, TuMoPhim } from './GoiY';
+import { TuMoPhim } from './GoiY';
 import { BangCanh } from './BangCanh';
 import { DemNguoc, TuDuyet } from './TuDuyet';
 import { KhungHinh } from './KhungHinh';
@@ -195,7 +196,6 @@ export function TienDo({ onBack }: { onBack: () => void }) {
     return onFilmLink(go);
   }, []);
   // gợi ý đã đưa vào hàng chờ thì không đếm là đang chờ chọn nữa
-  const moi = st?.topics?.find(choosing)?.items.filter((x) => !st?.hang?.items.some((y) => y.film === x.film)).length ?? 0;
   // gọi như hàm (không dùng <FilmsView />) để ô ghi sửa và thẻ đang mở không bị dựng lại mỗi lần cập nhật
   const FilmsView = () => (
     <KbView bottom={0}>
@@ -235,13 +235,6 @@ export function TienDo({ onBack }: { onBack: () => void }) {
                 </Press>
               ) : null;
             })}
-            {moi > 0 && f && sec !== 'goiy' && (
-              <Press label="Xem gợi ý chủ đề" onPress={() => (tap(), setSec('goiy'))} style={[s.strip, G.pill]}>
-                <View style={[s.dot, { backgroundColor: AM }]} />
-                <Text style={{ flex: 1, fontSize: 14, fontWeight: '700', color: AM }} numberOfLines={2}>{`Có ${moi} gợi ý phim mới chờ bạn chọn`}</Text>
-                <Text style={{ fontSize: 15, color: AM }}>›</Text>
-              </Press>
-            )}
             <View style={[s.strip, G.pill, { flexDirection: 'column', alignItems: 'stretch', gap: 5 }]}>
               <Den st={st} f={f} online={!!online} direct={!!conn.pc} />
               <Text style={[s.meta, { fontSize: 12 }]} numberOfLines={2}>
@@ -271,8 +264,10 @@ export function TienDo({ onBack }: { onBack: () => void }) {
               <FilmCard key={f.id} f={f} w={w} conn={conn} st={st} open={(list, i) => setGal({ list, i })} play={setVid} cmd={cmd} font={px} onLuong={setLuong} sec={sec} setSec={setSec} onPick={setNewFilm} />
             ) : (
               <>
-                {!(st.topics ?? []).some(choosing) && <Empty icon="🎬" title="Chưa có phim nào đang làm" text="Phim làm trong 3 ngày gần nhất sẽ hiện ở đây." />}
-                <GoiY sets={st.topics ?? []} idea={st.idea} tu={st.tu} hang={st.hang} busy={st.films.filter((x) => x.steps.some((y) => y.state !== 'done')).length} cmd={cmd} onPick={setNewFilm} />
+                <Empty icon="🎬" title="Chưa có phim nào đang làm" text="Phim làm trong 3 ngày gần nhất sẽ hiện ở đây. Muốn làm phim mới thì nhắn trong Chat." />
+                <Press label="Mở Chat" onPress={() => (tap(), setLuong('__chat'))} style={[s.btn, G.pill, { minHeight: 44 }]}>
+                  <Text style={{ color: C.text, fontWeight: '700' }}>💬 Mở Chat</Text>
+                </Press>
                 {!!st.screen && <Screen st={st} conn={conn} w={w} open={(list, i) => setGal({ list, i })} />}
               </>
             )}
@@ -283,7 +278,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
                   <Text style={{ fontSize: 15, color: C.grey }}>{moXong ? '⌃' : '⌄'}</Text>
                 </Press>
                 {moXong && xongs.map((x) => (
-                  <Press key={x.id} label={`Xem lại phim ${nameFilm(x)}`} onPress={() => (tap(), setXemId(x.id), setFilmId(x.id), setSec('video'))} style={[s.xrow, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line }]}>
+                  <Press key={x.id} label={`Xem lại phim ${nameFilm(x)}`} onPress={() => (tap(), setXemId(x.id), setFilmId(x.id), setSec('anh'))} style={[s.xrow, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line }]}>
                     <View style={{ flex: 1 }}>
                       <Text style={{ color: C.text, fontSize: 15, fontWeight: '600' }} numberOfLines={1}>{nameFilm(x)}</Text>
                       <Text style={s.meta}>{`${x.videos?.length ?? 0} video · xong ${ago(x.updated)}`}</Text>
@@ -334,7 +329,8 @@ export function TienDo({ onBack }: { onBack: () => void }) {
           }
         }}
       />
-      {luong && conn && (() => {
+      {luong === '__chat' && <ChatClaude close={() => setLuong(null)} />}
+      {luong && luong !== '__chat' && conn && (() => {
         const lf = (st?.films ?? []).find((x) => x.id === luong);
         return lf ? <Luong f={lf} conn={conn} font={px} close={() => setLuong(null)} open={(list, i) => setGal({ list, i })} play={setVid} /> : null;
       })()}
@@ -369,7 +365,7 @@ function Den({ st, f, online, direct }: { st: Status; f?: Film; online: boolean;
 }
 
 type CardProps = { onLuong: (film: string) => void; sec: Sec; setSec: (s: Sec) => void; onPick: (film: string) => void; f: Film; w: number; conn: Conn; st: Status; open: Open; play: (v: Video) => void; cmd: (c: Record<string, unknown>, done: string) => Promise<void>; font: number };
-type Sec = 'buoc' | 'anh' | 'video' | 'duyet' | 'luong' | 'goiy';
+type Sec = 'buoc' | 'anh' | 'duyet' | 'luong' | 'chat'; // 4.7.1: bỏ Gợi ý, gộp Ảnh + Video
 
 const nameFilm = (x: Film) => x.title || TITLES[x.id] || x.id;
 
@@ -444,17 +440,16 @@ function FilmCard({ f, w, conn, st, open, play, cmd, font, onLuong, sec, setSec,
   const last = (f.chat ?? []).slice(-1)[0];
   const tabs: { id: Sec; t: string; n?: number; dot?: boolean }[] = [
     { id: 'buoc', t: 'Bước' },
-    { id: 'anh', t: 'Ảnh', n: f.images.length },
-    { id: 'video', t: 'Video', n: f.videos?.length ?? 0 },
+    { id: 'anh', t: 'Ảnh·Video' },
     { id: 'duyet', t: 'Duyệt', n: f.history?.length ?? 0 },
     { id: 'luong', t: 'Luồng' },
-    { id: 'goiy', t: 'Gợi ý', dot: choosing(st.topics?.find(choosing)) },
+    { id: 'chat', t: 'Chat' },
   ];
   const eta = f.eta && done < 10 ? `xong khoảng ${clock(f.eta.at)} (còn ${f.eta.min >= 60 ? `${Math.floor(f.eta.min / 60)} giờ ${f.eta.min % 60} phút` : `${f.eta.min} phút`})` : '';
   return (
     <View style={{ gap: 12 }}>
       {/* thẻ Gợi ý là chuyện của phim mới: ẩn phần của phim đang xem để gợi ý hiện ngay trên cùng */}
-      {sec !== 'goiy' && (
+      {(
         <>
       <View style={[s.card, G.card, { gap: 10 }]}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
@@ -472,14 +467,14 @@ function FilmCard({ f, w, conn, st, open, play, cmd, font, onLuong, sec, setSec,
       {wait && <GateBox f={f} g={wait} w={w} conn={conn} open={open} cmd={cmd} play={play} />}
       {!!st.tuDuyet && done < 10 && <TuDuyet v={st.tuDuyet} cmd={cmd} />}
       <TuMoPhim film={f.id} tu={st.tu} cmd={cmd} />
-      {f.run && done < 10 && <DangChay f={sec === 'video' ? { ...f, hinh: undefined } : f} conn={conn} cmd={cmd} many={st.films.filter((x) => x.steps.some((y) => y.state !== 'done')).length > 1} nameOf={(id) => { const x = st.films.find((y) => y.id === id); return x ? nameFilm(x) : id; }} />}
+      {f.run && done < 10 && <DangChay f={sec === 'anh' ? { ...f, hinh: undefined } : f} conn={conn} cmd={cmd} many={st.films.filter((x) => x.steps.some((y) => y.state !== 'done')).length > 1} nameOf={(id) => { const x = st.films.find((y) => y.id === id); return x ? nameFilm(x) : id; }} />}
         {done < 10 && !wait && <NhacLam f={f} cmd={cmd} />}
         {sec === 'buoc' && !!f.bang?.rows.length && <BangCanh b={f.bang} />}
         </>
       )}
       <View style={[s.tabs, G.pill]}>
         {tabs.map((t) => (
-          <Press key={t.id} label={t.t} onPress={() => (tap(), t.id === 'luong' ? onLuong(f.id) : setSec(t.id))} style={[s.tab, sec === t.id && { backgroundColor: 'rgba(255,255,255,0.16)' }]}>
+          <Press key={t.id} label={t.t} onPress={() => (tap(), t.id === 'luong' ? onLuong(f.id) : t.id === 'chat' ? onLuong('__chat') : setSec(t.id))} style={[s.tab, sec === t.id && { backgroundColor: 'rgba(255,255,255,0.16)' }]}>
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontSize: 13.5, fontWeight: '700', color: sec === t.id ? C.text : C.grey }}>{t.t}{t.n ? <Text style={{ fontWeight: '500', color: C.dim }}>{` ${t.n}`}</Text> : null}</Text>
             {t.dot && <View style={s.badge} />}
           </Press>
@@ -487,10 +482,9 @@ function FilmCard({ f, w, conn, st, open, play, cmd, font, onLuong, sec, setSec,
       </View>
       {sec === 'buoc' && <Steps f={f} />}
       {sec === 'duyet' && <History f={f} />}
-      {sec === 'goiy' && <GoiY sets={st.topics ?? []} idea={st.idea} tu={st.tu} hang={st.hang} busy={st.films.filter((x) => x.steps.some((y) => y.state !== 'done')).length} cmd={cmd} onPick={onPick} />}
-      {sec === 'anh' && <Pics f={f} w={w} conn={conn} open={open} />}
-      {sec === 'video' && (
+      {sec === 'anh' && (
         <View style={{ gap: 8 }}>
+          <Pics f={f} w={w} conn={conn} open={open} />
           {!!f.hinh?.length && <View style={{ marginBottom: 8 }}><KhungHinh film={f.id} hinh={f.hinh} conn={conn} w={w} /></View>}
           {(f.videos ?? []).map((v) => {
             const ok = !!videoSource(conn, v);
@@ -504,7 +498,7 @@ function FilmCard({ f, w, conn, st, open, play, cmd, font, onLuong, sec, setSec,
               </Press>
             );
           })}
-          {!f.videos?.length && !f.hinh?.length && <Empty icon="🎞️" title="Chưa có video" text="Video xuất ra thư mục final sẽ tự hiện ở đây." />}
+          {!f.videos?.length && !f.hinh?.length && !f.images.length && <Empty icon="🎞️" title="Chưa có ảnh, video" text="Ảnh duyệt và video xuất ra thư mục final sẽ tự hiện ở đây." />}
         </View>
       )}
     </View>
@@ -541,7 +535,7 @@ function Steps({ f }: { f: Film }) {
 
 function Pics({ f, w, conn, open }: { f: Film; w: number; conn: Conn; open: Open }) {
   const tile = Math.floor((w - 12) / 3);
-  if (!f.images.length) return <Empty icon="🖼️" title="Chưa có ảnh thử" text="Ảnh thử Blender xuất ra sẽ tự hiện ở đây." />;
+  if (!f.images.length) return null; // 4.7.1: chung thẻ với video, thẻ trống báo chung bên dưới
   return (
     <View style={{ gap: 8 }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>

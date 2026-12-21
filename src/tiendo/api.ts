@@ -227,6 +227,7 @@ export type Prefs = {
   savedVids: string[];
   cat: string[]; // 4.6.2: phim đã xong mà anh cất vào mục "Phim đã xong"
   screen: 'live' | '1m' | 'off';
+  chatUrl?: string; // 4.7.1: trang claude.ai mở lần cuối trong thẻ Chat
   tab: 'phim' | 'chat'; // thẻ đang mở (nhớ lần trước; menu giữ biểu tượng "Claude" mở thẳng thẻ chat)
 };
 const PREFS = 'tiendo:prefs';

@@ -6,6 +6,7 @@ import { Press, tap } from '../ui';
 import { basePx, Text } from './fs';
 import { checkConn, type Conn, DEF_REPO, type Prefs, setPrefs, usePrefs } from './api';
 import { buzz } from './rung';
+import { ChatClaude } from './ChatClaude';
 import { s } from './TienDo';
 
 // Cài đặt Tiến độ phim (4.4.7): 8 mục anh chọn.
@@ -51,6 +52,7 @@ export function Settings({ shown, repo, token, conn, videos, close, save }: {
 }) {
   const p = usePrefs();
   const [t, setT] = useState('');
+  const [dn, setDn] = useState(false); // 4.7.1: trang đăng nhập Claude cho thẻ Chat
   const [r, setR] = useState(repo);
   const [ov, setOv] = useState<Over | null>(null);
   const [chk, setChk] = useState<Awaited<ReturnType<typeof checkConn>> | 'dang' | null>(null);
@@ -79,6 +81,14 @@ export function Settings({ shown, repo, token, conn, videos, close, save }: {
         </View>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, paddingTop: 0, paddingBottom: 60, gap: 8 }} keyboardShouldPersistTaps="handled">
           {!!msg && <Text style={[s.meta, { color: C.accent }]}>{msg}</Text>}
+
+          <Head t="CHAT" />
+          <View style={[s.card, G.card, { gap: 6 }]}>
+            <Press label="Đăng nhập Claude" onPress={() => (tap(), setDn(true))} style={[s.btn, G.pill, { minHeight: 42 }]}>
+              <Text style={{ color: C.text, fontWeight: '700' }}>Đăng nhập Claude</Text>
+            </Press>
+          </View>
+          <Hint t="Đăng nhập một lần để thẻ Chat nhắn thẳng vào dự án 3D MỚI Làm Phim. App giữ đăng nhập trong máy (Keychain), iOS tắt app cũng không bị thoát. Mật khẩu và mã do anh tự gõ trên trang Claude." />
 
           <Head t="CHỮ" />
           <Text style={st.sub}>Cỡ chữ (cả ngăn Claude)</Text>
@@ -147,6 +157,7 @@ export function Settings({ shown, repo, token, conn, videos, close, save }: {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+      {dn && <ChatClaude login close={() => setDn(false)} />}
     </Modal>
   );
 }
