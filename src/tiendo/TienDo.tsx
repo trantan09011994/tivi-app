@@ -205,7 +205,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
           {f ? <FilmPager films={xemCat ? [f] : films} id={f.id} pick={setFilmId} /> : <Text style={{ color: C.text, fontSize: 19, fontWeight: '800' }} numberOfLines={1}>Duyệt phim</Text>}
           {!!st && !!conn && (
             <Text style={{ color: online ? C.accent : C.red, fontSize: 12 }} numberOfLines={1}>
-              {`${online ? '' : 'PC không trả lời · '}${Date.now() / 1000 - st.at < 15 ? 'vừa cập nhật' : `cập nhật ${ago(st.at)}`}`}
+              {`${online ? '' : 'PC mất tín hiệu · '}${Date.now() / 1000 - st.at < 15 ? 'vừa cập nhật' : `cập nhật ${ago(st.at)}`}`}
             </Text>
           )}
         </View>
@@ -349,7 +349,7 @@ function Den({ st, f, online, direct }: { st: Status; f?: Film; online: boolean;
     : c.s === 'tat' ? ['Claude chưa mở', C.red]
     : ['Claude đang nghỉ', C.grey];
   const ds: [string, string][] = [
-    online ? ['PC bật', C.accent] : [`PC mất tín hiệu ${ago(st.at)}`, C.red],
+    ...(online ? [['PC bật', C.accent] as [string, string]] : []), // 4.7.1: mất tín hiệu chỉ báo 1 dòng đỏ dưới tên phim
     ...(online ? [(direct ? ['Nối thẳng', C.accent] : ['Qua GitHub, chậm hơn', AM]) as [string, string]] : []),
     claude,
   ];
