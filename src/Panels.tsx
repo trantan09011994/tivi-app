@@ -190,7 +190,7 @@ const Cell = memo(function Cell({ c, w, logo, on, other, title, live, dim, pick,
       <Logo ch={c} size={logo} />
       {is1080(c) && (
         <View pointerEvents="none" style={st.fhd}>
-          <Text style={st.fhdT}>1080p</Text>
+          <Text style={st.fhdT} allowFontScaling={false}>1080p</Text>
         </View>
       )}
       <View style={{ flex: 1, gap: 1 }}>
@@ -393,8 +393,8 @@ const st = StyleSheet.create({
   gear: { width: 42, height: 36, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
   thumb: { position: 'absolute', left: 3, top: 3, bottom: 3, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.18)' },
   prog: { fontSize: 11.5, color: GREY },
-  fhd: { position: 'absolute', top: -6, right: 12, paddingHorizontal: 5, height: 12, justifyContent: 'center', borderRadius: 6, borderWidth: 0.8, borderColor: 'rgba(255,214,110,0.6)', backgroundColor: '#0a0a0b' },
-  fhdT: { fontSize: 7.5, lineHeight: 9, fontWeight: '800', color: '#ffd66e', letterSpacing: 0.5 },
+  fhd: { position: 'absolute', top: -4.5, right: 14, paddingHorizontal: 3.5, height: 9, justifyContent: 'center', borderRadius: 4.5, borderWidth: 0.6, borderColor: 'rgba(255,214,110,0.55)', backgroundColor: '#0a0a0b' },
+  fhdT: { fontSize: 6, lineHeight: 7, fontWeight: '800', color: '#ffd66e', letterSpacing: 0.4 },
   h: { marginLeft: 6, fontSize: 14, fontWeight: '700', color: GREY, marginTop: 12, marginBottom: 6 },
   cell: { flexDirection: 'row', alignItems: 'center', gap: 6, height: CELL - 5, paddingHorizontal: 4, borderRadius: 13, borderWidth: 1.5, borderColor: 'transparent', backgroundColor: '#121314' },
   q: { alignSelf: 'flex-start', fontSize: 11, fontWeight: '700', color: '#c8ccd0', backgroundColor: 'rgba(255,255,255,0.1)', paddingHorizontal: 6, paddingVertical: 1, borderRadius: 5, overflow: 'hidden' },
