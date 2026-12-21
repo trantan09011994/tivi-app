@@ -86,6 +86,13 @@ export class TsReader {
             continue;
           }
           const pes: Pes = { pts, dts: f === 3 ? time(p + 14) : pts, parts: [body] };
+          // Khung lớn bị cắt thành nhiều gói cùng mốc giờ (Điện Biên, 12 Mbps): vẫn là một khung.
+          const prev = list[list.length - 1];
+          if (pid === vp && prev && prev.dts === pes.dts) {
+            prev.parts.push(body);
+            open[pid] = prev;
+            continue;
+          }
           open[pid] = pes;
           list.push(pes);
         } else open[pid]?.parts.push(b.subarray(p, end));

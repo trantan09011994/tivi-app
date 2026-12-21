@@ -4,7 +4,7 @@ import { Directory, File, FileHandle, FileMode, Paths } from 'expo-file-system';
 import * as Photos from 'expo-media-library/legacy';
 import { useSyncExternalStore } from 'react';
 import { Alert, Linking } from 'react-native';
-import { getSources } from '../api';
+import { getSources, Source } from '../api';
 import { Channel, hasStream } from '../channels';
 import { prefs } from '../prefs';
 import { finish, Recorder, Stat } from './recorder';
@@ -135,6 +135,13 @@ export function startRec(ch: Channel, title: string, programEnd: number | null, 
   const open: FileHandle[] = [];
   set({ ch, title, until, stat: { seconds: 0, bytes: 0, lost: 0, parts: 1, live: true }, saving: false });
   let full = false;
+  // Mức thấp nhất nguồn này có mà vẫn không dưới mức ghi đã chọn: càng gần mức đã chọn càng tốt.
+  const heavy = (s: Source) => {
+    const want = prefs().rec;
+    if (!want || ch.group !== 'DP') return 0;
+    const hs = (s.v ?? []).map((x) => x.h).filter((h) => h > 0);
+    return Math.max(want, hs.length ? Math.min(...hs) : parseInt(s.q, 10) || 0);
+  };
   const io = {
     text: async (u: string) => {
       const r = await get(u, 8000);
@@ -153,11 +160,11 @@ export function startRec(ch: Channel, title: string, programEnd: number | null, 
       const book = make('txt');
       return { append: (b: Uint8Array) => mp4.writeBytesSync(b), note: (l: string) => book.writeBytesSync(new TextEncoder().encode(`${l}\n`)) };
     },
-    // Máy chủ đang xem đứng trước.
+    // Máy chủ đang xem đứng trước. Chọn ghi 720p mà luồng riêng của đài chỉ có 1080p thì lấy VTVgo 720p trước.
     links: async (fresh: boolean) =>
       (await getSources(ch, fresh))
         .filter((s) => s.kind === 'hls')
-        .sort((x, y) => +(y.host === server) - +(x.host === server))
+        .sort((x, y) => heavy(x) - heavy(y) || +(y.host === server) - +(x.host === server))
         .map((s) => s.url),
   };
   let rec: Recorder;
