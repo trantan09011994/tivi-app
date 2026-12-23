@@ -8,7 +8,7 @@ import { Icon, Press, Text } from './ui';
 import { AcctSheet, UA15 } from './AcctWeb';
 import { usePrefs } from './prefs';
 import { setCtl } from './ctl';
-import { DARK_JS, HUSH_JS, keepPos, onOpen, openInTab, PICK_JS, setTitle, SLIM_JS, suggest, YT_BASE, ytChannel, ytHtml, ytId } from './yt';
+import { DARK_JS, embJs, getMuc, HUSH_JS, keepPos, onOpen, openInTab, PICK_JS, setTitle, SLIM_JS, suggest, YT_BASE, ytChannel, ytHtml, ytId } from './yt';
 
 const HOME = 'https://m.youtube.com/';
 // YouTube nhận ra iPhone (iOS 15) thì chỉ đưa một file 360p; nhận là Safari máy Mac thì đưa luồng nhiều mức tới 1080p.
@@ -19,6 +19,7 @@ const http = (r: { url: string }) => /^(https?:|about:)/i.test(r.url); // không
 export function YtFrame({ e, p, wide, tall, bind }: { e: ReturnType<typeof useEngine>; p: Page; wide: boolean; tall?: boolean; bind: (v: WebView<object> | null) => void }) {
   const id = p.ch.yt!;
   const html = useMemo(() => ytHtml(id, false, p.ch.ytList), [p.key]);
+  const emb = useMemo(() => embJs(getMuc()), [p.key]);
   const [err, setErr] = useState<'' | 'mang' | 'chan'>('');
   const ready = useRef(false);
   // Bề ngang trang theo khung: nhỏ (mặc định), ngang 852, dọc 480.
@@ -44,6 +45,8 @@ export function YtFrame({ e, p, wide, tall, bind }: { e: ReturnType<typeof useEn
         ref={bind}
         source={{ html, baseUrl: YT_BASE }}
         userAgent={UA_MAC}
+        injectedJavaScriptBeforeContentLoaded={emb}
+        injectedJavaScriptBeforeContentLoadedForMainFrameOnly={false}
         originWhitelist={['*']}
         onShouldStartLoadWithRequest={(r) => {
           // Khung này chỉ chứa trình phát. Bấm video gợi ý trong trình phát thì phát luôn ở đây; bấm quảng cáo hay liên kết khác thì mở ngoài.
@@ -79,12 +82,10 @@ export function YtFrame({ e, p, wide, tall, bind }: { e: ReturnType<typeof useEn
   );
 }
 
-const KEY = 'yt.cung';
 const OLD = 'yt.tim';
 const REST = 3 * 60e3;
 // Mục trên cùng: [tên, trang, cần đăng nhập]
 const TOPS: [string, string, boolean][] = [
-  ['Trang chủ', HOME, false],
   ['Kênh đăng ký', `${HOME}feed/subscriptions`, true],
   ['Đã xem', `${HOME}feed/history`, true],
   ['Xem sau', `${HOME}playlist?list=WL`, true],
@@ -92,17 +93,16 @@ const TOPS: [string, string, boolean][] = [
 ];
 // Thẻ YouTube: trang m.youtube.com để tìm và chọn; bấm video thì phát ở khung trên.
 // Bản 6s (RAM 2 GB): chỉ có YouTube, không nạp bộ lọc quảng cáo; rời thẻ quá 3 phút thì đóng trang cho nhẹ máy, quay lại tự mở.
-export const YouTubeTab = memo(function YouTubeTab({ show, bottom, dual, onPlay, onNoise, onShow }: { show: boolean; bottom: number; dual: boolean; onNoise: (on: boolean) => void; onShow: () => void; onPlay: (c: Channel, both: boolean) => void }) {
+export const YouTubeTab = memo(function YouTubeTab({ show, bottom, onExit, onPlay, onNoise, onShow }: { show: boolean; bottom: number; onExit: () => void; onNoise: (on: boolean) => void; onShow: () => void; onPlay: (c: Channel) => void }) {
   const [ever, setEver] = useState(false);
   const [start, setStart] = useState(HOME);
   const [back, setBack] = useState(false);
-  const [both, setBoth] = useState(false);
   const [bad, setBad] = useState(false);
   const web = useRef<WebView<object>>(null);
   const goBack = () => web.current?.goBack();
   const { acctYt } = usePrefs();
   const [login, setLogin] = useState(false);
-  const [at, setAt] = useState(HOME);
+  const [at, setAt] = useState('');
   const go = (u: string) => (setBad(false), web.current ? web.current.injectJavaScript(`location.href=${JSON.stringify(u)};true;`) : setStart(u));
   // Ô tìm của app: gõ là có gợi ý, chưa gõ thì hiện các lần tìm trước.
   const box = useRef<TextInput>(null);
@@ -125,13 +125,12 @@ export const YouTubeTab = memo(function YouTubeTab({ show, bottom, dual, onPlay,
   const search = (t: string) => {
     const x = t.trim();
     shut();
-    if (!x) return;
     setQ(x);
     setAt('');
+    if (!x) return go(HOME); // ô trống bấm Tìm: về trang đề xuất
     keep([x, ...olds.filter((o) => o !== x)].slice(0, 12));
     go(`${HOME}results?search_query=${encodeURIComponent(x)}`);
   };
-  useEffect(() => void AsyncStorage.getItem(KEY).then((v) => setBoth(v === '1')).catch(() => {}), []);
   useEffect(() => {
     if (show) return setEver(true);
     web.current?.injectJavaScript(HUSH_JS); // rời thẻ thì Shorts trong trang dừng
@@ -170,9 +169,7 @@ export const YouTubeTab = memo(function YouTubeTab({ show, bottom, dual, onPlay,
           />
           {!!q && <Press label="Xóa chữ" onPress={() => (type(''), box.current?.focus())} style={{ paddingHorizontal: 11, height: 36, justifyContent: 'center' }}><Icon name="close" size={14} /></Press>}
         </View>
-        {!dual && (
-          <Press label={both ? 'Đang bật xem cùng tivi' : 'Đang tắt xem cùng tivi'} onPress={() => (setBoth(!both), void AsyncStorage.setItem(KEY, both ? '0' : '1').catch(() => {}))} style={[st.sq, both && st.on]}><Icon name="two" size={18} /></Press>
-        )}
+        <Press label="Thoát về Tivi" onPress={() => (shut(), onExit())} style={st.pill}><Icon name="close" size={14} /><Text style={st.pillT}>Về Tivi</Text></Press>
       </View>
       {!ask && (
         <View style={{ height: 38 }}>
@@ -204,11 +201,11 @@ export const YouTubeTab = memo(function YouTubeTab({ show, bottom, dual, onPlay,
               try {
                 const v = JSON.parse(m.nativeEvent.data) as { yt?: string; title?: string; list?: string; keu?: boolean };
                 if (v.keu !== undefined) onNoise(v.keu);
-                if (v.yt) onPlay(ytChannel({ id: v.yt, title: v.list ? '' : v.title ?? '', list: v.list || undefined }), both);
+                if (v.yt) onPlay(ytChannel({ id: v.yt, title: v.list ? '' : v.title ?? '', list: v.list || undefined }));
               } catch {}
             }}
             onShouldStartLoadWithRequest={http}
-            onNavigationStateChange={(n) => (setBack(n.canGoBack), setAt(TOPS.find((t) => t[1] !== HOME && n.url.startsWith(t[1]))?.[1] ?? (n.url.split(/[?#]/)[0] === HOME ? HOME : '')))}
+            onNavigationStateChange={(n) => (setBack(n.canGoBack), setAt(TOPS.find((t) => n.url.startsWith(t[1]))?.[1] ?? ''))}
             onError={() => setBad(true)}
             onContentProcessDidTerminate={() => web.current?.reload()}
             applicationNameForUserAgent={UA15}
@@ -238,6 +235,6 @@ const st = StyleSheet.create({
   chip: { height: 31, paddingHorizontal: 13, borderRadius: 16, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'transparent' },
   on: { backgroundColor: 'rgba(108,196,155,0.28)', borderColor: 'rgba(108,196,155,0.7)' },
   sq: { width: 38, height: 36, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.1)' },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 32, paddingHorizontal: 12, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 13, backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   pillT: { fontSize: 13.5, fontWeight: '700' },
 });

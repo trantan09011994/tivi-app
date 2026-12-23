@@ -51,11 +51,10 @@ export const Info = memo(function Info({ ch, cur, next, now, onRec, muted, onMut
         <Logo ch={ch} size={slim ? 34 : 46} />
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: 13, fontWeight: '700', color: GREY }} numberOfLines={1}>{ch.yt && res ? `${ch.tag} · ${res}p` : isReplay(ch) ? ch.tag : ch.name}</Text>
-          <Text style={{ fontSize: slim ? 14.5 : 17, fontWeight: '800' }} numberOfLines={1}>{isReplay(ch) ? ytName : cur?.title ?? (!day ? 'Đang tải lịch phát…' : day === 'lỗi' ? 'Chưa tải được lịch, đang thử lại' : hasStream(ch) ? 'Đang phát trực tiếp' : 'Xem trên trang của đài')}</Text>
+          <Text style={{ fontSize: ch.yt ? 13.5 : slim ? 14.5 : 17, fontWeight: '800' }} numberOfLines={ch.yt ? 2 : 1}>{isReplay(ch) ? ytName : cur?.title ?? (!day ? 'Đang tải lịch phát…' : day === 'lỗi' ? 'Chưa tải được lịch, đang thử lại' : hasStream(ch) ? 'Đang phát trực tiếp' : 'Xem trên trang của đài')}</Text>
         </View>
         {ch.yt ? (
           <>
-            <Press label={muted ? 'Bật tiếng' : 'Tắt tiếng'} onPress={onMute!} style={glass ? [st.rec, G.btn] : st.rec}><Icon name={muted ? 'mute' : 'sound'} size={20} /></Press>
             <Press label="Toàn màn hình" onPress={onFull!} style={glass ? [st.rec, G.btn] : st.rec}><Icon name="full" size={20} /></Press>
             <Press label="Thoát YouTube, về kênh tivi" onPress={onExit!} style={glass ? [st.rec, G.btn] : st.rec}><Icon name="close" size={20} /></Press>
           </>

@@ -4,11 +4,11 @@ import type { EdgeInsets } from 'react-native-safe-area-context';
 import { type Ctl, type Track, useCtl } from './ctl';
 import type { useEngine } from './engine';
 import { Icon, Press, tap, Text } from './ui';
-import { useYtTitle } from './yt';
+import { setMuc, useYtTitle } from './yt';
 
 // Lớp nút của app trên khung YouTube, cùng kiểu với kênh tivi: chạm hình hiện nút, 3 giây tự ẩn; giữa là lùi 10 giây,
 // dừng/phát, tới 10 giây; thanh tua có chấm kéo được; hàng dưới: Phụ đề, Tốc độ, Chất lượng (bảng nhỏ ngay trong khung),
-// tiếng, toàn màn hình. Góc trên phải là nút Thoát. "Chất lượng" mở nút gốc của YouTube để chọn mức hình.
+// tiếng, toàn màn hình. Góc trên phải là nút Thoát. Hàng nút gốc của YouTube được ẩn (embJs trong yt.ts).
 // Đang có quảng cáo thì app nhường chạm cho YouTube để bấm Bỏ qua.
 const DARK = 'rgba(0,0,0,0.4)';
 const mmss = (t: number) => {
@@ -18,7 +18,7 @@ const mmss = (t: number) => {
   const ss = String(t % 60).padStart(2, '0');
   return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
 };
-type Sheet = 'au' | 'cc' | 'rate' | null;
+type Sheet = 'q' | 'cc' | 'rate' | null;
 
 export function MediaCtl({ e, wide, tall = false, insets, onFull, onExit, focus, dual }: { e: ReturnType<typeof useEngine>; wide: boolean; tall?: boolean; insets: EdgeInsets; onFull: () => void; onExit: () => void; focus: boolean; dual: boolean }) {
   const key = e.web;
@@ -60,22 +60,8 @@ export function MediaCtl({ e, wide, tall = false, insets, onFull, onExit, focus,
   const needOut = wide || !dual;
   // Video dọc kín màn, hoặc đang nhường chạm cho YouTube: nút Thoát luôn hiện.
   const exit = needOut && <View pointerEvents="box-none" style={{ position: 'absolute', zIndex: 7, right: side, top }}>{outBtn}</View>;
-  // Đang dùng nút gốc của trang: chỉ còn một nút nhỏ để về nút của app.
-  if (c?.goc)
-    return (
-      <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { zIndex: 6 }]}>
-        {/* Đặt giữa mép trái để không che hàng nút trên và thanh dưới của YouTube. */}
-        <View pointerEvents="box-none" style={{ position: 'absolute', left: side, top: 0, bottom: 0, justifyContent: 'center', gap: 10 }}>
-          <Press label="Về nút của app" onPress={act(() => run('goc', 0))} style={[st.pill, { backgroundColor: 'rgba(0,0,0,0.6)' }]}>
-            <Text style={st.pillT}>‹ Nút app</Text>
-          </Press>
-          {wide && outBtn}
-        </View>
-      </View>
-    );
-  // Trang đang hiện danh sách tập, bảng đăng nhập hay báo lỗi (không có video đang chạy): nhường chạm cho trang.
-  if (!e.cinema || !c || Date.now() - c.at > 4000 || c.ad || !(c.d > 0 || c.p))
-    return <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { zIndex: 6 }]}>{exit}</View>;
+  // Đang có quảng cáo: nhường chạm cho YouTube để tự bấm Bỏ qua.
+  if (c?.ad) return <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { zIndex: 6 }]}>{exit}</View>;
   const cc = (c?.sub ?? []).length > 0;
   return (
     <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { zIndex: 6 }]} onLayout={(ev) => setFh(ev.nativeEvent.layout.height)}>
@@ -97,14 +83,14 @@ export function MediaCtl({ e, wide, tall = false, insets, onFull, onExit, focus,
         <View pointerEvents="box-none" style={[st.row, { alignItems: 'center', paddingHorizontal: side, paddingBottom: low }]}>
           {cc && <Press label="Chọn phụ đề" onPress={act(() => setSheet('cc'))} style={[st.pill, !!c?.cc && st.on]}><Text style={st.pillT}>Phụ đề</Text></Press>}
           <Press label="Chọn tốc độ" onPress={act(() => setSheet('rate'))} style={[st.pill, !!c && c.r !== 1 && st.on]}><Text style={st.pillT}>{`${c?.r && c.r !== 1 ? c.r : 1}x`}</Text></Press>
-          <Press label="Chọn chất lượng bằng nút gốc của YouTube" onPress={act(() => (setUi(false), run('goc', 1)))} style={st.pill}><Text style={st.pillT}>{e.res ? `${e.res}p` : 'Chất lượng'}</Text></Press>
+          <Press label="Chọn chất lượng" onPress={act(() => setSheet('q'))} style={[st.pill, !!c?.q && st.on]}><Text style={st.pillT}>{e.res ? `${e.res}p` : 'Chất lượng'}</Text></Press>
           <View style={{ flex: 1 }} />
           {(focus || !dual) && <Press label={e.muted ? 'Bật tiếng' : 'Tắt tiếng'} onPress={act(e.toggleMute)} style={st.sq}><Icon name={e.muted ? 'mute' : 'sound'} size={20} /></Press>}
           {full}
         </View>
       </Animated.View>
       {tall && exit}
-      <Pop open={sheet} c={c} close={() => (setSheet(null), setPoke((n) => n + 1))} pick={(k, v) => run(k, v)} side={side} bottom={low + 42} wide={wide} maxH={fh - low - 42 - (wide ? Math.max(insets.top, 12) : 6)} />
+      <Pop open={sheet} c={c} close={() => (setSheet(null), setPoke((n) => n + 1))} pick={(k, v) => (k === 'q' && setMuc(Number(v)), run(k, v))} side={side} bottom={low + 42} wide={wide} maxH={fh - low - 42 - (wide ? Math.max(insets.top, 12) : 6)} />
     </View>
   );
 }
@@ -170,7 +156,7 @@ function Pop({ open, c, close, pick, side, bottom, wide, maxH }: { open: Sheet; 
   const rows = (list: Track[], now: string, k: string, off?: string) => (
     <>
       {off !== undefined && <Row t={off} on={!now} go={() => (pick(k, ''), close())} />}
-      {list.map((x) => <Row key={x.id} t={x.n} on={k === 'au' ? !!x.on : now === x.id} go={() => (pick(k, x.id), close())} />)}
+      {list.map((x) => <Row key={x.id} t={x.n} on={now === x.id} go={() => (pick(k, x.id), close())} />)}
     </>
   );
   const rates = (c?.rs?.length ? c.rs : [0.75, 1, 1.25, 1.5, 2]).filter((r) => r >= 0.5 && r <= 2);
@@ -178,7 +164,7 @@ function Pop({ open, c, close, pick, side, bottom, wide, maxH }: { open: Sheet; 
     <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { zIndex: 9 }]}>
       <Pressable accessibilityLabel="Đóng bảng chọn" style={StyleSheet.absoluteFill} onPress={close} />
       <View style={[st.pop, { left: side, bottom, maxHeight: Math.max(90, maxH), width: open === 'rate' ? undefined : wide ? 300 : 230, right: open === 'rate' ? side : undefined }]}>
-        <Text style={st.popH}>{open === 'au' ? 'Âm thanh' : open === 'cc' ? 'Phụ đề' : 'Tốc độ'}</Text>
+        <Text style={st.popH}>{open === 'q' ? (c?.qs?.length ? 'Chất lượng' : 'Chưa có mức hình để chọn') : open === 'cc' ? 'Phụ đề' : 'Tốc độ'}</Text>
         {open === 'rate' ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             {rates.map((r) => (
@@ -189,7 +175,7 @@ function Pop({ open, c, close, pick, side, bottom, wide, maxH }: { open: Sheet; 
           </View>
         ) : (
           <ScrollView style={{ flexGrow: 0 }} indicatorStyle="white">
-            {open === 'au' && rows(c?.au ?? [], '', 'au')}
+            {open === 'q' && !!c?.qs?.length && rows(c.qs.map((h) => ({ id: String(h), n: `${h}p` })), c.q ? String(c.qs.find((h) => h <= c.q!) ?? c.qs[c.qs.length - 1]) : '', 'q', 'Tự động')}
             {open === 'cc' && rows(c?.sub ?? [], c?.cc ?? '', 'cc', 'Tắt')}
           </ScrollView>
         )}

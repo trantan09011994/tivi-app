@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 
 // 4.7.4: trạng thái trình phát trong khung YouTube / trang phim (TV360, VieON…), trang gửi lên mỗi giây bằng "ctl:{...}".
 export type Track = { id: string; n: string; on?: boolean };
-export type Ctl = { t: number; d: number; p: boolean; w?: boolean; ad?: boolean; r: number; rs?: number[]; au?: Track[]; sub?: Track[]; cc?: string; goc?: boolean; at: number };
+export type Ctl = { t: number; d: number; p: boolean; w?: boolean; ad?: boolean; r: number; rs?: number[]; au?: Track[]; sub?: Track[]; cc?: string; q?: number; qs?: number[]; end?: boolean; at: number };
 
 const all: Record<number, Ctl> = {};
 const subs = new Set<() => void>();

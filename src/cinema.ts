@@ -107,6 +107,8 @@ export const CINEMA = `(function () {
   var css = document.createElement('style');
   css.textContent =
     'html.xt,html.xt body{overflow:hidden!important;background:#000!important}' +
+    // Phần trang ngoài khung phát luôn ẩn: lỡ khung chưa kịp giãn khi xoay máy thì chỉ thấy nền đen.
+    'html.xttop body{visibility:hidden!important}html.xttop [data-xt="box"],html.xttop [data-xt="in"],html.xttop [data-xt-v],html.xttop #xt-pip,html.xttop #xt-full{visibility:visible!important}' +
     'html.xt [data-xt="up"]{transform:none!important;filter:none!important;perspective:none!important;contain:none!important;will-change:auto!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important;overflow:visible!important;clip-path:none!important;z-index:2147483646!important}' +
     'html.xt [data-xt="box"]{position:fixed!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;min-height:0!important;margin:0!important;padding:0!important;transform:none!important;border-radius:0!important;background:#000!important;z-index:2147483647!important}' +
     // Khung lớn (2.4): trang đài chọn mức hình theo cỡ khung phát. Dựng khung 1920x1080 rồi thu nhỏ cho vừa màn hình,
@@ -203,8 +205,10 @@ export const CINEMA = `(function () {
   // Bật/tắt khung lớn; tính lại tỉ lệ khi xoay máy.
   var big = false;
   // Khung lớn phủ kín màn hình (cùng tỉ lệ với khung app), cạnh ngắn hơn ít nhất 1080: không lộ phần trang phía sau.
+  var fitW = 0, fitH = 0;
   function fit() {
     var W = window.innerWidth || 1, H = window.innerHeight || 1, k = Math.min(W / 1920, H / 1080), st = document.documentElement.style;
+    fitW = W; fitH = H;
     st.setProperty('--xts', String(k));
     st.setProperty('--xtw', W / k + 'px');
     st.setProperty('--xth', H / k + 'px');
@@ -212,6 +216,8 @@ export const CINEMA = `(function () {
   }
   window.__xtBig = function (on) { big = !!on; fit(); };
   window.addEventListener('resize', function () { if (big) fit(); });
+  // iPhone (iOS 15) xoay máy có lúc báo đổi cỡ khi trang mới giãn nửa chừng, xong không báo lại: tự đo lại đều đặn.
+  setInterval(function () { if (big && (window.innerWidth !== fitW || window.innerHeight !== fitH)) fit(); }, 200);
   // Độ phân giải đang phát của video trang, báo về app để hiện trên nút Nguồn.
   var resH = 0;
   setInterval(function () {
@@ -378,7 +384,7 @@ export const CINEMA = `(function () {
   function clear() {
     [].forEach.call(document.querySelectorAll('[data-xt]'), function (e) { e.removeAttribute('data-xt'); });
     [].forEach.call(document.querySelectorAll('[data-xt-v]'), function (e) { e.removeAttribute('data-xt-v'); });
-    document.documentElement.classList.remove('xt');
+    document.documentElement.classList.remove('xt', 'xttop');
     box = null;
   }
   function open(v) {
@@ -394,7 +400,7 @@ export const CINEMA = `(function () {
     if (v !== top) v.setAttribute('data-xt-v', '');
     top.setAttribute('data-xt', 'box');
     for (e = top.parentElement; e && e !== document.documentElement; e = e.parentElement) e.setAttribute('data-xt', 'up');
-    document.documentElement.classList.add('xt');
+    document.documentElement.classList.add('xt', 'xttop');
     box = top;
   }
   function tick() {

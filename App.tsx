@@ -201,15 +201,10 @@ function Root() {
       if (i === main && E[i].muted) E[i].toggleMute();
     }
   }, []);
-  // 4.6.6: video YouTube. Bật "Xem cùng tivi" (hoặc đang mời chọn kênh thứ hai) thì mở ở khung dưới, kênh tivi giữ nguyên ở trên.
-  // Đang xem 2 khung: thay ở khung đang có YouTube, chưa có thì thay ở khung đang chọn.
-  const playYt = useCallback((c: Channel, both: boolean) => {
-    const { E, e, aim, two } = at.current;
-    if (two === 'mo') {
-      const i = E.findIndex((x) => isYt(x.ch));
-      return void E[i < 0 ? aim : i].tune(c);
-    }
-    if (two === 'chon' || (both && !isYt(e.ch))) return second(c);
+  // Bản 6s: YouTube luôn xem một mình (người xem dặn 23/12/2026); xem 2 kênh chỉ dành cho tivi.
+  const playYt = useCallback((c: Channel) => {
+    const { e, two, main } = at.current;
+    if (two) shut(1 - main);
     void e.tune(c);
   }, []);
   const pick = useCallback((c: Channel) => {
@@ -246,7 +241,7 @@ function Root() {
   const openTwo = useCallback(() => {
     const rec = recNow();
     const { e, two } = at.current;
-    if (two) return;
+    if (two || isYt(e.ch)) return;
     if (rec && rec.ch.id !== e.ch.id) return second(rec.ch);
     setTop(at.current.main);
     setTab(0);
@@ -258,6 +253,7 @@ function Root() {
   const hold = useCallback((c: Channel) => {
     const { e, two, wide } = at.current;
     if (two || wide || c.id === e.ch.id) return;
+    if (isYt(e.ch)) return void e.tune(c);
     const rec = recNow();
     setTab(0);
     if (rec && rec.ch.id === e.ch.id) {
@@ -305,9 +301,16 @@ function Root() {
   const exitYt = useCallback((i: number) => {
     const { E, two } = at.current;
     setUpFull(false);
+    setTab(0);
     if (two === 'mo') return shut(i);
-    void E[i].tune(lastTv.current);
+    if (isYt(E[i].ch)) void E[i].tune(lastTv.current);
   }, []);
+  // Vào thẻ YouTube lúc đang xem 2 kênh: đóng khung không có tiếng, nhường chỗ cho danh sách.
+  useEffect(() => {
+    const { two, main } = at.current;
+    if (tab === 1 && two) shut(1 - main);
+  }, [tab]);
+  const exitTab = useCallback(() => exitYt(at.current.main), []);
   const exitMain = useCallback(() => exitYt(at.current.main), []);
   // Bàn phím đang mở ở thẻ YouTube: thẻ phủ kín phần trên bàn phím (màn 6s thấp, bàn phím che hết ô tìm). Tivi vẫn phát bên dưới.
   const [kb, setKb] = useState(0);
@@ -433,14 +436,14 @@ function Root() {
       {/* Xem ngang thì chỉ ẩn phần dưới, xoay về dọc là có ngay, giữ nguyên chỗ đang cuộn. */}
       <View style={big ? { display: 'none' } : typing ? { position: 'absolute', zIndex: 20, left: 0, right: 0, top: insets.top, bottom: kb, overflow: 'hidden', backgroundColor: '#000' } : { flex: 1, overflow: 'hidden' }}>
         <View style={typing ? { display: 'none' } : undefined}>
-        <RecBar open={pick} two={two || recCh === e.ch.id ? undefined : openTwo} hide={two ? [e.ch.id, ...(dual ? [o.ch.id] : [])] : NONE} />
+        <RecBar open={pick} two={two || isYt(e.ch) || recCh === e.ch.id ? undefined : openTwo} hide={two ? [e.ch.id, ...(dual ? [o.ch.id] : [])] : NONE} />
         {/* Hai khung đã có hàng tên riêng, nhường chỗ cho danh sách kênh. */}
         {!two && <Info ch={e.ch} cur={cur} next={next} now={now} onRec={record} muted={e.muted} onMute={e.toggleMute} onFull={full} onExit={exitMain} day={today} res={e.res} slim={tab === 1} />}
         <Tabs tab={tab} setTab={setTab} W={P} onGear={gearOn} slim={tab === 1} />
         </View>
         <Pages tab={tab} W={P}>
           <Grid W={P} bottom={insets.bottom} active={E[aimI].ch} other={dual ? E[1 - aimI].ch : undefined} onAir={onAir} pick={pick} hold={hold} />
-          <YouTubeTab show={!big && !gear && tab === 1} bottom={typing ? 0 : insets.bottom} dual={!!two} onPlay={playYt} onNoise={onNoise} onShow={showYt} />
+          <YouTubeTab show={!big && !gear && tab === 1} bottom={typing ? 0 : insets.bottom} onExit={exitTab} onPlay={playYt} onNoise={onNoise} onShow={showYt} />
           <Schedule epg={epg} load={loadDay} active={e.ch} now={now} bottom={insets.bottom} show={!big && !gear && tab === 2} onRec={recRow} />
         </Pages>
         <BatPc />
