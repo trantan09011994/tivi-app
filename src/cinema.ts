@@ -105,20 +105,21 @@ export const CINEMA = `(function () {
     if (e.data && typeof e.data.xtSkip === 'number' && e.origin.indexOf('//imasdk.googleapis.com') > 0) { skip = e.data.xtSkip; skipAt = Date.now(); }
   });
   var css = document.createElement('style');
+  // :not(#xt0) để luật của app luôn thắng luật !important của trang (trang Cần Thơ đẩy khung lên 60 điểm khi màn rộng).
   css.textContent =
     'html.xt,html.xt body{overflow:hidden!important;background:#000!important}' +
     // Phần trang ngoài khung phát luôn ẩn: lỡ khung chưa kịp giãn khi xoay máy thì chỉ thấy nền đen.
-    'html.xttop body{visibility:hidden!important}html.xttop [data-xt="box"],html.xttop [data-xt="in"],html.xttop [data-xt-v],html.xttop #xt-pip,html.xttop #xt-full{visibility:visible!important}' +
-    'html.xt [data-xt="up"]{transform:none!important;filter:none!important;perspective:none!important;contain:none!important;will-change:auto!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important;overflow:visible!important;clip-path:none!important;z-index:2147483646!important}' +
-    'html.xt [data-xt="box"]{position:fixed!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;min-height:0!important;margin:0!important;padding:0!important;transform:none!important;border-radius:0!important;background:#000!important;z-index:2147483647!important}' +
+    'html.xttop body{visibility:hidden!important}html.xttop [data-xt="box"]:not(#xt0),html.xttop [data-xt="in"]:not(#xt0),html.xttop [data-xt-v],html.xttop #xt-pip,html.xttop #xt-full{visibility:visible!important}' +
+    'html.xt [data-xt="up"]:not(#xt0){transform:none!important;filter:none!important;perspective:none!important;contain:none!important;will-change:auto!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important;overflow:visible!important;clip-path:none!important;z-index:2147483646!important}' +
+    'html.xt [data-xt="box"]:not(#xt0){position:fixed!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;min-height:0!important;margin:0!important;padding:0!important;transform:none!important;border-radius:0!important;background:#000!important;z-index:2147483647!important}' +
     // Khung lớn (2.4): trang đài chọn mức hình theo cỡ khung phát. Dựng khung 1920x1080 rồi thu nhỏ cho vừa màn hình,
     // để trang chọn 1080p như khi xem toàn màn hình. Chỉ đổi cỡ hiển thị, không đụng vào luồng.
-    'html.xt.xtbig [data-xt="box"]{right:auto!important;bottom:auto!important;width:var(--xtw)!important;height:var(--xth)!important;transform-origin:0 0!important;transform:scale(var(--xts))!important}' +
-    'html.xt [data-xt="in"]{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important}' +
+    'html.xt.xtbig [data-xt="box"]:not(#xt0){right:auto!important;bottom:auto!important;width:var(--xtw)!important;height:var(--xth)!important;transform-origin:0 0!important;transform:scale(var(--xts))!important}' +
+    'html.xt [data-xt="in"]:not(#xt0){width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important}' +
     'html.xt [data-xt-v]{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:contain!important}' +
     // Phóng êm 0,3 giây bằng phóng to (scale), không nạp lại video.
-    'html.xt [data-xt-v],html.xt video[data-xt="box"]{transition:transform .3s ease-out}' +
-    'html.xt.xtzoom [data-xt-v],html.xt.xtzoom video[data-xt="box"]{transform:scale(var(--xtk,1))!important}' +
+    'html.xt [data-xt-v],html.xt video[data-xt="box"]:not(#xt0){transition:transform .3s ease-out}' +
+    'html.xt.xtzoom [data-xt-v],html.xt.xtzoom video[data-xt="box"]:not(#xt0){transform:scale(var(--xtk,1))!important}' +
     // App có nút riêng nên ẩn thanh nút của trang cho khỏi chồng nhau; hình và quảng cáo giữ nguyên.
     'html.xt .vjs-control-bar,html.xt .ima-controls-div,html.xt .vjs-big-play-button,html.xt .vjs-loading-spinner,html.xt .vjs-poster{opacity:0!important;pointer-events:none!important}';
   function vids() {
