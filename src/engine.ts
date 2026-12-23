@@ -53,7 +53,6 @@ export function useEngine(first: string, idle = false) {
   const [cinema, setCinema] = useState(false); // hình của trang đã đầy khung
   const [ad, setAdOn] = useState(false); // đang có quảng cáo
   const [res, setRes] = useState(0); // độ phân giải video trang đài đang phát
-  const pageBars = useRef<((b: number) => void) | null>(null); // số đo dải đen từ trang, gửi cho khung phát
   useEffect(() => setRes(0), [web, ch]);
   const [pipSay, setPipSay] = useState(''); // kết quả lần bấm cửa sổ nhỏ trong trang đài
   const [halt, setHaltOn] = useState(false); // video trong trang đài đang đứng (iPhone dừng khi ra nền...)
@@ -80,6 +79,9 @@ export function useEngine(first: string, idle = false) {
   const fadeFrom = useRef<number | null>(null); // trình phát đang nhỏ dần trong lần mờ chéo đang chạy
   const soundT = useRef<ReturnType<typeof setTimeout> | undefined>(undefined); // hẹn bật/tắt tiếng trang đài giữa lúc mờ chéo
   const lastTune = useRef(0);
+  const wantSound = useRef(() => {}); // khung đang im mà người xem bật tiếng ngay trong trang
+  const lvlT = useRef<ReturnType<typeof setTimeout> | undefined>(undefined); // hẹn đổi mức hình khi chuyển tiếng giữa 2 khung
+  const srcs = useRef<Source[]>([]); // nguồn của kênh đang xem
   const r = useRef({ ch, front: 0, idx: 0, muted: false, web: 0, shown: false, pages: [] as Page[], key: 0, on: {} as Record<number, (ok: boolean) => void>, full: {} as Record<number, boolean>, phase: (idle ? 'off' : 'loading') as Phase, quiet: idle, low: false, move: Date.now(), last: -1, revived: 0, good: {} as Record<string, { i: number; at: number }>, bad: {} as Record<string, number>, host: '', halt: 0, kick: 0, gone: false, back: 0, auto: '', hints: 0, weak: false }).current;
   const phaseTo = (p: Phase) => setPhase((r.phase = p));
   const mute = () => r.muted || r.quiet;
@@ -215,8 +217,13 @@ export function useEngine(first: string, idle = false) {
       }
     } else if (m.startsWith('res:')) {
       if (key === r.web) setRes(Number(m.slice(4)) || 0);
-    } else if (m.startsWith('bars:')) {
-      if (key === r.web) pageBars.current?.(Number(m.slice(5)));
+    } else if (m === 'tieng:1' || m === 'tieng:0') {
+      // Người xem bấm loa ngay trong trình phát YouTube: nút loa của app đổi theo; khung đang im thì nhận tiếng.
+      if (key !== r.web) return;
+      const on = m === 'tieng:1';
+      if (r.quiet) return void (on && wantSound.current());
+      r.muted = !on;
+      setMuted(!on);
     } else if (m.startsWith('pipauto:')) {
       // Kết quả tự mở cửa sổ nhỏ lúc rời app (kênh trang đài): không được thì lúc quay lại nhắc dùng nút Cửa sổ nhỏ.
       if (key === r.web && AppState.currentState !== 'active') r.auto = m.slice(8);
@@ -288,7 +295,7 @@ export function useEngine(first: string, idle = false) {
     }
     const list = await getSources(next, opt.fresh).catch((): Source[] => [{ kind: 'web', url: next.web, q: 'Trang đài', host: '' }]);
     if (tk !== token.current) return;
-    setSources(list);
+    setSources((srcs.current = list));
     const n = list.length - 1; // nguồn cuối luôn là trang đài
     const good = r.good[next.id];
     const from = opt.pick ?? (opt.skip != null ? opt.skip + 1 : good && Date.now() - good.at < 30 * 60e3 ? good.i : 0);
@@ -327,20 +334,36 @@ export function useEngine(first: string, idle = false) {
         if (pageFirst) return tune(next, { stream: true, pick: 0 });
         return fail(i);
       }
-      const slot = await probe(chosen(s, r.quiet ? LOW : 0).url, tk, next.group === 'DP' ? 14e3 : 8000);
+      const light = r.quiet;
+      const slot = await probe(chosen(s, light ? LOW : 0).url, tk, next.group === 'DP' ? 14e3 : 8000);
       if (tk !== token.current) return;
       setHealth((h) => ({ ...h, [i]: slot >= 0 }));
       if (slot < 0) continue;
-      r.low = r.quiet;
+      r.low = light;
       r.good[next.id] = { i, at: Date.now() };
       r.host = s.host;
       r.idx = i;
       setIdx(i);
       show(slot, tk);
       phaseTo('ok');
+      level(); // tiếng vừa được chuyển trong lúc đang nạp thì mức hình phải đổi theo
       return;
     }
   }, []);
+
+  // Bản 6s: khung có tiếng xem mức nét, khung im xem 480p. Khung vừa mất tiếng xuống mức nhẹ trước, khung vừa có tiếng
+  // lên mức nét sau, để máy không phải giải mã nhiều luồng 1080p một lúc. Hình cũ giữ tới khi hình mới chạy.
+  const level = () => {
+    clearTimeout(lvlT.current);
+    if (r.low === r.quiet) return;
+    lvlT.current = setTimeout(() => {
+      const s = srcs.current[r.idx];
+      if (r.low === r.quiet || r.web || r.phase !== 'ok' || isReplay(r.ch) || !s) return;
+      // Nguồn chỉ có một mức hình thì nạp lại cũng vậy.
+      if (chosen(s, LOW).url === chosen(s).url) return void (r.low = r.quiet);
+      void tune(r.ch, { pick: r.idx });
+    }, r.quiet ? FADE + 100 : 2500);
+  };
 
   // Trang đài cũng lỗi: báo rõ, 30 giây sau tự thử lại từ đầu.
   const fail = (i: number) => {
@@ -444,10 +467,7 @@ export function useEngine(first: string, idle = false) {
     }, 500);
     let left = 0;
     let pos = 0;
-    let state = AppState.currentState;
     const sub = AppState.addEventListener('change', (s) => {
-      const was = state;
-      state = s;
       // 3.0: rời app khi đang xem trang đài thì KHÔNG tự bật toàn màn hình hay cửa sổ nhỏ nữa
       // (kéo nhẹ thanh home làm khung bung toàn màn hình). Muốn cửa sổ nhỏ thì tự bấm nút Cửa sổ nhỏ.
       if (s === 'active') r.auto = '';
@@ -494,12 +514,12 @@ export function useEngine(first: string, idle = false) {
     if (r.phase === 'off') return;
     if (r.web) js(r.web, `window.__xtSound&&__xtSound(${!mute()})`);
     else if (r.shown) fadeAudio(q ? r.front : null, q ? null : r.front);
-    // Khung nhẹ (480p) vừa được chuyển tiếng sang: nạp lại mức nét, hình cũ giữ tới khi hình mới chạy.
-    if (!q && r.low && !r.web && r.phase === 'ok') setTimeout(() => !r.quiet && r.low && r.phase === 'ok' && void tune(r.ch, { pick: r.idx }), FADE + 100);
+    level();
   }, []);
   // Đóng khung: dừng hẳn để không tốn mạng.
   const stop = useCallback(() => {
     ++token.current;
+    clearTimeout(lvlT.current);
     if (fading.current) clearInterval(fading.current);
     fading.current = null;
     phaseTo('off');
@@ -532,9 +552,18 @@ export function useEngine(first: string, idle = false) {
     else players.current[r.front].muted = mute();
   }, []);
 
+  // Đổi tiếng giữa hai khung: iPhone có thể dừng khung kia, nhắc nó phát tiếp.
+  const nudge = useCallback(() => {
+    if (r.web) return js(r.web, 'window.__xtKeep&&__xtKeep()');
+    for (const t of [500, 1200]) setTimeout(() => {
+      const p = players.current[r.front];
+      if (r.phase === 'ok' && !r.web && !isReplay(r.ch) && AppState.currentState === 'active' && !p.playing) p.play();
+    }, t);
+  }, []);
+
   // Nút trong app: phát tiếp video của trang / mở cửa sổ nhỏ cho trang.
   const resume = useCallback(() => void (r.web && js(r.web, 'window.__xtResume&&__xtResume()')), []);
   const pip = useCallback(() => void (r.web && js(r.web, 'window.__xtPip&&__xtPip(true)')), []);
 
-  return { players: [a, b], op, ch, front, phase, web, pages, cinema, ad, halt, resume, pip, pipSay, res: web ? res : 0, pageBars, adClock: adClock.current, refs, pageSays, js, sources, idx, trying, health, muted, retryIn, tune, webFailed, webGone, toggleMute, setQuiet, stop };
+  return { players: [a, b], op, ch, front, phase, web, pages, cinema, ad, halt, resume, pip, pipSay, res: web ? res : 0, adClock: adClock.current, refs, pageSays, js, sources, idx, trying, health, muted, retryIn, tune, webFailed, webGone, toggleMute, setQuiet, stop, nudge, wantSound };
 }

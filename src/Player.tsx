@@ -71,67 +71,7 @@ export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull
   useEffect(() => {
     if (e.web) e.js(e.web, `window.__xtBig&&__xtBig(${big})`);
   }, [big, e.web]);
-  // Bản 6s: bỏ phần tự đo dải đen để tự phóng (chép từng khung hình 1080p ra đo rất nặng với máy này, mà màn hình 6s
-  // cũng là 16:9 nên phóng chỉ cắt hai bên). Vẫn kéo 2 ngón ra để phóng, chụm vào để về hình gốc.
-  // Mức phóng: 0 hình gốc, 1 vừa màn hình (chỉ cắt viền đen, không lẹm chữ/logo), 2 kín màn hình.
-  const [user, setUser] = useState<number | null>(null);
-  const [box, setBox] = useState({ w: 0, h: 0 });
-  const zs = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
-    setUser(null);
-  }, [e.ch.id, e.front]);
-  const level = wide && !tall ? (user ?? 0) : 0;
-  const zoom = level > 0;
-  // Video đài là khung 16:9.
-  // Mức 2 (kín): phần phim lấp đầy màn hình, cắt dải đen và chút mép (có thể lẹm logo, tên chương trình).
-  // Mức 1 (vừa): phóng tới sát mép đảo động (vùng an toàn ngang); máy không có đảo động thì tới khi hết viền đen.
-  // Không đo được viền (phóng tay) thì mức 1 lấy giữa gốc và kín.
-  const fill = (() => {
-    if (!box.w || !box.h || !level) return 1;
-    const dw = Math.min(box.w, (box.h * 16) / 9);
-    const dh = (dw * 9) / 16;
-    const full = Math.max(box.w / dw, box.h / dh, 1.18);
-    if (level >= 2) return full;
-    return 1 + (full - 1) / 2;
-  })();
-  useEffect(() => {
-    // 3.7: thoát toàn màn hình khi hình đang phóng (kênh có viền đen như HTV, tự phóng sau 10 giây) thì bỏ phóng ngay,
-    // để chỉ còn một chuyển động là khung co về dọc; trước đây hình vừa co khung vừa thu phóng nên trông giật.
-    if (!wide) return void (zs.stopAnimation(), zs.setValue(1));
-    Animated.timing(zs, { toValue: zoom && !e.web ? fill : 1, duration: 350, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-  }, [zoom, !!e.web, fill, wide]);
-  useEffect(() => {
-    if (e.web) e.js(e.web, `window.__xtZoom&&__xtZoom(${zoom ? fill : 1})`);
-  }, [zoom, fill, e.web]);
-  // Hai ngón tay: kéo ra phóng kín, chụm vào về hình gốc (chỉ khi xem ngang).
-  type Touches = { nativeEvent: { touches: readonly { pageX: number; pageY: number }[] } };
-  const pinch = useRef(0);
-  const gap = (t: readonly { pageX: number; pageY: number }[]) => Math.hypot(t[0].pageX - t[1].pageX, t[0].pageY - t[1].pageY) || 1;
-  // Đang có 2 ngón trên khung thì bỏ cú chạm (không hiện/ẩn nút) cho tới khi nhấc hết tay.
-  const multi = useRef(false);
-  const pinchProps = {
-        onTouchStart: (ev: Touches) => {
-          const t = ev.nativeEvent.touches;
-          if (t.length >= 2) multi.current = true;
-          if (t.length === 2 && wide) pinch.current = gap(t);
-        },
-        onTouchMove: (ev: Touches) => {
-          const t = ev.nativeEvent.touches;
-          if (t.length >= 2) multi.current = true;
-          if (!wide || t.length !== 2 || !pinch.current) return;
-          const r = gap(t) / pinch.current;
-          if (r > 1.15 || r < 0.87) {
-            pinch.current = 0;
-            // Kéo ra: gốc → vừa → kín. Chụm vào: lùi từng mức.
-            setUser(Math.max(0, Math.min(2, level + (r > 1 ? 1 : -1))));
-            tap();
-          }
-        },
-        onTouchEnd: (ev: Touches) => {
-          pinch.current = 0;
-          if (!ev.nativeEvent.touches.length) setTimeout(() => (multi.current = false), 80);
-        },
-      };
+  // Bản 6s: màn hình đúng 16:9 như hình của đài nên không có phóng to (người xem dặn 23/12/2026).
   // Người xem không muốn dòng chữ nhắc nào về cửa sổ nhỏ (2.5): kết quả chỉ ghi lại, không hiện.
   const pipNote = '';
   // Video VTVgo+: không có nút Ghi, chỗ trống bên trái hàng nút dưới hiện tên chương trình (dài thì chạy chữ).
@@ -165,8 +105,7 @@ export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull
 
   // Video xem lại (VTVgo+, Xem lại): dừng, tua, thanh thời gian thay cho nút đổi kênh; vuốt ngang không đổi kênh.
   const replayOn = isReplay(e.ch) && !e.web;
-  // 3.1: chạm hay vuốt trên khung không còn đổi kênh (đổi kênh bằng lưới kênh bên dưới); khung chỉ hiện/ẩn nút
-  // và nhận 2 ngón để phóng/thu.
+  // 3.1: chạm hay vuốt trên khung không còn đổi kênh (đổi kênh bằng lưới kênh bên dưới); khung chỉ hiện/ẩn nút.
   const act = (f: () => void) => () => {
     setPoke((n) => n + 1);
     f();
@@ -186,9 +125,9 @@ export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull
   );
 
   return (
-    <View style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]} onLayout={(v) => setBox({ w: v.nativeEvent.layout.width, h: v.nativeEvent.layout.height })}>
+    <View style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
       {e.players.map((p, i) => (
-        <Animated.View key={i} pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: e.op[i], zIndex: e.front === i ? 2 : 1 }, e.front === i && { transform: [{ scale: zs }] }]}>
+        <Animated.View key={i} pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: e.op[i], zIndex: e.front === i ? 2 : 1 }]}>
           <VideoView
             ref={(v) => void (views.current[i] = v)}
             player={p}
@@ -204,7 +143,7 @@ export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull
       {e.pages.map((p) => (
         // Trang mới nạp trong suốt ở trên cùng, có hình mới hiện dần; người xem không thấy giao diện trang.
         <Animated.View key={p.key} pointerEvents={p.key === e.web && (touch || hole || !!p.ch.yt) ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, { zIndex: 4, backgroundColor: '#000', opacity: p.op }]}>
-          {p.ch.yt ? <YtFrame e={e} p={p} wide={wide} bind={(v) => void (e.refs[p.key] = v)} /> : <WebView
+          {p.ch.yt ? <YtFrame e={e} p={p} wide={wide} tall={tall} bind={(v) => void (e.refs[p.key] = v)} /> : <WebView
             ref={(v: WebView<object> | null) => void (e.refs[p.key] = v)}
             injectedJavaScript={skip ? CINEMA : `window.__xtNoSkip=true;${CINEMA}`}
             injectedJavaScriptForMainFrameOnly={false}
@@ -226,8 +165,13 @@ export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull
       ))}
 
       {yt ? (
-        // Xem ngang: nút thu nhỏ nằm ở viền đen bên phải, ngoài hình.
-        wide && <Press label="Thu nhỏ" onPress={onFull} style={[sq, { position: 'absolute', zIndex: 6, right: 16, top: Math.max(insets.top, 12) }]}><Icon name="small" size={20} /></Press>
+        // Nút Thoát nằm dưới hàng nút trên cùng của YouTube (màn 6s đúng 16:9 nên không có viền đen để đặt ngoài hình).
+        wide && (
+          <Press label="Thoát toàn màn hình" onPress={onFull} style={[pill, { position: 'absolute', zIndex: 6, right: 12, top: Math.max(insets.top, 12) + 50, height: 38, backgroundColor: 'rgba(0,0,0,0.6)' }]}>
+            <Icon name={tall ? 'close' : 'small'} size={18} />
+            <Text style={st.pillT}>Thoát</Text>
+          </Press>
+        )
       ) : touch ? (
         // Trang đài đang cần chạm trực tiếp (hỏi tuổi, chưa vào khung phát, quảng cáo phải tự bấm Bỏ qua):
         // vẫn đúng các nút như kênh thường, cùng chỗ cùng kiểu, chỉ bỏ lớp tối và hai mũi tên giữa để không che nút của trang.
@@ -250,7 +194,7 @@ export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull
           </View>
         </View>
       ) : (
-        <View pointerEvents={hole ? 'box-none' : 'auto'} style={[StyleSheet.absoluteFill, { zIndex: 5 }]} {...pinchProps}>
+        <View pointerEvents={hole ? 'box-none' : 'auto'} style={[StyleSheet.absoluteFill, { zIndex: 5 }]}>
           {(hole
             ? [
                 { left: 0, top: 0, bottom: 0, right: PR + 42 },
@@ -263,7 +207,7 @@ export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull
               ]
             : [{ left: 0, top: 0, right: 0, bottom: 0 }]
           ).map((box, k) => (
-            <Pressable key={k} accessible={!k && !still} accessibilityLabel={k ? undefined : 'Hiện hoặc ẩn điều khiển'} style={[{ position: 'absolute' }, box]} onPress={() => !multi.current && !still && focus && setUi(!ui)} />
+            <Pressable key={k} accessible={!k && !still} accessibilityLabel={k ? undefined : 'Hiện hoặc ẩn điều khiển'} style={[{ position: 'absolute' }, box]} onPress={() => !still && focus && setUi(!ui)} />
           ))}
           <Animated.View pointerEvents={ui ? 'box-none' : 'none'} style={[StyleSheet.absoluteFill, { opacity: fade }]}>
             <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.42)' }]} />

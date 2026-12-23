@@ -25,6 +25,14 @@ let opener: ((id: string) => void) | null = null;
 export const onOpen = (f: ((id: string) => void) | null) => void (opener = f);
 export const openInTab = (id: string) => opener?.(id);
 
+// Video dọc hay ngang: hỏi trang giới thiệu công khai của YouTube (oEmbed, vài trăm byte), nhớ lại cho lần sau.
+const tall: Record<string, Promise<boolean>> = {};
+export const isTall = (id: string) =>
+  (tall[id] ??= fetch(`https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/shorts/${id}`)
+    .then((r) => r.json())
+    .then((j: { width?: number; height?: number }) => (j.height ?? 0) > (j.width ?? 0))
+    .catch(() => (delete tall[id], false)));
+
 // Giao diện tối có sẵn của YouTube (lựa chọn lưu ở cookie PREF, f6=400), nền đổi sang đen như app.
 export const DARK_JS = `(function(){try{
   if(!/(^|\\.)youtube\\.com$/.test(location.hostname))return;
@@ -69,12 +77,20 @@ export const ytHtml = (id: string, sound: boolean, list = '') => `<!doctype html
 var RES=${JSON.stringify(RES)},want=${sound},P,ok=false,run=false,ten='';setTimeout(function(){if(!ok)say('yterr:mang')},15000);
 function say(m){window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(m)}
 function res(q){say('res:'+(RES[q]||0))}
-window.__xtSound=function(on){want=on;if(ok){on?P.unMute():P.mute()}};
+// Bản 6s: đổi tiếng giữa tivi và YouTube thì iPhone hay dừng luôn video: đang phát mà bị dừng thì phát tiếp.
+// Người xem bấm loa ngay trong trình phát YouTube thì báo app, để nút loa của app và khung kia đổi theo.
+var setAt=0,playAt=0,dif=0;
+function keep(){if(!ok||Date.now()-playAt>1500)return;[400,1100,2000].forEach(function(t){setTimeout(function(){if(ok&&P.getPlayerState()===2&&document.visibilityState==='visible')P.playVideo()},t)})}
+window.__xtKeep=keep;
+window.__xtSound=function(on){want=on;setAt=Date.now();dif=0;if(ok){on?P.unMute():P.mute();keep()}};
+setInterval(function(){if(!ok)return;if(P.getPlayerState()===1)playAt=Date.now();
+if(Date.now()-setAt<1500||P.getPlayerState()!==1||P.isMuted()!==want){dif=0;return}
+if(++dif>1){dif=0;want=!want;setAt=Date.now();say('tieng:'+(want?1:0))}},400);
 window.__xtResume=function(){if(ok&&run&&document.visibilityState==='visible'){run=false;P.playVideo()}};
-window.__xtWide=function(w){document.getElementById('vp').setAttribute('content','width='+(w?852:${W})+',user-scalable=no')};
+window.__xtWide=function(w){document.getElementById('vp').setAttribute('content','width='+(w||${W})+',user-scalable=no')};
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')run=ok&&P.getPlayerState()===1});
 function onYouTubeIframeAPIReady(){P=new YT.Player('p',{width:'100%',height:'100%',videoId:'${id}',playerVars:{autoplay:1,playsinline:1,rel:0,hl:'vi',start:${Math.floor(pos[id] ?? 0)}${list ? `,listType:'playlist',list:'${list}'` : ''}},events:{
-onReady:function(){ok=true;if(!want)P.mute();P.playVideo();say('cinema')},
+onReady:function(){ok=true;setAt=Date.now();if(!want)P.mute();P.playVideo();say('cinema')},
 onStateChange:function(e){var d=P.getVideoData&&P.getVideoData();if(d&&d.title&&d.title!==ten){ten=d.title;say('ytten:'+ten)}if(e.data===1&&P.getPlaybackQuality)res(P.getPlaybackQuality());if(e.data===0)say('yt:0')},
 onPlaybackQualityChange:function(e){res(e.data)},
 onError:function(e){say('cinema');say('yterr:'+e.data)}}});

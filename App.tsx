@@ -1,7 +1,6 @@
 import * as SplashScreen from 'expo-splash-screen';
-import { isVod } from './src/rec/ui';
 import { YouTubeTab } from './src/YouTube';
-import { isYt } from './src/yt';
+import { isTall, isYt } from './src/yt';
 import { logError } from './src/errlog';
 import { StatusBar } from 'expo-status-bar';
 import { Component, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
@@ -159,12 +158,14 @@ function Root() {
   const live = { e, o, E, main, aim: aimI, top, two, wide, cur: undefined as Program | undefined, air: onAir };
   const at = useRef(live);
   at.current = live;
+  E.forEach((x, i) => (x.wantSound.current = () => focus(i)));
   const focus = useCallback((i: number) => {
     const { E, main } = at.current;
     if (i === main) return;
     E[main].setQuiet(true);
     E[i].setQuiet(false);
     setMain(i);
+    E.forEach((x) => x.nudge());
   }, []);
   // Mở khung dưới với một kênh, khung trên giữ nguyên.
   const second = useCallback((c: Channel) => {
@@ -222,6 +223,7 @@ function Root() {
       if (i === main) {
         E[1 - i].setQuiet(false);
         setMain(1 - i);
+        E[1 - i].nudge();
       }
       E[i].setQuiet(true);
       E[i].stop();
@@ -275,18 +277,28 @@ function Root() {
   const [upFull, setUpFull] = useState(false);
   const upRef = useRef(false);
   upRef.current = upFull;
-  const full = useCallback(() => {
-    const { E, main, wide } = at.current;
+  const fullOf = useCallback((i: number) => {
+    const { E, wide } = at.current;
     if (upRef.current) return setUpFull(false);
-    const x = E[main];
-    const sz = x.players[x.front]?.videoTrack?.size;
-    // 3.8: nhận video dọc theo hướng VTVgo ghi sẵn (chắc chắn), hoặc theo cỡ hình khi đã đọc được.
-    if (!wide && isVod(x.ch) && (x.ch.vert || (sz && sz.height > sz.width))) return setUpFull(true);
-    void turn(!wide);
+    const c = E[i].ch;
+    if (wide || !isYt(c)) return void turn(!wide);
+    void isTall(c.yt!).then((v) => (v ? setUpFull(true) : void turn(true)));
   }, []);
+  const full = useCallback(() => fullOf(at.current.main), []);
+  // Xem 2 kênh: nút Toàn màn hình của khung YouTube; khung đó nhận tiếng rồi mở lớn.
+  const rowFull = useCallback((i: number) => (focus(i), fullOf(i)), []);
   useEffect(() => {
-    if (wide || two || !isVod(e.ch)) setUpFull(false);
-  }, [wide, !!two, e.ch.id]);
+    if (wide || !isYt(e.ch)) return setUpFull(false);
+  }, [wide, e.ch.id]);
+  // Chọn video dọc (Shorts) thì tự mở kín màn hình dọc, có nút Thoát. Đang xem 2 kênh thì để yên trong khung.
+  useEffect(() => {
+    const c = e.ch;
+    if (!isYt(c) || two || wide) return;
+    void isTall(c.yt!).then((v) => {
+      const n = at.current;
+      if (v && n.e.ch.id === c.id && !n.two && !n.wide) setUpFull(true);
+    });
+  }, [e.ch.id]);
   const big = wide || upFull;
   // 3.5: vào/ra toàn màn hình: khung hình co giãn mượt 0,35 giây (thay cho LayoutAnimation của 3.4, trên máy thật không chạy).
   // Ra khỏi toàn màn hình: khung bắt đầu cao bằng cả màn dọc rồi thu dần về khung trên cùng, hình (giữ tỉ lệ) trôi lên đúng chỗ.
@@ -375,7 +387,7 @@ function Root() {
             <Animated.View style={x.web && fly && !split ? { height: boxH, transform: [{ translateY: flyV.interpolate({ inputRange: [0, 1], outputRange: [(fly.h - boxH) / 2, 0] }) }] } : { height: split ? V : hFrame, overflow: 'hidden' }}>
               <Player e={x} wide={big} tall={upFull} insets={insets} title={i === main ? cur?.title : undefined} focus={i === main} aim={dual && i === aimI} dual={dual} onStep={(d) => step(i, d)} onSources={sources} onFull={full} onRec={recAt[i]} />
             </Animated.View>
-            {split && (i === main || dual) && <FrameRow ch={x.ch} title={name(x.ch)} sound={i === main && !x.muted} aim={dual && i === aimI} onAim={() => setAim(i)} onSound={() => (i === main ? x.toggleMute() : focus(i))} onRec={recAt[i]} onClose={() => shut(i)} />}
+            {split && (i === main || dual) && <FrameRow ch={x.ch} title={name(x.ch)} sound={i === main && !x.muted} aim={dual && i === aimI} onAim={() => setAim(i)} onSound={() => (i === main ? (x.toggleMute(), E.forEach((y) => y.nudge())) : focus(i))} onRec={recAt[i]} onFull={() => rowFull(i)} onClose={() => shut(i)} />}
           </Animated.View>
         ))}
         {two === 'chon' && !wide && (

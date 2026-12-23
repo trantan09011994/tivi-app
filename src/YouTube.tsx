@@ -12,22 +12,24 @@ const HOME = 'https://m.youtube.com/';
 const http = (r: { url: string }) => /^(https?:|about:)/i.test(r.url); // không cho trang tự nhảy sang app YouTube
 
 // Khung phát: trình phát nhúng chính thức, giữ nguyên nút và quảng cáo của YouTube.
-export function YtFrame({ e, p, wide, bind }: { e: ReturnType<typeof useEngine>; p: Page; wide: boolean; bind: (v: WebView<object> | null) => void }) {
+export function YtFrame({ e, p, wide, tall, bind }: { e: ReturnType<typeof useEngine>; p: Page; wide: boolean; tall?: boolean; bind: (v: WebView<object> | null) => void }) {
   const id = p.ch.yt!;
   const html = useMemo(() => ytHtml(id, false, p.ch.ytList), [p.key]);
   const [err, setErr] = useState<'' | 'mang' | 'chan'>('');
   const ready = useRef(false);
-  const turnTo = (w: boolean) => e.js(p.key, `window.__xtWide&&__xtWide(${w})`);
+  // Bề ngang trang theo khung: nhỏ (mặc định), ngang 852, dọc 480.
+  const size = tall ? 480 : wide ? 852 : 0;
+  const turnTo = (w: number) => e.js(p.key, `window.__xtWide&&__xtWide(${w})`);
   useEffect(() => {
-    if (ready.current) turnTo(wide);
-  }, [wide]);
+    if (ready.current) turnTo(size);
+  }, [size]);
   const says = (m: string) => {
     if (m.startsWith('yt:')) return setErr(''), keepPos(id, Number(m.slice(3)) || 0);
     if (m.startsWith('ytten:')) return setTitle(p.ch.id, m.slice(6));
     if (m.startsWith('yterr:')) return setErr(m === 'yterr:mang' ? 'mang' : 'chan'), e.pageSays(p.key, 'cinema');
     if (m === 'cinema') {
       ready.current = true;
-      if (wide) turnTo(true);
+      if (size) turnTo(size);
     }
     e.pageSays(p.key, m);
   };

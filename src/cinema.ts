@@ -212,46 +212,6 @@ export const CINEMA = `(function () {
     document.documentElement.classList.toggle('xtbig', big);
   }
   window.__xtBig = function (on) { big = !!on; fit(); };
-  // 3.0: xem ngang mà phim có dải đen trên/dưới thì app tự cho video phủ kín khung; 1 là hình gốc.
-  window.__xtZoom = function (k) { var r = document.documentElement; r.style.setProperty('--xtk', String(k)); r.classList.toggle('xtzoom', k > 1.01); };
-  // Đo dải đen trên/dưới của video đang phát (chỉ khi app xin, lúc xem ngang). Trang không cho đọc hình
-  // (video từ máy chủ khác) thì báo -1 và app để nguyên.
-  var scanT = 0, cv = null;
-  window.__xtScan = function (on) {
-    clearInterval(scanT);
-    if (!on) return;
-    scanT = setInterval(function () {
-      var v = playing();
-      if (!v || v.paused || !v.videoWidth) return;
-      try {
-        var W = 96, H = 108;
-        cv = cv || document.createElement('canvas');
-        cv.width = W; cv.height = H;
-        var c = cv.getContext('2d');
-        c.drawImage(v, 0, 0, W, H);
-        var d = c.getImageData(0, 0, W, H).data;
-        var dark = function (y) {
-          var n = 0, all = 0;
-          for (var x = W / 4; x < (W * 3) / 4; x++) { var o = (y * W + x) * 4; if (d[o] + 2 * d[o + 1] + d[o + 2] < 104) n++; all++; }
-          return n * 100 >= all * 96;
-        };
-        var luma = function (y) {
-          var s = 0, all = 0;
-          for (var x = W / 4; x < (W * 3) / 4; x++) { var o = (y * W + x) * 4; s += (d[o] + 2 * d[o + 1] + d[o + 2]) / 4; all++; }
-          return s / all;
-        };
-        var top = 0, bot = 0, lim = H / 3;
-        while (top < lim && dark(top)) top++;
-        while (bot < lim && dark(H - 1 - bot)) bot++;
-        if (top >= lim || bot >= lim) return say('bars:-2');
-        if (top * 100 < H * 3) return say('bars:0');
-        // Cùng cách đo với phần iPhone: cần mép sáng ngay dưới dải đen, dải dưới chỉ cần có.
-        var edge = Math.max(luma(Math.min(H - 1, top)), luma(Math.min(H - 1, top + 1)));
-        if (edge < 34 || edge < luma(Math.floor(top / 2)) * 3 + 12 || bot * 3 < top) return say('bars:' + (-3 - top / H));
-        say('bars:' + top / H);
-      } catch (e) { say('bars:-1'); }
-    }, 1500);
-  };
   window.addEventListener('resize', function () { if (big) fit(); });
   // Độ phân giải đang phát của video trang, báo về app để hiện trên nút Nguồn.
   var resH = 0;

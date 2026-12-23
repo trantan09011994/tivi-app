@@ -88,7 +88,7 @@ export const ROW2 = 46;
 // Hàng tên dưới mỗi khung: loa (khung có tiếng) và nút "Đổi kênh" (khung nhận kênh chọn trong danh sách) tách riêng.
 // Ghi, Loa, Đổi kênh, Đóng: nút Ghi cùng tông 3 nút kia (trắng mờ, không đỏ), ghi đúng kênh của khung này;
 // đang ghi thì có nền tròn như nút đang chọn và ô vuông đỏ nhỏ để dừng.
-export function FrameRow({ ch, title, sound, aim, onAim, onSound, onRec, onClose }: { ch: Channel; title: string; sound: boolean; aim: boolean; onAim: () => void; onSound: () => void; onRec: () => void; onClose: () => void }) {
+export function FrameRow({ ch, title, sound, aim, onAim, onSound, onRec, onFull, onClose }: { ch: Channel; title: string; sound: boolean; aim: boolean; onAim: () => void; onSound: () => void; onRec: () => void; onFull: () => void; onClose: () => void }) {
   const r = useRec();
   const ytName = useYtTitle(ch);
   const mine = r?.ch.id === ch.id ? r : null;
@@ -114,6 +114,8 @@ export function FrameRow({ ch, title, sound, aim, onAim, onSound, onRec, onClose
           <View style={[st.ring2, { borderColor: mine ? '#fff' : DIM }]}><View style={mine ? st.stop : [st.disc2, { backgroundColor: DIM }]} /></View>
         </Btn>
       )}
+      {/* Khung YouTube không ghi được: chỗ nút Ghi là nút Toàn màn hình (video dọc thì phủ kín màn hình dọc). */}
+      {!!ch.yt && <Btn label={`Toàn màn hình ${ytName}`} on={false} onPress={onFull}><Icon name="full" size={20} color={DIM} /></Btn>}
       {/* Loa và Đổi kênh: đang chọn thì biểu tượng trắng trên nền tròn mờ; không chọn thì trắng mờ, không nền. */}
       <Btn label={sound ? `${ch.name} đang có tiếng` : `Nghe tiếng ${ch.name}`} on={sound} onPress={onSound}><Icon name={sound ? 'sound' : 'mute'} size={20} color={sound ? '#fff' : DIM} /></Btn>
       <Btn label={aim ? `Chọn kênh trong danh sách sẽ đổi ở khung ${ch.name}` : `Đổi kênh ở khung ${ch.name}`} on={aim} onPress={onAim}><Icon name="swap" size={20} color={aim ? '#fff' : DIM} /></Btn>
