@@ -10,7 +10,7 @@ import { C, TiviBack } from '../apps/kit';
 import { G } from '../glass';
 import { Press, tap, thud } from '../ui';
 import { AM, basePx, getPc, Scale, scaled, Text, useScale } from './fs';
-import { CACHE, FONT, getPrefs, setPrefs, usePrefs, type Conn, DEF_REPO, type Film, type Gate, getRepo, getToken, loadStatus, onFilmLink, takeFilm, type Msg, type Pic, picSource, screenSource, send, setRepo, setToken, type Status, type Video, videoSource } from './api';
+import { CACHE, FONT, vidKind, vidKey, getPrefs, setPrefs, usePrefs, type Conn, DEF_REPO, type Film, type Gate, getRepo, getToken, loadStatus, onFilmLink, takeFilm, type Msg, type Pic, picSource, screenSource, send, setRepo, setToken, type Status, type Video, videoSource } from './api';
 import * as Network from 'expo-network';
 
 import { KbView } from './kb';
@@ -87,10 +87,13 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   }, []);
 
   // Tự lưu video mới vào Ảnh (Cài đặt). Chỉ khi nối thẳng PC (bản gốc), mỗi video một lần.
+  // 4.7.1 anh dặn: phim xong thì luôn tự tải về, kể cả lúc PC tắt (bản gốc trên Google Drive).
   const autoSave = async (st: Status, c: Conn) => {
     const p = getPrefs();
-    if (!p.autoSave || !c.pc || saving.current) return;
-    const v = st.films.flatMap((f) => f.videos ?? []).find((x) => !p.savedVids.includes(`${x.p}|${x.at}`));
+    if (saving.current) return;
+    const from = p.autoFrom ?? (setPrefs({ autoFrom: Date.now() / 1000 - 12 * 3600 }), Date.now() / 1000 - 12 * 3600);
+    const v = st.films.flatMap((f) => f.videos ?? []).find((x) => !p.savedVids.includes(`${x.p}|${x.at}`) &&
+      ((p.autoSave && !!c.pc) || (vidKind(x) === 'xong' && x.at > from && (!!c.pc || !!x.drive))));
     if (!v) return;
     saving.current = true;
     try {
@@ -103,7 +106,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
         await Photos.saveToLibraryAsync(r.uri);
         setSent(`Đã tự lưu ${v.name} vào Ảnh.`);
         setPrefs({ savedVids: [...getPrefs().savedVids, `${v.p}|${v.at}`].slice(-200) });
-      }
+      } else if (r) setSent(`Chưa tải được ${v.name} (mã ${r.status}), sẽ thử lại.`);
       FS.deleteAsync(dest, { idempotent: true }).catch(() => {});
     } catch {
     } finally {
@@ -131,6 +134,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
       }
       AsyncStorage.setItem(CACHE, JSON.stringify(s)).catch(() => {});
       autoSave(s, c);
+      baoMoi(s);
       rungKhiCoViec(s).catch(() => {});
     } catch (e) {
       setErr(String((e as Error).message || e));
@@ -150,11 +154,24 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   // đổi tốc độ ảnh màn hình trong Cài đặt: báo PC ngay
   useEffect(() => void (lastLive.current = 0), [prefs.screen]);
 
+  // 4.7.1: thông báo đầu app chỉ cho phim xong và bản nháp đã sửa; lần đầu mở bản này thì coi như đã xem hết
+  const [bao, setBao] = useState<{ film: string; v: Video; kind: 'xong' | 'nhap' }[]>([]);
+  const baoMoi = (s: Status) => {
+    const p = getPrefs();
+    const all = s.films.flatMap((x) => (x.videos ?? []).map((v) => ({ film: x.id, v, kind: vidKind(v) }))).filter((x): x is { film: string; v: Video; kind: 'xong' | 'nhap' } => !!x.kind);
+    if (!p.seenVids) return void setPrefs({ seenVids: all.map((x) => vidKey(x.v)) });
+    const fresh = all.filter((x) => !p.seenVids!.includes(vidKey(x.v)));
+    if (!fresh.length) return;
+    setPrefs({ seenVids: [...p.seenVids, ...fresh.map((x) => vidKey(x.v))].slice(-300) });
+    setBao((b) => [...fresh, ...b].slice(0, 4));
+    thud();
+  };
+
   const cmd = async (c: Record<string, unknown>, done: string) => {
     if (!conn) throw new Error('Chưa nối được');
     thud();
     const via = await send(conn, c);
-    setSent(`${done} ${via === 'pc' ? 'PC đã nhận.' : 'Gửi qua GitHub, PC nhận trong khoảng 10-20 giây.'}`);
+    setSent(`${done} ${via === 'pc' ? 'PC đã nhận.' : via === 'cho' ? 'PC đang tắt: lệnh giữ trên máy, PC bật lại là tự gửi.' : 'Gửi qua GitHub, PC nhận trong khoảng 10-20 giây.'}`);
     setTimeout(() => refresh(), via === 'pc' ? 1500 : 15_000);
   };
 
@@ -241,6 +258,22 @@ export function TienDo({ onBack }: { onBack: () => void }) {
                   <Text style={{ fontSize: 15, color: AM }}>›</Text>
                 </Press>
               ) : null;
+            })}
+            {bao.map((b) => {
+              const x = all.find((y) => y.id === b.film);
+              return (
+                <View key={vidKey(b.v)} style={[s.strip, G.pill, { borderColor: C.accent, borderWidth: 1 }]}>
+                  <Press label={`Xem ${b.v.name}`} onPress={() => (tap(), setFilmId(b.film), setSec('anh'), setVid(b.v), setBao((l) => l.filter((y) => y !== b)))} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <Text style={{ fontSize: 18 }}>{b.kind === 'xong' ? '🎬' : '✏️'}</Text>
+                    <Text style={{ flex: 1, fontSize: 14, fontWeight: '700', color: C.accent }} numberOfLines={2}>
+                      {b.kind === 'xong' ? `${x ? nameFilm(x) : b.film}: phim đã xong${getPrefs().savedVids.includes(vidKey(b.v)) ? ', đã tải vào Ảnh' : ', đang tự tải về'}` : `${x ? nameFilm(x) : b.film}: có bản nháp đã sửa`}
+                    </Text>
+                  </Press>
+                  <Press label="Đóng thông báo" onPress={() => (tap(), setBao((l) => l.filter((y) => y !== b)))} style={{ paddingHorizontal: 6 }}>
+                    <Text style={{ fontSize: 16, color: C.grey }}>✕</Text>
+                  </Press>
+                </View>
+              );
             })}
             <View style={[s.strip, G.pill, { flexDirection: 'column', alignItems: 'stretch', gap: 5 }]}>
               <Text style={[s.meta, { fontSize: 12 }]} numberOfLines={2}>

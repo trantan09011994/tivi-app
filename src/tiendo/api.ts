@@ -25,7 +25,7 @@ export type TopicSet = {
 export type Idea = { id: string; at: number; text: string; state: 'nghi' | 'xong' | 'loi'; err?: string }; // ý anh gõ, PC đang nghĩ gợi ý
 export type Gate = { id: 'A' | 'B' | 'C' | 'D'; after: number; videos?: Video[]; state: 'chua' | 'cho' | 'duyet' | 'sua'; text: string; images: (Pic | string)[]; since: string; answer: { note?: string; ok?: boolean; from?: string }; tuLuc?: number; giu?: boolean }; // tuLuc = lúc PC tự duyệt, giu = anh bấm đợi
 export type TuDuyetCfg = { on: boolean; phut: number; cong: Gate['id'][] };
-export type Video = { name: string; p: string; at: number; size: number; f: string | null };
+export type Video = { name: string; p: string; at: number; size: number; f: string | null; drive?: string | null }; // 4.7.1: drive = link tải bản gốc trên Google Drive (phim xong)
 export type Msg = { id: string; at: number; from: 'anh' | 'claude'; text: string; imgs: Pic[] };
 // 4.6.0: giờ render từng cảnh; dung = số giây dựng cảnh trước khung đầu, con = số giây ước còn lại
 export type Bang = { kind: string; text: string; at: number; rows: { s: number; st: 'xong' | 'chay' | 'loi' | 'doi'; k: number; n: number; giay: number; dung?: number; con?: number }[] };
@@ -70,6 +70,7 @@ export type Status = {
   hang?: { n: number; items: { film: string; name: string; text: string; note?: string; at: number }[] }; // hàng chờ chủ đề
   // PC tự mở Claude khi lệnh không ai nhận (mức nhẹ: nghiên cứu + kịch bản, dừng ở cổng A)
   tuDuyet?: TuDuyetCfg; // duyệt tự động
+  drive?: { diem: string | null; loi: string | null; n: number; used?: number; total?: number }; // 4.7.1: Google Drive của PC
   tu?: { on: boolean; films: Record<string, { s: 'chay' | 'cho' | 'duyet' | 'loi' | 'dung'; start: number; err: string; got: boolean }> };
   events: { at: number; text: string }[];
 };
@@ -120,6 +121,7 @@ export function videoSource(c: Conn, v: Video): { uri: string; headers?: Record<
   // Cài đặt "bản nhẹ" (luôn, hoặc khi đang dùng 4G): ưu tiên bản 720p nếu đã nén xong
   if (c.light && v.f) return { uri: `${api(c.repo, v.f)}?ref=data`, headers: headers(c.token), orig: false };
   if (c.pc) return { uri: `${c.pc.url}/f?p=${encodeURIComponent(v.p)}&k=${encodeURIComponent(c.pc.key)}`, orig: true };
+  if (v.drive) return { uri: v.drive, orig: true }; // 4.7.1: PC tắt, phim xong lấy bản gốc trên Google Drive
   if (v.f) return { uri: `${api(c.repo, v.f)}?ref=data`, headers: headers(c.token), orig: false };
   return null;
 }
@@ -147,31 +149,80 @@ async function fromGithub(repo: string, token: string): Promise<Status> {
   return (await r.json()) as Status;
 }
 
-// Đọc trạng thái: thử PC trước (địa chỉ + khóa nhớ từ lần trước), hỏng thì GitHub, rồi thử lại PC theo địa chỉ mới nhất.
+// Đọc trạng thái: thử PC trước (địa chỉ + khóa nhớ từ lần trước), rồi địa chỉ mới nhất PC ghi trên Google Drive (4.7.1),
+// rồi GitHub (chỉ còn để dự phòng tới khi bỏ hẳn). Địa chỉ PC và mã file Drive được nhớ giữa các lần mở app.
+const KNOWN = 'tiendo:pc';
+const DIEM = 'tiendo:diem';
+const QUEUE = 'tiendo:cho-lenh';
 let known: { url: string; key: string } | null = null;
+let loaded = false;
+const driveDl = (id: string) => `https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t`;
+async function direct(pc: { url: string; key: string }) {
+  const r = await timed(`${pc.url}/status`, { headers: { 'X-Key': pc.key, 'Cache-Control': 'no-cache' } }, 4000);
+  if (!r.ok) throw new Error(String(r.status));
+  return (await r.json()) as Status;
+}
+async function gotPc(pc: { url: string; key: string }, s: Status) {
+  known = pc;
+  AsyncStorage.setItem(KNOWN, JSON.stringify(pc)).catch(() => {});
+  if (s.drive?.diem) AsyncStorage.setItem(DIEM, s.drive.diem).catch(() => {});
+  void flushQueue(pc);
+}
 export async function loadStatus(repo: string, token: string): Promise<{ s: Status; c: Conn }> {
-  const direct = async (pc: { url: string; key: string }) => {
-    const r = await timed(`${pc.url}/status`, { headers: { 'X-Key': pc.key, 'Cache-Control': 'no-cache' } }, 4000);
-    if (!r.ok) throw new Error(String(r.status));
-    return (await r.json()) as Status;
-  };
+  if (!loaded) {
+    loaded = true;
+    try {
+      known = known ?? JSON.parse((await AsyncStorage.getItem(KNOWN)) || 'null');
+    } catch {}
+  }
   if (known) {
     try {
       const s = await direct(known);
+      void gotPc(known, s);
       return { s, c: { repo, token, pc: known } };
     } catch {}
   }
+  // PC vừa bật lại: đường hầm đổi địa chỉ, PC ghi địa chỉ mới vào file nhỏ trên Drive
+  const diem = await AsyncStorage.getItem(DIEM).catch(() => null);
+  if (diem && known?.key) {
+    try {
+      const r = await timed(`${driveDl(diem)}&t=${Date.now()}`, {}, 6000);
+      const d = r.ok ? ((await r.json()) as { url?: string }) : null;
+      if (d?.url && d.url.replace(/\/$/, '') !== known.url) {
+        const pc = { url: d.url.replace(/\/$/, ''), key: known.key };
+        const s = await direct(pc);
+        void gotPc(pc, s);
+        return { s, c: { repo, token, pc } };
+      }
+    } catch {}
+  }
+  if (!token) throw new Error('PC đang tắt hoặc chưa nối được. Phim xong vẫn xem và tải được từ Google Drive.');
   const s = await fromGithub(repo, token);
   const pc = s.pc.url && s.pc.key ? { url: s.pc.url.replace(/\/$/, ''), key: s.pc.key } : null;
   if (pc && (pc.url !== known?.url || pc.key !== known?.key)) {
     try {
       const d = await direct(pc);
-      known = pc;
+      void gotPc(pc, d);
       return { s: d, c: { repo, token, pc } };
     } catch {}
   }
-  known = null;
   return { s, c: { repo, token, pc: null } };
+}
+
+// 4.7.1: lệnh gửi lúc PC tắt (và không có GitHub) được giữ trên máy, PC nối lại là gửi đi theo thứ tự.
+async function flushQueue(pc: { url: string; key: string }) {
+  const q: string[] = JSON.parse((await AsyncStorage.getItem(QUEUE).catch(() => null)) || '[]');
+  if (!q.length) return;
+  const left: string[] = [];
+  for (const body of q) {
+    try {
+      const r = await timed(`${pc.url}/lenh`, { method: 'POST', headers: { 'X-Key': pc.key, 'Content-Type': 'application/json' }, body }, 30000);
+      if (!r.ok) left.push(body);
+    } catch {
+      left.push(body);
+    }
+  }
+  await AsyncStorage.setItem(QUEUE, JSON.stringify(left)).catch(() => {});
 }
 
 // UTF-8 -> base64 (Contents API cần base64).
@@ -195,8 +246,8 @@ function b64(s: string) {
 }
 
 // Gửi lệnh cho PC: đi thẳng nếu tới được, không thì ghi một file mới vào nhánh `lenh` của kho (PC lấy về mỗi 10 giây).
-// Trả về 'pc' hoặc 'github' để báo anh biết lệnh đi đường nào.
-export async function send(c: Conn, cmd: Record<string, unknown>): Promise<'pc' | 'github'> {
+// Trả về 'pc', 'github' hoặc 'cho' (PC tắt: giữ trên máy, PC bật lại thì tự gửi) để báo anh biết lệnh đi đường nào.
+export async function send(c: Conn, cmd: Record<string, unknown>): Promise<'pc' | 'github' | 'cho'> {
   const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
   const body = JSON.stringify({ ...cmd, id, at: new Date().toISOString() });
   if (c.pc) {
@@ -205,12 +256,19 @@ export async function send(c: Conn, cmd: Record<string, unknown>): Promise<'pc' 
       if (r.ok) return 'pc';
     } catch {}
   }
+  const hold = async () => {
+    if (cmd.type === 'live') throw new Error('PC chưa nối được');
+    const q: string[] = JSON.parse((await AsyncStorage.getItem(QUEUE).catch(() => null)) || '[]');
+    await AsyncStorage.setItem(QUEUE, JSON.stringify([...q, body].slice(-50)));
+    return 'cho' as const;
+  };
+  if (!c.token) return hold();
   const r = await fetch(api(c.repo, `lenh/${id}.json`), {
     method: 'PUT',
     headers: { ...headers(c.token), Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
     body: JSON.stringify({ message: `${cmd.type} ${cmd.film ?? ''} ${cmd.gate ?? ''}`.trim(), content: b64(body), branch: 'lenh' }),
   });
-  if (!r.ok) throw new Error(why(r.status));
+  if (!r.ok) return hold();
   return 'github';
 }
 
@@ -229,6 +287,8 @@ export type Prefs = {
   screen: 'live' | '1m' | 'off';
   chatUrl?: string; // 4.7.1: trang claude.ai mở lần cuối trong thẻ Chat
   tab: 'phim' | 'chat'; // thẻ đang mở (nhớ lần trước; menu giữ biểu tượng "Claude" mở thẳng thẻ chat)
+  seenVids?: string[]; // 4.7.1: video đã báo ở đầu app (phim xong, bản nháp sửa)
+  autoFrom?: number; // 4.7.1: phim xong từ lúc này trở đi thì tự tải về Ảnh
 };
 const PREFS = 'tiendo:prefs';
 export const DEF_PREFS: Prefs = { model: '', proj: '', lastProj: '', font: 'vua', video: 'goc', autoSave: false, rung: true, savedVids: [], cat: [], screen: 'live', tab: 'chat' };
@@ -238,6 +298,9 @@ AsyncStorage.getItem(PREFS)
   .then((t) => t && ((prefs = { ...DEF_PREFS, ...JSON.parse(t) }), subs.forEach((f) => f(prefs))))
   .catch(() => {});
 export const getPrefs = () => prefs;
+// 4.7.1: loại video để báo ở đầu app: phim xong (_share.mp4) hay bản nháp đã sửa (tên có "nhap")
+export const vidKind = (v: Video): 'xong' | 'nhap' | null => (/_share\.mp4$/i.test(v.name) ? 'xong' : /nhap/i.test(v.name) ? 'nhap' : null);
+export const vidKey = (v: Video) => `${v.p}|${v.at}`;
 export function setPrefs(p: Partial<Prefs>) {
   prefs = { ...prefs, ...p };
   subs.forEach((f) => f(prefs));
