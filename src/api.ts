@@ -269,7 +269,7 @@ async function build(ch: Channel): Promise<Source[]> {
   const low = [...ok].reverse().map((m) => m.v.find((x) => x.h > 0 && x.h <= 480)).find((x) => !!x);
   if (low) add(low.url, low.h);
   await ready; // lúc mới mở app phải đọc xong Cài đặt mới biết nguồn đã chọn
-  const t360 = prefs().vtv === 'tv360' ? tv360Url(ch.id) : '';
+  const t360 = (ch.group === 'HTV' ? prefs().htv === 'tv360' : prefs().vtv === 'tv360') ? tv360Url(ch.id) : '';
   const web = t360 || ch.web;
   return [...out.slice(0, 3), { kind: 'web', url: web, q: t360 ? 'TV360' : 'Trang đài', host: host(web) }];
 }

@@ -242,6 +242,7 @@ function Main({ close, bottom, onSort, onLinks, onAcct, onView, onVtv }: { close
           <Row icon="link" tint={TINT.green} title="Sửa link" sub={linkSub} label="Kiểm tra và sửa link" onPress={onLinks} />
           <Row icon="user" tint={TINT.blue} title="Tài khoản VTVgo" sub={vg.token ? (vg.exp > Date.now() ? 'Đã liên kết · VTV 1080p' : 'Phiên hết hạn, mở để đăng nhập lại') : 'Gói VTV GO PLUS: VTV lên 1080p'} label="Tài khoản VTVgo" onPress={onAcct} />
           <Row icon="source" tint={TINT.red} title="Nguồn phát VTV" sub={p.vtv === 'tv360' ? 'Kênh bị khóa tự về VTVgo' : 'VTVgo, theo tài khoản của bạn'} right={<Seg label="Nguồn phát VTV" k="vtv" items={[['vtvgo', 'VTVgo'], ['tv360', 'TV360']]} after={onVtv} />} />
+          <Row icon="source" tint={TINT.red} title="Nguồn phát HTV" sub={p.htv === 'tv360' ? 'TV360 1080p, lỗi thì tự về nguồn đài' : 'Nguồn của đài HTV'} right={<Seg label="Nguồn phát HTV" k="htv" items={[['goc', 'HTV'], ['tv360', 'TV360']]} after={onVtv} />} />
         </Group>
 
         <Group title="Bộ nhớ">
