@@ -25,6 +25,8 @@ export type TopicSet = {
 export type Idea = { id: string; at: number; text: string; state: 'nghi' | 'xong' | 'loi'; err?: string }; // ý anh gõ, PC đang nghĩ gợi ý
 export type Gate = { id: 'A' | 'B' | 'C' | 'D'; after: number; videos?: Video[]; state: 'chua' | 'cho' | 'duyet' | 'sua'; text: string; images: (Pic | string)[]; since: string; answer: { note?: string; ok?: boolean; from?: string }; tuLuc?: number; giu?: boolean }; // tuLuc = lúc PC tự duyệt, giu = anh bấm đợi
 export type TuDuyetCfg = { on: boolean; phut: number; cong: Gate['id'][] };
+// 4.7.2: phim xong đã lên Google Drive (thư mục "Tien do phim"), xem và tải được cả khi PC tắt
+export type DriveFile = { name: string; url: string; size: number; at: number; mtime: number };
 export type Video = { name: string; p: string; at: number; size: number; f: string | null; drive?: string | null }; // 4.7.1: drive = link tải bản gốc trên Google Drive (phim xong)
 export type Msg = { id: string; at: number; from: 'anh' | 'claude'; text: string; imgs: Pic[] };
 // 4.6.0: giờ render từng cảnh; dung = số giây dựng cảnh trước khung đầu, con = số giây ước còn lại
@@ -34,6 +36,9 @@ export type Doi = { ly: 'uu' | 'card'; film: string; text: string; den: number; 
 export type Film = {
   title?: string;
   redo?: boolean;
+  // 4.7.2: phim đã xong mà PC đang sửa lại (xuất lại cảnh, nháp, ghép); bản xong trước vẫn giữ để xem
+  sua?: { ban: string; banAt: number; since: number; chay: boolean; viec: string; canh: number[]; n: number } | null;
+  xong?: { name: string; at: number } | null;
   history?: { gate: string; ok: boolean; note: string; at: number; text: string; from?: string }[];
   script?: { name: string; at: number; text: string } | null;
   id: string;
@@ -70,7 +75,7 @@ export type Status = {
   hang?: { n: number; items: { film: string; name: string; text: string; note?: string; at: number }[] }; // hàng chờ chủ đề
   // PC tự mở Claude khi lệnh không ai nhận (mức nhẹ: nghiên cứu + kịch bản, dừng ở cổng A)
   tuDuyet?: TuDuyetCfg; // duyệt tự động
-  drive?: { diem: string | null; loi: string | null; n: number; used?: number; total?: number }; // 4.7.1: Google Drive của PC
+  drive?: { diem: string | null; loi: string | null; n: number; used?: number; total?: number; files?: DriveFile[] }; // 4.7.1: Google Drive của PC; 4.7.2: files = phim đã lên Drive
   tu?: { on: boolean; films: Record<string, { s: 'chay' | 'cho' | 'duyet' | 'loi' | 'dung'; start: number; err: string; got: boolean }> };
   events: { at: number; text: string }[];
 };
@@ -162,10 +167,32 @@ async function direct(pc: { url: string; key: string }) {
   if (!r.ok) throw new Error(String(r.status));
   return (await r.json()) as Status;
 }
+const DS = 'tiendo:drive-ds';
+// Danh sách phim trên Drive: lấy từ PC khi nối được, không thì đọc file nhỏ PC để trên Drive (diem.json), không thì bản nhớ trong máy.
+export async function driveFiles(s?: Status | null): Promise<DriveFile[]> {
+  if (s?.drive?.files) return s.drive.files;
+  const diem = await AsyncStorage.getItem(DIEM).catch(() => null);
+  if (diem) {
+    try {
+      const r = await timed(`${driveDl(diem)}&t=${Date.now()}`, {}, 6000);
+      const d = r.ok ? ((await r.json()) as { files?: DriveFile[] }) : null;
+      if (d?.files) {
+        AsyncStorage.setItem(DS, JSON.stringify(d.files)).catch(() => {});
+        return d.files;
+      }
+    } catch {}
+  }
+  try {
+    return JSON.parse((await AsyncStorage.getItem(DS)) || '[]');
+  } catch {
+    return [];
+  }
+}
 async function gotPc(pc: { url: string; key: string }, s: Status) {
   known = pc;
   AsyncStorage.setItem(KNOWN, JSON.stringify(pc)).catch(() => {});
   if (s.drive?.diem) AsyncStorage.setItem(DIEM, s.drive.diem).catch(() => {});
+  if (s.drive?.files) AsyncStorage.setItem(DS, JSON.stringify(s.drive.files)).catch(() => {});
   void flushQueue(pc);
 }
 export async function loadStatus(repo: string, token: string): Promise<{ s: Status; c: Conn }> {

@@ -88,6 +88,29 @@ export function TienDo({ onBack }: { onBack: () => void }) {
 
   // Tự lưu video mới vào Ảnh (Cài đặt). Chỉ khi nối thẳng PC (bản gốc), mỗi video một lần.
   // 4.7.1 anh dặn: phim xong thì luôn tự tải về, kể cả lúc PC tắt (bản gốc trên Google Drive).
+  // 4.7.2: tải một video về Ảnh (nút Tải về ở mục Google Drive)
+  const saveVid = async (v: Video) => {
+    if (saving.current) return setSent('Đang tải một video khác, chờ chút rồi bấm lại.');
+    saving.current = true;
+    setSent(`Đang tải ${v.name}…`);
+    const dest = `${FS.cacheDirectory}${v.name.replace(/[^\w.-]+/g, '_')}`;
+    try {
+      if (!(await Photos.requestPermissionsAsync(true)).granted) return setSent('Chưa cho app lưu vào Ảnh.');
+      const src = videoSource({ repo, token: token ?? '', pc: null }, v);
+      if (!src) return;
+      const r = await FS.createDownloadResumable(src.uri, dest, { headers: src.headers }).downloadAsync();
+      if (r?.status === 200) {
+        await Photos.saveToLibraryAsync(r.uri);
+        setSent(`Đã lưu ${v.name} vào Ảnh.`);
+      } else setSent(`Chưa tải được ${v.name}${r ? ` (mã ${r.status})` : ''}, bấm lại để thử.`);
+    } catch {
+      setSent(`Mất mạng giữa chừng, chưa tải xong ${v.name}. Bấm lại để thử.`);
+    } finally {
+      FS.deleteAsync(dest, { idempotent: true }).catch(() => {});
+      saving.current = false;
+    }
+  };
+
   const autoSave = async (st: Status, c: Conn) => {
     const p = getPrefs();
     if (saving.current) return;
@@ -115,13 +138,13 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   };
 
   const refresh = useCallback(async (pull = false) => {
-    if (!token) return;
+    if (token === undefined) return; // 4.7.2: không có mã GitHub vẫn nối thẳng PC / tìm PC qua Drive
     // không nối thẳng được PC thì chỉ hỏi GitHub 10 giây một lần
     if (!pull && !conn?.pc && Date.now() - lastGh.current < POLL_GH - 500) return;
     lastGh.current = Date.now();
     if (pull) setBusy(true);
     try {
-      const { s, c } = await loadStatus(repo, token);
+      const { s, c } = await loadStatus(repo, token ?? '');
       const p = getPrefs();
       if (p.video === 'nhe') c.light = true;
       else if (p.video === 'nhe4g') c.light = await Network.getNetworkStateAsync().then((n) => n.type === Network.NetworkStateType.CELLULAR).catch(() => false);
@@ -144,7 +167,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   }, [token, repo, conn?.pc]);
 
   useEffect(() => {
-    if (!token) return;
+    if (token === undefined) return;
     refresh();
     const t = setInterval(() => AppState.currentState === 'active' && refresh(), POLL);
     const sub = AppState.addEventListener('change', (a) => a === 'active' && ((lastLive.current = 0), refresh(true)));
@@ -336,7 +359,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   return (
     <Scale.Provider value={scale}>
     <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top }}>
-      {token === undefined ? null : !token || !conn ? (
+      {token === undefined ? null : !conn ? (
         <View style={{ flex: 1 }}>
           <View style={s.top}>
             <TiviBack onBack={onBack} />
@@ -345,7 +368,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
               <Text style={{ color: C.grey, fontSize: 20 }}>⚙︎</Text>
             </Press>
           </View>
-          {!token ? <Empty icon="🔑" title="Chưa có mã GitHub" text="Bấm ⚙︎ ở góc trên để dán mã." /> : err ? <Empty icon="⚠️" title="Chưa nối được" text={err} /> : <ActivityIndicator color={C.grey} style={{ marginTop: 40 }} />}
+          {err ? <Empty icon="⚠️" title="Chưa nối được" text={err} /> : <ActivityIndicator color={C.grey} style={{ marginTop: 40 }} />}
         </View>
       ) : (
         FilmsView()
@@ -360,6 +383,9 @@ export function TienDo({ onBack }: { onBack: () => void }) {
         hw={st?.pc ? [st.pc.gpu && `GPU ${st.pc.gpu.use}% ${st.pc.gpu.temp}°C`, st.pc.gpu && `VRAM ${Math.round(st.pc.gpu.mem / 1024)}/${Math.round(st.pc.gpu.memTotal / 1024)}G`, st.pc.cpu != null && `CPU ${st.pc.cpu}%`, st.pc.ram && `RAM ${st.pc.ram[0]}/${st.pc.ram[1]}G`, st.pc.blender ? `${st.pc.blender} Blender` : '', st.pc.diskFreeGB != null && `ổ ${Math.round(st.pc.diskFreeGB)}G`].filter(Boolean).join(' · ') : ''}
         videos={(st?.films ?? []).flatMap((f) => f.videos ?? []).map((v) => `${v.p}|${v.at}`)}
         close={() => setSetup(false)}
+        status={st}
+        onPlay={(v) => (setSetup(false), setTimeout(() => setVid(v), 450))}
+        onSave={saveVid}
         save={async (t, r) => {
           await setRepo(r);
           setRep(r || DEF_REPO);
@@ -494,7 +520,7 @@ function FilmCard({ f, w, conn, st, open, play, cmd, font, onLuong, sec, setSec,
       <View style={[s.card, G.card, { gap: 10 }]}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
           <View style={{ flex: 1 }}>
-            <Text style={s.h2} numberOfLines={1}>{done >= 10 ? 'Đã xong phim' : `Đã xong ${done} bước`}</Text>
+            <Text style={s.h2} numberOfLines={1}>{f.sua ? 'Đang sửa lại' : done >= 10 ? 'Đã xong phim' : `Đã xong ${done} bước`}</Text>
             <Text style={s.meta}>{done >= 10 ? `Ghi sổ lần cuối ${ago(f.updated)}` : f.run ? `Ghi sổ lần cuối ${ago(f.updated)}` : doing ? `${f.redo ? 'Làm lại · ' : ''}${doing.state === 'doing' ? 'Đang' : 'Tiếp theo'}: ${doing.n}. ${doing.name}` : ''}</Text>
           </View>
           <View style={s.big}>
@@ -504,6 +530,7 @@ function FilmCard({ f, w, conn, st, open, play, cmd, font, onLuong, sec, setSec,
         <View style={s.bar}><View style={{ width: `${done * 10}%`, height: '100%', backgroundColor: C.accent, borderRadius: 3 }} /></View>
         {!!eta && <Text style={{ fontSize: 13, color: C.text }}>{`⏱ Cả phim ${eta}, chưa tính lúc chờ duyệt`}</Text>}
       </View>
+      {!!f.sua && <SuaLai f={f} play={play} />}
       {wait && <GateBox f={f} g={wait} w={w} conn={conn} open={open} cmd={cmd} play={play} />}
       {!!st.tuDuyet && done < 10 && <TuDuyet v={st.tuDuyet} cmd={cmd} />}
       <TuMoPhim film={f.id} tu={st.tu} cmd={cmd} />
@@ -541,6 +568,28 @@ function FilmCard({ f, w, conn, st, open, play, cmd, font, onLuong, sec, setSec,
           })}
           {!f.videos?.length && !f.hinh?.length && !f.images.length && <Empty icon="🎞️" title="Chưa có ảnh, video" text="Ảnh duyệt và video xuất ra thư mục final sẽ tự hiện ở đây." />}
         </View>
+      )}
+    </View>
+  );
+}
+
+// 4.7.2 anh dặn: phim đã xong mà mở ra sửa thì hiện "Đang sửa lại", sửa cảnh nào, việc gì; bản xong trước vẫn xem được, có bản mới thì tự về "Đã xong phim".
+function SuaLai({ f, play }: { f: Film; play: (v: Video) => void }) {
+  const x = f.sua!;
+  const ban = (f.videos ?? []).find((v) => v.name === x.ban);
+  return (
+    <View style={[s.card, G.card, { gap: 8, borderColor: AM, borderWidth: 1 }]}>
+      <Text style={{ color: AM, fontSize: 15, fontWeight: '800' }}>{`✎ Đang sửa lại từ ${clock(x.since)}`}</Text>
+      <Text style={{ color: C.text, fontSize: 15 }}>{`${x.chay ? 'PC đang: ' : 'Đã sửa, chưa xuất bản mới: '}${x.viec}${x.canh.length ? ` · cảnh ${x.canh.join(', ')}` : ''}`}</Text>
+      {!!x.n && <Text style={s.meta}>{`${x.n} ảnh, nháp mới sau bản xong`}</Text>}
+      {ban && (
+        <Press label={`Xem bản xong trước ${ban.name}`} onPress={() => (tap(), play(ban))} style={[s.vrow, G.pill]}>
+          <View style={[s.play, { backgroundColor: C.accent }]}><Text style={{ fontSize: 16, color: '#000' }}>▶</Text></View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: C.text, fontSize: 15, fontWeight: '600' }} numberOfLines={1}>Bản xong trước</Text>
+            <Text style={s.meta} numberOfLines={1}>{`${ban.name} · ${clock(x.banAt)}`}</Text>
+          </View>
+        </Press>
       )}
     </View>
   );

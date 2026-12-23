@@ -14,6 +14,7 @@ import { checkPlan, forgetAll } from './api';
 import { clearVtvgo, loadPair, onSession, type Pair, READ_SESSION, restoreScript, useVtvgo, vtvgoLog, vtvgoPage } from './vtvgo';
 import { backupCookies, keepCookies } from './cookiekeep';
 import { G, useGlass } from './glass';
+import { AcctSheet, type AcctSite } from './AcctWeb';
 import { clearErrors, ErrRow, readErrors } from './errlog';
 
 const GREY = '#8a8f94';
@@ -178,6 +179,7 @@ function Main({ close, bottom, onSort, onLinks, onAcct, onView, onVtv }: { close
   const rec = useRec();
   const [temp, setTemp] = useState(tempInfo);
   const [album, setAlbum] = useState(p.album);
+  const [web, setWeb] = useState<AcctSite | null>(null); // 4.7.2: Tài khoản TV360 / YouTube
   const free = freeGB();
   useEffect(() => setTemp(tempInfo()), [!rec]);
   const saveAlbum = () => {
@@ -222,6 +224,7 @@ function Main({ close, bottom, onSort, onLinks, onAcct, onView, onVtv }: { close
   const linkSub = chk.run ? `Đang dò ${chk.done}/${marks.length}` : chk.at ? `${hm(chk.at)} · ${good}/${marks.length} tốt` : 'Dò mọi kênh, tự sửa link lỗi';
   return (
     <View style={{ flex: 1 }}>
+      <AcctSheet site={web} close={() => setWeb(null)} />
       <Head title="Cài đặt" back="Đóng cài đặt" close={close} />
       <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: bottom + 24 }}>
         <Group title="Phát">
@@ -241,6 +244,8 @@ function Main({ close, bottom, onSort, onLinks, onAcct, onView, onVtv }: { close
           <Row icon="grip" tint={TINT.green} title="Đài địa phương" sub={`Sắp xếp, ẩn${gone ? ` · ${gone} đang ẩn` : ''}`} label="Sắp xếp và xóa đài" onPress={onSort} />
           <Row icon="link" tint={TINT.green} title="Sửa link" sub={linkSub} label="Kiểm tra và sửa link" onPress={onLinks} />
           <Row icon="user" tint={TINT.blue} title="Tài khoản VTVgo" sub={vg.token ? (vg.exp > Date.now() ? 'Đã liên kết · VTV 1080p' : 'Phiên hết hạn, mở để đăng nhập lại') : 'Gói VTV GO PLUS: VTV lên 1080p'} label="Tài khoản VTVgo" onPress={onAcct} />
+          <Row icon="user" tint={TINT.red} title="Tài khoản TV360" sub={p.acct360 ? 'Đã đăng nhập · thẻ TV360 vào xem luôn' : 'Đăng nhập một lần, app nhớ'} label="Tài khoản TV360" onPress={() => setWeb('tv360')} />
+          <Row icon="user" tint={TINT.red} title="Tài khoản YouTube" sub={p.acctYt ? 'Đã đăng nhập · thẻ YouTube vào xem luôn' : 'Đăng nhập Google một lần, app nhớ'} label="Tài khoản YouTube" onPress={() => setWeb('yt')} />
           <Row icon="source" tint={TINT.red} title="Nguồn phát VTV" sub={p.vtv === 'tv360' ? 'Kênh bị khóa tự về VTVgo' : 'VTVgo, theo tài khoản của bạn'} right={<Seg label="Nguồn phát VTV" k="vtv" items={[['vtvgo', 'VTVgo'], ['tv360', 'TV360']]} after={onVtv} />} />
           <Row icon="source" tint={TINT.red} title="Nguồn phát HTV" sub={p.htv === 'tv360' ? 'TV360 1080p, lỗi thì tự về nguồn đài' : 'Nguồn của đài HTV'} right={<Seg label="Nguồn phát HTV" k="htv" items={[['goc', 'HTV'], ['tv360', 'TV360']]} after={onVtv} />} />
         </Group>

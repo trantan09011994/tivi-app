@@ -161,11 +161,11 @@ patch('react-native-webview', 'RNCWebViewImpl.m', [
       WKWebsiteDataStore *xtStore = [WKWebsiteDataStore dataStoreForIdentifier:[[NSUUID alloc] initWithUUIDString:@"6F1C2B9E-3D4A-4C5B-9E8F-7A6B5C4D3E21"]];
       wkWebViewConfig.websiteDataStore = xtStore;
       // 4.7.1: giữ đăng nhập TV360 như VTVgo. iOS bỏ cookie "phiên" (không ghi hạn) khi tắt hẳn app, nên mỗi lần mở
-      // WebView của kho này và mỗi lần app vào nền, cookie phiên của tv360.vn được ghi lại với hạn 30 ngày.
+      // WebView của kho này và mỗi lần app vào nền, cookie phiên của tv360.vn (4.7.2: và claude.ai) được ghi lại với hạn 30 ngày.
       void (^xtKeep)(void) = ^{
         [xtStore.httpCookieStore getAllCookies:^(NSArray<NSHTTPCookie *> *xtAll) {
           for (NSHTTPCookie *xtC in xtAll) {
-            if (xtC.expiresDate || ![xtC.domain hasSuffix:@"tv360.vn"]) continue;
+            if (xtC.expiresDate || !([xtC.domain hasSuffix:@"tv360.vn"] || [xtC.domain hasSuffix:@"claude.ai"])) continue;
             NSMutableDictionary *xtP = [xtC.properties mutableCopy];
             xtP[NSHTTPCookieExpires] = [NSDate dateWithTimeIntervalSinceNow:30 * 86400];
             [xtP removeObjectForKey:NSHTTPCookieDiscard];
@@ -253,3 +253,46 @@ patch('expo-quick-actions', 'AppDelegate.swift', [
     '    if initialAction == nil {\n      initialAction = shortcutItem\n    }\n    NotificationCenter.default.post(name: Notification.Name(onQuickAction), object: shortcutItem)\n',
   ],
 ]);
+
+// 4.7.2: đăng nhập Claude không xong ở bước cuối. Nút "Continue with Google" của claude.ai mở cửa sổ phụ (accounts.google.com)
+// rồi trả kết quả về trang mẹ qua window.opener. react-native-webview không có cửa sổ phụ: nạp trang Google đè lên trang mẹ,
+// mất trang mẹ nên kết quả không về được. WebView có dấu "XTPop" (thẻ Chat, Đăng nhập Claude) giờ mở cửa sổ phụ thật
+// (WKWebView con dùng đúng cấu hình iOS đưa, cùng kho đăng nhập), nằm đè lên trang; trang tự đóng là cửa sổ phụ biến mất.
+patch('react-native-webview', 'RNCWebViewImpl.m', [
+  [
+    '{\n  if (!navigationAction.targetFrame.isMainFrame) {\n    NSURL *url = navigationAction.request.URL;\n',
+    `{
+  if (!_onOpenWindow && _applicationNameForUserAgent && [_applicationNameForUserAgent containsString:@"XTPop"]) {
+    WKWebView *xtPop = [[WKWebView alloc] initWithFrame:webView.bounds configuration:configuration];
+    xtPop.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    xtPop.UIDelegate = self;
+    xtPop.allowsBackForwardNavigationGestures = YES;
+    [webView addSubview:xtPop];
+    UIButton *xtX = [UIButton buttonWithType:UIButtonTypeSystem];
+    [xtX setTitle:@"Đóng" forState:UIControlStateNormal];
+    xtX.titleLabel.font = [UIFont boldSystemFontOfSize:15];
+    xtX.tintColor = UIColor.whiteColor;
+    xtX.backgroundColor = [UIColor colorWithWhite:0.1 alpha:0.75];
+    xtX.layer.cornerRadius = 17;
+    xtX.frame = CGRectMake(webView.bounds.size.width - 80, webView.bounds.size.height - 60, 68, 34);
+    xtX.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleTopMargin;
+    __weak WKWebView *xtWeak = xtPop;
+    [xtX addAction:[UIAction actionWithHandler:^(__kindof UIAction *xtA) { [xtWeak removeFromSuperview]; }] forControlEvents:UIControlEventTouchUpInside];
+    [xtPop addSubview:xtX];
+    return xtPop;
+  }
+  if (!navigationAction.targetFrame.isMainFrame) {
+    NSURL *url = navigationAction.request.URL;
+`,
+  ],
+  [
+    '/**\n * Enables file input on macos',
+    `- (void)webViewDidClose:(WKWebView *)webView
+{
+  if (webView != _webView) [webView removeFromSuperview];
+}
+
+/**
+ * Enables file input on macos`,
+  ],
+], 'apple');

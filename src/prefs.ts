@@ -14,6 +14,8 @@ export type Prefs = {
   album: string;
   vtv: 'vtvgo' | 'tv360'; // nguồn phát kênh VTV; TV360 không mở được thì tự về VTVgo
   htv: 'goc' | 'tv360'; // 4.7.1: nguồn phát kênh HTV; TV360 không mở được thì tự về nguồn của đài
+  acct360?: boolean; // 4.7.2: trang TV360 báo đã đăng nhập (Cài đặt > Tài khoản TV360)
+  acctYt?: boolean; // 4.7.2: trang YouTube báo đã đăng nhập
   turn: boolean; // xoay máy thì màn hình xoay theo
   low: 1 | 2 | 5; // còn ít hơn bấy nhiêu GB thì cảnh báo
   glass: boolean; // chủ đề iOS 26: kính tối

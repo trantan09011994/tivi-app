@@ -17,7 +17,8 @@ import { s } from './TienDo';
 // - Trang chat nào anh mở lần cuối thì lần sau mở thẳng trang đó.
 const HOME = 'https://claude.ai/projects';
 export const LOGIN = 'https://claude.ai/login';
-const UA = 'XTWeb Version/17.7 Mobile/15E148 Safari/604.1';
+// 4.7.2: XTPop = cho trang mở cửa sổ phụ thật (đăng nhập Google, Apple của claude.ai), xem scripts/patch-native.js
+const UA = 'XTWeb XTPop Version/17.7 Mobile/15E148 Safari/604.1';
 const CHI_CHU = `(function(){
   var css = document.createElement('style');
   css.textContent = 'input[type=file]{display:none!important}';

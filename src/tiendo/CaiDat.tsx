@@ -4,7 +4,8 @@ import { C } from '../apps/kit';
 import { G } from '../glass';
 import { Press, tap } from '../ui';
 import { basePx, Text } from './fs';
-import { checkConn, type Conn, DEF_REPO, type Prefs, setPrefs, usePrefs } from './api';
+import { checkConn, type Conn, DEF_REPO, driveFiles, type DriveFile, type Prefs, setPrefs, type Status, usePrefs, type Video } from './api';
+import { ago } from './TienDo';
 import { buzz } from './rung';
 import { ChatClaude } from './ChatClaude';
 import { s } from './TienDo';
@@ -58,9 +59,11 @@ function Line({ t, v, first, open, dot, onPress }: { t: string; v?: string; firs
   );
 }
 
-export function Settings({ shown, repo, token, conn, videos, hw, close, save }: {
+export function Settings({ shown, repo, token, conn, videos, hw, close, save, status, onPlay, onSave }: {
   shown: boolean; repo: string; token: string; conn: Conn | null; videos: string[]; hw?: string; close: () => void; save: (token: string | null, repo: string) => Promise<void>;
+  status?: Status | null; onPlay?: (v: Video) => void; onSave?: (v: Video) => void;
 }) {
+  const [ds, setDs] = useState<DriveFile[] | null>(null); // 4.7.2: phim trên Google Drive
   const p = usePrefs();
   const [t, setT] = useState('');
   const [dn, setDn] = useState(false); // 4.7.1: trang đăng nhập Claude cho thẻ Chat
@@ -78,6 +81,7 @@ export function Settings({ shown, repo, token, conn, videos, hw, close, save }: 
     setMsg('');
     setChk(null);
     load();
+    driveFiles(status).then(setDs).catch(() => setDs([]));
   }, [shown]);
   const test = async () => {
     setChk('dang');
@@ -99,23 +103,8 @@ export function Settings({ shown, repo, token, conn, videos, hw, close, save }: 
           <Head t="TÀI KHOẢN" />
           <View style={[s.card, G.card, { paddingVertical: 2 }]}>
             <Line t="Đăng nhập Claude" v="mở trang" first onPress={() => (tap(), setDn(true))} />
-            <Line t="Mã GitHub" v={token ? 'đã lưu' : 'chưa có'} open={mo === 'gh'} onPress={() => xo('gh')} />
-            {mo === 'gh' && (
-              <View style={{ gap: 8, paddingBottom: 12 }}>
-                <TextInput value={t} onChangeText={setT} placeholder={token ? 'Đã lưu mã · dán mã mới để thay' : 'github_pat_...'} placeholderTextColor={C.dim} autoCapitalize="none" autoCorrect={false} secureTextEntry style={s.input} />
-                <TextInput value={r} onChangeText={setR} placeholder={DEF_REPO} placeholderTextColor={C.dim} autoCapitalize="none" autoCorrect={false} style={s.input} />
-                <View style={{ flexDirection: 'row', gap: 10 }}>
-                  <Press label="Lưu mã" onPress={() => save(t.trim() ? t : null, r).then(() => setMsg('Đã lưu.'))} style={[s.btn, { backgroundColor: C.accent, flex: 1 }]}>
-                    <Text style={{ color: '#000', fontWeight: '800', fontSize: 15 }}>Lưu</Text>
-                  </Press>
-                  <Press label="Xóa mã" onPress={() => Alert.alert('Xóa mã GitHub khỏi máy?', 'App sẽ không xem được tiến độ cho tới khi dán mã mới.', [{ text: 'Thôi', style: 'cancel' }, { text: 'Xóa', style: 'destructive', onPress: () => save('', r).then(() => setMsg('Đã xóa mã.')) }])} style={[s.btn, G.pill, { flex: 1 }]}>
-                    <Text style={{ color: C.red, fontWeight: '700', fontSize: 15 }}>Xóa mã</Text>
-                  </Press>
-                </View>
-              </View>
-            )}
           </View>
-          <Hint t="Đăng nhập Claude một lần, app giữ trong máy, không tự thoát." />
+          <Hint t="Đăng nhập Claude một lần (cả Google, Apple, email), dùng chung cho thẻ Chat. App giữ trong máy, không tự thoát." />
 
           <Head t="THÔNG BÁO" />
           <View style={[s.card, G.card, { paddingVertical: 2 }]}>
@@ -148,6 +137,41 @@ export function Settings({ shown, repo, token, conn, videos, hw, close, save }: 
             )}
           </View>
 
+          {/* 4.7.2 anh hỏi: Drive nằm đâu. Phim xong PC đưa lên Google Drive, PC tắt vẫn xem, tải được */}
+          <Head t="GOOGLE DRIVE" />
+          <View style={[s.card, G.card, { paddingVertical: 2 }]}>
+            {(() => {
+              const d = status?.drive;
+              const gb = (b: number) => `${(b / 2 ** 30).toFixed(1).replace('.', ',')} GB`;
+              return (
+                <View style={[st.row, { flexDirection: 'column', alignItems: 'flex-start', gap: 2 }]}>
+                  <Text style={{ color: C.text, fontSize: 16 }}>{`Thư mục "Tien do phim" · ${ds?.length ?? d?.n ?? 0} phim`}</Text>
+                  {!!d?.total && <Text style={s.meta}>{`Drive đã dùng ${gb(d.used ?? 0)} / ${gb(d.total)} · tới 80% PC tự xóa phim cũ nhất trong thư mục này`}</Text>}
+                  {!!d?.loi && <Text style={[s.meta, { color: C.red }]}>{d.loi}</Text>}
+                </View>
+              );
+            })()}
+            {ds === null && <ActivityIndicator color={C.grey} style={{ marginVertical: 10 }} />}
+            {(ds ?? []).map((f) => {
+              const v: Video = { name: f.name, p: f.url, at: f.mtime, size: f.size, f: null, drive: f.url };
+              return (
+                <View key={f.name} style={[st.row, s.sep, { gap: 10 }]}>
+                  <Press label={`Xem ${f.name}`} onPress={() => (tap(), onPlay?.(v))} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <Text style={{ color: C.accent, fontSize: 18 }}>▶</Text>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ color: C.text, fontSize: 15 }} numberOfLines={1}>{f.name.replace(/^us_/, '').replace(/_share\.mp4$/, '')}</Text>
+                      <Text style={s.meta}>{`${Math.round(f.size / 2 ** 20)} MB · lên Drive ${ago(f.at)}`}</Text>
+                    </View>
+                  </Press>
+                  <Press label={`Tải ${f.name} về Ảnh`} onPress={() => (tap(), onSave?.(v))} style={[st.mini, G.pill]}>
+                    <Text style={{ color: C.text, fontSize: 13, fontWeight: '700' }}>Tải về</Text>
+                  </Press>
+                </View>
+              );
+            })}
+            {ds?.length === 0 && <Text style={[s.meta, { paddingVertical: 10 }]}>Chưa có phim nào trên Drive. Phim xong PC tự đưa lên.</Text>}
+          </View>
+
           <Head t="MÁY PC" />
           <View style={[s.card, G.card, { paddingVertical: 2 }]}>
             <Line
@@ -177,6 +201,7 @@ export function Settings({ shown, repo, token, conn, videos, hw, close, save }: 
 const st = StyleSheet.create({
   step: { width: 54, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.1)' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 46, paddingVertical: 6 },
+  mini: { paddingHorizontal: 12, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   sub: { color: C.grey, fontSize: 13, marginLeft: 4, marginTop: 4 },
   small: { paddingHorizontal: 8, minHeight: 34, justifyContent: 'center' },
 });
