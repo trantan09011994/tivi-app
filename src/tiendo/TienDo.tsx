@@ -56,6 +56,12 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   const insets = useSafeAreaInsets();
   // 4.5.3: Luồng là một trang riêng toàn màn hình, chỉ có nút Trở về
   const [luong, setLuong] = useState<string | null>(null);
+  // 4.7.4: dựng sẵn trang chat ẩn sau 1,5 giây để bấm Chat là hiện liền
+  const [chatOn, setChatOn] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setChatOn(true), 1500);
+    return () => clearTimeout(t);
+  }, []);
   const { width } = useWindowDimensions();
   const [token, setTok] = useState<string | null | undefined>(undefined);
   const [repo, setRep] = useState(DEF_REPO);
@@ -300,8 +306,9 @@ export function TienDo({ onBack }: { onBack: () => void }) {
             })}
             <View style={[s.strip, G.pill, { flexDirection: 'column', alignItems: 'stretch', gap: 5 }]}>
               <Text style={[s.meta, { fontSize: 12 }]} numberOfLines={2}>
-                {[st.pc.gpu && `GPU ${st.pc.gpu.use}% ${st.pc.gpu.temp}°C`, st.pc.gpu && `VRAM ${Math.round(st.pc.gpu.mem / 1024)}/${Math.round(st.pc.gpu.memTotal / 1024)}G`, st.pc.cpu != null && `CPU ${st.pc.cpu}%`, st.pc.ram && `RAM ${st.pc.ram[0]}/${st.pc.ram[1]}G`, st.pc.blender ? `${st.pc.blender} Blender` : '', st.pc.diskFreeGB != null && `ổ ${Math.round(st.pc.diskFreeGB)}G`].filter(Boolean).join(' · ') || 'PC'}
+                {[st.pc.gpu && `GPU ${st.pc.gpu.use}% ${st.pc.gpu.temp}°C`, st.pc.gpu && `VRAM ${Math.round(st.pc.gpu.mem / 1024)}/${Math.round(st.pc.gpu.memTotal / 1024)}G`, st.pc.cpu != null && `CPU ${st.pc.cpu}%`, st.pc.ram && `RAM ${st.pc.ram[0]}/${st.pc.ram[1]}G`, st.pc.blender ? `${st.pc.blender} Blender` : ''].filter(Boolean).join(' · ') || 'PC'}
               </Text>
+              {st.pc.diskFreeGB != null && <OCung free={st.pc.diskFreeGB} total={st.pc.diskTotalGB} cmd={cmd} />}
             </View>
             {f && xemCat && (
               <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -395,7 +402,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
           }
         }}
       />
-      {luong === '__chat' && <ChatClaude close={() => setLuong(null)} />}
+      {(chatOn || luong === '__chat') && <ChatClaude hidden={luong !== '__chat'} close={() => setLuong(null)} />}
       {luong && luong !== '__chat' && conn && (() => {
         const lf = (st?.films ?? []).find((x) => x.id === luong);
         return lf ? <Luong f={lf} conn={conn} font={px} close={() => setLuong(null)} open={(list, i) => setGal({ list, i })} play={setVid} /> : null;
@@ -499,17 +506,45 @@ function Empty({ icon, title, text }: { icon: string; title: string; text: strin
   );
 }
 
+// 4.7.4 anh dặn: khu vực CPU thêm mức ổ cứng; ổ dâng cao thì cảnh báo và nhắc phiên làm phim dọn.
+// PC tự nhắc khi ổ E còn dưới 80 GB (mỗi phim 3 giờ một lần); nút Nhắc dọn để anh nhắc ngay. PC không tự xóa gì.
+function OCung({ free, total, cmd }: { free: number; total?: number; cmd: (c: Record<string, unknown>, done: string) => Promise<void> }) {
+  const [gui, setGui] = useState(false);
+  const used = total ? Math.max(0, Math.min(1, 1 - free / total)) : 0;
+  const muc = free < 40 ? 'do' : free < 80 ? 'vang' : 'ok';
+  const mau = muc === 'do' ? C.red : muc === 'vang' ? '#e3b341' : C.accent;
+  return (
+    <View style={{ gap: 5 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Text style={[s.meta, { fontSize: 12 }]}>Ổ E</Text>
+        <View style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}>
+          <View style={{ width: `${Math.round(used * 100)}%`, height: '100%', backgroundColor: mau }} />
+        </View>
+        <Text style={[s.meta, { fontSize: 12, color: muc === 'ok' ? C.grey : mau }]}>{`còn ${Math.round(free)} GB${total ? ` / ${Math.round(total)}` : ''}`}</Text>
+      </View>
+      {muc !== 'ok' && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Text style={{ flex: 1, fontSize: 12.5, color: mau, fontWeight: '600' }}>{muc === 'do' ? 'Ổ sắp đầy, render có thể dừng giữa chừng. Cần dọn ngay: phiên làm phim sẽ gửi danh sách để bạn duyệt.' : 'Ổ đang dâng cao. PC đã nhắc phiên làm phim liệt kê đồ cũ có thể dọn, bạn duyệt rồi mới xóa.'}</Text>
+          <Press label="Nhắc dọn ổ" onPress={() => (tap(), setGui(true), cmd({ type: 'don' }, 'Đã nhắc phiên làm phim dọn ổ.').catch(() => setGui(false)))} style={{ height: 30, paddingHorizontal: 12, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.12)', justifyContent: 'center' }}>
+            <Text style={{ fontSize: 12.5, fontWeight: '700', color: C.text }}>{gui ? 'Đã nhắc' : 'Nhắc dọn'}</Text>
+          </Press>
+        </View>
+      )}
+    </View>
+  );
+}
+
 function FilmCard({ f, w, conn, st, open, play, cmd, font, onLuong, sec, setSec, onPick }: CardProps) {
   const done = f.steps.filter((x) => x.state === 'done').length;
   const doing = f.steps.find((x) => x.state === 'doing') ?? f.steps.find((x) => x.state === 'todo');
   const wait = f.gates.find((g) => g.state === 'cho');
   const last = (f.chat ?? []).slice(-1)[0];
   const tabs: { id: Sec; t: string; n?: number; dot?: boolean }[] = [
+    // 4.7.4: bỏ Luồng (anh không dùng nữa), Chat đứng đầu
+    { id: 'chat', t: 'Chat' },
     { id: 'buoc', t: 'Bước' },
     { id: 'anh', t: 'Ảnh·Video' },
     { id: 'duyet', t: 'Duyệt', n: f.history?.length ?? 0 },
-    { id: 'luong', t: 'Luồng' },
-    { id: 'chat', t: 'Chat' },
   ];
   const eta = f.eta && done < 10 ? `xong khoảng ${clock(f.eta.at)} (còn ${f.eta.min >= 60 ? `${Math.floor(f.eta.min / 60)} giờ ${f.eta.min % 60} phút` : `${f.eta.min} phút`})` : '';
   return (

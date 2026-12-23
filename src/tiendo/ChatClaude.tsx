@@ -8,7 +8,6 @@ import { keepCookies } from '../cookiekeep';
 import { Press, tap } from '../ui';
 import { getPrefs, setPrefs } from './api';
 import { Text } from './fs';
-import { s } from './TienDo';
 
 // 4.7.1: thẻ Chat = trang chat thật của claude.ai (dự án "3D MỚI Làm Phim"), anh nhắn và nhận đúng trong cuộc chat đó.
 // - Đăng nhập một lần (Cài đặt > Đăng nhập Claude); cookie của claude.ai được chép vào Keychain như VTVgo (cookiekeep.ts)
@@ -34,30 +33,32 @@ const CHI_CHU = `(function(){
   HTMLInputElement.prototype.click = function(){ if (this.type === 'file') return; return click.apply(this, arguments); };
   document.addEventListener('paste', function(e){ if (e.clipboardData && e.clipboardData.files && e.clipboardData.files.length) e.preventDefault(); }, true);
   document.addEventListener('drop', function(e){ e.preventDefault(); }, true);
+  // 4.7.4: màu và cỡ chữ gần với app Tiến độ phim (nền đen, thẻ #121314, chữ nhỏ hơn một chút)
+  var mau = document.createElement('style');
+  mau.textContent = ':root,[data-mode=dark],.dark{--bg-000:210 5% 7.5%!important;--bg-100:0 0% 0%!important;--bg-200:210 5% 4%!important;--bg-300:210 5% 9%!important;--bg-400:210 5% 11%!important;--bg-500:210 5% 13%!important}'
+    + 'html,body{background:#000!important;-webkit-text-size-adjust:94%!important}';
+  (document.head || document.documentElement).appendChild(mau);
   new MutationObserver(an).observe(document.documentElement, { childList: true, subtree: true });
   an();
 })(); true;`;
 
-export function ChatClaude({ close, login }: { close: () => void; login?: boolean }) {
+// 4.7.4: anh dặn bỏ tiêu đề, chỉ giữ Trở về và nút tải lại nằm bên trái, trang chat tràn lên trên.
+// Mở nhanh: Tiến độ phim dựng sẵn trang chat ẩn (hidden) ngay khi mở, bấm Chat là hiện liền, không nạp lại.
+export function ChatClaude({ close, login, hidden }: { close: () => void; login?: boolean; hidden?: boolean }) {
   const insets = useSafeAreaInsets();
   const [ready, setReady] = useState(false);
-  const [title] = useState(login ? 'Đăng nhập Claude' : '3D MỚI Làm Phim');
   const [key, setKey] = useState(0);
   const start = useRef(login ? LOGIN : getPrefs().chatUrl || HOME).current;
   // đặt lại cookie đã giữ trước khi mở trang, để khỏi phải đăng nhập lại
   useEffect(() => void keepCookies().finally(() => setReady(true)), []);
   return (
-    <View style={[StyleSheet.absoluteFill, { backgroundColor: C.bg, paddingTop: insets.top, zIndex: 60 }]}>
-      <View style={s.top}>
-        <Press label="Trở về" onPress={() => (tap(), close())} style={s.back2}>
-          <Text style={{ color: C.text, fontSize: 18, fontWeight: '600' }}>‹ Trở về</Text>
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: C.bg, paddingTop: insets.top, zIndex: 60 }, hidden && { display: 'none' }]}>
+      <View style={ct.bar}>
+        <Press label="Trở về" onPress={() => (tap(), close())} style={ct.btn}>
+          <Text style={{ color: C.text, fontSize: 16, fontWeight: '600' }}>{login ? '‹ Xong' : '‹ Trở về'}</Text>
         </Press>
-        <View style={{ flex: 1, alignItems: 'center', minWidth: 0 }}>
-          <Text style={{ color: C.text, fontSize: 17, fontWeight: '800' }} numberOfLines={1}>{title}</Text>
-          <Text style={[s.meta, { fontSize: 12 }]} numberOfLines={1}>claude.ai · chỉ chữ</Text>
-        </View>
-        <Press label="Tải lại" onPress={() => (tap(), setKey((k) => k + 1))} style={[s.back2, { alignItems: 'flex-end' }]}>
-          <Text style={{ color: C.text, fontSize: 20 }}>↻</Text>
+        <Press label="Tải lại trang chat" onPress={() => (tap(), setKey((k) => k + 1))} style={[ct.btn, { minWidth: 40, alignItems: 'center' }]}>
+          <Text style={{ color: C.text, fontSize: 18 }}>↻</Text>
         </Press>
       </View>
       {ready ? (
@@ -91,3 +92,8 @@ export function ChatClaude({ close, login }: { close: () => void; login?: boolea
     </View>
   );
 }
+
+const ct = StyleSheet.create({
+  bar: { height: 36, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10 },
+  btn: { height: 34, minWidth: 44, paddingHorizontal: 8, justifyContent: 'center', borderRadius: 17, backgroundColor: C.card },
+});

@@ -9,6 +9,7 @@ import { CINEMA, INLINE } from './cinema';
 import { is360, isReplay } from './channels';
 import { AdClock, useEngine } from './engine';
 import { SiteFrame, YtFrame } from './YouTube';
+import { MediaCtl } from './MediaCtl';
 import { usePrefs } from './prefs';
 import { G, useGlass } from './glass';
 import { isVod, RecButton, RecChip } from './rec/ui';
@@ -314,8 +315,8 @@ export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull
       ))}
 
       {yt ? (
-        // Xem ngang: nút thu nhỏ nằm ở viền đen bên phải, ngoài hình.
-        wide && <Press label="Thu nhỏ" onPress={onFull} style={[sq, { position: 'absolute', zIndex: 6, right: 16, top: Math.max(insets.top, 12) }]}><Icon name="small" size={20} /></Press>
+        // 4.7.4: YouTube và trang phim dùng lớp nút riêng của app, cùng kiểu kênh tivi (MediaCtl.tsx).
+        <MediaCtl e={e} wide={wide} insets={insets} onFull={onFull} focus={focus} still={still} />
       ) : touch ? (
         // Trang đài đang cần chạm trực tiếp (hỏi tuổi, chưa vào khung phát, quảng cáo phải tự bấm Bỏ qua):
         // vẫn đúng các nút như kênh thường, cùng chỗ cùng kiểu, chỉ bỏ lớp tối và hai mũi tên giữa để không che nút của trang.

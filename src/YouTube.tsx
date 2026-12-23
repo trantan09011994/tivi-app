@@ -5,8 +5,10 @@ import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import type { Channel } from './channels';
 import { type Page, retry360, type useEngine } from './engine';
 import { hasRules, refresh } from './browser/store';
-import { FRAME_JS, HUSH_ALL, NOISE_JS, Picker, pickJs, Site, siteChannel, siteOf, stay } from './sites';
-import { Icon, Press, Text } from './ui';
+import { FRAME_JS, GON_360, HUSH_ALL, NOISE_JS, Picker, pickJs, Site, siteChannel, siteOf, stay } from './sites';
+import { setPrefs, usePrefs } from './prefs';
+import { Icon, Press, tap, Text } from './ui';
+import { setCtl } from './ctl';
 import { DARK_JS, HUSH_JS, keepPos, onOpen, openInTab, PICK_JS, setTitle, YT_BASE, ytChannel, ytHtml, ytId } from './yt';
 
 const root = (u: string) => (u.split('/')[2] ?? '').split(':')[0].split('.').slice(-2).join('.');
@@ -37,6 +39,7 @@ export function SiteFrame({ e, p, bind }: { e: ReturnType<typeof useEngine>; p: 
         }}
         onMessage={(m: WebViewMessageEvent) => {
           const t = m.nativeEvent.data;
+          if (t.startsWith('ctl:')) return setCtl(p.key, t.slice(4));
           if (t.startsWith('ytten:')) return setTitle(p.ch.id, t.slice(6).replace(/\s*\|\s*(VieON|WeTV|TV360|TED Talk)\s*$/i, '').replace(/ on Vimeo$/, ''));
           if (t.startsWith('tai:')) return void (last.current = t.slice(4));
           if (t === 'tx:co') return setNone(false);
@@ -74,6 +77,7 @@ export function YtFrame({ e, p, wide, bind }: { e: ReturnType<typeof useEngine>;
     if (ready.current) turnTo(wide);
   }, [wide]);
   const says = (m: string) => {
+    if (m.startsWith('ctl:')) return setCtl(p.key, m.slice(4));
     if (m.startsWith('yt:')) return setErr(''), keepPos(id, Number(m.slice(3)) || 0);
     if (m.startsWith('ytten:')) return setTitle(p.ch.id, m.slice(6));
     if (m.startsWith('yterr:')) return setErr(m === 'yterr:mang' ? 'mang' : 'chan'), e.pageSays(p.key, 'cinema');
@@ -129,7 +133,7 @@ const KEY = 'yt.cung';
 export const YouTubeTab = memo(function YouTubeTab({ show, bottom, dual, onPlay, onNoise, onShow, only }: { only?: string; show: boolean; bottom: number; dual: boolean; onNoise: (on: boolean) => void; onShow: () => void; onPlay: (c: Channel, both: boolean) => void }) {
   const [ever, setEver] = useState(false);
   const [back, setBack] = useState(false);
-  const [both, setBoth] = useState(false);
+  const both = !!usePrefs().ytCung;
   const [bad, setBad] = useState(false);
   const web = useRef<WebView<object>>(null);
   // 4.6.7: trang khác (VieON, iQIYI, TED…) mở trong thẻ này; YouTube vẫn giữ nguyên bên dưới.
@@ -151,7 +155,8 @@ export const YouTubeTab = memo(function YouTubeTab({ show, bottom, dual, onPlay,
   };
   const goBack = () => (choose ? setChoose(false) : site ? (siteBack ? other.current?.goBack() : only ? undefined : pickSite(null)) : web.current?.goBack());
   const canBack = only ? siteBack : choose || !!site || back;
-  useEffect(() => void AsyncStorage.getItem(KEY).then((v) => setBoth(v === '1')).catch(() => {}), []);
+  // 4.7.4: "Cùng tivi" chuyển vào Cài đặt; lần đầu chép lựa chọn cũ sang.
+  useEffect(() => void AsyncStorage.getItem(KEY).then((v) => { if (v === '1') setPrefs({ ytCung: true }), void AsyncStorage.removeItem(KEY); }).catch(() => {}), []);
   useEffect(() => {
     if (!show || ever) return;
     if (only) return setEver(true); // thẻ một trang không dùng bộ lọc
@@ -178,22 +183,9 @@ export const YouTubeTab = memo(function YouTubeTab({ show, bottom, dual, onPlay,
     return () => h.remove();
   }, [show, canBack, choose, site, siteBack]);
   return (
-    <View style={{ flex: 1, paddingTop: 8, paddingBottom: bottom }}>
-      <View style={st.row}>
-        <Press label="Trang trước" onPress={goBack} style={[st.sq, !canBack && { opacity: 0.35 }]}><Icon name="prev" size={18} /></Press>
-        {!only && <Press label="Chọn trang xem" onPress={() => (choose || hush(), setChoose(!choose))} style={st.pill}><Text style={st.pillT}>{site?.name ?? 'YouTube'}  ▾</Text></Press>}
-        <Press label={`Trang chủ ${site?.name ?? 'YouTube'}`} onPress={() => (setChoose(false), site ? (setSiteBad(false), setAt(''), setN(n + 1)) : web.current?.injectJavaScript(`location.href='https://m.youtube.com/';true;`))} style={st.pill}><Text style={st.pillT}>Trang chủ</Text></Press>
-        <View style={{ flex: 1 }} />
-        {!dual && (!site || !!site.play) && !choose && (
-          <Press
-            label={both ? 'Đang bật xem cùng tivi' : 'Đang tắt xem cùng tivi'}
-            onPress={() => (setBoth(!both), void AsyncStorage.setItem(KEY, both ? '0' : '1').catch(() => {}))}
-            style={[st.pill, both && { backgroundColor: 'rgba(108,196,155,0.28)', borderColor: 'rgba(108,196,155,0.7)' }]}>
-            <Icon name="two" size={16} />
-            <Text style={st.pillT}>Cùng tivi</Text>
-          </Press>
-        )}
-      </View>
+    // 4.7.4: bỏ hàng nút (Trang trước, YouTube ▾, Trang chủ, Cùng tivi): trang vào thẳng như VTVgo+. Lùi trang bằng
+    // vuốt từ mép trái; trang khác và "Xem cùng tivi" chuyển vào Cài đặt.
+    <View style={{ flex: 1, paddingTop: 6, paddingBottom: bottom }}>
       <View style={{ flex: 1 }}>
       {ever && !only && !bad && (
         <WebView
@@ -201,6 +193,7 @@ export const YouTubeTab = memo(function YouTubeTab({ show, bottom, dual, onPlay,
           source={{ uri: 'https://m.youtube.com/' }}
           applicationNameForUserAgent="XTWeb XTNoAds Mobile/15E148 Safari/604.1"
           injectedJavaScriptBeforeContentLoaded={DARK_JS + PICK_JS}
+          allowsBackForwardNavigationGestures
           onMessage={(m: WebViewMessageEvent) => {
             try {
               const v = JSON.parse(m.nativeEvent.data) as { yt?: string; title?: string; list?: string; keu?: boolean };
@@ -237,7 +230,8 @@ export const YouTubeTab = memo(function YouTubeTab({ show, bottom, dual, onPlay,
               ref={other}
               source={{ uri: at || site.url }}
               applicationNameForUserAgent="XTWeb Version/17.7 Mobile/15E148 Safari/604.1"
-              injectedJavaScriptBeforeContentLoaded={NOISE_JS + pickJs(site)}
+              injectedJavaScriptBeforeContentLoaded={NOISE_JS + pickJs(site) + (site.id === 'tv360' ? GON_360 : '')}
+              allowsBackForwardNavigationGestures
               injectedJavaScriptBeforeContentLoadedForMainFrameOnly={false}
               onMessage={(m: WebViewMessageEvent) => {
                 try {
@@ -260,6 +254,11 @@ export const YouTubeTab = memo(function YouTubeTab({ show, bottom, dual, onPlay,
         </View>
       )}
       {choose && <Picker now={site?.id ?? 'yt'} bottom={0} onPick={pickSite} />}
+      {site && !only && (
+        <View pointerEvents="box-none" style={{ position: 'absolute', left: 10, bottom: 10, flexDirection: 'row', gap: 8 }}>
+          <Press label="Về YouTube" onPress={() => (tap(), pickSite(null))} style={[st.pill, st.float]}><Text style={st.pillT}>‹ YouTube</Text></Press>
+        </View>
+      )}
       </View>
     </View>
   );
@@ -270,4 +269,5 @@ const st = StyleSheet.create({
   sq: { width: 34, height: 32, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.1)' },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 32, paddingHorizontal: 12, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   pillT: { fontSize: 13.5, fontWeight: '700' },
+  float: { backgroundColor: 'rgba(18,19,20,0.92)', borderColor: 'rgba(255,255,255,0.18)', height: 36 },
 });

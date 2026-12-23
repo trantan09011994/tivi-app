@@ -53,6 +53,17 @@ export const PICK_JS = `(function(){
     }
     window.ReactNativeWebView.postMessage(JSON.stringify({ yt: m[1], list: li ? li[1] : '', title: (t || a.getAttribute('aria-label') || '').slice(0, 140) }));
   }, true);
+  // 4.7.4: video trong danh sách (trang chủ, tìm kiếm) không tự chạy thử: dừng và ẩn khung chạy thử, ảnh bìa đứng yên.
+  // Shorts và trang xem để nguyên.
+  setInterval(function () {
+    if (/^\/(shorts|watch|live)/.test(location.pathname)) return;
+    [].forEach.call(document.querySelectorAll('video'), function (v) {
+      if (v.closest('ytm-shorts-lockup-view-model, ytm-reel-shelf-renderer, ytm-reel-player-overlay-renderer')) return;
+      if (!v.paused) v.pause();
+      var box = v.closest('[class*="inline" i], [id*="inline" i]') || v;
+      if (box && box.style.display !== 'none') box.style.setProperty('display', 'none', 'important');
+    });
+  }, 400);
   // Trang tự phát có tiếng (Shorts) thì báo app tắt tiếng khung trên, dừng thì báo trả tiếng lại.
   var keu = false;
   setInterval(function () {
@@ -74,12 +85,27 @@ window.__xtSound=function(on){want=on;if(ok){on?P.unMute():P.mute()}};
 window.__xtResume=function(){if(ok&&run&&document.visibilityState==='visible'){run=false;P.playVideo()}};
 window.__xtWide=function(w){document.getElementById('vp').setAttribute('content','width='+(w?852:${W})+',user-scalable=no')};
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')run=ok&&P.getPlayerState()===1});
-function onYouTubeIframeAPIReady(){P=new YT.Player('p',{width:'100%',height:'100%',videoId:'${id}',playerVars:{autoplay:1,playsinline:1,rel:0,hl:'vi',start:${Math.floor(pos[id] ?? 0)}${list ? `,listType:'playlist',list:'${list}'` : ''}},events:{
-onReady:function(){ok=true;if(!want)P.mute();P.playVideo();say('cinema')},
-onStateChange:function(e){var d=P.getVideoData&&P.getVideoData();if(d&&d.title&&d.title!==ten){ten=d.title;say('ytten:'+ten)}if(e.data===1&&P.getPlaybackQuality)res(P.getPlaybackQuality());if(e.data===0)say('yt:0')},
+// 4.7.4: nút riêng của app (controls:0, lớp nút vẽ bằng app trong Player.tsx). "Nút YouTube" dựng lại trình phát có nút gốc
+// đúng chỗ đang xem, để vẫn chọn được Chất lượng như trước.
+var ctrl=0,cc='',rr=1;
+function mk(at){if(P&&P.destroy){try{P.destroy()}catch(x){}var o=document.getElementById('p');if(o&&o.tagName!=='DIV')o.remove();if(!document.getElementById('p')){var d=document.createElement('div');d.id='p';document.body.appendChild(d)}}ok=false;P=new YT.Player('p',{width:'100%',height:'100%',videoId:'${id}',playerVars:{autoplay:1,playsinline:1,rel:0,hl:'vi',cc_lang_pref:'vi',iv_load_policy:3,controls:ctrl,fs:0,start:Math.floor(at)${list ? `,listType:'playlist',list:'${list}'` : ''}},events:{
+onReady:function(){ok=true;if(!want)P.mute();P.playVideo();say('cinema');try{P.loadModule('captions')}catch(x){}if(rr!==1)try{P.setPlaybackRate(rr)}catch(x){}if(cc)setTimeout(function(){try{P.setOption('captions','track',{languageCode:cc})}catch(x){}},800)},
+onStateChange:function(e){var d=P.getVideoData&&P.getVideoData();if(d&&d.title&&d.title!==ten){ten=d.title;say('ytten:'+ten)}if(e.data===1&&P.getPlaybackQuality)res(P.getPlaybackQuality());if(e.data===0)say('yt:0');tell()},
 onPlaybackQualityChange:function(e){res(e.data)},
-onError:function(e){say('cinema');say('yterr:'+e.data)}}});
-setInterval(function(){if(ok&&P.getPlayerState()===1)say((P.getVideoData().video_id||'${id}')!=='${id}'?'yt:0':'yt:'+Math.floor(P.getCurrentTime()))},5000)}
+onError:function(e){say('cinema');say('yterr:'+e.data)}}})}
+function tell(){if(!ok)return;var t=[];try{t=(P.getOption('captions','tracklist')||[]).map(function(x){return{id:x.languageCode,n:x.displayName||x.languageName||x.languageCode}})}catch(x){}
+say('ctl:'+JSON.stringify({t:P.getCurrentTime()||0,d:P.getDuration()||0,p:P.getPlayerState()===1,w:P.getPlayerState()===3,r:P.getPlaybackRate(),rs:P.getAvailablePlaybackRates(),sub:t,cc:cc,goc:!!ctrl}))}
+window.__xtCtl=function(k,v){if(!ok)return;
+if(k==='play'){P.getPlayerState()===1?P.pauseVideo():P.playVideo()}
+else if(k==='seek'){P.seekTo(Math.max(0,P.getCurrentTime()+v),true)}
+else if(k==='to'){P.seekTo(v,true)}
+else if(k==='rate'){P.setPlaybackRate(v)}
+else if(k==='cc'){cc=v;try{if(v){P.loadModule('captions');P.setOption('captions','track',{languageCode:v})}else{P.setOption('captions','track',{});P.unloadModule('captions')}}catch(x){}}
+else if(k==='goc'){ctrl=v?1:0;rr=P.getPlaybackRate()||1;mk(P.getCurrentTime()||0)}
+setTimeout(tell,200)};
+function onYouTubeIframeAPIReady(){mk(${Math.floor(pos[id] ?? 0)});
+setInterval(function(){if(ok&&P.getPlayerState()===1)say((P.getVideoData().video_id||'${id}')!=='${id}'?'yt:0':'yt:'+Math.floor(P.getCurrentTime()))},5000);
+setInterval(tell,1000)}
 </script><script src="https://www.youtube.com/iframe_api" onerror="say('yterr:mang')"></script></body></html>`;
 // Trang chứa trình phát cần một địa chỉ gốc để YouTube nhận ra nơi nhúng (thiếu thì báo lỗi 153); YouTube dặn dùng mã app.
 export const YT_BASE = 'https://com.trantan.xemtivi/';

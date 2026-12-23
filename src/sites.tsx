@@ -73,7 +73,23 @@ export const FRAME_JS = `(function(){
   var cham=0;document.addEventListener('click',function(){cham=Date.now()},true);
   function hoi(){if(!box||Date.now()-cham>6000)return false;return [].some.call(document.querySelectorAll('[role=dialog],[class*="modal" i],[class*="popup" i],[class*="dialog" i]'),function(x){
     if(box.contains(x)||x.contains(box))return false;var r=x.getBoundingClientRect();if(r.width<innerWidth*.5||r.height<80)return false;var fx=false;for(var y=x;y&&y!==document.documentElement;y=y.parentElement)if(getComputedStyle(y).position==='fixed')fx=true;return fx&&/VIP|mua gói|đăng ký gói|đăng nhập/i.test(x.innerText||x.textContent||'')})}
+  // 4.7.4: nút riêng của app (Player.tsx): dừng/phát, tua, âm thanh (audioTracks của Safari), phụ đề (textTracks), tốc độ.
+  var goc=false,ctk=0;
+  function tl(v){var a=[],t=[],i;if(v.audioTracks)for(i=0;i<v.audioTracks.length;i++){var x=v.audioTracks[i];a.push({id:String(i),n:x.label||x.language||('Âm thanh '+(i+1)),on:x.enabled})}
+    if(v.textTracks)for(i=0;i<v.textTracks.length;i++){var y=v.textTracks[i];if(y.kind==='subtitles'||y.kind==='captions')t.push({id:String(i),n:y.label||y.language||('Phụ đề '+(i+1)),on:y.mode==='showing'})}return{a:a,t:t}}
+  function ctl(){var v=big();if(!v||!box)return;var k=tl(v),d=isFinite(v.duration)?v.duration:0;
+    say('ctl:'+JSON.stringify({t:v.currentTime||0,d:d,p:!v.paused,w:v.readyState<3&&!v.paused,r:v.playbackRate,rs:[0.75,1,1.25,1.5,2],au:k.a,sub:k.t.map(function(x){return{id:x.id,n:x.n}}),cc:(k.t.filter(function(x){return x.on})[0]||{}).id||'',goc:goc}))}
+  window.__xtCtl=function(k,a){var v=big();if(!v)return;
+    if(k==='play'){v.paused?v.play().catch(function(){}):v.pause()}
+    else if(k==='seek'){v.currentTime=Math.max(0,(v.currentTime||0)+a)}
+    else if(k==='to'){v.currentTime=a}
+    else if(k==='rate'){v.playbackRate=a}
+    else if(k==='au'&&v.audioTracks){for(var i=0;i<v.audioTracks.length;i++)v.audioTracks[i].enabled=String(i)===a}
+    else if(k==='cc'&&v.textTracks){for(var j=0;j<v.textTracks.length;j++){var y=v.textTracks[j];if(y.kind==='subtitles'||y.kind==='captions')y.mode=String(j)===a?'showing':'disabled'}}
+    else if(k==='goc'){goc=!!a}
+    setTimeout(ctl,150)};
   setInterval(function(){
+    if(++ctk%2===0)ctl();
     if(!list&&hoi()){cham=0;window.__xtPage()}
     if(!css.isConnected)(document.head||document.documentElement).appendChild(css);
     vp();if(location.href!==at){at=location.href;list=false;since=Date.now();tell=false;ten='';say('tai:'+at)}
@@ -87,6 +103,14 @@ export const FRAME_JS = `(function(){
     if(v&&v.videoHeight){var h=v.videoWidth>v.videoHeight?Math.max(v.videoHeight,Math.round(v.videoWidth*9/16)):v.videoWidth;if(h!==rez||++nhac%10===0){rez=h;say('res:'+h)}}
     var m=document.querySelector('meta[property="og:title"]'),t=((m&&m.content)||document.title||'').trim(),tp=/-tap-(\\d+)\\b/.exec(location.pathname);if(t&&tp&&!/Tập \\d/i.test(t))t=t.slice(0,120)+' - Tập '+tp[1];if(t&&t!==ten){ten=t;say('ytten:'+t.slice(0,140))}
   },500);
+})();true;`;
+// 4.7.4: thẻ TV360 gọn: ẩn nút Mua gói, chuông thông báo và thanh đỏ "Tải app TV360" (giữ nút ☰ và tìm kiếm).
+export const GON_360 = `(function(){
+  if(window.top!==window||window.__xtGon)return;window.__xtGon=true;
+  var css=document.createElement('style');css.textContent='#headerSeparator a[href="/packages"],#headerSeparator button[aria-label="notification"]{display:none!important}';
+  function an(){if(!css.isConnected)(document.head||document.documentElement).appendChild(css);
+    [].forEach.call(document.querySelectorAll('a,button'),function(b){if(/Tải app TV360/.test(b.innerText||'')){var x=b;for(var e=b;e&&e!==document.body;e=e.parentElement){if(getComputedStyle(e).position==='fixed'){x=e;break}}x.style.setProperty('display','none','important')}})}
+  setInterval(an,800);document.addEventListener('DOMContentLoaded',an);
 })();true;`;
 // Trang tự đẩy sang App Store hay app của họ thì bỏ qua.
 export const stay = (r: { url: string }) => /^(https?:|about:|blob:)/i.test(r.url) && !/^https?:\/\/((apps|itunes)\.apple\.com|[\w.-]+\.onelink\.me|[\w.-]+\.app\.link)\//i.test(r.url);

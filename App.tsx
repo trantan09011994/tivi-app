@@ -8,7 +8,7 @@ import { Component, ReactNode, useCallback, useEffect, useRef, useState } from '
 import { Alert, Animated, AppState, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { chosen, forgetAll, getEpg, hhmm, Program, scan, vnDay, warm } from './src/api';
-import { Channel, replay, tv360Url } from './src/channels';
+import { byId, Channel, isReplay, replay, tv360Url } from './src/channels';
 import { useEngine, retry360 } from './src/engine';
 import { loadFixes } from './src/fix';
 import { Day, Grid, Info, Pages, Schedule, Sheet, Tabs } from './src/Panels';
@@ -98,6 +98,9 @@ function Root() {
   const [aim, setAim] = useState(0);
   const [two, setTwo] = useState<'' | 'chon' | 'mo'>(''); // đang mời chọn kênh thứ hai / đã mở hai khung
   const e = E[main];
+  // 4.7.4: nút Thoát khi đang xem YouTube, TV360 (phim): về kênh tivi vừa xem.
+  const tvLast = useRef<Channel | null>(null);
+  if (!isYt(e.ch) && !isReplay(e.ch)) tvLast.current = e.ch;
   const o = E[1 - main];
   const dual = two === 'mo';
   const aimI = dual ? aim : main;
@@ -527,7 +530,7 @@ function Root() {
       <View style={big ? { display: 'none' } : { flex: 1, overflow: 'hidden' }}>
         <RecBar open={pick} two={two || recCh === e.ch.id ? undefined : openTwo} hide={two ? [e.ch.id, ...(dual ? [o.ch.id] : [])] : NONE} />
         {/* Hai khung đã có hàng tên riêng, nhường chỗ cho danh sách kênh. */}
-        {!two && <Info ch={e.ch} cur={cur} next={next} now={now} onRec={record} muted={e.muted} onMute={e.toggleMute} onFull={full} onList={() => e.js(e.web, 'window.__xtPage&&__xtPage()')} res={e.res} />}
+        {!two && <Info ch={e.ch} cur={cur} next={next} now={now} onRec={record} muted={e.muted} onMute={e.toggleMute} onFull={full} onList={() => e.js(e.web, 'window.__xtPage&&__xtPage()')} res={e.res} onExit={() => void e.tune(tvLast.current ?? byId('vtv1')!)} />}
         <Tabs tab={tab} setTab={setTab} W={P} onGear={gearOn} onApps={appsOn} />
         <Pages tab={tab} W={P}>
           <Grid W={P} bottom={insets.bottom} active={E[aimI].ch} other={dual ? E[1 - aimI].ch : undefined} show={!big && !gear && tab === 0} onAir={onAir} pick={pick} hold={hold} />

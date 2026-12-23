@@ -42,7 +42,7 @@ export function Glow({ color }: { color: string }) {
   );
 }
 
-export const Info = memo(function Info({ ch, cur, next, now, onRec, muted, onMute, onFull, onList, res }: { ch: Channel; cur?: Program; next?: Program; now: number; onRec: () => void; muted?: boolean; onMute?: () => void; onFull?: () => void; onList?: () => void; res?: number }) {
+export const Info = memo(function Info({ ch, cur, next, now, onRec, muted, onMute, onFull, onList, res, onExit }: { ch: Channel; cur?: Program; next?: Program; now: number; onRec: () => void; muted?: boolean; onMute?: () => void; onFull?: () => void; onList?: () => void; res?: number; onExit?: () => void }) {
   const glass = useGlass();
   const ytName = useYtTitle(ch);
   const pct = cur ? Math.min(100, Math.max(0, ((now - cur.from) / (cur.to - cur.from)) * 100)) : 0;
@@ -58,7 +58,12 @@ export const Info = memo(function Info({ ch, cur, next, now, onRec, muted, onMut
           <>
             {!!ch.site && <Press label="Chọn tập" onPress={onList!} style={glass ? [st.rec, G.btn] : st.rec}><Text style={{ fontSize: 14, fontWeight: '800' }}>Tập</Text></Press>}
             <Press label={muted ? 'Bật tiếng' : 'Tắt tiếng'} onPress={onMute!} style={glass ? [st.rec, G.btn] : st.rec}><Icon name={muted ? 'mute' : 'sound'} size={20} /></Press>
-            <Press label="Toàn màn hình" onPress={onFull!} style={glass ? [st.rec, G.btn] : st.rec}><Icon name="full" size={20} /></Press>
+            {/* 4.7.4: Thoát về kênh tivi vừa xem, khỏi phải bấm kênh. Toàn màn hình đã có trong lớp nút trên hình. */}
+            {onExit ? (
+              <Press label="Thoát về kênh tivi" onPress={() => (tap(), onExit())} style={[glass ? [st.rec, G.btn] : st.rec, st.exit]}><Text style={{ fontSize: 14, fontWeight: '800', color: '#ff6961' }}>✕ Thoát</Text></Press>
+            ) : (
+              <Press label="Toàn màn hình" onPress={onFull!} style={glass ? [st.rec, G.btn] : st.rec}><Icon name="full" size={20} /></Press>
+            )}
           </>
         ) : (
           <RecButton ch={ch} ask={onRec} box={glass ? [st.rec, G.btn] : st.rec} />
@@ -387,6 +392,7 @@ const st = StyleSheet.create({
   glow: { position: 'absolute', left: 0, right: 0, top: 0 },
   btn: { paddingHorizontal: 18, height: 42, borderRadius: 21, backgroundColor: '#1c1d1f', alignItems: 'center', justifyContent: 'center' },
   rec: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
+  exit: { width: 'auto', minWidth: 40, paddingHorizontal: 12, borderWidth: 1, borderColor: 'rgba(255,105,97,0.55)' },
   time: { fontSize: 12, color: GREY, fontVariant: ['tabular-nums'] },
   bar: { flex: 1, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.16)' },
   tabs: { flexDirection: 'row', flex: 1, height: 36, padding: 3, borderRadius: 13, backgroundColor: 'rgba(255,255,255,0.08)' },
