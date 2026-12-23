@@ -43,6 +43,29 @@ export const DARK_JS = `(function(){try{
   h.appendChild(s)};go();
 }catch(e){}})();true;`;
 
+// Màn 6s nhỏ: app có ô tìm và nút riêng nên ẩn thanh trên, thanh dưới của trang; mỗi video một hàng (hình nhỏ bên trái).
+export const SLIM_JS = `(function(){try{
+  if(!/(^|\\.)youtube\\.com$/.test(location.hostname))return;
+  var css='ytm-mobile-topbar-renderer,.mobile-topbar-header,ytm-pivot-bar-renderer,ytm-search-sub-menu-renderer,ytm-reel-shelf-renderer{display:none!important}ytm-app{padding-top:0!important;padding-bottom:0!important}.page-container{padding-top:0!important}'
+  +'ytm-video-with-context-renderer ytm-media-item{display:flex!important;flex-direction:row!important;align-items:flex-start!important;gap:10px;padding:5px 12px!important;margin:0!important}'
+  +'ytm-video-with-context-renderer .media-item-thumbnail-container{flex:0 0 138px!important;width:138px!important;height:78px!important;margin:0!important;padding:0!important;position:relative!important}'
+  +'ytm-video-with-context-renderer ytm-thumbnail-cover{width:138px!important;height:78px!important;padding:0!important;margin:0!important;border-radius:8px!important;overflow:hidden!important}'
+  +'ytm-video-with-context-renderer .media-item-details{flex:1 1 0!important;min-width:0!important;padding:0!important;margin:0!important}'
+  +'ytm-video-with-context-renderer .media-channel{display:none!important}ytm-video-with-context-renderer .media-item-info{padding:0!important;margin:0!important}'
+  +'ytm-video-with-context-renderer .media-item-headline{font-size:14px!important;line-height:18px!important;max-height:54px!important;-webkit-line-clamp:3!important;margin:0 0 3px!important}'
+  +'ytm-video-with-context-renderer .media-item-menu{margin-right:-10px!important}'
+  +'ytm-compact-channel-renderer{zoom:.62}ytm-search grid-shelf-view-model,ytm-browse yt-searchbox{display:none!important}'
+  +'.ytPageHeaderViewModelBannerContainer,yt-page-header-view-model yt-description-preview-view-model,yt-page-header-view-model yt-attribution-view-model{display:none!important}yt-page-header-view-model{zoom:.7}';
+  var go=function(){var h=document.documentElement;if(!h)return setTimeout(go,0);var s=document.createElement('style');s.textContent=css;h.appendChild(s)};go();
+}catch(e){}})();true;`;
+
+// Gợi ý khi gõ tìm: dịch vụ gợi ý công khai của Google cho YouTube. Lỗi thì thôi, vẫn tìm được.
+export const suggest = (q: string): Promise<string[]> =>
+  fetch(`https://suggestqueries.google.com/complete/search?client=firefox&ds=yt&hl=vi&gl=VN&ie=utf8&oe=utf8&q=${encodeURIComponent(q)}`)
+    .then((r) => r.json())
+    .then((j: [string, string[]]) => j[1].filter((x) => typeof x === 'string').slice(0, 7))
+    .catch(() => []);
+
 // Trong trang YouTube: bấm vào video thì báo cho app thay vì mở trang xem.
 export const PICK_JS = `(function(){
   if (window.__xtYt) return; window.__xtYt = true;

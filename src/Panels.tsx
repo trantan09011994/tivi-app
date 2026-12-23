@@ -41,17 +41,17 @@ export function Glow({ color }: { color: string }) {
   );
 }
 
-export const Info = memo(function Info({ ch, cur, next, now, onRec, muted, onMute, onFull, onExit, day, res }: { ch: Channel; cur?: Program; next?: Program; now: number; onRec: () => void; muted?: boolean; onMute?: () => void; onFull?: () => void; onExit?: () => void; day?: Day; res?: number }) {
+export const Info = memo(function Info({ ch, cur, next, now, onRec, muted, onMute, onFull, onExit, day, res, slim }: { slim?: boolean; ch: Channel; cur?: Program; next?: Program; now: number; onRec: () => void; muted?: boolean; onMute?: () => void; onFull?: () => void; onExit?: () => void; day?: Day; res?: number }) {
   const glass = useGlass();
   const ytName = useYtTitle(ch);
   const pct = cur ? Math.min(100, Math.max(0, ((now - cur.from) / (cur.to - cur.from)) * 100)) : 0;
   return (
-    <View style={{ paddingHorizontal: 16, paddingTop: 12, gap: 8 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Logo ch={ch} size={46} />
+    <View style={{ paddingHorizontal: slim ? 12 : 16, paddingTop: slim ? 6 : 12, gap: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: slim ? 8 : 12 }}>
+        <Logo ch={ch} size={slim ? 34 : 46} />
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: 13, fontWeight: '700', color: GREY }} numberOfLines={1}>{ch.yt && res ? `${ch.tag} · ${res}p` : isReplay(ch) ? ch.tag : ch.name}</Text>
-          <Text style={{ fontSize: 17, fontWeight: '800' }} numberOfLines={1}>{isReplay(ch) ? ytName : cur?.title ?? (!day ? 'Đang tải lịch phát…' : day === 'lỗi' ? 'Chưa tải được lịch, đang thử lại' : hasStream(ch) ? 'Đang phát trực tiếp' : 'Xem trên trang của đài')}</Text>
+          <Text style={{ fontSize: slim ? 14.5 : 17, fontWeight: '800' }} numberOfLines={1}>{isReplay(ch) ? ytName : cur?.title ?? (!day ? 'Đang tải lịch phát…' : day === 'lỗi' ? 'Chưa tải được lịch, đang thử lại' : hasStream(ch) ? 'Đang phát trực tiếp' : 'Xem trên trang của đài')}</Text>
         </View>
         {ch.yt ? (
           <>
@@ -63,14 +63,14 @@ export const Info = memo(function Info({ ch, cur, next, now, onRec, muted, onMut
           <RecButton ch={ch} ask={onRec} box={glass ? [st.rec, G.btn] : st.rec} />
         )}
       </View>
-      {cur && (
+      {cur && !slim && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Text style={st.time}>{hhmm(cur.from)}</Text>
           <View style={st.bar}><View style={{ width: `${pct}%`, height: 4, borderRadius: 2, backgroundColor: ch.c[0] }} /></View>
           <Text style={st.time}>{hhmm(cur.to)}</Text>
         </View>
       )}
-      {next && <Text style={{ fontSize: 13, color: GREY }} numberOfLines={1}>{`Tiếp theo ${hhmm(next.from)} · ${next.title}`}</Text>}
+      {next && !slim && <Text style={{ fontSize: 13, color: GREY }} numberOfLines={1}>{`Tiếp theo ${hhmm(next.from)} · ${next.title}`}</Text>}
     </View>
   );
 });
@@ -87,12 +87,12 @@ function Gear({ onPress }: { onPress: () => void }) {
 }
 
 const TABS = ['Kênh', 'YouTube', 'Lịch'];
-export const Tabs = memo(function Tabs({ tab, setTab, W, onGear }: { tab: number; setTab: (n: number) => void; W: number; onGear: () => void }) {
+export const Tabs = memo(function Tabs({ tab, setTab, W, onGear, slim }: { slim?: boolean; tab: number; setTab: (n: number) => void; W: number; onGear: () => void }) {
   const v = useSlide(tab);
   const w = (W - 32 - 6 - 50) / TABS.length;
   const glass = useGlass();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 16, marginTop: 12 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 16, marginTop: slim ? 7 : 12 }}>
     <View style={[st.tabs, glass && G.btn]}>
       {glass && <Sheen r={13} />}
       <Animated.View style={[st.thumb, glass && G.thumb, { width: w, transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [0, w] }) }] }]} />

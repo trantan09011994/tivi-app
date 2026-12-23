@@ -435,8 +435,8 @@ function Root() {
         <View style={typing ? { display: 'none' } : undefined}>
         <RecBar open={pick} two={two || recCh === e.ch.id ? undefined : openTwo} hide={two ? [e.ch.id, ...(dual ? [o.ch.id] : [])] : NONE} />
         {/* Hai khung đã có hàng tên riêng, nhường chỗ cho danh sách kênh. */}
-        {!two && <Info ch={e.ch} cur={cur} next={next} now={now} onRec={record} muted={e.muted} onMute={e.toggleMute} onFull={full} onExit={exitMain} day={today} res={e.res} />}
-        <Tabs tab={tab} setTab={setTab} W={P} onGear={gearOn} />
+        {!two && <Info ch={e.ch} cur={cur} next={next} now={now} onRec={record} muted={e.muted} onMute={e.toggleMute} onFull={full} onExit={exitMain} day={today} res={e.res} slim={tab === 1} />}
+        <Tabs tab={tab} setTab={setTab} W={P} onGear={gearOn} slim={tab === 1} />
         </View>
         <Pages tab={tab} W={P}>
           <Grid W={P} bottom={insets.bottom} active={E[aimI].ch} other={dual ? E[1 - aimI].ch : undefined} onAir={onAir} pick={pick} hold={hold} />
