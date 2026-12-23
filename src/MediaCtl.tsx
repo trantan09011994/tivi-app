@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Modal, PanResponder, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, PanResponder, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 import { type Ctl, type Track, useCtl } from './ctl';
 import type { useEngine } from './engine';
@@ -28,6 +28,7 @@ export function MediaCtl({ e, wide, insets, onFull, focus, still }: { e: ReturnT
   const [ui, setUi] = useState(false);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [poke, setPoke] = useState(0);
+  const [fh, setFh] = useState(220);
   const fade = useRef(new Animated.Value(0)).current;
   const run = (k: string, v?: number | string) => e.js(key, `window.__xtCtl&&__xtCtl(${JSON.stringify(k)},${JSON.stringify(v ?? null)})`);
   const act = (f: () => void) => () => (tap(), setPoke((n) => n + 1), f());
@@ -68,7 +69,7 @@ export function MediaCtl({ e, wide, insets, onFull, focus, still }: { e: ReturnT
   const au = (c?.au ?? []).length > 1;
   const cc = (c?.sub ?? []).length > 0;
   return (
-    <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { zIndex: 6 }]}>
+    <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { zIndex: 6 }]} onLayout={(ev) => setFh(ev.nativeEvent.layout.height)}>
       <Pressable accessibilityLabel="Hiện hoặc ẩn nút" style={StyleSheet.absoluteFill} onPress={() => !still && focus && setUi(!ui)} />
       <Animated.View pointerEvents={ui ? 'box-none' : 'none'} style={[StyleSheet.absoluteFill, { opacity: fade }]}>
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.42)' }]} />
@@ -95,7 +96,7 @@ export function MediaCtl({ e, wide, insets, onFull, focus, still }: { e: ReturnT
           {full}
         </View>
       </Animated.View>
-      <Bang open={sheet} c={c} close={() => (setSheet(null), setPoke((n) => n + 1))} pick={(k, v) => run(k, v)} yt={!site} />
+      <Pop open={sheet} c={c} close={() => (setSheet(null), setPoke((n) => n + 1))} pick={(k, v) => run(k, v)} side={side} bottom={low + 42} wide={wide} maxH={fh - low - 42 - (wide ? Math.max(insets.top, 12) : 6)} />
     </View>
   );
 }
@@ -155,43 +156,43 @@ function Seek({ c, keep, to, side, bottom }: { c: Ctl; keep: () => void; to: (t:
   );
 }
 
-// Bảng chọn to kiểu iPhone, trượt từ dưới lên, chỉ có những gì phim đó có.
-function Bang({ open, c, close, pick, yt }: { open: Sheet; c?: Ctl; close: () => void; pick: (k: string, v: number | string) => void; yt: boolean }) {
+// 4.7.4: bảng chọn nhỏ mở ngay trong khung hình (không che trang bên dưới), chỉ có những gì phim đó có.
+function Pop({ open, c, close, pick, side, bottom, wide, maxH }: { open: Sheet; c?: Ctl; close: () => void; pick: (k: string, v: number | string) => void; side: number; bottom: number; wide: boolean; maxH: number }) {
+  if (!open) return null;
   const rows = (list: Track[], now: string, k: string, off?: string) => (
-    <View style={st.grp}>
+    <>
       {off !== undefined && <Row t={off} on={!now} go={() => (pick(k, ''), close())} />}
-      {list.map((x, i) => <Row key={x.id} t={x.n} on={k === 'au' ? !!x.on : now === x.id} last={i === list.length - 1} go={() => (pick(k, x.id), close())} />)}
-    </View>
+      {list.map((x) => <Row key={x.id} t={x.n} on={k === 'au' ? !!x.on : now === x.id} go={() => (pick(k, x.id), close())} />)}
+    </>
   );
   const rates = (c?.rs?.length ? c.rs : [0.75, 1, 1.25, 1.5, 2]).filter((r) => r >= 0.5 && r <= 2);
   return (
-    <Modal visible={!!open} transparent animationType="slide" onRequestClose={close} supportedOrientations={['portrait', 'landscape']}>
-      <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} onPress={close} />
-      <View style={st.sheet}>
-        <View style={st.grab} />
-        <Text style={{ fontSize: 17, fontWeight: '800', textAlign: 'center', marginBottom: 6 }}>{open === 'au' ? 'Âm thanh' : open === 'cc' ? 'Phụ đề' : 'Tốc độ phát'}</Text>
-        <ScrollView style={{ maxHeight: 380 }} contentContainerStyle={{ gap: 10, paddingBottom: 8 }}>
-          {open === 'au' && rows(c?.au ?? [], '', 'au')}
-          {open === 'cc' && rows(c?.sub ?? [], c?.cc ?? '', 'cc', 'Tắt')}
-          {open === 'rate' && (
-            <View style={st.seg}>
-              {rates.map((r) => (
-                <Press key={r} label={`${r}x`} onPress={() => (tap(), pick('rate', r), close())} style={[st.segI, (c?.r ?? 1) === r && { backgroundColor: '#636366' }]}>
-                  <Text style={{ fontSize: 14, fontWeight: '700' }}>{`${r}x`}</Text>
-                </Press>
-              ))}
-            </View>
-          )}
-          {yt && open !== 'au' && <Text style={{ fontSize: 12.5, color: '#8a8f94', paddingHorizontal: 4 }}>Chất lượng: YouTube tự chọn theo khung (thường 1080p). Muốn tự chọn thì bấm "Nút YouTube" trên hình.</Text>}
-        </ScrollView>
+    <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { zIndex: 9 }]}>
+      <Pressable accessibilityLabel="Đóng bảng chọn" style={StyleSheet.absoluteFill} onPress={close} />
+      <View style={[st.pop, { left: side, bottom, maxHeight: Math.max(90, maxH), width: open === 'rate' ? undefined : wide ? 300 : 230, right: open === 'rate' ? side : undefined }]}>
+        <Text style={st.popH}>{open === 'au' ? 'Âm thanh' : open === 'cc' ? 'Phụ đề' : 'Tốc độ'}</Text>
+        {open === 'rate' ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {rates.map((r) => (
+              <Press key={r} label={`${r}x`} onPress={() => (tap(), pick('rate', r), close())} style={[st.chip, (c?.r ?? 1) === r && st.on]}>
+                <Text style={{ fontSize: 13.5, fontWeight: '700' }}>{`${r}x`}</Text>
+              </Press>
+            ))}
+          </View>
+        ) : (
+          <ScrollView style={{ flexGrow: 0 }} indicatorStyle="white">
+            {open === 'au' && rows(c?.au ?? [], '', 'au')}
+            {open === 'cc' && rows(c?.sub ?? [], c?.cc ?? '', 'cc', 'Tắt')}
+          </ScrollView>
+        )}
       </View>
-    </Modal>
+    </View>
   );
 }
-const Row = ({ t, on, go, last }: { t: string; on: boolean; go: () => void; last?: boolean }) => (
-  <Press label={t} onPress={() => (tap(), go())} style={[st.rowI, last && { borderBottomWidth: 0 }]}>
-    <Text style={{ fontSize: 16, fontWeight: '600', flex: 1 }} numberOfLines={1}>{t}</Text>
-    {on && <Text style={{ fontSize: 17, fontWeight: '900', color: '#6cc49b' }}>✓</Text>}
+const Row = ({ t, on, go }: { t: string; on: boolean; go: () => void }) => (
+  <Press label={t} onPress={() => (tap(), go())} style={st.rowI}>
+    <Text style={{ width: 18, fontSize: 14, fontWeight: '900', color: '#6cc49b' }}>{on ? '✓' : ''}</Text>
+    <Text style={{ fontSize: 14, fontWeight: on ? '700' : '500', flex: 1 }} numberOfLines={1}>{t}</Text>
   </Press>
 );
 
@@ -204,10 +205,8 @@ const st = StyleSheet.create({
   on: { backgroundColor: 'rgba(108,196,155,0.28)', borderColor: 'rgba(108,196,155,0.7)' },
   pillT: { fontSize: 13, fontWeight: '700' },
   tm: { fontSize: 12, fontWeight: '600', color: '#eceef0', fontVariant: ['tabular-nums'] },
-  sheet: { backgroundColor: '#121314', borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 34, borderTopWidth: StyleSheet.hairlineWidth, borderColor: '#2c2e31' },
-  grab: { width: 40, height: 5, borderRadius: 3, backgroundColor: '#55585c', alignSelf: 'center', marginBottom: 10 },
-  grp: { backgroundColor: '#1f2124', borderRadius: 12, overflow: 'hidden' },
-  rowI: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#2c2e31' },
-  seg: { flexDirection: 'row', backgroundColor: '#1f2124', borderRadius: 10, padding: 3, gap: 3 },
-  segI: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 8 },
+  pop: { position: 'absolute', backgroundColor: 'rgba(22,23,25,0.94)', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 8, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.16)' },
+  popH: { fontSize: 12, fontWeight: '700', color: '#9a9ea3', marginBottom: 4, marginLeft: 4 },
+  rowI: { flexDirection: 'row', alignItems: 'center', minHeight: 36, paddingHorizontal: 4, borderRadius: 8 },
+  chip: { minWidth: 52, height: 34, paddingHorizontal: 10, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.12)' },
 });

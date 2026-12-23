@@ -524,7 +524,7 @@ function OCung({ free, total, cmd }: { free: number; total?: number; cmd: (c: Re
       </View>
       {muc !== 'ok' && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Text style={{ flex: 1, fontSize: 12.5, color: mau, fontWeight: '600' }}>{muc === 'do' ? 'Ổ sắp đầy, render có thể dừng giữa chừng. Cần dọn ngay: phiên làm phim sẽ gửi danh sách để bạn duyệt.' : 'Ổ đang dâng cao. PC đã nhắc phiên làm phim liệt kê đồ cũ có thể dọn, bạn duyệt rồi mới xóa.'}</Text>
+          <Text numberOfLines={1} style={{ flex: 1, fontSize: 12.5, color: mau, fontWeight: '600' }}>{muc === 'do' ? 'Ổ sắp đầy, cần dọn ngay' : 'Ổ đầy dần, nên dọn'}</Text>
           <Press label="Nhắc dọn ổ" onPress={() => (tap(), setGui(true), cmd({ type: 'don' }, 'Đã nhắc phiên làm phim dọn ổ.').catch(() => setGui(false)))} style={{ height: 30, paddingHorizontal: 12, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.12)', justifyContent: 'center' }}>
             <Text style={{ fontSize: 12.5, fontWeight: '700', color: C.text }}>{gui ? 'Đã nhắc' : 'Nhắc dọn'}</Text>
           </Press>
