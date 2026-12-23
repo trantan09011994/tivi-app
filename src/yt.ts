@@ -63,7 +63,7 @@ export const PICK_JS = `(function(){
   // 4.7.4: video trong danh sách (trang chủ, tìm kiếm) không tự chạy thử: dừng và ẩn khung chạy thử, ảnh bìa đứng yên.
   // Shorts và trang xem để nguyên.
   setInterval(function () {
-    if (/^\/(shorts|watch|live)/.test(location.pathname)) return;
+    if (/^\\/(shorts|watch|live)/.test(location.pathname)) return;
     [].forEach.call(document.querySelectorAll('video'), function (v) {
       if (v.closest('ytm-shorts-lockup-view-model, ytm-reel-shelf-renderer, ytm-reel-player-overlay-renderer')) return;
       if (!v.paused) v.pause();
