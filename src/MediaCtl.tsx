@@ -3,6 +3,7 @@ import { Animated, PanResponder, Pressable, ScrollView, StyleSheet, View } from 
 import type { EdgeInsets } from 'react-native-safe-area-context';
 import { type Ctl, type Track, useCtl } from './ctl';
 import type { useEngine } from './engine';
+import Svg, { Path } from 'react-native-svg';
 import { Icon, Press, tap, Text } from './ui';
 import { useYtTitle } from './yt';
 
@@ -18,7 +19,7 @@ const mmss = (t: number) => {
   const ss = String(t % 60).padStart(2, '0');
   return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
 };
-type Sheet = 'au' | 'cc' | 'rate' | null;
+type Sheet = 'au' | 'cc' | 'rate' | 'menu' | null;
 
 export function MediaCtl({ e, wide, tall = false, insets, onFull, focus, still }: { e: ReturnType<typeof useEngine>; wide: boolean; tall?: boolean; insets: EdgeInsets; onFull: () => void; focus: boolean; still: boolean }) {
   const key = e.web;
@@ -97,20 +98,18 @@ export function MediaCtl({ e, wide, tall = false, insets, onFull, focus, still }
           <View style={{ flex: 1 }} pointerEvents="none">
             <Text style={{ fontSize: wide ? 18 : 15, fontWeight: '800' }} numberOfLines={1}>{name}</Text>
           </View>
-          <Press label={site ? 'Chạm trực tiếp vào trang' : 'Dùng nút gốc của YouTube'} onPress={act(() => (setUi(false), run('goc', 1)))} style={st.pill}>
-            <Text style={st.pillT}>{site ? 'Chạm trang' : 'Nút YouTube'}</Text>
-          </Press>
+          {/* 4.7.7: kiểu app TV360: ⋮ mở bảng Cài đặt (chất lượng/tốc độ/phụ đề/âm thanh/chạm trang) */}
+          <Press label="Cài đặt trình phát" onPress={act(() => setSheet('menu'))} style={st.ghost}><Icon name="more" size={26} /></Press>
         </View>
-        <View pointerEvents="box-none" style={st.mid}>
-          <Press label="Lùi 10 giây" onPress={act(() => run('seek', -10))} style={st.round}><Icon name="back10" size={26} /></Press>
-          <Press label={c?.p ? 'Dừng' : 'Phát'} onPress={act(() => run('play'))} style={[st.round, { width: 60, height: 60, borderRadius: 30 }]}><Icon name={c?.p ? 'pause' : 'play'} size={30} /></Press>
-          <Press label="Tới 10 giây" onPress={act(() => run('seek', 10))} style={st.round}><Icon name="fwd10" size={26} /></Press>
+        <View pointerEvents="box-none" style={[st.mid, { gap: wide ? 44 : 22 }]}>
+          <Press label="Lùi 10 giây" onPress={act(() => run('seek', -10))} style={st.ghost}><Ten /></Press>
+          <Press label="Tập trước" onPress={act(() => c?.tp && run('tap', -1))} style={[st.ghost, !c?.tp && { opacity: 0.3 }]}><Icon name="epPrev" size={28} /></Press>
+          <Press label={c?.p ? 'Dừng' : 'Phát'} onPress={act(() => run('play'))} style={[st.ghost, { width: 60, height: 60 }]}><Icon name={c?.p ? 'pause' : 'play'} size={38} /></Press>
+          <Press label="Tập sau" onPress={act(() => c?.tn && run('tap', 1))} style={[st.ghost, !c?.tn && { opacity: 0.3 }]}><Icon name="epNext" size={28} /></Press>
+          <Press label="Tới 10 giây" onPress={act(() => run('seek', 10))} style={st.ghost}><Ten fwd /></Press>
         </View>
         {!!c?.d && <Seek c={c} keep={() => setPoke((n) => n + 1)} to={(t) => run('to', t)} side={side} bottom={low + 46} />}
         <View pointerEvents="box-none" style={[st.row, { alignItems: 'center', paddingHorizontal: side, paddingBottom: low }]}>
-          {au && <Press label="Chọn âm thanh" onPress={act(() => setSheet('au'))} style={st.pill}><Text style={st.pillT}>♪ Âm thanh</Text></Press>}
-          {cc && <Press label="Chọn phụ đề" onPress={act(() => setSheet('cc'))} style={[st.pill, !!c?.cc && st.on]}><Text style={st.pillT}>CC Phụ đề</Text></Press>}
-          <Press label="Chọn tốc độ" onPress={act(() => setSheet('rate'))} style={[st.pill, !!c && c.r !== 1 && st.on]}><Text style={st.pillT}>{`${c?.r && c.r !== 1 ? c.r : 1}x`}</Text></Press>
           <View style={{ flex: 1 }} />
           <Press label={e.muted ? 'Bật tiếng' : 'Tắt tiếng'} onPress={act(e.toggleMute)} style={st.sq}><Icon name={e.muted ? 'mute' : 'sound'} size={20} /></Press>
           {full}
@@ -118,7 +117,21 @@ export function MediaCtl({ e, wide, tall = false, insets, onFull, focus, still }
       </Animated.View>
       {exit}
       {nuts}
-      <Pop open={sheet} c={c} close={() => (setSheet(null), setPoke((n) => n + 1))} pick={(k, v) => run(k, v)} side={side} bottom={low + 42} wide={wide} maxH={fh - low - 42 - (wide ? Math.max(insets.top, 12) : 6)} />
+      {sheet === 'menu' && (
+        <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { zIndex: 9 }]}>
+          <Pressable accessibilityLabel="Đóng cài đặt" style={StyleSheet.absoluteFill} onPress={() => (setSheet(null), setPoke((n) => n + 1))} />
+          <View style={[st.pop, { right: side, top: wide ? Math.max(insets.top, 12) + 44 : 6, width: wide ? 300 : 250, maxHeight: fh - (wide ? Math.max(insets.top, 12) + 56 : 12) }]}>
+            <Text style={st.popH}>Cài đặt</Text>
+            <ScrollView style={{ flexGrow: 0 }} indicatorStyle="white">
+              <MRow t="Tốc độ" v={`${c?.r ?? 1}x`} go={() => setSheet('rate')} />
+              {cc && <MRow t="Phụ đề" v={(c?.sub ?? []).find((x) => x.id === c?.cc)?.n ?? 'Tắt'} go={() => setSheet('cc')} />}
+              {au && <MRow t="Âm thanh" v={(c?.au ?? []).find((x) => x.on)?.n ?? ''} go={() => setSheet('au')} />}
+              <MRow t={site ? 'Chạm trực tiếp vào trang' : 'Dùng nút của YouTube'} v="" go={() => (setSheet(null), setUi(false), run('goc', 1))} />
+            </ScrollView>
+          </View>
+        </View>
+      )}
+      <Pop open={sheet === 'menu' ? null : sheet} c={c} close={() => (setSheet(null), setPoke((n) => n + 1))} pick={(k, v) => run(k, v)} side={side} bottom={low + 42} wide={wide} maxH={fh - low - 42 - (wide ? Math.max(insets.top, 12) : 6)} />
     </View>
   );
 }
@@ -169,9 +182,9 @@ function Seek({ c, keep, to, side, bottom }: { c: Ctl; keep: () => void; to: (t:
       <Text style={st.tm}>{mmss(f * c.d)}</Text>
       <View accessibilityLabel="Thanh tua" style={{ flex: 1, height: 44, justifyContent: 'center' }} onLayout={(ev) => setW(ev.nativeEvent.layout.width || 1)} {...pan.panHandlers}>
         <View pointerEvents="none" style={{ height: drag !== null ? 5 : 3, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.28)' }}>
-          <View style={{ width: f * w, height: '100%', borderRadius: 3, backgroundColor: '#fff' }} />
+          <View style={{ width: f * w, height: '100%', borderRadius: 3, backgroundColor: RED }} />
         </View>
-        <View pointerEvents="none" style={{ position: 'absolute', left: f * w - r, top: 22 - r, width: r * 2, height: r * 2, borderRadius: r, backgroundColor: '#fff' }} />
+        <View pointerEvents="none" style={{ position: 'absolute', left: f * w - r, top: 22 - r, width: r * 2, height: r * 2, borderRadius: r, backgroundColor: RED }} />
       </View>
       <Text style={st.tm}>{mmss(c.d)}</Text>
     </View>
@@ -211,6 +224,21 @@ function Pop({ open, c, close, pick, side, bottom, wide, maxH }: { open: Sheet; 
     </View>
   );
 }
+// 4.7.7: nút lùi/tới 10 giây như app TV360: mũi tên vòng tròn, số 10 ở giữa.
+const Ten = ({ fwd = false }: { fwd?: boolean }) => (
+  <View style={{ width: 34, height: 34, alignItems: 'center', justifyContent: 'center' }}>
+    <Svg width={34} height={34} viewBox="0 0 24 24" style={[StyleSheet.absoluteFill, fwd && { transform: [{ scaleX: -1 }] }]}>
+      <Path d="M12 3.6a8.4 8.4 0 1 1-7.6 4.9M4.1 3.4l.3 5.1 5-.6" stroke="#fff" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </Svg>
+    <Text style={{ fontSize: 10.5, fontWeight: '800', marginTop: 2 }}>10</Text>
+  </View>
+);
+const MRow = ({ t, v, go }: { t: string; v: string; go: () => void }) => (
+  <Press label={t} onPress={() => (tap(), go())} style={st.rowI}>
+    <Text style={{ fontSize: 14.5, fontWeight: '600', flex: 1 }} numberOfLines={1}>{t}</Text>
+    <Text style={{ fontSize: 13.5, color: '#9a9ea3', maxWidth: 110 }} numberOfLines={1}>{v ? `${v} ›` : '›'}</Text>
+  </Press>
+);
 const Row = ({ t, on, go }: { t: string; on: boolean; go: () => void }) => (
   <Press label={t} onPress={() => (tap(), go())} style={st.rowI}>
     <Text style={{ width: 18, fontSize: 14, fontWeight: '900', color: '#6cc49b' }}>{on ? '✓' : ''}</Text>
@@ -218,9 +246,12 @@ const Row = ({ t, on, go }: { t: string; on: boolean; go: () => void }) => (
   </Press>
 );
 
+// 4.7.7: thanh tua đỏ như app TV360
+const RED = '#ee1d2c';
 const st = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   mid: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 44 },
+  ghost: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center' },
   round: { width: 50, height: 50, borderRadius: 25, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
   sq: { width: 42, height: 42, borderRadius: 13, backgroundColor: DARK, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' },
   nut: { height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.72)', borderColor: 'rgba(255,255,255,0.5)', borderWidth: 1 },

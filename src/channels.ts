@@ -1,7 +1,7 @@
 export type Area = 'Nam' | 'Trung' | 'Bắc';
 export const AREAS: Area[] = ['Nam', 'Trung', 'Bắc'];
 export type Channel = { yt?: string; ytList?: string; site?: string; id: string; group: 'VTV' | 'THVL' | 'QT' | 'SCTV' | 'HTV' | 'KHAC' | 'DP' | 'XEM'; tag?: string; area?: Area; n: number | string; name: string; vtvgo?: string; web: string; hd?: string; page?: string; htv?: number; thvl?: string; atv?: string; pageFirst?: boolean; acct?: boolean; plain?: boolean; vert?: boolean; of?: string; c: [string, string] };
-export const GROUPS = [['VTV', 'Đài Truyền hình Việt Nam'], ['THVL', 'Đài Vĩnh Long'], ['HTV', 'Đài TP.HCM (HTV)'], ['KHAC', 'Kênh khác'], ['DP', 'Đài Địa Phương']] as const;
+export const GROUPS = [['VTV', 'Đài Truyền hình Việt Nam'], ['THVL', 'Đài Vĩnh Long'], ['HTV', 'Đài TP.HCM (HTV)'], ['QT', 'Đài nước ngoài'], ['KHAC', 'Kênh khác'], ['DP', 'Đài Địa Phương']] as const;
 // Luồng riêng của đài chỉ có một mức hình (không ghi mức trong danh sách phát), đã đo là 1080p: QN3, Lào Cai, Lâm Đồng, Quảng Trị.
 export const oneLevel = (u: string) => (/\/\/(live\.baoquangninh|live\.baolaocai|live\.baolamdong|tructuyen\.baoquangtri)\.vn[:/]/.test(u) ? 1080 : 0);
 export const hasStream = (c: Channel) => !!(c.vtvgo || c.hd || c.page);
@@ -59,6 +59,12 @@ const P = (area: Area, list: string): Channel[] =>
 // Kênh thứ hai, thứ ba chỉ có luồng công khai trên trang của chính đài.
 const S = (id: string, area: Area, tag: string, name: string, short: string, web: string, hd: string, c: [string, string]): Channel => ({ id, group: 'DP', area, tag, n: short, name, web, hd, c });
 
+const t3 = (slug: string) => `https://m.tv360.vn/tv/${slug}`;
+const N = (list: string): Channel[] =>
+  list.trim().split('\n').map((l, i) => {
+    const [id, slug, name, short] = l.trim().split('|');
+    return { id, group: 'QT', tag: 'TV360', n: short, name, web: t3(slug), c: HUES[i % HUES.length] };
+  });
 const K = (list: string): Channel[] =>
   list.trim().split('\n').map((l) => {
     const [id, vtvgo, slug, name, short, a, b] = l.trim().split('|');
@@ -172,7 +178,35 @@ export const CHANNELS: Channel[] = [
     228|truyen-hinh-lai-chau|LTV|Lai Châu
     230|truyen-hinh-dien-bien|ĐTV|Điện Biên
     254|truyen-hinh-son-la|STV|Sơn La`),
+  // 4.7.7: nhóm Đài nước ngoài (sau HTV): SCTV6, SCTV2 và các đài nước ngoài miễn phí trên TV360 (không lấy kênh VIP).
+  // Phát bằng trang kênh của TV360 như HTV1-4. Thử 23/12/2026 trên PC chưa đăng nhập: đều chạy 1080p (France 24 tiếng Pháp 576p);
+  // HGTV khoá bản quyền (DRM) nên PC không thử được.
+  ...N(`
+    nn-sctv6|sctv6?ch=232|SCTV6|SCTV6
+    nn-sctv2|sctv2-today-tv?ch=201|SCTV2 Today TV|SCTV2
+    nn-cna|channel-news-asia?ch=112|CNA|CNA
+    nn-nhk|nhk?ch=106|NHK World|NHK
+    nn-kbs|kbs-world?ch=213|KBS World|KBS
+    nn-arirang|arirang?ch=111|Arirang|Arirang
+    nn-dw|dw?ch=109|DW|DW
+    nn-f24|france-24?ch=96|France 24|France 24
+    nn-f24fr|france-24-sd?ch=10007|France 24 Français|F24 FR
+    nn-tv5|tv5?ch=9852|TV5Monde|TV5
+    nn-cnbc|cnbc?ch=9855|CNBC|CNBC
+    nn-history|history-hd?ch=9856|History|History
+    nn-outdoor|outdoor-hd?ch=216|Outdoor Channel|Outdoor
+    nn-hgtv|hgtv?ch=99|HGTV|HGTV
+    nn-afn|afn-hd?ch=215|Asian Food Network|AFN
+    nn-kix|kix?ch=9901|Kix|Kix
+    nn-davinci|davinci-hd?ch=214|Da Vinci|Da Vinci`),
 ];
+// 4.7.7: đài tỉnh TV360 có mà app chưa có: chèn ngay sau đài cùng tỉnh, phát bằng trang kênh của TV360.
+([
+  ['dp444', { id: 't360-hp3', group: 'DP', area: 'Bắc', tag: 'THP', n: 'Hải Phòng 3', name: 'Hải Phòng 3', web: t3('hai-phong-3?ch=59'), c: ['#ff8552', '#b8321a'] }],
+  ['dp125', { id: 't360-ktv1', group: 'DP', area: 'Trung', tag: 'KTV', n: 'KTV1', name: 'Khánh Hòa 1', web: t3('khanh-hoa-1?ch=76'), c: ['#4fb3ff', '#1257b8'] }],
+  ['dp224', { id: 't360-ld2', group: 'DP', area: 'Trung', tag: 'LTV', n: 'Lâm Đồng 2', name: 'Lâm Đồng 2', web: t3('lam-dong-2?ch=45'), c: ['#7ed957', '#23803a'] }],
+  ['dn2', { id: 't360-btv6', group: 'DP', area: 'Nam', tag: 'BTV', n: 'BTV6', name: 'BTV6 (Bình Dương)', web: t3('btv6?ch=9838'), c: ['#5aa9ff', '#1d4fb0'] }],
+] as [string, Channel][]).forEach(([after, ch]) => CHANNELS.splice(CHANNELS.findIndex((c) => c.id === after) + 1, 0, ch));
 // Kênh tạm cho một video xem lại / theo yêu cầu: `of` là kênh gốc (lấy logo, màu), `tag` là dòng nhỏ phía trên tên.
 export const replay = (key: string, vtvgo: string, name: string, tag: string, web: string, base?: Channel): Channel => ({
   id: `xem-${key}`, group: 'XEM', n: name, name, tag, vtvgo, web, of: base?.id, c: base?.c ?? ['#6cc49b', '#1f6b4b'],

@@ -52,7 +52,9 @@ export const Info = memo(function Info({ ch, cur, next, now, onRec, muted, onMut
         <Logo ch={ch} size={46} />
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: 13, fontWeight: '700', color: GREY }} numberOfLines={1}>{ch.yt && res ? `${ch.tag} · ${res}p` : isReplay(ch) ? ch.tag : ch.name}</Text>
-          <Marquee text={isReplay(ch) ? ytName : cur?.title ?? (hasStream(ch) ? 'Đang phát trực tiếp' : 'Xem trên trang của đài')} style={{ fontSize: 17, fontWeight: '800' }} />
+          {/* 4.7.7: tên phim (TV360…) dài thì xuống 2 dòng, không chạy chữ (đang chạy thì bị cắt mất đầu) */}
+          {ch.site ? <Text style={{ fontSize: 15, fontWeight: '800', lineHeight: 19 }} numberOfLines={2}>{ytName}</Text>
+            : <Marquee text={isReplay(ch) ? ytName : cur?.title ?? (hasStream(ch) ? 'Đang phát trực tiếp' : 'Xem trên trang của đài')} style={{ fontSize: 17, fontWeight: '800' }} />}
         </View>
         {ch.yt ? (
           <>
@@ -228,7 +230,7 @@ export const Grid = memo(function Grid({ W, bottom, active, other, show, onAir, 
         return (
           <View key={g}>
             <Text style={st.h}>{GROUPS.find((x) => x[0] === g)![1]}</Text>
-            {(g === 'QT' || g === 'SCTV') && <Text style={st.tip2}>Phát bằng trang VTVgo (tài khoản ở Cài đặt)</Text>}
+            {g === 'QT' && <Text style={st.tip2}>Phát bằng trang TV360 (tài khoản ở thẻ TV360)</Text>}
             {g === 'DP' && (
               <View style={{ flexDirection: 'row', gap: 7, marginBottom: 8, marginHorizontal: 4 }}>
                 {[null, ...AREAS].map((a) => (

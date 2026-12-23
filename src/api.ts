@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Channel, CHANNELS, hasEpg, hasStream, oneLevel, tv360Url } from './channels';
+import { Channel, CHANNELS, hasEpg, hasStream, is360, oneLevel, tv360Url } from './channels';
 import { beside, prefs, ready } from './prefs';
 import { vtvgoToken } from './vtvgo';
 
@@ -272,7 +272,7 @@ async function build(ch: Channel): Promise<Source[]> {
   // 4.7.5: nguồn đài HTV7, HTV9, HTV5, Thể thao, Gia đình, Phim, Phụ nữ đã 1080p (đo 23/12/2026); app tự lấy TV360 1080p cho HTV1-4 (nguồn đài 720p), không còn mục chọn trong Cài đặt.
   const t360 = (ch.group === 'HTV' ? HTV_720.includes(ch.id) : prefs().vtv === 'tv360') ? tv360Url(ch.id) : '';
   const web = t360 || ch.web;
-  return [...out.slice(0, 3), { kind: 'web', url: web, q: t360 ? 'TV360' : 'Trang đài', host: host(web) }];
+  return [...out.slice(0, 3), { kind: 'web', url: web, q: t360 || is360(web) ? 'TV360' : 'Trang đài', host: host(web) }];
 }
 
 // Tự động (người xem dặn 16/12/2026): luôn vào thẳng mức 1080p nếu nguồn có; mạng yếu (đứng hình 2 lần trong 2 phút)

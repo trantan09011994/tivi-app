@@ -80,12 +80,15 @@ export const FRAME_JS = `(function(){
   var NRE=/^(Bỏ qua( giới thiệu| quảng cáo| intro| tóm tắt)?|Tập (tiếp|kế)( theo)?|Xem tập (tiếp|kế)( theo)?|Xem tiếp|Phát tiếp|Skip( Intro| Ad| Recap)?|Next( Episode)?)\\s*[›>»]?$/i;
   function nut(){var o=[],seen=[];[].forEach.call(document.querySelectorAll('button,a,[role=button],div,span'),function(x){if(o.length>=3)return;var c=x.textContent||'';if(!c||c.length>60)return;var t=c.replace(/\\s+/g,' ').trim();if(!t||t.length>28||!NRE.test(t))return;
     if(x.disabled||x.getAttribute('aria-disabled')==='true')return;var r=x.getBoundingClientRect();if(r.width<8||r.height<8)return;var s=getComputedStyle(x);if(s.display==='none'||(s.visibility==='hidden'&&x.getAttribute('data-xs')!=='no'&&!x.closest('[data-xs=no]')))return;
-    for(var i=0;i<seen.length;i++)if(seen[i].contains(x)||x.contains(seen[i]))return;seen.push(x);o.push(x)});NUT=o;return o.map(function(x){return (x.innerText||'').replace(/\s+/g,' ').trim()})}
+    for(var i=0;i<seen.length;i++)if(seen[i].contains(x)||x.contains(seen[i]))return;seen.push(x);o.push(x)});NUT=o;return o.map(function(x){return (x.innerText||'').replace(/\\s+/g,' ').trim()})}
   function bam(x){try{['pointerdown','mousedown','pointerup','mouseup'].forEach(function(n){x.dispatchEvent(new (n[0]==='p'&&window.PointerEvent?PointerEvent:MouseEvent)(n,{bubbles:true,cancelable:true,view:window}))});x.click()}catch(e){}}
+  // 4.7.7: tập trước / tập sau như app TV360: tìm trong chính trang liên kết của tập số ±1 cùng phim (…-tap-N…).
+  function tap(d){var p=location.pathname,m=/^(.*)-tap-(\\d+)/.exec(p),base=m?m[1]:p.replace(/-[a-z0-9]{2,5}$/,''),n=(m?+m[2]:1)+d;if(n<1||base===p)return null;var re=new RegExp('-tap-'+n+'(\\\\b|-|$)'),o=null;
+    [].some.call(document.querySelectorAll('a[href]'),function(a){try{var u=new URL(a.href,location.href);if(u.pathname.indexOf(base+'-tap-')===0&&re.test(u.pathname)){o=u.href;return true}}catch(e){}return false});return o}
   function tl(v){var a=[],t=[],i;if(v.audioTracks)for(i=0;i<v.audioTracks.length;i++){var x=v.audioTracks[i];a.push({id:String(i),n:x.label||x.language||('Âm thanh '+(i+1)),on:x.enabled})}
     if(v.textTracks)for(i=0;i<v.textTracks.length;i++){var y=v.textTracks[i];if(y.kind==='subtitles'||y.kind==='captions')t.push({id:String(i),n:y.label||y.language||('Phụ đề '+(i+1)),on:y.mode==='showing'})}return{a:a,t:t}}
   function ctl(){var v=big();if(!v||!box)return;var k=tl(v),d=isFinite(v.duration)?v.duration:0;
-    say('ctl:'+JSON.stringify({t:v.currentTime||0,d:d,p:!v.paused,w:v.readyState<3&&!v.paused,r:v.playbackRate,rs:[0.75,1,1.25,1.5,2],au:k.a,sub:k.t.map(function(x){return{id:x.id,n:x.n}}),cc:(k.t.filter(function(x){return x.on})[0]||{}).id||'',goc:goc,nut:nut()}))}
+    say('ctl:'+JSON.stringify({t:v.currentTime||0,d:d,p:!v.paused,w:v.readyState<3&&!v.paused,r:v.playbackRate,rs:[0.75,1,1.25,1.5,2],au:k.a,sub:k.t.map(function(x){return{id:x.id,n:x.n}}),cc:(k.t.filter(function(x){return x.on})[0]||{}).id||'',goc:goc,nut:nut(),tp:!!tap(-1),tn:!!tap(1)}))}
   window.__xtCtl=function(k,a){var v=big();if(!v)return;
     if(k==='play'){v.paused?v.play().catch(function(){}):v.pause()}
     else if(k==='seek'){v.currentTime=Math.max(0,(v.currentTime||0)+a)}
@@ -95,6 +98,7 @@ export const FRAME_JS = `(function(){
     else if(k==='cc'&&v.textTracks){for(var j=0;j<v.textTracks.length;j++){var y=v.textTracks[j];if(y.kind==='subtitles'||y.kind==='captions')y.mode=String(j)===a?'showing':'disabled'}}
     else if(k==='goc'){goc=!!a}
     else if(k==='nut'&&NUT[a]){bam(NUT[a])}
+    else if(k==='tap'){var u=tap(a);if(u){location.href=u;return}}
     setTimeout(ctl,150)};
   setInterval(function(){
     if(++ctk%2===0)ctl();
@@ -102,8 +106,13 @@ export const FRAME_JS = `(function(){
     if(!css.isConnected)(document.head||document.documentElement).appendChild(css);
     vp();if(location.href!==at){at=location.href;list=false;since=Date.now();tell=false;ten='';say('tai:'+at)}
     mute();V().forEach(function(v){if(!v.hasAttribute('playsinline')){v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.playsInline=true}});
-    if(box&&!(box.isConnected&&box.querySelector('video')))clear();
+    if(box&&!(box.isConnected&&(box.querySelector('video')||box.id==='player-base-wrapper')))clear();
     var v=big();
+    // 4.7.7: TV360 (đã đăng nhập) có lúc video chưa đủ hình mà trang đã hiện cả trang (đầu trang, mô tả, thanh "Tải app"):
+    // trang TV360 thì phóng ngay khung #player-base-wrapper, không chờ hình.
+    var w360=/(^|\\.)tv360\\.vn$/.test(location.hostname)&&document.getElementById('player-base-wrapper');
+    if(!box&&!list&&w360){w360.setAttribute('data-xs','box');[].forEach.call(w360.querySelectorAll('*'),function(x){if(x.querySelector&&x.querySelector('video'))x.setAttribute('data-xs','in')});hide(w360);document.documentElement.classList.add('xts');box=w360;window.dispatchEvent(new Event('resize'))}
+    if(box&&box===w360&&v&&!v.hasAttribute('data-xs-v'))v.setAttribute('data-xs-v','');
     if(!box&&!list&&v&&v.readyState>=2)open(v);else if(box)hide(box);
     if(box&&!told){told=true;say('cinema');say('tx:co')}
     if(!told&&!tell&&!list&&(Date.now()-since>12000||(Date.now()-since>1500&&/(^|\\.)tv360\\.vn$/.test(location.hostname)&&/Vui lòng đăng nhập/.test((document.body||{}).innerText||'')))){tell=true;say('tx:khong')}

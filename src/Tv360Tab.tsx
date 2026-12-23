@@ -59,7 +59,13 @@ const GON_THE = `(function(){
   var css=document.createElement('style');css.textContent='#headerSeparator,#headerGap{display:none!important}';
   function an(){if(!css.isConnected)(document.head||document.documentElement).appendChild(css);
     [].forEach.call(document.querySelectorAll('div,section'),function(b){var s=getComputedStyle(b);if(s.position!=='fixed')return;var t=(b.innerText||'').trim();if(/^Cookies/.test(t)&&/Đồng ý tất cả/.test(t))b.style.setProperty('display','none','important')})}
-  setInterval(an,800);
+  // 4.7.7: bỏ khung quảng cáo "QC" và nút Tải xuống (anh chỉ xem, không tải).
+  function qc(){[].forEach.call(document.querySelectorAll('div,span,p,button'),function(x){var t=(x.innerText||'').trim();if(x.children.length>2)return;
+    if(t==='Tải xuống'){var b=x.closest('button,a,[role=button]')||x.parentElement;if(b)b.style.setProperty('display','none','important')}
+    else if(t==='QC'){for(var y=x;y&&y!==document.body;y=y.parentElement){var r=y.getBoundingClientRect();if(r.width>=innerWidth*0.85&&r.height>=60){if(r.height<360)y.style.setProperty('display','none','important');break}}}})}
+  // 4.7.7: mở trang tìm (kính lúp) là con trỏ vào ngay ô tìm, bàn phím hiện liền (WebView cho phép mở phím không cần chạm).
+  var tim='';function moTim(){if(location.pathname!=='/search'){tim='';return}if(tim===location.href)return;var i=document.querySelector('input[type=text],input[type=search],input');if(i){tim=location.href;i.focus();try{i.click()}catch(e){}}}
+  setInterval(function(){an();qc();moTim()},500);
 })();true;`;
 
 export const Tv360Tab = memo(function Tv360Tab({ show, bottom, onPlay, onNoise, onShow }: { show: boolean; bottom: number; onNoise: (on: boolean) => void; onShow: () => void; onPlay: (c: Channel, both: boolean) => void }) {
@@ -143,6 +149,7 @@ export const Tv360Tab = memo(function Tv360Tab({ show, bottom, onPlay, onNoise, 
             injectedJavaScriptBeforeContentLoaded={NOISE_JS + GON_360 + GON_THE + INFO_360}
             injectedJavaScriptBeforeContentLoadedForMainFrameOnly={false}
             allowsBackForwardNavigationGestures
+            keyboardDisplayRequiresUserAction={false}
             onMessage={(m) => says(tv, m)}
             onShouldStartLoadWithRequest={stay}
             onNavigationStateChange={(x) => (setBack(x.canGoBack), setNow(x.url))}
