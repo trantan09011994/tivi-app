@@ -65,7 +65,7 @@ export type Status = {
   v: number;
   at: number;
   local?: boolean;
-  pc: { gpu?: { name: string; use: number; mem: number; memTotal: number; temp: number }; blender?: number; ffmpeg?: number; diskFreeGB?: number; diskTotalGB?: number; cpu?: number; ram?: [number, number]; url?: string | null; key?: string; zip?: string | null };
+  pc: { gpu?: { name: string; use: number; mem: number; memTotal: number; temp: number }; blender?: number; ffmpeg?: number; diskFreeGB?: number; diskTotalGB?: number; cpu?: number; ram?: [number, number]; url?: string | null; key?: string; zip?: string | null; wol?: { mac: string } };
   screen?: string;
   screenAt: number;
   live: boolean;

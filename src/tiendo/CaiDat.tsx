@@ -7,6 +7,7 @@ import { basePx, Text } from './fs';
 import { checkConn, type Conn, DEF_REPO, driveFiles, type DriveFile, type Prefs, setPrefs, type Status, usePrefs, type Video } from './api';
 import { ago } from './TienDo';
 import { buzz } from './rung';
+import { BatPcBang } from './BatPc';
 import { ChatClaude } from './ChatClaude';
 import { s } from './TienDo';
 
@@ -67,6 +68,7 @@ export function Settings({ shown, repo, token, conn, videos, hw, close, save, st
   const p = usePrefs();
   const [t, setT] = useState('');
   const [dn, setDn] = useState(false); // 4.7.1: trang đăng nhập Claude cho thẻ Chat
+  const [bp, setBp] = useState(false); // 4.7.4: Bật PC từ xa, ghép iPhone 6s lúc PC đang bật
   const [mo, setMo] = useState(''); // 4.7.1: dòng đang mở ra (Cài đặt gọn: mỗi dòng 1 giá trị, bấm mới mở phần chọn)
   const xo = (k: string) => (tap(), setMo(mo === k ? '' : k));
   const [r, setR] = useState(repo);
@@ -188,12 +190,14 @@ export function Settings({ shown, repo, token, conn, videos, hw, close, save, st
               </View>
             )}
             {!!hw && <Text style={[s.meta, { fontSize: 13, paddingVertical: 10 }, s.sep]}>{hw}</Text>}
+            <Line t="Bật PC từ xa" v="qua iPhone 6s" onPress={() => setBp(true)} />
             <Line t="Ảnh màn hình PC" v={{ live: 'Trực tiếp', '1m': '1 phút', off: 'Tắt' }[p.screen]} open={mo === 'mh'} onPress={() => xo('mh')} />
             {mo === 'mh' && <View style={{ paddingBottom: 12 }}><Seg<Prefs['screen']> items={[['live', 'Trực tiếp'], ['1m', '1 phút'], ['off', 'Tắt']]} value={p.screen} pick={(v) => setPrefs({ screen: v })} /></View>}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
       {dn && <ChatClaude login close={() => setDn(false)} />}
+      <BatPcBang open={bp} online={!!conn?.pc} close={() => setBp(false)} />
     </Modal>
   );
 }

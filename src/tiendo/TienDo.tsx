@@ -23,6 +23,8 @@ import { BangCanh } from './BangCanh';
 import { DemNguoc, TuDuyet } from './TuDuyet';
 import { KhungHinh } from './KhungHinh';
 import { rungKhiCoViec } from './rung';
+import { BatPcNut } from './BatPc';
+import { keepMac } from './wolkey';
 
 // Ngăn "Tiến độ phim": xem PC đang dựng phim tới đâu (10 bước, ảnh, video, log, màn hình PC), duyệt cổng A/B/C
 // và nhắn tin kèm ảnh cho phiên dựng phim, từ xa.
@@ -205,6 +207,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   };
 
   const online = st && Date.now() / 1000 - st.at < (conn?.pc ? 60 : 200);
+  useEffect(() => keepMac(st?.pc?.wol?.mac), [st?.pc?.wol?.mac]);
   const w = width - 32;
 
   // 4.4.9: anh bỏ phần chat; ngăn này chỉ còn xem trước ảnh, video và duyệt cảnh.
@@ -304,6 +307,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
                 </View>
               );
             })}
+            <BatPcNut online={!!online} />
             <View style={[s.strip, G.pill, { flexDirection: 'column', alignItems: 'stretch', gap: 5 }]}>
               <Text style={[s.meta, { fontSize: 12 }]} numberOfLines={2}>
                 {[st.pc.gpu && `GPU ${st.pc.gpu.use}% ${st.pc.gpu.temp}°C`, st.pc.gpu && `VRAM ${Math.round(st.pc.gpu.mem / 1024)}/${Math.round(st.pc.gpu.memTotal / 1024)}G`, st.pc.cpu != null && `CPU ${st.pc.cpu}%`, st.pc.ram && `RAM ${st.pc.ram[0]}/${st.pc.ram[1]}G`, st.pc.blender ? `${st.pc.blender} Blender` : ''].filter(Boolean).join(' · ') || 'PC'}
@@ -376,6 +380,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
             </Press>
           </View>
           {err ? <Empty icon="⚠️" title="Chưa nối được" text={err} /> : <ActivityIndicator color={C.grey} style={{ marginTop: 40 }} />}
+          {!!err && <View style={{ paddingHorizontal: 16 }}><BatPcNut online={false} /></View>}
         </View>
       ) : (
         FilmsView()
