@@ -9,7 +9,7 @@ import { FRAME_JS, GON_360, HUSH_ALL, NOISE_JS, Picker, pickJs, Site, siteChanne
 import { setPrefs, usePrefs } from './prefs';
 import { Icon, Press, tap, Text } from './ui';
 import { setCtl } from './ctl';
-import { DARK_JS, HUSH_JS, keepPos, onOpen, openInTab, PICK_JS, setTitle, YT_BASE, ytChannel, ytHtml, ytId } from './yt';
+import { DARK_JS, doDoc, HUSH_JS, keepPos, onOpen, openInTab, PICK_JS, setTitle, YT_BASE, ytChannel, ytHtml, ytId } from './yt';
 
 const root = (u: string) => (u.split('/')[2] ?? '').split(':')[0].split('.').slice(-2).join('.');
 const http = (r: { url: string }) => /^(https?:|about:)/i.test(r.url); // không cho trang tự nhảy sang app YouTube
@@ -67,15 +67,17 @@ export function SiteFrame({ e, p, bind }: { e: ReturnType<typeof useEngine>; p: 
 }
 
 // Khung phát: trình phát nhúng chính thức, giữ nguyên nút và quảng cáo của YouTube.
-export function YtFrame({ e, p, wide, bind }: { e: ReturnType<typeof useEngine>; p: Page; wide: boolean; bind: (v: WebView<object> | null) => void }) {
+export function YtFrame({ e, p, wide, tall, bind }: { e: ReturnType<typeof useEngine>; p: Page; wide: boolean; tall?: boolean; bind: (v: WebView<object> | null) => void }) {
   const id = p.ch.yt!;
   const html = useMemo(() => ytHtml(id, false, p.ch.ytList), [p.key]);
   const [err, setErr] = useState<'' | 'mang' | 'chan'>('');
   const ready = useRef(false);
-  const turnTo = (w: boolean) => e.js(p.key, `window.__xtWide&&__xtWide(${w})`);
+  // 4.7.5: bề ngang trang theo khung: nhỏ (mặc định), ngang 852, dọc kín màn 480.
+  const size = tall ? 480 : wide ? 852 : 0;
+  const turnTo = (w: number) => e.js(p.key, `window.__xtWide&&__xtWide(${w})`);
   useEffect(() => {
-    if (ready.current) turnTo(wide);
-  }, [wide]);
+    if (ready.current) turnTo(size);
+  }, [size]);
   const says = (m: string) => {
     if (m.startsWith('ctl:')) return setCtl(p.key, m.slice(4));
     if (m.startsWith('yt:')) return setErr(''), keepPos(id, Number(m.slice(3)) || 0);
@@ -83,7 +85,7 @@ export function YtFrame({ e, p, wide, bind }: { e: ReturnType<typeof useEngine>;
     if (m.startsWith('yterr:')) return setErr(m === 'yterr:mang' ? 'mang' : 'chan'), e.pageSays(p.key, 'cinema');
     if (m === 'cinema') {
       ready.current = true;
-      if (wide) turnTo(true);
+      if (size) turnTo(size);
     }
     e.pageSays(p.key, m);
   };
@@ -196,8 +198,9 @@ export const YouTubeTab = memo(function YouTubeTab({ show, bottom, dual, onPlay,
           allowsBackForwardNavigationGestures
           onMessage={(m: WebViewMessageEvent) => {
             try {
-              const v = JSON.parse(m.nativeEvent.data) as { yt?: string; title?: string; list?: string; keu?: boolean };
+              const v = JSON.parse(m.nativeEvent.data) as { yt?: string; doc?: boolean; title?: string; list?: string; keu?: boolean };
               if (v.keu !== undefined) onNoise(v.keu);
+              if (v.yt) doDoc(v.yt, !!v.doc);
               if (v.yt) onPlay(ytChannel({ id: v.yt, title: v.list ? '' : v.title ?? '', list: v.list || undefined }), both);
             } catch {}
           }}

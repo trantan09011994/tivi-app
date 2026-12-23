@@ -1,6 +1,7 @@
 // 4.6.6: thẻ YouTube. Trang tìm và chọn video là m.youtube.com; bấm một video thì phát ở khung trên bằng trình phát nhúng
 // chính thức của YouTube (IFrame API). App không đụng vào quảng cáo hay nút của trình phát.
 import { useSyncExternalStore } from 'react';
+import { Image } from 'react-native';
 import type { Channel } from './channels';
 
 export const isYt = (c: Channel) => !!c.yt;
@@ -8,6 +9,12 @@ export type YtVideo = { id: string; title: string; list?: string };
 export const ytChannel = (v: YtVideo): Channel => ({
   id: `yt-${v.id}`, group: 'XEM', yt: v.id, ytList: v.list, n: 'YouTube', name: v.title || 'Video YouTube', tag: 'YouTube', web: `https://m.youtube.com/watch?v=${v.id}`, c: ['#ff4e45', '#8c1410'],
 });
+// 4.7.5: video dọc (Shorts, video quay dọc): bấm toàn màn hình thì phủ màn dọc, không xoay ngang.
+// Biết dọc nhờ link /shorts/ lúc bấm, hoặc ảnh bìa đúng tỉ lệ gốc của YouTube (oar2.jpg; video ngang trả ảnh ngang).
+const dung: Record<string, Promise<boolean>> = {};
+export const doDoc = (id: string, shorts = false): Promise<boolean> =>
+  shorts ? (dung[id] = Promise.resolve(true)) : (dung[id] ??= new Promise<boolean>((ok) =>
+    Image.getSize(`https://i.ytimg.com/vi/${id}/oar2.jpg`, (w, h) => ok(h > w * 1.1), () => (delete dung[id], ok(false)))));
 export const ytId = (url: string) => /(?:[?&]v=|\/shorts\/|\/embed\/|\/live\/|youtu\.be\/)([\w-]{11})(?![\w-])/.exec(url)?.[1] ?? '';
 
 // Chỗ đang xem của từng video, để về Tivi từ ngăn ứng dụng thì xem tiếp đúng chỗ.
@@ -51,7 +58,7 @@ export const PICK_JS = `(function(){
       var h = box.querySelector && box.querySelector('h3,h4,.media-item-headline,[class*="headline"],[class*="metadata-title"]');
       t = h ? (h.textContent || '').trim() : '';
     }
-    window.ReactNativeWebView.postMessage(JSON.stringify({ yt: m[1], list: li ? li[1] : '', title: (t || a.getAttribute('aria-label') || '').slice(0, 140) }));
+    window.ReactNativeWebView.postMessage(JSON.stringify({ yt: m[1], doc: /\\/shorts\\//.test(h0), list: li ? li[1] : '', title: (t || a.getAttribute('aria-label') || '').slice(0, 140) }));
   }, true);
   // 4.7.4: video trong danh sách (trang chủ, tìm kiếm) không tự chạy thử: dừng và ẩn khung chạy thử, ảnh bìa đứng yên.
   // Shorts và trang xem để nguyên.
@@ -81,15 +88,23 @@ export const ytHtml = (id: string, sound: boolean, list = '') => `<!doctype html
 var RES=${JSON.stringify(RES)},want=${sound},P,ok=false,run=false,ten='';setTimeout(function(){if(!ok)say('yterr:mang')},15000);
 function say(m){window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(m)}
 function res(q){say('res:'+(RES[q]||0))}
-window.__xtSound=function(on){want=on;if(ok){on?P.unMute():P.mute()}};
+// 4.7.5: đổi tiếng giữa tivi và YouTube thì iPhone hay dừng luôn video: đang phát mà bị dừng thì phát tiếp.
+// Người xem bấm loa ngay trong nút gốc của YouTube thì báo app, để nút loa của app và khung kia đổi theo.
+var setAt=0,playAt=0,dif=0;
+function keep(){if(!ok||Date.now()-playAt>1500)return;[400,1100,2000].forEach(function(t){setTimeout(function(){if(ok&&P.getPlayerState()===2&&document.visibilityState==='visible')P.playVideo()},t)})}
+window.__xtKeep=keep;
+window.__xtSound=function(on){want=on;setAt=Date.now();dif=0;if(ok){on?P.unMute():P.mute();keep()}};
+setInterval(function(){if(!ok)return;if(P.getPlayerState()===1)playAt=Date.now();
+if(Date.now()-setAt<1500||P.getPlayerState()!==1||P.isMuted()!==want){dif=0;return}
+if(++dif>1){dif=0;want=!want;setAt=Date.now();say('tieng:'+(want?1:0))}},400);
 window.__xtResume=function(){if(ok&&run&&document.visibilityState==='visible'){run=false;P.playVideo()}};
-window.__xtWide=function(w){document.getElementById('vp').setAttribute('content','width='+(w?852:${W})+',user-scalable=no')};
+window.__xtWide=function(w){document.getElementById('vp').setAttribute('content','width='+(w===true?852:w||${W})+',user-scalable=no')};
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')run=ok&&P.getPlayerState()===1});
 // 4.7.4: nút riêng của app (controls:0, lớp nút vẽ bằng app trong Player.tsx). "Nút YouTube" dựng lại trình phát có nút gốc
 // đúng chỗ đang xem, để vẫn chọn được Chất lượng như trước.
 var ctrl=0,cc='',rr=1;
 function mk(at){if(P&&P.destroy){try{P.destroy()}catch(x){}var o=document.getElementById('p');if(o&&o.tagName!=='DIV')o.remove();if(!document.getElementById('p')){var d=document.createElement('div');d.id='p';document.body.appendChild(d)}}ok=false;P=new YT.Player('p',{width:'100%',height:'100%',videoId:'${id}',playerVars:{autoplay:1,playsinline:1,rel:0,hl:'vi',cc_lang_pref:'vi',iv_load_policy:3,controls:ctrl,fs:0,start:Math.floor(at)${list ? `,listType:'playlist',list:'${list}'` : ''}},events:{
-onReady:function(){ok=true;if(!want)P.mute();P.playVideo();say('cinema');try{P.loadModule('captions')}catch(x){}if(rr!==1)try{P.setPlaybackRate(rr)}catch(x){}if(cc)setTimeout(function(){try{P.setOption('captions','track',{languageCode:cc})}catch(x){}},800)},
+onReady:function(){ok=true;setAt=Date.now();if(!want)P.mute();P.playVideo();say('cinema');try{P.loadModule('captions')}catch(x){}if(rr!==1)try{P.setPlaybackRate(rr)}catch(x){}if(cc)setTimeout(function(){try{P.setOption('captions','track',{languageCode:cc})}catch(x){}},800)},
 onStateChange:function(e){var d=P.getVideoData&&P.getVideoData();if(d&&d.title&&d.title!==ten){ten=d.title;say('ytten:'+ten)}if(e.data===1&&P.getPlaybackQuality)res(P.getPlaybackQuality());if(e.data===0)say('yt:0');tell()},
 onPlaybackQualityChange:function(e){res(e.data)},
 onError:function(e){say('cinema');say('yterr:'+e.data)}}})}

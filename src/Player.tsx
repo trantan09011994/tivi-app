@@ -56,7 +56,7 @@ export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull
     if (!focus) setUi(false);
   }, [focus]);
   const busy = e.phase === 'loading';
-  const side0 = wide ? Math.max(insets.left, insets.right, 16) : 10;
+  const side0 = wide ? Math.max(insets.left, insets.right, 16) : 14; // 4.7.5: chừa dải vuốt mép phải (12pt), trước 10 nên nút sát mép bị dải này nuốt mất
   const low = wide ? Math.max(insets.bottom, 10) : 8;
   // Trang đài đầy khung: nút Cửa sổ nhỏ nhìn y như kênh thường (vẽ bằng app, không nhận chạm), nhưng ngay dưới nó
   // là một nút trong suốt của trang. iPhone chỉ cho video trong trang ra cửa sổ nhỏ khi chính người xem chạm vào trang,
@@ -291,7 +291,7 @@ export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull
       {e.pages.map((p) => (
         // Trang mới nạp trong suốt ở trên cùng, có hình mới hiện dần; người xem không thấy giao diện trang.
         <Animated.View key={p.key} pointerEvents={p.key === e.web && (touch || hole || !!p.ch.yt) ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, { zIndex: 4, backgroundColor: '#000', opacity: p.op }]}>
-          {p.ch.site ? <SiteFrame e={e} p={p} bind={(v) => void (e.refs[p.key] = v)} /> : p.ch.yt ? <YtFrame e={e} p={p} wide={wide} bind={(v) => void (e.refs[p.key] = v)} /> : <WebView
+          {p.ch.site ? <SiteFrame e={e} p={p} bind={(v) => void (e.refs[p.key] = v)} /> : p.ch.yt ? <YtFrame e={e} p={p} wide={wide} tall={tall} bind={(v) => void (e.refs[p.key] = v)} /> : <WebView
             ref={(v: WebView<object> | null) => void (e.refs[p.key] = v)}
             injectedJavaScript={skip ? CINEMA : `window.__xtNoSkip=true;${CINEMA}`}
             injectedJavaScriptForMainFrameOnly={false}
@@ -316,7 +316,7 @@ export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull
 
       {yt ? (
         // 4.7.4: YouTube và trang phim dùng lớp nút riêng của app, cùng kiểu kênh tivi (MediaCtl.tsx).
-        <MediaCtl e={e} wide={wide} insets={insets} onFull={onFull} focus={focus} still={still} />
+        <MediaCtl e={e} wide={wide} tall={!!tall} insets={insets} onFull={onFull} focus={focus} still={still} />
       ) : touch ? (
         // Trang đài đang cần chạm trực tiếp (hỏi tuổi, chưa vào khung phát, quảng cáo phải tự bấm Bỏ qua):
         // vẫn đúng các nút như kênh thường, cùng chỗ cùng kiểu, chỉ bỏ lớp tối và hai mũi tên giữa để không che nút của trang.

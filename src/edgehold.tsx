@@ -13,7 +13,7 @@ const RING = 2 * Math.PI * 22;
 // 4.5: giữ 0,8 giây (trước 1 giây) cho cả hai chiều.
 const HOLD = 800;
 // 4.3: `side` = mép nào: Trình duyệt về Tivi kéo từ mép trái, Tivi sang Trình duyệt kéo từ mép phải.
-export function EdgeHold({ top, bottom, icon, canBack = false, onPageBack, onDone, side = 'left', z = 4 }: { z?: number; top: number; bottom: number; icon: ReactNode; canBack?: boolean; onPageBack?: () => void; onDone: () => void; side?: 'left' | 'right' }) {
+export function EdgeHold({ top, bottom, icon, canBack = false, onPageBack, onDone, side = 'left', z = 4, w = 26 }: { w?: number; z?: number; top: number; bottom: number; icon: ReactNode; canBack?: boolean; onPageBack?: () => void; onDone: () => void; side?: 'left' | 'right' }) {
   const sgn: 1 | -1 = side === 'left' ? 1 : -1;
   const x = useRef(new Animated.Value(0)).current;
   const fill = useRef(new Animated.Value(0)).current;
@@ -70,7 +70,7 @@ export function EdgeHold({ top, bottom, icon, canBack = false, onPageBack, onDon
   ).current;
   return (
     <>
-      <View style={{ position: 'absolute', [side]: 0, top, bottom, width: 26, zIndex: z }} {...pan.panHandlers} />
+      <View style={{ position: 'absolute', [side]: 0, top, bottom, width: w, zIndex: z }} {...pan.panHandlers} />
       {on && (
         <Animated.View pointerEvents="none" style={{ position: 'absolute', zIndex: Math.max(30, z + 1), [side]: -40, top: y - 28, width: 56, height: 56, alignItems: 'center', justifyContent: 'center', transform: [{ translateX: x.interpolate({ inputRange: [0, 90, 200], outputRange: [20 * sgn, 76 * sgn, 86 * sgn] }) }, { scale: fill.interpolate({ inputRange: [0, 0.97, 1], outputRange: [0.9, 1, 1.12] }) }] }}>
           <View style={{ position: 'absolute', width: 56, height: 56, borderRadius: 28, backgroundColor: 'rgba(0,0,0,0.82)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' }} />

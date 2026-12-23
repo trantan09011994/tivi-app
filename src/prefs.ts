@@ -13,7 +13,7 @@ export type Prefs = {
   end: 'het' | 'dung'; // bấm Ghi là ghi luôn: hết chương trình (kênh chưa có lịch thì đến khi dừng) hay đến khi bấm dừng
   album: string;
   vtv: 'vtvgo' | 'tv360'; // nguồn phát kênh VTV; TV360 không mở được thì tự về VTVgo
-  htv: 'goc' | 'tv360'; // 4.7.1: nguồn phát kênh HTV; TV360 không mở được thì tự về nguồn của đài
+  htv: 'goc' | 'tv360'; // 4.7.1: nguồn phát kênh HTV (4.7.5: không dùng nữa, app tự lấy TV360 cho HTV1-4)
   acct360?: boolean; // 4.7.2: trang TV360 báo đã đăng nhập (Cài đặt > Tài khoản TV360)
   acctYt?: boolean; // 4.7.2: trang YouTube báo đã đăng nhập
   ytCung?: boolean; // 4.7.4: bấm video YouTube thì xem cùng tivi (2 khung); trước ở nút Cùng tivi trong thẻ
@@ -21,7 +21,8 @@ export type Prefs = {
   low: 1 | 2 | 5; // còn ít hơn bấy nhiêu GB thì cảnh báo
   glass: boolean; // chủ đề iOS 26: kính tối
 };
-const BASE: Prefs = { groups: GROUPS.map((g) => g[0]), order: [], hidden: [], view: 0, vtv: 'vtvgo', htv: 'goc', skip: true, rec: 0, end: 'het', album: 'Xem Tivi', turn: true, low: 2, glass: true };
+// 4.7.5: mọi mục phải có giá trị gốc ở đây; mục thiếu thì lúc mở lại app bị bỏ (trước đây YouTube xem cùng tivi, tài khoản TV360/YouTube bị quên).
+const BASE: Prefs = { groups: GROUPS.map((g) => g[0]), order: [], hidden: [], view: 0, vtv: 'vtvgo', htv: 'goc', acct360: false, acctYt: false, ytCung: false, skip: true, rec: 0, end: 'het', album: 'Xem Tivi', turn: true, low: 2, glass: true };
 const KEY = 'cai-dat';
 const LOCAL = CHANNELS.filter((c) => c.group === 'DP');
 

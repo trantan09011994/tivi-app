@@ -20,7 +20,7 @@ const mmss = (t: number) => {
 };
 type Sheet = 'au' | 'cc' | 'rate' | null;
 
-export function MediaCtl({ e, wide, insets, onFull, focus, still }: { e: ReturnType<typeof useEngine>; wide: boolean; insets: EdgeInsets; onFull: () => void; focus: boolean; still: boolean }) {
+export function MediaCtl({ e, wide, tall = false, insets, onFull, focus, still }: { e: ReturnType<typeof useEngine>; wide: boolean; tall?: boolean; insets: EdgeInsets; onFull: () => void; focus: boolean; still: boolean }) {
   const key = e.web;
   const c = useCtl(key);
   const name = useYtTitle(e.ch);
@@ -46,11 +46,18 @@ export function MediaCtl({ e, wide, insets, onFull, focus, still }: { e: ReturnT
     const t = setInterval(() => setTick((x) => x + 1), 2000);
     return () => clearInterval(t);
   }, []);
-  const side = wide ? Math.max(insets.left, insets.right, 16) : 10;
+  const side = wide ? Math.max(insets.left, insets.right, 16) : 14;
   const low = wide ? Math.max(insets.bottom, 10) : 8;
   const full = (
     <Press label={wide ? 'Thu nhỏ' : 'Toàn màn hình'} onPress={act(onFull)} style={st.sq}>
       <Icon name={wide ? 'small' : 'full'} size={20} />
+    </Press>
+  );
+  // 4.7.5: video dọc phủ kín màn dọc: nút Thoát luôn hiện (dưới hàng nút trên cùng), không cần chạm hiện nút.
+  const exit = tall && (
+    <Press label="Thoát toàn màn hình" onPress={act(onFull)} style={[st.pill, { position: 'absolute', zIndex: 7, right: side, top: Math.max(insets.top, 12) + 46, height: 38, backgroundColor: 'rgba(0,0,0,0.6)' }]}>
+      <Icon name="close" size={18} />
+      <Text style={st.pillT}>Thoát</Text>
     </Press>
   );
   // Đang dùng nút gốc của trang: chỉ còn một nút nhỏ để về nút của app.
@@ -60,12 +67,13 @@ export function MediaCtl({ e, wide, insets, onFull, focus, still }: { e: ReturnT
         <Press label="Về nút của app" onPress={act(() => run('goc', 0))} style={[st.pill, { position: 'absolute', left: side, top: wide ? Math.max(insets.top, 12) : 8 }]}>
           <Text style={st.pillT}>‹ Nút app</Text>
         </Press>
-        {wide && <View style={{ position: 'absolute', right: 16, top: Math.max(insets.top, 12) }}>{full}</View>}
+        {wide && !tall && <View style={{ position: 'absolute', right: 16, top: Math.max(insets.top, 12) }}>{full}</View>}
+        {exit}
       </View>
     );
   // Trang đang hiện danh sách tập, bảng đăng nhập hay báo lỗi (không có video đang chạy): nhường chạm cho trang.
   if (!e.cinema || !c || Date.now() - c.at > 4000 || !(c.d > 0 || c.p))
-    return wide ? <View style={{ position: 'absolute', zIndex: 6, right: 16, top: Math.max(insets.top, 12) }}>{full}</View> : null;
+    return tall ? <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { zIndex: 6 }]}>{exit}</View> : wide ? <View style={{ position: 'absolute', zIndex: 6, right: 16, top: Math.max(insets.top, 12) }}>{full}</View> : null;
   const au = (c?.au ?? []).length > 1;
   const cc = (c?.sub ?? []).length > 0;
   return (
@@ -96,6 +104,7 @@ export function MediaCtl({ e, wide, insets, onFull, focus, still }: { e: ReturnT
           {full}
         </View>
       </Animated.View>
+      {exit}
       <Pop open={sheet} c={c} close={() => (setSheet(null), setPoke((n) => n + 1))} pick={(k, v) => run(k, v)} side={side} bottom={low + 42} wide={wide} maxH={fh - low - 42 - (wide ? Math.max(insets.top, 12) : 6)} />
     </View>
   );

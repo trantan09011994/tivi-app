@@ -259,7 +259,6 @@ function Main({ close, bottom, onSort, onLinks, onAcct, onView, onVtv }: { close
           <Row icon="two" tint={TINT.red} title="YouTube xem cùng tivi" sub={p.ytCung ? 'Bấm video là mở khung dưới, kênh tivi giữ ở trên' : 'Bấm video là phát thay kênh tivi'} right={<Seg label="YouTube xem cùng tivi" k="ytCung" items={[[false, 'Tắt'], [true, 'Bật']]} />} />
           <Row icon="news" tint={TINT.green} title="Trang xem phim khác" sub="VieON, WeTV, iQIYI, Bilibili, Viki, TED, Vimeo… mở trong thẻ YouTube" label="Trang xem phim khác" onPress={() => setTrang(true)} />
           <Row icon="source" tint={TINT.red} title="Nguồn phát VTV" sub={p.vtv === 'tv360' ? 'Kênh bị khóa tự về VTVgo' : 'VTVgo, theo tài khoản của bạn'} right={<Seg label="Nguồn phát VTV" k="vtv" items={[['vtvgo', 'VTVgo'], ['tv360', 'TV360']]} after={onVtv} />} />
-          <Row icon="source" tint={TINT.red} title="Nguồn phát HTV" sub={p.htv === 'tv360' ? 'TV360 1080p, lỗi thì tự về nguồn đài' : 'Nguồn của đài HTV'} right={<Seg label="Nguồn phát HTV" k="htv" items={[['goc', 'HTV'], ['tv360', 'TV360']]} after={onVtv} />} />
         </Group>
 
         <Group title="Bộ nhớ">

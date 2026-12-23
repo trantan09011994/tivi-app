@@ -84,6 +84,7 @@ export function useEngine(first: string, idle = false) {
   const fadeFrom = useRef<number | null>(null); // trình phát đang nhỏ dần trong lần mờ chéo đang chạy
   const soundT = useRef<ReturnType<typeof setTimeout> | undefined>(undefined); // hẹn bật/tắt tiếng trang đài giữa lúc mờ chéo
   const lastTune = useRef(0);
+  const wantSound = useRef(() => {}); // 4.7.5: khung đang im mà người xem bật tiếng ngay trong nút gốc YouTube
   const r = useRef({ ch, front: 0, idx: 0, muted: false, web: 0, shown: false, pages: [] as Page[], key: 0, on: {} as Record<number, (ok: boolean) => void>, full: {} as Record<number, boolean>, phase: (idle ? 'off' : 'loading') as Phase, quiet: idle, cap: 0, move: Date.now(), last: -1, revived: 0, good: {} as Record<string, { i: number; at: number }>, bad: {} as Record<string, number>, host: '', halt: 0, kick: 0, gone: false, back: 0, auto: '', hints: 0, weak: false }).current;
   const phaseTo = (p: Phase) => setPhase((r.phase = p));
   const mute = () => r.muted || r.quiet;
@@ -224,6 +225,13 @@ export function useEngine(first: string, idle = false) {
         no360[r.ch.id] = Date.now();
         void tune(r.ch, { stream: true, pick: 0 });
       }
+    } else if (m === 'tieng:1' || m === 'tieng:0') {
+      // 4.7.5: người xem bấm loa ngay trong trình phát YouTube: nút loa của app đổi theo; khung đang im thì nhận tiếng.
+      if (key !== r.web) return;
+      const on = m === 'tieng:1';
+      if (r.quiet) return void (on && wantSound.current());
+      r.muted = !on;
+      setMuted(!on);
     } else if (m.startsWith('res:')) {
       if (key === r.web) setRes(Number(m.slice(4)) || 0);
     } else if (m.startsWith('bars:')) {
@@ -549,9 +557,17 @@ export function useEngine(first: string, idle = false) {
     else players.current[r.front].muted = mute();
   }, []);
 
+  // 4.7.5: đổi tiếng giữa hai khung: iPhone có thể dừng khung kia, nhắc nó phát tiếp.
+  const nudge = useCallback(() => {
+    if (r.web) return js(r.web, 'window.__xtKeep&&__xtKeep()');
+    for (const t of [500, 1200]) setTimeout(() => {
+      const p = players.current[r.front];
+      if (r.phase === 'ok' && !r.web && !isReplay(r.ch) && AppState.currentState === 'active' && p && !p.playing) p.play();
+    }, t);
+  }, []);
   // Nút trong app: phát tiếp video của trang / mở cửa sổ nhỏ cho trang.
   const resume = useCallback(() => void (r.web && js(r.web, 'window.__xtResume&&__xtResume()')), []);
   const pip = useCallback(() => void (r.web && js(r.web, 'window.__xtPip&&__xtPip(true)')), []);
 
-  return { players: [a, b], op, ch, front, phase, web, pages, cinema, ad, halt, resume, pip, pipSay, res: web ? res : 0, pageBars, adClock: adClock.current, refs, pageSays, js, sources, idx, trying, health, muted, retryIn, tune, webFailed, webGone, toggleMute, setQuiet, stop };
+  return { players: [a, b], op, ch, front, phase, web, pages, cinema, ad, halt, resume, pip, pipSay, res: web ? res : 0, pageBars, adClock: adClock.current, refs, pageSays, js, sources, idx, trying, health, muted, retryIn, tune, webFailed, webGone, toggleMute, setQuiet, stop, nudge, wantSound };
 }

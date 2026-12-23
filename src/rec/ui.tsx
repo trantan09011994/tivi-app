@@ -88,7 +88,7 @@ export const ROW2 = 46;
 // Hàng tên dưới mỗi khung: loa (khung có tiếng) và nút "Đổi kênh" (khung nhận kênh chọn trong danh sách) tách riêng.
 // Ghi, Loa, Đổi kênh, Đóng: nút Ghi cùng tông 3 nút kia (trắng mờ, không đỏ), ghi đúng kênh của khung này;
 // đang ghi thì có nền tròn như nút đang chọn và ô vuông đỏ nhỏ để dừng.
-export function FrameRow({ ch, title, sound, aim, onAim, onSound, onRec, onClose }: { ch: Channel; title: string; sound: boolean; aim: boolean; onAim: () => void; onSound: () => void; onRec: () => void; onClose: () => void }) {
+export function FrameRow({ ch, title, sound, aim, onAim, onSound, onRec, onFull, onClose }: { ch: Channel; title: string; sound: boolean; aim: boolean; onAim: () => void; onSound: () => void; onRec: () => void; onFull?: () => void; onClose: () => void }) {
   const r = useRec();
   const ytName = useYtTitle(ch);
   const mine = r?.ch.id === ch.id ? r : null;
@@ -114,6 +114,8 @@ export function FrameRow({ ch, title, sound, aim, onAim, onSound, onRec, onClose
           <View style={[st.ring2, { borderColor: mine ? '#fff' : DIM }]}><View style={mine ? st.stop : [st.disc2, { backgroundColor: DIM }]} /></View>
         </Btn>
       )}
+      {/* 4.7.5: khung YouTube không ghi được: chỗ nút Ghi là nút Toàn màn hình (video dọc thì phủ kín màn hình dọc). */}
+      {!!ch.yt && !!onFull && <Btn label={`Toàn màn hình ${ch.name}`} on={false} onPress={onFull}><Icon name="full" size={20} color={DIM} /></Btn>}
       {/* Loa và Đổi kênh: đang chọn thì biểu tượng trắng trên nền tròn mờ; không chọn thì trắng mờ, không nền. */}
       <Btn label={sound ? `${ch.name} đang có tiếng` : `Nghe tiếng ${ch.name}`} on={sound} onPress={onSound}><Icon name={sound ? 'sound' : 'mute'} size={20} color={sound ? '#fff' : DIM} /></Btn>
       <Btn label={aim ? `Chọn kênh trong danh sách sẽ đổi ở khung ${ch.name}` : `Đổi kênh ở khung ${ch.name}`} on={aim} onPress={onAim}><Icon name="swap" size={20} color={aim ? '#fff' : DIM} /></Btn>
@@ -206,7 +208,7 @@ const st = StyleSheet.create({
   t: { fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
   btn: { height: 30, paddingHorizontal: 14, borderRadius: 15, justifyContent: 'center', backgroundColor: RED },
   two: { width: 38, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)' },
-  row2: { height: ROW2, paddingHorizontal: 2, flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: '#121314' },
+  row2: { height: ROW2, paddingLeft: 2, paddingRight: 14, flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: '#121314' },
   ear: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center' },
   name: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, height: 46, paddingLeft: 8 },
   dot: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
