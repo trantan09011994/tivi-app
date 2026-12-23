@@ -83,10 +83,12 @@ jobs:
 
   # Mở thử app trên iPhone giả lập: app tự đóng hay báo lỗi lúc mở thì biết trước khi gửi. b4 là bản người xem báo lỗi, để so.
   thu:
+    needs: build # xin từng máy một: ba máy cùng lúc thì GitHub không cấp
     runs-on: macos-15-intel
     timeout-minutes: 60
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         include:
           - { ten: moi, ref: '' }
