@@ -11,6 +11,7 @@ import { clearTemp, freeGB, savePending, tempInfo, useRec } from './rec/store';
 import { Icon, Logo, Press, Text } from './ui';
 import { G, useGlass } from './glass';
 import { AcctSheet, type AcctSite } from './AcctWeb';
+import { batPcSub, openBatPc } from './BatPc';
 import { clearErrors, ErrRow, readErrors } from './errlog';
 
 const GREY = '#8a8f94';
@@ -233,6 +234,10 @@ function Main({ close, bottom, onSort, onLinks, onView }: { close: () => void; b
           <Row icon="grip" tint={TINT.green} title="Đài địa phương" sub={`Sắp xếp, ẩn${gone ? ` · ${gone} đang ẩn` : ''}`} label="Sắp xếp và xóa đài" onPress={onSort} />
           <Row icon="link" tint={TINT.green} title="Sửa link" sub={linkSub} label="Kiểm tra và sửa link" onPress={onLinks} />
           <Row icon="user" tint={TINT.red} title="Tài khoản YouTube" sub={p.acctYt ? 'Đã đăng nhập · thẻ YouTube vào xem luôn' : 'Đăng nhập Google một lần, app nhớ'} label="Tài khoản YouTube" onPress={() => setWeb('yt')} />
+        </Group>
+
+        <Group title="Nhà">
+          <Row icon="link" tint={TINT.teal} title="Bật PC từ xa" sub={batPcSub()} label="Bật PC từ xa" onPress={openBatPc} />
         </Group>
 
         <Group title="Bộ nhớ">

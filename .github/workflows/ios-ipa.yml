@@ -43,17 +43,29 @@ jobs:
             -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY= build | tee build.log | grep -E '^(===|\*\*)|error:' || { tail -80 build.log; exit 1; }
+      - name: Build and test the Wake PC helper
+        run: |
+          clang -fobjc-arc -O2 -Wall -framework Foundation native/batpcd.m -o /tmp/batpcd-mac
+          /tmp/batpcd-mac --mau > /tmp/mau.txt; cat /tmp/mau.txt
+          printf '%s\n' fd478ce6eb49490def0f43b2a155a95fd07797879536a87de8cba5f50931940d x0960c869cfc08e860cf7e64d1bb3d8257c27b516 x091c0b9138cc2407a0bbbb505cf8d8d496968912 59f7c8d95bc76eef43af09f0a95b71473e5df23efdc170e7269d6b96db1d5c7d f40aea6480a1ac23f708e4cca8ad634539a6c244868e6d89e992a3c18bbe72c5 | diff - /tmp/mau.txt
+          python3 native/thu.py /tmp/batpcd-mac 2>&1 | tee thu.log || true  # ntfy có thể chặn máy build, xem thu.log
+          xcrun -sdk iphoneos clang -arch arm64 -miphoneos-version-min=15.0 -fobjc-arc -O2 -Wall -framework Foundation native/batpcd.m -o build/Build/Products/Release-iphoneos/XemTivi.app/batpcd
       - name: Package the IPA
         run: |
           APP=build/Build/Products/Release-iphoneos/XemTivi.app
           test -s "$APP/main.jsbundle"
           # Mọi phần trong app phải chạy được iOS 15.8: phần nào đòi cao hơn là app tự đóng lúc mở (lỗi của bản 4.7.2).
-          for B in "$APP/XemTivi" "$APP"/Frameworks/*.framework/*; do
+          for B in "$APP/XemTivi" "$APP/batpcd" "$APP"/Frameworks/*.framework/*; do
             file "$B" | grep -q Mach-O || continue
             M=$(vtool -show-build "$B" | awk '/minos|version/ && !/LC_/ {print $2; exit}')
             echo "$(basename "$B") cần iOS $M"
             [ "$(printf '%s\n15.8\n' "$M" | sort -V | tail -1)" = "15.8" ] || { echo "::error::$B cần iOS $M"; exit 1; }
           done
+          # Ký kèm quyền để TrollStore giữ lại: app được mở tiến trình chờ, tiến trình được phát gói đánh thức.
+          for F in "$APP"/Frameworks/*.framework; do codesign -f -s - "$F"; done
+          codesign -f -s - --entitlements native/batpcd.entitlements "$APP/batpcd"
+          codesign -f -s - --entitlements native/app.entitlements --generate-entitlement-der "$APP"
+          codesign -d --entitlements - "$APP" ; codesign -d --entitlements - "$APP/batpcd"
           mkdir Payload
           cp -R "$APP" Payload/
           zip -qry XemTivi.ipa Payload
@@ -71,6 +83,7 @@ jobs:
         run: |
           mkdir out
           cp XemTivi.ipa out/ 2>/dev/null || true
+          cp thu.log out/ 2>/dev/null || true
           tail -3000 build.log > out/build.log 2>/dev/null || true
           echo "$STATUS $GITHUB_SHA" > out/status.txt
           cd out
