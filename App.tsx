@@ -1,6 +1,6 @@
 import * as SplashScreen from 'expo-splash-screen';
 import { isVod } from './src/rec/ui';
-import { YouTubeTab } from './src/YouTube';
+import { Tv360Tab } from './src/Tv360Tab';
 import { doDoc, isYt } from './src/yt';
 import { logError } from './src/errlog';
 import { StatusBar } from 'expo-status-bar';
@@ -189,8 +189,9 @@ function Root() {
   useEffect(() => {
     void QuickActions.setItems([
       // 4.4.8: chỉ còn các mục anh dùng nhiều nhất
-      { id: 'web', title: 'Trình duyệt', subtitle: 'Không quảng cáo', icon: 'symbol:safari' },
+      // 4.7.6: Claude đứng trước Trình duyệt
       { id: 'tiendo', title: 'Claude', subtitle: 'Xem trước, duyệt phim', icon: 'symbol:sparkle' },
+      { id: 'web', title: 'Trình duyệt', subtitle: 'Không quảng cáo', icon: 'symbol:safari' },
     ]).catch(() => {});
     // "Claude" mở thẳng cuộc chat gần nhất (như app Claude)
     const go = (a?: QuickActions.Action | null) => a?.id && a.id !== 'taivideo' && openApp(a.id);
@@ -303,8 +304,7 @@ function Root() {
     void E[two === 'mo' ? aim : at.current.main].tune(c);
   }, []);
   // 4.6.7: Shorts phát có tiếng ngay trong thẻ YouTube: tắt tiếng khung trên cho khỏi chồng hai tiếng, xong thì bật lại.
-  const showYt = useCallback(() => setTab(1), []);
-  const show360 = useCallback(() => setTab(2), []);
+  const show360 = useCallback(() => setTab(1), []);
   const hushed = useRef(-1);
   const onNoise = useCallback((on: boolean) => {
     const { E, main } = at.current;
@@ -552,10 +552,9 @@ function Root() {
         <Tabs tab={tab} setTab={setTab} W={P} onGear={gearOn} onApps={appsOn} />
         <Pages tab={tab} W={P}>
           <Grid W={P} bottom={insets.bottom} active={E[aimI].ch} other={dual ? E[1 - aimI].ch : undefined} show={!big && !gear && tab === 0} onAir={onAir} pick={pick} hold={hold} />
-          <YouTubeTab show={!big && !gear && tab === 1} bottom={insets.bottom} dual={!!two} onPlay={playYt} onNoise={onNoise} onShow={showYt} />
-          <YouTubeTab only="tv360" show={!big && !gear && tab === 2} bottom={insets.bottom} dual={!!two} onPlay={playYt} onNoise={onNoise} onShow={show360} />
-          <Plus W={P} bottom={insets.bottom} show={!big && !gear && tab === 3} onPlay={play} onAcct={acctOn} />
-          <Schedule epg={epg} load={loadDay} active={e.ch} now={now} bottom={insets.bottom} show={!big && !gear && tab === 4} onRec={recRow} onReplay={replayRow} />
+          <Tv360Tab show={!big && !gear && tab === 1} bottom={insets.bottom} onPlay={playYt} onNoise={onNoise} onShow={show360} />
+          <Plus W={P} bottom={insets.bottom} show={!big && !gear && tab === 2} onPlay={play} onAcct={acctOn} />
+          <Schedule epg={epg} load={loadDay} active={e.ch} now={now} bottom={insets.bottom} show={!big && !gear && tab === 3} onRec={recRow} onReplay={replayRow} />
         </Pages>
         <Settings open={gear} close={gearOff} W={P} bottom={insets.bottom} onView={onView} onVtv={onVtv} toAcct={toAcct} />
         <VtvgoKeep />

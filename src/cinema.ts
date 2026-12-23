@@ -332,7 +332,7 @@ export const CINEMA = `(function () {
   // Quảng cáo đang chạy: báo số giây còn lại, tổng số giây và số giây chờ nút Bỏ qua (-1 là không có nút).
   // Nút "Skip Ad" của quảng cáo trên THVLi nằm ngay trong trang (đo 15/12/2026: thẻ button chữ "Skip Ad",
   // hiện sau khoảng 5 giây). Chỉ tính nút đang hiện và bấm được; nút tua "Skip Backward/Forward" của trình phát không tính.
-  var SKIP = /^\s*(skip( ads?)?|b\u1ecf qua( qu\u1ea3ng c\u00e1o)?)\s*$/i, skipDone = null;
+  var SKIP = /^\\s*(skip( ads?)?|b\u1ecf qua( qu\u1ea3ng c\u00e1o)?)\\s*$/i, skipDone = null;
   function skipBtn() {
     var out = null;
     [document].concat(vids().map(function (x) { return x.ownerDocument; })).forEach(function (d) {

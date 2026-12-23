@@ -60,13 +60,25 @@ export function MediaCtl({ e, wide, tall = false, insets, onFull, focus, still }
       <Text style={st.pillT}>Thoát</Text>
     </Press>
   );
-  // Đang dùng nút gốc của trang: chỉ còn một nút nhỏ để về nút của app.
+  // 4.7.6: nút của trang đang hiện trên hình (Bỏ qua giới thiệu, Tập tiếp theo…): luôn hiện ở góc dưới bên phải, bấm là bấm hộ nút đó.
+  const nuts = !c?.goc && !still && Date.now() - (c?.at ?? 0) < 4000 && (c?.nut ?? []).length > 0 && (
+    <View pointerEvents="box-none" style={{ position: 'absolute', zIndex: 8, right: side, bottom: ui ? low + 96 : low + 10, alignItems: 'flex-end', gap: 8 }}>
+      {c!.nut!.map((t, i) => (
+        <Press key={`${i}${t}`} label={t} onPress={act(() => run('nut', i))} style={[st.pill, st.nut]}>
+          <Text style={st.pillT}>{`${t.replace(/\s*[›>»]$/, '')} ›`}</Text>
+        </Press>
+      ))}
+    </View>
+  );
+  // Đang dùng nút gốc của trang: chỉ còn một nút nhỏ để về nút của app (giữa mép trên, không đè nút Lùi của trang ở góc trái).
   if (c?.goc)
     return (
       <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { zIndex: 6 }]}>
-        <Press label="Về nút của app" onPress={act(() => run('goc', 0))} style={[st.pill, { position: 'absolute', left: side, top: wide ? Math.max(insets.top, 12) : 8 }]}>
-          <Text style={st.pillT}>‹ Nút app</Text>
-        </Press>
+        <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top: wide ? Math.max(insets.top, 12) : 8, alignItems: 'center' }}>
+          <Press label="Về nút của app" onPress={act(() => run('goc', 0))} style={st.pill}>
+            <Text style={st.pillT}>‹ Nút app</Text>
+          </Press>
+        </View>
         {wide && !tall && <View style={{ position: 'absolute', right: 16, top: Math.max(insets.top, 12) }}>{full}</View>}
         {exit}
       </View>
@@ -105,6 +117,7 @@ export function MediaCtl({ e, wide, tall = false, insets, onFull, focus, still }
         </View>
       </Animated.View>
       {exit}
+      {nuts}
       <Pop open={sheet} c={c} close={() => (setSheet(null), setPoke((n) => n + 1))} pick={(k, v) => run(k, v)} side={side} bottom={low + 42} wide={wide} maxH={fh - low - 42 - (wide ? Math.max(insets.top, 12) : 6)} />
     </View>
   );
@@ -210,6 +223,7 @@ const st = StyleSheet.create({
   mid: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 44 },
   round: { width: 50, height: 50, borderRadius: 25, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
   sq: { width: 42, height: 42, borderRadius: 13, backgroundColor: DARK, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' },
+  nut: { height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.72)', borderColor: 'rgba(255,255,255,0.5)', borderWidth: 1 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: DARK, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.12)' },
   on: { backgroundColor: 'rgba(108,196,155,0.28)', borderColor: 'rgba(108,196,155,0.7)' },
   pillT: { fontSize: 13, fontWeight: '700' },

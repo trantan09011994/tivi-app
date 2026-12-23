@@ -1,6 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FS from 'expo-file-system/legacy';
 import * as ImagePicker from 'expo-image-picker';
+import Svg, { Circle } from 'react-native-svg';
+import { useAppActive } from '../apps/active';
 import * as Photos from 'expo-media-library/legacy';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -54,12 +56,25 @@ export const clock = (sec: number) => {
 const mb = (b: number) => `${(b / 2 ** 20).toFixed(b > 100 * 2 ** 20 ? 0 : 1)} MB`;
 const nameOf = (x: Pic | string) => (typeof x === 'string' ? x.split('/').pop() ?? x : x.name);
 
+// 4.7.6: Claude được giữ sống khi ẩn (ngăn ứng dụng): lúc ẩn thì thôi hỏi PC, hiện lại là hỏi ngay.
+let dangHien = true;
+const onNow = () => dangHien;
 export function TienDo({ onBack }: { onBack: () => void }) {
+  const hien = useAppActive();
+  dangHien = hien;
   const insets = useSafeAreaInsets();
   // 4.5.3: Luồng là một trang riêng toàn màn hình, chỉ có nút Trở về
   const [luong, setLuong] = useState<string | null>(null);
   // 4.7.4: dựng sẵn trang chat ẩn sau 1,5 giây để bấm Chat là hiện liền
   const [chatOn, setChatOn] = useState(false);
+  const [chat, setChat] = useState(false);
+  const moChat = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => false,
+      onMoveShouldSetPanResponder: (_e, g) => g.dx < -12 && Math.abs(g.dx) > Math.abs(g.dy) * 2,
+      onPanResponderRelease: (_e, g) => void ((g.dx < -40 || g.vx < -0.4) && (tap(), setChatOn(true), setChat(true))),
+    }),
+  ).current;
   useEffect(() => {
     const t = setTimeout(() => setChatOn(true), 1500);
     return () => clearTimeout(t);
@@ -177,10 +192,13 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   useEffect(() => {
     if (token === undefined) return;
     refresh();
-    const t = setInterval(() => AppState.currentState === 'active' && refresh(), POLL);
+    const t = setInterval(() => AppState.currentState === 'active' && onNow() && refresh(), POLL);
     const sub = AppState.addEventListener('change', (a) => a === 'active' && ((lastLive.current = 0), refresh(true)));
     return () => (clearInterval(t), sub.remove());
   }, [token, refresh]);
+  useEffect(() => {
+    if (hien && token !== undefined) refresh(true);
+  }, [hien]);
 
   // đổi tốc độ ảnh màn hình trong Cài đặt: báo PC ngay
   useEffect(() => void (lastLive.current = 0), [prefs.screen]);
@@ -309,9 +327,12 @@ export function TienDo({ onBack }: { onBack: () => void }) {
             })}
             <BatPcNut online={!!online} />
             <View style={[s.strip, G.pill, { flexDirection: 'column', alignItems: 'stretch', gap: 5 }]}>
-              <Text style={[s.meta, { fontSize: 12 }]} numberOfLines={2}>
-                {[st.pc.gpu && `GPU ${st.pc.gpu.use}% ${st.pc.gpu.temp}°C`, st.pc.gpu && `VRAM ${Math.round(st.pc.gpu.mem / 1024)}/${Math.round(st.pc.gpu.memTotal / 1024)}G`, st.pc.cpu != null && `CPU ${st.pc.cpu}%`, st.pc.ram && `RAM ${st.pc.ram[0]}/${st.pc.ram[1]}G`, st.pc.blender ? `${st.pc.blender} Blender` : ''].filter(Boolean).join(' · ') || 'PC'}
-              </Text>
+              {/* 4.7.6: đúng 2 dòng cố định, số cùng bề rộng: số đổi mỗi lần cập nhật mà chữ không nhảy dòng, không xô ô. */}
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                {[st.pc.gpu && `GPU ${st.pc.gpu.use}% ${st.pc.gpu.temp}°`, st.pc.gpu && `VRAM ${Math.round(st.pc.gpu.mem / 1024)}/${Math.round(st.pc.gpu.memTotal / 1024)}G`, st.pc.cpu != null && `CPU ${st.pc.cpu}%`, st.pc.ram && `RAM ${st.pc.ram[0]}/${st.pc.ram[1]}G`, `${st.pc.blender ?? 0} Blender`].filter((x): x is string => !!x).map((x) => (
+                  <Text key={x.split(' ')[0]} style={[s.meta, { fontSize: 12, fontVariant: ['tabular-nums'] }]} numberOfLines={1}>{x}</Text>
+                ))}
+              </View>
               {st.pc.diskFreeGB != null && <OCung free={st.pc.diskFreeGB} total={st.pc.diskTotalGB} cmd={cmd} />}
             </View>
             {f && xemCat && (
@@ -338,7 +359,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
             ) : (
               <>
                 <Empty icon="🎬" title="Chưa có phim nào đang làm" text="Phim làm trong 3 ngày gần nhất sẽ hiện ở đây. Muốn làm phim mới thì nhắn trong Chat." />
-                <Press label="Mở Chat" onPress={() => (tap(), setLuong('__chat'))} style={[s.btn, G.pill, { minHeight: 44 }]}>
+                <Press label="Mở Chat" onPress={() => (tap(), setChatOn(true), setChat(true))} style={[s.btn, G.pill, { minHeight: 44 }]}>
                   <Text style={{ color: C.text, fontWeight: '700' }}>💬 Mở Chat</Text>
                 </Press>
                 {!!st.screen && <Screen st={st} conn={conn} w={w} open={(list, i) => setGal({ list, i })} />}
@@ -407,8 +428,15 @@ export function TienDo({ onBack }: { onBack: () => void }) {
           }
         }}
       />
-      {(chatOn || luong === '__chat') && <ChatClaude hidden={luong !== '__chat'} close={() => setLuong(null)} />}
-      {luong && luong !== '__chat' && conn && (() => {
+      {/* 4.7.6: Chat không còn là thẻ: vuốt sang trái từ mép phải (hay chạm tay nắm "‹") là trang Claude trượt vào. */}
+      {!chat && <View style={{ position: 'absolute', right: 0, top: '22%', bottom: '22%', width: 16, zIndex: 50 }} {...moChat.panHandlers} />}
+      {!chat && (
+        <Press label="Mở chat Claude" onPress={() => (tap(), setChatOn(true), setChat(true))} style={s.namChat}>
+          <Text style={{ color: C.text, fontSize: 15, fontWeight: '800' }}>‹</Text>
+        </Press>
+      )}
+      {(chatOn || chat) && <ChatClaude open={chat} close={() => setChat(false)} />}
+      {luong && conn && (() => {
         const lf = (st?.films ?? []).find((x) => x.id === luong);
         return lf ? <Luong f={lf} conn={conn} font={px} close={() => setLuong(null)} open={(list, i) => setGal({ list, i })} play={setVid} /> : null;
       })()}
@@ -525,16 +553,14 @@ function OCung({ free, total, cmd }: { free: number; total?: number; cmd: (c: Re
         <View style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}>
           <View style={{ width: `${Math.round(used * 100)}%`, height: '100%', backgroundColor: mau }} />
         </View>
-        <Text style={[s.meta, { fontSize: 12, color: muc === 'ok' ? C.grey : mau }]}>{`còn ${Math.round(free)} GB${total ? ` / ${Math.round(total)}` : ''}`}</Text>
-      </View>
-      {muc !== 'ok' && (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Text numberOfLines={1} style={{ flex: 1, fontSize: 12.5, color: mau, fontWeight: '600' }}>{muc === 'do' ? 'Ổ sắp đầy, cần dọn ngay' : 'Ổ đầy dần, nên dọn'}</Text>
-          <Press label="Nhắc dọn ổ" onPress={() => (tap(), setGui(true), cmd({ type: 'don' }, 'Đã nhắc phiên làm phim dọn ổ.').catch(() => setGui(false)))} style={{ height: 30, paddingHorizontal: 12, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.12)', justifyContent: 'center' }}>
-            <Text style={{ fontSize: 12.5, fontWeight: '700', color: C.text }}>{gui ? 'Đã nhắc' : 'Nhắc dọn'}</Text>
+        <Text style={[s.meta, { fontSize: 12, fontVariant: ['tabular-nums'], color: muc === 'ok' ? C.grey : mau }]} numberOfLines={1}>{`còn ${Math.round(free)}${total ? `/${Math.round(total)}` : ''} GB`}</Text>
+        {/* 4.7.6: ổ đầy dần thì nút Nhắc dọn nằm luôn trên dòng này (màu báo mức), không thêm dòng chữ. */}
+        {muc !== 'ok' && (
+          <Press label={muc === 'do' ? 'Ổ sắp đầy, nhắc dọn ổ' : 'Ổ đầy dần, nhắc dọn ổ'} onPress={() => (tap(), setGui(true), cmd({ type: 'don' }, 'Đã nhắc phiên làm phim dọn ổ.').catch(() => setGui(false)))} style={{ height: 24, paddingHorizontal: 10, borderRadius: 12, borderWidth: 1, borderColor: mau, justifyContent: 'center' }}>
+            <Text style={{ fontSize: 12, fontWeight: '700', color: mau }}>{gui ? 'Đã nhắc' : 'Nhắc dọn'}</Text>
           </Press>
-        </View>
-      )}
+        )}
+      </View>
     </View>
   );
 }
@@ -545,8 +571,7 @@ function FilmCard({ f, w, conn, st, open, play, cmd, font, onLuong, sec, setSec,
   const wait = f.gates.find((g) => g.state === 'cho');
   const last = (f.chat ?? []).slice(-1)[0];
   const tabs: { id: Sec; t: string; n?: number; dot?: boolean }[] = [
-    // 4.7.4: bỏ Luồng (anh không dùng nữa), Chat đứng đầu
-    { id: 'chat', t: 'Chat' },
+    // 4.7.4: bỏ Luồng (anh không dùng nữa). 4.7.6: bỏ thẻ Chat, vuốt sang trái để mở chat Claude.
     { id: 'buoc', t: 'Bước' },
     { id: 'anh', t: 'Ảnh·Video' },
     { id: 'duyet', t: 'Duyệt', n: f.history?.length ?? 0 },
@@ -557,7 +582,8 @@ function FilmCard({ f, w, conn, st, open, play, cmd, font, onLuong, sec, setSec,
       {/* thẻ Gợi ý là chuyện của phim mới: ẩn phần của phim đang xem để gợi ý hiện ngay trên cùng */}
       {(
         <>
-      <View style={[s.card, G.card, { gap: 10 }]}>
+      {/* 4.7.6: phim đang chạy thì tiến độ (x/10, giờ xong) gộp vào thẻ "đang làm" bên dưới, không còn thẻ riêng */}
+      {!(f.run && done < 10) && <View style={[s.card, G.card, { gap: 10 }]}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
           <View style={{ flex: 1 }}>
             <Text style={s.h2} numberOfLines={1}>{f.sua ? 'Đang sửa lại' : done >= 10 ? 'Đã xong phim' : `Đã xong ${done} bước`}</Text>
@@ -569,20 +595,21 @@ function FilmCard({ f, w, conn, st, open, play, cmd, font, onLuong, sec, setSec,
         </View>
         <View style={s.bar}><View style={{ width: `${done * 10}%`, height: '100%', backgroundColor: C.accent, borderRadius: 3 }} /></View>
         {!!eta && <Text style={{ fontSize: 13, color: C.text }}>{`⏱ Cả phim ${eta}, chưa tính lúc chờ duyệt`}</Text>}
-      </View>
+      </View>}
       {!!f.sua && <SuaLai f={f} play={play} />}
       {wait && <GateBox f={f} g={wait} w={w} conn={conn} open={open} cmd={cmd} play={play} />}
-      {!!st.tuDuyet && done < 10 && <TuDuyet v={st.tuDuyet} cmd={cmd} />}
-      <TuMoPhim film={f.id} tu={st.tu} cmd={cmd} />
-      {f.run && done < 10 && <DangChay f={sec === 'anh' ? { ...f, hinh: undefined } : f} conn={conn} cmd={cmd} many={st.films.filter((x) => x.steps.some((y) => y.state !== 'done')).length > 1} nameOf={(id) => { const x = st.films.find((y) => y.id === id); return x ? nameFilm(x) : id; }} />}
+      {f.run && done < 10 && <DangChay done={done} eta={eta} f={sec === 'anh' ? { ...f, hinh: undefined } : f} conn={conn} cmd={cmd} many={st.films.filter((x) => x.steps.some((y) => y.state !== 'done')).length > 1} nameOf={(id) => { const x = st.films.find((y) => y.id === id); return x ? nameFilm(x) : id; }} />}
         {done < 10 && <DieuKhien f={f} cmd={cmd} />}
         {done < 10 && !wait && <NhacLam f={f} cmd={cmd} />}
+        {/* 4.7.6: Duyệt tự động xuống dưới hàng nút */}
+        {!!st.tuDuyet && done < 10 && <TuDuyet v={st.tuDuyet} cmd={cmd} />}
+        <TuMoPhim film={f.id} tu={st.tu} cmd={cmd} />
         {sec === 'buoc' && !!f.bang?.rows.length && <BangCanh b={f.bang} />}
         </>
       )}
       <View style={[s.tabs, G.pill]}>
         {tabs.map((t) => (
-          <Press key={t.id} label={t.t} onPress={() => (tap(), t.id === 'luong' ? onLuong(f.id) : t.id === 'chat' ? onLuong('__chat') : setSec(t.id))} style={[s.tab, sec === t.id && { backgroundColor: 'rgba(255,255,255,0.16)' }]}>
+          <Press key={t.id} label={t.t} onPress={() => (tap(), t.id === 'luong' ? onLuong(f.id) : setSec(t.id))} style={[s.tab, sec === t.id && { backgroundColor: 'rgba(255,255,255,0.16)' }]}>
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontSize: 13.5, fontWeight: '700', color: sec === t.id ? C.text : C.grey }}>{t.t}{t.n ? <Text style={{ fontWeight: '500', color: C.dim }}>{` ${t.n}`}</Text> : null}</Text>
             {t.dot && <View style={s.badge} />}
           </Press>
@@ -635,30 +662,57 @@ function SuaLai({ f, play }: { f: Film; play: (v: Video) => void }) {
   );
 }
 
+// 4.7.6 anh dặn: thẻ Bước gọn lại kiểu vòng tròn: vòng % ở trái (x/10), bước đang làm ở phải,
+// dưới là 10 chấm tròn (✓ xong, số vàng đang làm, xám chưa làm; chữ cổng A-D dưới chấm). Bấm chấm là đọc tên + ghi chú bước đó.
 function Steps({ f }: { f: Film }) {
-  const [openN, setOpenN] = useState<number | null>(null); // bước đang mở ghi chú
+  const [openN, setOpenN] = useState<number | null>(null);
+  const { width } = useWindowDimensions();
+  const done = f.steps.filter((x) => x.state === 'done').length;
+  const cur = f.steps.find((x) => x.state === 'doing') ?? f.steps.find((x) => x.state === 'todo');
+  const R = 30, L = 2 * Math.PI * R;
+  const dot = Math.min(32, Math.floor((width - 32 - 28 - 9 * 6) / 10));
+  const o = f.steps.find((x) => x.n === openN);
+  const gOf = (n: number) => f.gates.find((y) => y.after === n);
+  const gCol = (st: string) => (st === 'cho' ? AM : st === 'duyet' ? C.accent : st === 'sua' ? C.red : C.dim);
   return (
-    <View style={[s.card, G.card, { paddingVertical: 6 }]}>
-      {f.steps.map((x, i) => {
-        const g = f.gates.find((y) => y.after === x.n);
-        const doing = x.state === 'doing';
-        const col = x.state === 'done' ? C.accent : doing ? AM : C.dim;
-        const gt = g && g.state !== 'chua' ? (g.state === 'cho' ? 'chờ duyệt' : g.state === 'duyet' ? 'đã duyệt' : 'đang sửa') : '';
-        return (
-          <Press key={x.n} label={`Bước ${x.n}`} onPress={() => x.note && (tap(), setOpenN(openN === x.n ? null : x.n))} style={[s.step, i > 0 && s.sep]}>
-            <View style={[s.circle, { borderColor: col, backgroundColor: x.state === 'done' ? col : 'transparent' }]}>
-              <Text style={{ fontSize: 11, fontWeight: '800', color: x.state === 'done' ? '#000' : col }}>{x.state === 'done' ? '✓' : x.n}</Text>
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={[s.stepT, x.state === 'todo' && { color: C.grey }, doing && { color: AM }]} numberOfLines={2}>{x.name}</Text>
-              {!!gt && g && <Text style={{ fontSize: 12, color: g.state === 'cho' ? AM : g.state === 'duyet' ? C.accent : C.red }}>{`Cổng ${g.id} ${gt}`}</Text>}
-              {openN === x.n && <Text style={s.note}>{`${x.start ? `${x.start}${x.end ? `–${x.end}` : ''} · ` : ''}${x.note}`}</Text>}
-            </View>
-            <Text style={[s.meta, { fontSize: 12, color: doing ? AM : C.grey }]}>{doing ? (f.run?.idle ? 'đang nghỉ' : 'đang chạy') : x.state === 'done' && x.min && !Number.isNaN(+x.min) ? `${x.min} phút` : ''}</Text>
-          </Press>
-        );
-      })}
-      <Text style={[s.meta, { fontSize: 12, paddingVertical: 8, textAlign: 'center' }]}>Bấm vào một bước để đọc ghi chú</Text>
+    <View style={[s.card, G.card, { gap: 14 }]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <View style={{ width: 72, height: 72, alignItems: 'center', justifyContent: 'center' }}>
+          <Svg width={72} height={72} style={{ position: 'absolute' }}>
+            <Circle cx={36} cy={36} r={R} stroke={C.line} strokeWidth={7} fill="none" />
+            <Circle cx={36} cy={36} r={R} stroke={done >= 10 ? C.accent : AM} strokeWidth={7} fill="none" strokeLinecap="round" strokeDasharray={`${(L * done) / 10} ${L}`} transform="rotate(-90 36 36)" />
+          </Svg>
+          <Text style={{ fontSize: 18, fontWeight: '800', color: C.text }}>{done}<Text style={{ fontSize: 12, color: C.grey }}>/10</Text></Text>
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={{ fontSize: 13, color: C.grey }}>{done >= 10 ? 'Đã xong cả 10 bước' : cur?.state === 'doing' ? `Đang làm bước ${cur.n}` : cur ? `Tiếp theo: bước ${cur.n}` : ''}</Text>
+          {cur && done < 10 && <Text style={{ fontSize: 16, fontWeight: '700', color: cur.state === 'doing' ? AM : C.text }} numberOfLines={2}>{cur.name}</Text>}
+          {(() => { const g = f.gates.find((y) => y.state === 'cho' || y.state === 'sua'); return g ? <Text style={{ fontSize: 13, color: gCol(g.state) }}>{`Cổng ${g.id} ${g.state === 'cho' ? 'chờ duyệt' : 'đang sửa'}`}</Text> : null; })()}
+        </View>
+      </View>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        {f.steps.map((x) => {
+          const doing = x.state === 'doing';
+          const col = x.state === 'done' ? C.accent : doing ? AM : C.dim;
+          const g = gOf(x.n);
+          return (
+            <Press key={x.n} label={`Bước ${x.n}. ${x.name}`} onPress={() => (tap(), setOpenN(openN === x.n ? null : x.n))} style={{ alignItems: 'center', gap: 3 }}>
+              <View style={{ width: dot, height: dot, borderRadius: dot / 2, borderWidth: 2, borderColor: openN === x.n ? C.text : col, backgroundColor: x.state === 'done' ? col : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontSize: 12, fontWeight: '800', color: x.state === 'done' ? '#000' : col }}>{x.state === 'done' ? '✓' : x.n}</Text>
+              </View>
+              <Text style={{ fontSize: 10.5, fontWeight: '700', color: g && g.state !== 'chua' ? gCol(g.state) : 'transparent' }}>{g ? g.id : '·'}</Text>
+            </Press>
+          );
+        })}
+      </View>
+      {o ? (
+        <View style={{ gap: 2 }}>
+          <Text style={{ fontSize: 15, fontWeight: '700', color: C.text }}>{`${o.n}. ${o.name}`}<Text style={{ fontSize: 13, fontWeight: '400', color: C.grey }}>{o.state === 'done' && o.min && !Number.isNaN(+o.min) ? ` · ${o.min} phút` : o.state === 'doing' ? (f.run?.idle ? ' · đang nghỉ' : ' · đang chạy') : ''}</Text></Text>
+          <Text style={s.note}>{o.note ? `${o.start ? `${o.start}${o.end ? `–${o.end}` : ''} · ` : ''}${o.note}` : 'Bước này chưa có ghi chú.'}</Text>
+        </View>
+      ) : (
+        <Text style={[s.meta, { fontSize: 12, textAlign: 'center' }]}>Bấm một chấm để xem tên và ghi chú của bước đó</Text>
+      )}
     </View>
   );
 }
@@ -734,7 +788,7 @@ function Luong({ f, conn, font, close, open, play }: { f: Film; conn: Conn; font
         })
         .catch((e) => live && setErr(String((e as Error).message || e)));
     load();
-    const t = setInterval(() => AppState.currentState === 'active' && load(), 2000);
+    const t = setInterval(() => AppState.currentState === 'active' && onNow() && load(), 2000);
     return () => ((live = false), clearInterval(t));
   }, [f.id, pcKey]);
   const top = () => {
@@ -1237,6 +1291,7 @@ function VideoInner({ v, conn, close }: { v: Video; conn: Conn; close: () => voi
 }
 
 export const s = StyleSheet.create({
+  namChat: { position: 'absolute', right: 0, top: '46%', width: 18, height: 56, zIndex: 51, borderTopLeftRadius: 10, borderBottomLeftRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)' },
   top: { minHeight: 60, paddingBottom: 6, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12 },
   gear: { minHeight: 44, minWidth: 60, alignItems: 'flex-end', justifyContent: 'center', paddingHorizontal: 6 },
   seg: { borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 },

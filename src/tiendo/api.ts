@@ -313,6 +313,7 @@ export type Prefs = {
   cat: string[]; // 4.6.2: phim đã xong mà anh cất vào mục "Phim đã xong"
   screen: 'live' | '1m' | 'off';
   chatUrl?: string; // 4.7.1: trang claude.ai mở lần cuối trong thẻ Chat
+  chatFont?: number; // 4.7.6: cỡ chữ trang chat (%)
   tab: 'phim' | 'chat'; // thẻ đang mở (nhớ lần trước; menu giữ biểu tượng "Claude" mở thẳng thẻ chat)
   seenVids?: string[]; // 4.7.1: video đã báo ở đầu app (phim xong, bản nháp sửa)
   autoFrom?: number; // 4.7.1: phim xong từ lúc này trở đi thì tự tải về Ảnh

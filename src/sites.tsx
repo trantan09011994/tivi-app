@@ -74,11 +74,18 @@ export const FRAME_JS = `(function(){
   function hoi(){if(!box||Date.now()-cham>6000)return false;return [].some.call(document.querySelectorAll('[role=dialog],[class*="modal" i],[class*="popup" i],[class*="dialog" i]'),function(x){
     if(box.contains(x)||x.contains(box))return false;var r=x.getBoundingClientRect();if(r.width<innerWidth*.5||r.height<80)return false;var fx=false;for(var y=x;y&&y!==document.documentElement;y=y.parentElement)if(getComputedStyle(y).position==='fixed')fx=true;return fx&&/VIP|mua gói|đăng ký gói|đăng nhập/i.test(x.innerText||x.textContent||'')})}
   // 4.7.4: nút riêng của app (Player.tsx): dừng/phát, tua, âm thanh (audioTracks của Safari), phụ đề (textTracks), tốc độ.
-  var goc=false,ctk=0;
+  var goc=false,ctk=0,NUT=[];
+  // 4.7.6: nút của trang hiện trên hình (Bỏ qua giới thiệu, Tập tiếp theo, Bỏ qua quảng cáo khi được bấm…): lớp nút của app
+  // che mất nên không bấm được. Báo tên lên app; app vẽ lại thành nút riêng, bấm thì bấm hộ đúng nút của trang.
+  var NRE=/^(Bỏ qua( giới thiệu| quảng cáo| intro| tóm tắt)?|Tập (tiếp|kế)( theo)?|Xem tập (tiếp|kế)( theo)?|Xem tiếp|Phát tiếp|Skip( Intro| Ad| Recap)?|Next( Episode)?)\\s*[›>»]?$/i;
+  function nut(){var o=[],seen=[];[].forEach.call(document.querySelectorAll('button,a,[role=button],div,span'),function(x){if(o.length>=3)return;var c=x.textContent||'';if(!c||c.length>60)return;var t=c.replace(/\\s+/g,' ').trim();if(!t||t.length>28||!NRE.test(t))return;
+    if(x.disabled||x.getAttribute('aria-disabled')==='true')return;var r=x.getBoundingClientRect();if(r.width<8||r.height<8)return;var s=getComputedStyle(x);if(s.display==='none'||(s.visibility==='hidden'&&x.getAttribute('data-xs')!=='no'&&!x.closest('[data-xs=no]')))return;
+    for(var i=0;i<seen.length;i++)if(seen[i].contains(x)||x.contains(seen[i]))return;seen.push(x);o.push(x)});NUT=o;return o.map(function(x){return (x.innerText||'').replace(/\s+/g,' ').trim()})}
+  function bam(x){try{['pointerdown','mousedown','pointerup','mouseup'].forEach(function(n){x.dispatchEvent(new (n[0]==='p'&&window.PointerEvent?PointerEvent:MouseEvent)(n,{bubbles:true,cancelable:true,view:window}))});x.click()}catch(e){}}
   function tl(v){var a=[],t=[],i;if(v.audioTracks)for(i=0;i<v.audioTracks.length;i++){var x=v.audioTracks[i];a.push({id:String(i),n:x.label||x.language||('Âm thanh '+(i+1)),on:x.enabled})}
     if(v.textTracks)for(i=0;i<v.textTracks.length;i++){var y=v.textTracks[i];if(y.kind==='subtitles'||y.kind==='captions')t.push({id:String(i),n:y.label||y.language||('Phụ đề '+(i+1)),on:y.mode==='showing'})}return{a:a,t:t}}
   function ctl(){var v=big();if(!v||!box)return;var k=tl(v),d=isFinite(v.duration)?v.duration:0;
-    say('ctl:'+JSON.stringify({t:v.currentTime||0,d:d,p:!v.paused,w:v.readyState<3&&!v.paused,r:v.playbackRate,rs:[0.75,1,1.25,1.5,2],au:k.a,sub:k.t.map(function(x){return{id:x.id,n:x.n}}),cc:(k.t.filter(function(x){return x.on})[0]||{}).id||'',goc:goc}))}
+    say('ctl:'+JSON.stringify({t:v.currentTime||0,d:d,p:!v.paused,w:v.readyState<3&&!v.paused,r:v.playbackRate,rs:[0.75,1,1.25,1.5,2],au:k.a,sub:k.t.map(function(x){return{id:x.id,n:x.n}}),cc:(k.t.filter(function(x){return x.on})[0]||{}).id||'',goc:goc,nut:nut()}))}
   window.__xtCtl=function(k,a){var v=big();if(!v)return;
     if(k==='play'){v.paused?v.play().catch(function(){}):v.pause()}
     else if(k==='seek'){v.currentTime=Math.max(0,(v.currentTime||0)+a)}
@@ -87,6 +94,7 @@ export const FRAME_JS = `(function(){
     else if(k==='au'&&v.audioTracks){for(var i=0;i<v.audioTracks.length;i++)v.audioTracks[i].enabled=String(i)===a}
     else if(k==='cc'&&v.textTracks){for(var j=0;j<v.textTracks.length;j++){var y=v.textTracks[j];if(y.kind==='subtitles'||y.kind==='captions')y.mode=String(j)===a?'showing':'disabled'}}
     else if(k==='goc'){goc=!!a}
+    else if(k==='nut'&&NUT[a]){bam(NUT[a])}
     setTimeout(ctl,150)};
   setInterval(function(){
     if(++ctk%2===0)ctl();

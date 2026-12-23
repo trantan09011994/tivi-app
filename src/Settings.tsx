@@ -255,9 +255,8 @@ function Main({ close, bottom, onSort, onLinks, onAcct, onView, onVtv }: { close
           <Row icon="link" tint={TINT.green} title="Sửa link" sub={linkSub} label="Kiểm tra và sửa link" onPress={onLinks} />
           <Row icon="user" tint={TINT.blue} title="Tài khoản VTVgo" sub={vg.token ? (vg.exp > Date.now() ? 'Đã liên kết · VTV 1080p' : 'Phiên hết hạn, mở để đăng nhập lại') : 'Gói VTV GO PLUS: VTV lên 1080p'} label="Tài khoản VTVgo" onPress={onAcct} />
           <Row icon="user" tint={TINT.red} title="Tài khoản TV360" sub={p.acct360 ? 'Đã đăng nhập · thẻ TV360 vào xem luôn' : 'Đăng nhập một lần, app nhớ'} label="Tài khoản TV360" onPress={() => setWeb('tv360')} />
-          <Row icon="user" tint={TINT.red} title="Tài khoản YouTube" sub={p.acctYt ? 'Đã đăng nhập · thẻ YouTube vào xem luôn' : 'Đăng nhập Google một lần, app nhớ'} label="Tài khoản YouTube" onPress={() => setWeb('yt')} />
-          <Row icon="two" tint={TINT.red} title="YouTube xem cùng tivi" sub={p.ytCung ? 'Bấm video là mở khung dưới, kênh tivi giữ ở trên' : 'Bấm video là phát thay kênh tivi'} right={<Seg label="YouTube xem cùng tivi" k="ytCung" items={[[false, 'Tắt'], [true, 'Bật']]} />} />
-          <Row icon="news" tint={TINT.green} title="Trang xem phim khác" sub="VieON, WeTV, iQIYI, Bilibili, Viki, TED, Vimeo… mở trong thẻ YouTube" label="Trang xem phim khác" onPress={() => setTrang(true)} />
+          <Row icon="two" tint={TINT.red} title="TV360 xem cùng tivi" sub={p.ytCung ? 'Bấm phim là mở khung dưới, kênh tivi giữ ở trên' : 'Bấm phim là phát thay kênh tivi'} right={<Seg label="TV360 xem cùng tivi" k="ytCung" items={[[false, 'Tắt'], [true, 'Bật']]} />} />
+          <Row icon="news" tint={TINT.green} title="Trang xem phim khác" sub="VieON, WeTV, iQIYI, Bilibili, Viki, TED, Vimeo… mở trong thẻ TV360" label="Trang xem phim khác" onPress={() => setTrang(true)} />
           <Row icon="source" tint={TINT.red} title="Nguồn phát VTV" sub={p.vtv === 'tv360' ? 'Kênh bị khóa tự về VTVgo' : 'VTVgo, theo tài khoản của bạn'} right={<Seg label="Nguồn phát VTV" k="vtv" items={[['vtvgo', 'VTVgo'], ['tv360', 'TV360']]} after={onVtv} />} />
         </Group>
 

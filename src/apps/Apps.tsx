@@ -105,7 +105,8 @@ export const APPS: AppDef[] = [
 // 4.5: "thoát ra vào lại y nguyên": Trình duyệt và Bida 3D (nạp lại tốn nhất) được GIỮ SỐNG khi về Tivi hay đổi app:
 // không gỡ, chỉ đẩy ra ngoài màn + báo `useAppActive()` = false để chúng tạm dừng (video trang, vòng vẽ của Bida).
 // Các app nhẹ còn lại vẫn mở mới mỗi lần như trước. Chỉ giữ tối đa 2 app này để không tốn RAM.
-const KEEP = ['web']; // 4.7.1: bỏ Bida 3D khỏi ngăn (người dùng 2026-12-23), mã ở E:\5 Github\app\bida-3d vẫn giữ
+// 4.7.6: giữ sống cả Claude (Tiến độ phim + trang chat claude.ai), mở lại là hiện liền, không nạp lại trang chat.
+const KEEP = ['web', 'tiendo']; // 4.7.1: bỏ Bida 3D khỏi ngăn (người dùng 2026-12-23), mã ở E:\5 Github\app\bida-3d vẫn giữ
 
 export function Apps({ onBack, start, shown = true, startN = 0 }: { onBack: () => void; start?: string; shown?: boolean; startN?: number }) {
   const insets = useSafeAreaInsets();

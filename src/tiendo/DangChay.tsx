@@ -79,15 +79,15 @@ export function DieuKhien({ f, cmd }: { f: Film; cmd: Cmd }) {
   return (
     <View style={{ gap: 6 }}>
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        {d.uu ? B('thoi_uu', '★ Đang ưu tiên', 'Đã thôi ưu tiên.', true) : B('uu', '☆ Ưu tiên', 'Đã gửi lệnh ưu tiên.', false)}
         {d.dung ? B('chay', '▶ Chạy tiếp', 'Đã gửi lệnh chạy tiếp.', true) : B('dung', '⏸ Tạm dừng', 'Đã gửi lệnh tạm dừng.', false)}
+        {d.uu ? B('thoi_uu', '★ Đang ưu tiên', 'Đã thôi ưu tiên.', true) : B('uu', '☆ Ưu tiên', 'Đã gửi lệnh ưu tiên.', false)}
       </View>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {f.nhac && f.nhac.bam > f.nhac.toi ? B('nhac', `Đã nhắc ${hm(f.nhac.bam)}`, 'Đã gửi lời nhắc.', true) : B('nhac', '🔔 Nhắc làm', 'Đã gửi lời nhắc.', false)}
         {d.sat ? B('thoi_sat', '👁 Đang theo dõi sát', 'Đã thôi theo dõi sát.', true) : B('sat', '👁 Theo dõi sát', 'PC sẽ tự nhắc khi phim nghỉ quá 10 phút.', false)}
       </View>
       {d.sat && <Text style={{ fontSize: 13, lineHeight: 18, color: C.grey }}>Phim nghỉ quá 10 phút (không phải chờ duyệt) là PC tự bấm Nhắc làm, 15 phút một lần.</Text>}
-      {d.dung && <Text style={{ fontSize: 13, lineHeight: 18, color: AM }}>Render của phim này đang đứng yên, bấm Chạy tiếp là làm nốt. Phim khác có thể phải chờ tới lúc đó mới render được.</Text>}
+      {/* 4.7.6: bỏ dòng "Render của phim này đang đứng yên…": thẻ trên đã ghi Tạm dừng render */}
       {!!err && <Text style={{ fontSize: 13, color: C.red }}>{err}</Text>}
     </View>
   );
@@ -128,7 +128,7 @@ export function NhacLam({ f, cmd }: { f: Film; cmd: Cmd }) {
   );
 }
 
-export function DangChay({ f, conn, cmd, many, nameOf }: { f: Film; conn: Conn; cmd: Cmd; many: boolean; nameOf: (id: string) => string }) {
+export function DangChay({ f, conn, cmd, many, nameOf, done, eta }: { f: Film; conn: Conn; cmd: Cmd; many: boolean; nameOf: (id: string) => string; done?: number; eta?: string }) {
   const direct = !!conn.pc;
   const r = f.run as Run; // chỉ gọi khi có run
   const [all, setAll] = useState(false);
@@ -151,15 +151,24 @@ export function DangChay({ f, conn, cmd, many, nameOf }: { f: Film; conn: Conn; 
     <View style={[{ borderRadius: 16, padding: 14, gap: 10, borderWidth: 1 }, G.card, { borderColor: r.idle ? C.line : 'rgba(245,196,81,0.55)' }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: col }} />
-        <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: col }}>{f.dk?.dung ? 'Đang tạm dừng render' : r.idle ? 'Đang nghỉ' : 'Đang chạy'}</Text>
+        <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: col }}>{`${f.dk?.dung ? 'Tạm dừng render' : r.idle ? 'Đang nghỉ' : 'Đang chạy'} · bước ${r.step}/10`}</Text>
         {!r.idle && r.since > 0 && <Dem since={r.since} skew={skew} size={21} />}
       </View>
       <View style={{ gap: 2 }}>
-        <Text style={{ fontSize: 17, fontWeight: '800', color: C.text }}>{`Bước ${r.step}. ${step?.name ?? ''}`}</Text>
+        <Text style={{ fontSize: 17, fontWeight: '800', color: C.text }}>{step?.name ?? ''}</Text>
         <Text style={{ fontSize: 13, color: C.grey }}>
-          {[r.idle ? (r.last ? `làm lần cuối lúc ${hm(r.last)}` : 'chưa làm tiếp') : r.since ? `bắt đầu ${hm(r.since)}` : '', r.prev ? `trước đó đã làm ${span(r.prev * 60)}` : ''].filter(Boolean).join(' · ')}
+          {[r.idle ? (r.last ? `làm lần cuối lúc ${hm(r.last)}` : 'chưa làm tiếp') : r.since ? `từ ${hm(r.since)}` : '', r.prev ? `trước đó đã làm ${span(r.prev * 60)}` : ''].filter(Boolean).join(' · ')}
         </Text>
       </View>
+      {/* 4.7.6: tiến độ cả phim gộp vào đây (trước là thẻ "Đã xong x bước" riêng) */}
+      {done != null && (
+        <View style={{ gap: 6 }}>
+          <View style={{ height: 6, borderRadius: 3, backgroundColor: C.line, overflow: 'hidden' }}>
+            <View style={{ width: `${done * 10}%`, height: '100%', backgroundColor: C.accent }} />
+          </View>
+          <Text style={{ fontSize: 13, color: C.grey }}>{`Xong ${done}/10 bước${eta ? ` · cả phim ${eta}` : ''}`}</Text>
+        </View>
+      )}
       {j && (
         <View style={{ gap: 7 }}>
           <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -212,12 +221,10 @@ export function DangChay({ f, conn, cmd, many, nameOf }: { f: Film; conn: Conn; 
         </View>
       )}
       {next && (
-        <View style={{ gap: 4 }}>
-          <Muc t="Tiếp theo" />
-          <Text style={{ fontSize: 14, lineHeight: 20, color: C.grey }} numberOfLines={3}>{next.t}</Text>
-        </View>
+        <Text style={{ fontSize: 14, lineHeight: 20, color: C.text }} numberOfLines={3}><Text style={{ color: C.grey }}>Tiếp theo: </Text>{next.t}</Text>
       )}
-      {!r.idle && act && <Text style={{ fontSize: 12, color: C.grey }}>{`Việc mới nhất lúc ${hm(act.at)}: ${viec(act)}`}</Text>}
+      {/* 4.7.6: bỏ khi trùng giờ bắt đầu (cùng một việc) */}
+      {!r.idle && act && act.at - r.since > 120 && <Text style={{ fontSize: 12, color: C.grey }}>{`Việc mới nhất lúc ${hm(act.at)}: ${viec(act)}`}</Text>}
     </View>
   );
 }
