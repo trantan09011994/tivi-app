@@ -158,7 +158,27 @@ patch('react-native-webview', 'RNCWebViewImpl.m', [
   // trang đài/VTVgo của phần Tivi; xóa dữ liệu duyệt không làm mất đăng nhập VTVgo. Tab riêng tư vẫn dùng kho tạm.
   if (_applicationNameForUserAgent && [_applicationNameForUserAgent containsString:@"XTWeb"] && !_incognito) {
     if (@available(iOS 17.0, *)) {
-      wkWebViewConfig.websiteDataStore = [WKWebsiteDataStore dataStoreForIdentifier:[[NSUUID alloc] initWithUUIDString:@"6F1C2B9E-3D4A-4C5B-9E8F-7A6B5C4D3E21"]];
+      WKWebsiteDataStore *xtStore = [WKWebsiteDataStore dataStoreForIdentifier:[[NSUUID alloc] initWithUUIDString:@"6F1C2B9E-3D4A-4C5B-9E8F-7A6B5C4D3E21"]];
+      wkWebViewConfig.websiteDataStore = xtStore;
+      // 4.7.1: giữ đăng nhập TV360 như VTVgo. iOS bỏ cookie "phiên" (không ghi hạn) khi tắt hẳn app, nên mỗi lần mở
+      // WebView của kho này và mỗi lần app vào nền, cookie phiên của tv360.vn được ghi lại với hạn 30 ngày.
+      void (^xtKeep)(void) = ^{
+        [xtStore.httpCookieStore getAllCookies:^(NSArray<NSHTTPCookie *> *xtAll) {
+          for (NSHTTPCookie *xtC in xtAll) {
+            if (xtC.expiresDate || ![xtC.domain hasSuffix:@"tv360.vn"]) continue;
+            NSMutableDictionary *xtP = [xtC.properties mutableCopy];
+            xtP[NSHTTPCookieExpires] = [NSDate dateWithTimeIntervalSinceNow:30 * 86400];
+            [xtP removeObjectForKey:NSHTTPCookieDiscard];
+            NSHTTPCookie *xtN = [NSHTTPCookie cookieWithProperties:xtP];
+            if (xtN) [xtStore.httpCookieStore setCookie:xtN completionHandler:nil];
+          }
+        }];
+      };
+      xtKeep();
+      static dispatch_once_t xtOnce;
+      dispatch_once(&xtOnce, ^{
+        [[NSNotificationCenter defaultCenter] addObserverForName:UIApplicationDidEnterBackgroundNotification object:nil queue:[NSOperationQueue mainQueue] usingBlock:^(NSNotification *xtNote) { xtKeep(); }];
+      });
     }
   }
   if (_applicationNameForUserAgent && [_applicationNameForUserAgent containsString:@"XTNoAds"]) {

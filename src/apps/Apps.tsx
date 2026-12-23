@@ -6,7 +6,6 @@ import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-n
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { BidaBai } from '../bida/BidaBai';
-import { Bida3D } from '../bida3d/Bida3D';
 import { Browser } from '../browser/Browser';
 import { LichViet } from '../lich/LichViet';
 import { News } from '../news/News';
@@ -31,22 +30,6 @@ export const APPS: AppDef[] = [
       </Svg>
     ),
     Screen: BidaBai,
-  },
-  {
-    id: 'bida3d',
-    name: 'Bida 3D',
-    sub: 'Tập đánh theo bài',
-    colors: ['#3d6e8f', '#122636'],
-    icon: () => (
-      <Svg width={40} height={40} viewBox="0 0 40 40">
-        <Circle cx={15} cy={23} r={10} fill="#f4f1e8" />
-        <Circle cx={12} cy={20} r={3} fill="#fff" opacity={0.8} />
-        <Circle cx={28} cy={14} r={7} fill="#e5534b" />
-        <Circle cx={28} cy={14} r={3.2} fill="#fff" />
-        <Path d="M5 37L13 29" stroke="#d9b27a" strokeWidth={3} strokeLinecap="round" />
-      </Svg>
-    ),
-    Screen: Bida3D,
   },
   {
     id: 'tin',
@@ -122,7 +105,7 @@ export const APPS: AppDef[] = [
 // 4.5: "thoát ra vào lại y nguyên": Trình duyệt và Bida 3D (nạp lại tốn nhất) được GIỮ SỐNG khi về Tivi hay đổi app:
 // không gỡ, chỉ đẩy ra ngoài màn + báo `useAppActive()` = false để chúng tạm dừng (video trang, vòng vẽ của Bida).
 // Các app nhẹ còn lại vẫn mở mới mỗi lần như trước. Chỉ giữ tối đa 2 app này để không tốn RAM.
-const KEEP = ['web', 'bida3d'];
+const KEEP = ['web']; // 4.7.1: bỏ Bida 3D khỏi ngăn (người dùng 2026-12-23), mã ở E:\5 Github\app\bida-3d vẫn giữ
 
 export function Apps({ onBack, start, shown = true, startN = 0 }: { onBack: () => void; start?: string; shown?: boolean; startN?: number }) {
   const insets = useSafeAreaInsets();
