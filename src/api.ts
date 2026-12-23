@@ -387,7 +387,8 @@ async function epgHtv(day: string) {
 async function epgVtvgo(day: string) {
   const list = CHANNELS.filter((c) => c.vtvgo && hasEpg(c));
   // Máy chủ chỉ nhận khoảng 20 kênh mỗi lần hỏi. Kênh VTV nằm ở nhóm đầu.
-  const parts = [0, 20, 40, 60, 80].map((i) => list.slice(i, i + 20)).filter((x) => x.length);
+  // 4.7.2: trước chỉ hỏi 100 kênh đầu nên các đài xếp sau (Hưng Yên, Thái Nguyên, Hà Nội 2, Đồng Tháp 1) không có lịch dù VTVgo có.
+  const parts = Array.from({ length: Math.ceil(list.length / 20) }, (_, i) => list.slice(i * 20, i * 20 + 20));
   const got = await Promise.allSettled(parts.map((x) => req(`${API}/display/v21.0/epg?channelIDs=${x.map((c) => c.vtvgo).join(',')}&from=${day}&to=${day}`, {}, 12000)));
   const ok = got.flatMap((x) => (x.status === 'fulfilled' ? [JSON.parse(x.value.text).data ?? {}] : []));
   if (!ok.length) throw new Error('epg');
