@@ -1,4 +1,3 @@
-import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, View } from 'react-native';
 import { usePrefs } from './prefs';
@@ -21,11 +20,10 @@ export const G = {
   line: { backgroundColor: 'rgba(255,255,255,0.1)' },
 };
 
-// Lớp kính đặt làm con đầu tiên của nút: mờ phía sau, ánh chéo nhẹ (4.6.5 bỏ đường sáng ở mép trên).
+// Lớp kính đặt làm con đầu tiên của nút: ánh chéo nhẹ. Bản 6s bỏ lớp mờ thật (BlurView) vì nặng; nền sau nút vốn đen nên nhìn như cũ.
 export function Sheen({ r }: { r: number }) {
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: r, overflow: 'hidden' }]}>
-      <BlurView intensity={30} tint="dark" style={StyleSheet.absoluteFill} />
       <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.55)' }]} />
       <LinearGradient colors={['rgba(255,255,255,0.09)', 'rgba(255,255,255,0)', 'rgba(255,255,255,0.03)']} locations={[0, 0.55, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
     </View>

@@ -1,7 +1,7 @@
 // Ghi chương trình trên iPhone: file tạm nằm trong app, xong thì chuyển vào Thư viện ảnh, album "Xem Tivi".
 import { fetch } from 'expo/fetch';
-import { Directory, File, FileHandle, FileMode, Paths } from 'expo-file-system';
-import * as Photos from 'expo-media-library/legacy';
+import { Directory, File, FileHandle, Paths } from 'expo-file-system';
+import * as Photos from 'expo-media-library';
 import { useSyncExternalStore } from 'react';
 import { Alert, Linking } from 'react-native';
 import { getSources, Source } from '../api';
@@ -71,14 +71,14 @@ function close(book: File) {
     book.delete();
     return 0;
   }
-  const h = mp4.open(FileMode.ReadWrite);
+  const h = mp4.open();
   let r: ReturnType<typeof finish>;
   try {
     r = finish(text, {
       size: () => h.size ?? 0,
       put: (at, b) => {
         h.offset = at;
-        h.writeBytesSync(b);
+        h.writeBytes(b);
       },
     });
   } finally {
@@ -86,7 +86,7 @@ function close(book: File) {
   }
   const to = new File(ready(), fileName(r.meta.ch, r.meta.title, r.meta.at, +id.split('_')[1]));
   if (to.exists) to.delete();
-  mp4.moveSync(to);
+  mp4.move(to);
   book.delete();
   return r.seconds;
 }
@@ -152,13 +152,13 @@ export function startRec(ch: Channel, title: string, programEnd: number | null, 
       const make = (ext: string) => {
         const f = new File(tmp(), `${at}_${part}.${ext}`);
         f.create({ overwrite: true });
-        const h = f.open(FileMode.ReadWrite);
+        const h = f.open();
         open.push(h);
         return h;
       };
       const mp4 = make('mp4');
       const book = make('txt');
-      return { append: (b: Uint8Array) => mp4.writeBytesSync(b), note: (l: string) => book.writeBytesSync(new TextEncoder().encode(`${l}\n`)) };
+      return { append: (b: Uint8Array) => mp4.writeBytes(b), note: (l: string) => book.writeBytes(new TextEncoder().encode(`${l}\n`)) };
     },
     // Máy chủ đang xem đứng trước. Chọn ghi 720p mà luồng riêng của đài chỉ có 1080p thì lấy VTVgo 720p trước.
     links: async (fresh: boolean) =>

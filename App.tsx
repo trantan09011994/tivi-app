@@ -7,24 +7,16 @@ import { StatusBar } from 'expo-status-bar';
 import { Component, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Animated, AppState, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { chosen, forgetAll, getEpg, hhmm, Program, scan, vnDay, warm } from './src/api';
-import { Channel, replay, tv360Url } from './src/channels';
-import { useEngine, retry360 } from './src/engine';
+import { forgetAll, getEpg, hhmm, Program, scan, vnDay, warm } from './src/api';
+import { Channel } from './src/channels';
+import { useEngine } from './src/engine';
 import { loadFixes } from './src/fix';
 import { Day, Grid, Info, Pages, Schedule, Sheet, Tabs } from './src/Panels';
 import { Player } from './src/Player';
 import { beside, prefs } from './src/prefs';
 import { canRecord, freeGB, recNow, recover, startRec, useRecCh } from './src/rec/store';
 import { FrameRow, RecBar, ROW2 } from './src/rec/ui';
-import { Plus } from './src/Plus';
 import { Settings } from './src/Settings';
-import { VtvgoKeep } from './src/VtvgoKeep';
-import { onFresh, vtvgoNow } from './src/vtvgo';
-import Svg, { Circle as SvgCircle, Path as SvgPath } from 'react-native-svg';
-import { Apps } from './src/apps/Apps';
-import { EdgeHold } from './src/edgehold';
-import * as QuickActions from 'expo-quick-actions';
-import { Linking } from 'react-native';
 import { junk, sweep } from './src/clean';
 let lastSweep = 0;
 function autoSweep() {
@@ -36,9 +28,7 @@ function autoSweep() {
     } catch {}
   }, 1500);
 }
-import { filmLink } from './src/tiendo/api';
-import { isSendUrl, sharedOf } from './src/taivideo/inbox';
-import { followDevice, pin, turn } from './src/turn';
+import { followDevice, turn } from './src/turn';
 import { Icon, Press, Text } from './src/ui';
 import { G, useGlass } from './src/glass';
 
@@ -107,7 +97,6 @@ function Root() {
   const [epg, setEpg] = useState<Record<string, Day>>({});
   const [now, setNow] = useState(Date.now());
   const [gear, setGear] = useState(false);
-  const [toAcct, setToAcct] = useState(false); // mở Cài đặt thẳng vào trang Tài khoản VTVgo
   const [sheet, setSheet] = useState<'nguon' | 'ghi' | null>(null);
   const [sheetI, setSheetI] = useState(0);
   // Dòng báo nhỏ 2 giây (vd. vừa bấm Ghi).
@@ -118,91 +107,6 @@ function Root() {
     setNote(t);
     noteT.current = setTimeout(() => setNote(''), 2200);
   }, []); // bảng nguồn/ghi mở cho khung nào (xem 2 kênh: khung có nút vừa bấm)
-  // Ngăn ứng dụng (giữ nút bánh răng): mở toàn màn hình, khóa dọc. Tivi dừng hẳn cho đỡ tốn mạng và pin
-  // (bản ghi đang chạy không bị ảnh hưởng); quay lại thì mở lại đúng các kênh đang xem, bắt kịp trực tiếp.
-  const [apps, setApps] = useState<false | '' | string>(false);
-  const appsEver = useRef(false);
-  if (apps !== false) appsEver.current = true;
-  const paused = useRef<(Channel | null)[]>([]);
-  const appsOn = useCallback((start?: unknown) => {
-    void turn(false);
-    pin(true);
-    paused.current = at.current.E.map((x) => (x.phase === 'off' ? null : x.ch));
-    at.current.E.forEach((x, i) => paused.current[i] && x.stop());
-    setApps(typeof start === 'string' ? start : '');
-    // 4.4.9: mở từ menu giữ biểu tượng lúc app còn tắt: kênh Tivi có thể tự phát SAU lúc này (nghe tiếng VTV1 dưới nền).
-    // Vài giây đầu, kênh nào lỡ bật lên khi đang ở ngăn ứng dụng thì dừng lại, nhớ kênh để về Tivi mở lại.
-    [400, 1200, 2500, 4500, 8000].forEach((ms) =>
-      setTimeout(() => {
-        if (appsNow.current === false) return;
-        at.current.E.forEach((x, i) => {
-          if (x.phase === 'off') return;
-          paused.current[i] = paused.current[i] ?? x.ch;
-          x.stop();
-        });
-      }, ms),
-    );
-  }, []);
-  const [wake, setWake] = useState(0);
-  const appsOff = useCallback(() => {
-    pin(false);
-    setApps(false);
-    setWake((w) => w + 1);
-    const back = at.current.E.map((x, i) => {
-      const c = paused.current[i];
-      if (c) void x.tune(c);
-      return c;
-    });
-    paused.current = [];
-    // 4.4: chốt chặn khi về Tivi: 4 giây sau kênh vẫn đứng (thời gian phát không chạy trong 1,5 giây) thì nạp lại.
-    setTimeout(() => {
-      const t0 = at.current.E.map((x) => x.players[x.front]?.currentTime ?? 0);
-      setTimeout(() => {
-        at.current.E.forEach((x, i) => {
-          const c = back[i];
-          if (!c || x.phase !== 'ok' || x.ch !== c || x.web) return;
-          const p = x.players[x.front];
-          if (p && p.playing !== false && (p.currentTime ?? 0) - t0[i] < 0.3) {
-            void x.tune(c, { fresh: true });
-            setWake((w) => w + 1);
-          }
-        });
-      }, 1500);
-    }, 4000);
-  }, []);
-  // 4.4: giữ biểu tượng Xem Tivi trên màn hình chính hiện menu các app gộp bên trong; chọn là mở thẳng app đó
-  // (cả khi Xem Tivi đang tắt hẳn). 4.6.4: Tải Video đã tách thành app riêng nên bỏ khỏi đây; link cũ
-  // xemtivi://taivideo?url=... (Phím tắt trong bảng Chia sẻ) chuyển sang app đó.
-  const appsNow = useRef(apps);
-  appsNow.current = apps;
-  // 4.4.9: mỗi lần chọn từ menu đều đếm thêm 1, để ngăn ứng dụng chuyển đúng app kể cả khi `apps` không đổi
-  // (vd. đang ở Claude, đi sang Trình duyệt bên trong, rồi chọn lại Claude từ menu).
-  const [appsN, setAppsN] = useState(0);
-  const openApp = useCallback((id: string) => {
-    setAppsN((n) => n + 1);
-    if (appsNow.current === false) (appsOn(id), (appsNow.current = id));
-    else setApps(id);
-  }, []);
-  useEffect(() => {
-    void QuickActions.setItems([
-      // 4.4.8: chỉ còn các mục anh dùng nhiều nhất
-      { id: 'web', title: 'Trình duyệt', subtitle: 'Không quảng cáo', icon: 'symbol:safari' },
-      { id: 'tiendo', title: 'Claude', subtitle: 'Xem trước, duyệt phim', icon: 'symbol:sparkle' },
-    ]).catch(() => {});
-    // "Claude" mở thẳng cuộc chat gần nhất (như app Claude)
-    const go = (a?: QuickActions.Action | null) => a?.id && a.id !== 'taivideo' && openApp(a.id);
-    go(QuickActions.initial);
-    const qa = QuickActions.addListener(go);
-    const url = (u?: string | null) => {
-      if (filmLink(u)) return void openApp('tiendo');
-      const t = isSendUrl(u) ? '' : sharedOf(u);
-      if (t === null) return;
-      void Linking.openURL(t ? `taivideo://share?text=${encodeURIComponent(t)}` : 'taivideo://').catch(() => Alert.alert('Tải Video', 'Tải Video giờ là app riêng. Máy này chưa cài app đó.'));
-    };
-    void Linking.getInitialURL().then(url).catch(() => {});
-    const ls = Linking.addEventListener('url', ({ url: u }) => url(u));
-    return () => (qa.remove(), ls.remove());
-  }, []);
   // Đổi kênh xong rồi mới lấy sẵn link hai kênh kề bên.
   useEffect(() => {
     const t = setTimeout(() => warm(E[aimI].ch), 1500);
@@ -245,14 +149,6 @@ function Root() {
     };
   }, []);
 
-  // 4.6.6: phiên VTVgo hết hạn qua đêm nên kênh mở lúc vào app là luồng miễn phí 720p; phiên vừa gia hạn (hoặc vừa đăng nhập)
-  // thì kênh đang phát tự xin lại luồng 1080p, trước đây phải đổi kênh mới lên. Hình cũ giữ tới khi luồng mới chạy.
-  useEffect(() => onFresh(() => at.current.E.forEach((x) => {
-    if (x.phase === 'off' || x.web || !x.ch.vtvgo || x.ch.group === 'XEM') return;
-    const s = x.sources[x.idx];
-    if (!s || parseInt(chosen(s).q, 10) < 1080 || Number.isNaN(parseInt(chosen(s).q, 10))) void x.tune(x.ch, { fresh: true, pick: 0 });
-  })), []);
-
   const today = epg[vnDay()];
   const onAir = useCallback((c: Channel): { cur?: Program; next?: Program } => {
     const list = today && today !== 'lỗi' ? today[c.id] ?? [] : [];
@@ -278,27 +174,8 @@ function Root() {
     setTwo('mo');
     void o.tune(c);
   }, []);
-  const acctOn = useCallback(() => {
-    setToAcct(true);
-    setGear(true);
-  }, []);
-  // Kênh của gói VTV GO PLUS (kênh nước ngoài): chưa liên kết tài khoản thì mời liên kết.
-  const needAcct = (c: Channel) => {
-    if (!c.acct || vtvgoNow()) return false;
-    Alert.alert(`${c.name} cần tài khoản VTVgo`, 'Kênh này thuộc gói VTV GO PLUS. Liên kết tài khoản VTVgo của bạn để xem.', [
-      { text: 'Để sau', style: 'cancel' },
-      { text: 'Liên kết', onPress: acctOn },
-    ]);
-    return true;
-  };
-  // Video VTVgo+ hay buổi phát xem lại: mở ở khung đang chọn, như chọn một kênh.
-  const play = useCallback((c: Channel) => {
-    const { E, aim, two } = at.current;
-    void E[two === 'mo' ? aim : at.current.main].tune(c);
-  }, []);
   // 4.6.7: Shorts phát có tiếng ngay trong thẻ YouTube: tắt tiếng khung trên cho khỏi chồng hai tiếng, xong thì bật lại.
   const showYt = useCallback(() => setTab(1), []);
-  const show360 = useCallback(() => setTab(2), []);
   const hushed = useRef(-1);
   const onNoise = useCallback((on: boolean) => {
     const { E, main } = at.current;
@@ -323,14 +200,7 @@ function Root() {
     if (two === 'chon' || (both && !isYt(e.ch))) return second(c);
     void e.tune(c);
   }, []);
-  const replayRow = useCallback((c: Channel, p: Program) => {
-    const t = new Date(p.from + 7 * 3600e3);
-    const when = `${String(t.getUTCHours()).padStart(2, '0')}:${String(t.getUTCMinutes()).padStart(2, '0')} ${t.getUTCDate()}/${t.getUTCMonth() + 1}`;
-    const iso = (x: number) => new Date(x).toISOString().replace('.000Z', 'Z');
-    play(replay(`cu-${c.id}-${p.slot}`, `cu:${c.vtvgo}|${p.slot}|${iso(p.from)}|${iso(p.to)}`, p.sub ? `${p.title} · ${p.sub}` : p.title, `Xem lại ${c.name} · ${when}`, c.web, c));
-  }, []);
   const pick = useCallback((c: Channel) => {
-    if (needAcct(c)) return;
     const { e, E, aim, two } = at.current;
     if (two === 'chon') {
       const rec = recNow();
@@ -462,21 +332,15 @@ function Root() {
     setSheet('nguon');
   }, []);
   const gearOn = useCallback(() => setGear(true), []);
-  const gearOff = useCallback(() => (setGear(false), setToAcct(false)), []);
+  const gearOff = useCallback(() => setGear(false), []);
   const onView = useCallback(() => {
     forgetAll(); // đài có luồng riêng 1080p đổi thứ tự nguồn theo mức hình đã chọn
     at.current.E.forEach((x) => x.phase !== 'off' && !x.web && void x.tune(x.ch, { pick: x.ch.group === 'DP' ? 0 : x.idx }));
   }, []);
-  // Đổi nguồn phát VTV: quên link đã nhớ, kênh VTV đang mở thì mở lại ngay theo nguồn mới.
-  const onVtv = useCallback(() => {
-    forgetAll();
-    retry360();
-    at.current.E.forEach((x) => x.phase !== 'off' && !!tv360Url(x.ch.id) && void x.tune(x.ch));
-  }, []);
   const split = !!two && !big;
   const V = Math.round((P * 9) / 16);
   // Trang THVLi có lúc hỏi tuổi, đăng nhập nên cần khung cao hơn 16:9 để bấm. Đài địa phương thì khung luôn giữ nguyên cỡ.
-  const boxH = big ? H : !two && e.web && !e.cinema && (!e.ch.yt || !!e.ch.site) && e.ch.group !== 'DP' ? Math.round(H * 0.56) : V;
+  const boxH = big ? H : !two && e.web && !e.cinema && !e.ch.yt && e.ch.group !== 'DP' ? Math.round(H * 0.56) : V;
   const tall = V + ROW2;
   const topY = big ? 0 : insets.top;
   if (!fly) {
@@ -509,7 +373,7 @@ function Root() {
             {/* 3.7: kênh trang đài (VL1-5…): đổi cỡ WebView từng khung hình thì trang dựng lại không kịp, nên WebView nhảy cỡ
                 đúng một lần ngay từ đầu, rồi trượt êm từ giữa khung cũ về chỗ mới (khung ngoài vẫn co giãn như kênh thường). */}
             <Animated.View style={x.web && fly && !split ? { height: boxH, transform: [{ translateY: flyV.interpolate({ inputRange: [0, 1], outputRange: [(fly.h - boxH) / 2, 0] }) }] } : { height: split ? V : hFrame, overflow: 'hidden' }}>
-              <Player wake={wake} e={x} wide={big} tall={upFull} insets={insets} title={i === main ? cur?.title : undefined} focus={i === main} aim={dual && i === aimI} dual={dual} onStep={(d) => step(i, d)} onSources={sources} onFull={full} onRec={recAt[i]} />
+              <Player e={x} wide={big} tall={upFull} insets={insets} title={i === main ? cur?.title : undefined} focus={i === main} aim={dual && i === aimI} dual={dual} onStep={(d) => step(i, d)} onSources={sources} onFull={full} onRec={recAt[i]} />
             </Animated.View>
             {split && (i === main || dual) && <FrameRow ch={x.ch} title={name(x.ch)} sound={i === main && !x.muted} aim={dual && i === aimI} onAim={() => setAim(i)} onSound={() => (i === main ? x.toggleMute() : focus(i))} onRec={recAt[i]} onClose={() => shut(i)} />}
           </Animated.View>
@@ -527,17 +391,14 @@ function Root() {
       <View style={big ? { display: 'none' } : { flex: 1, overflow: 'hidden' }}>
         <RecBar open={pick} two={two || recCh === e.ch.id ? undefined : openTwo} hide={two ? [e.ch.id, ...(dual ? [o.ch.id] : [])] : NONE} />
         {/* Hai khung đã có hàng tên riêng, nhường chỗ cho danh sách kênh. */}
-        {!two && <Info ch={e.ch} cur={cur} next={next} now={now} onRec={record} muted={e.muted} onMute={e.toggleMute} onFull={full} onList={() => e.js(e.web, 'window.__xtPage&&__xtPage()')} res={e.res} />}
-        <Tabs tab={tab} setTab={setTab} W={P} onGear={gearOn} onApps={appsOn} />
+        {!two && <Info ch={e.ch} cur={cur} next={next} now={now} onRec={record} muted={e.muted} onMute={e.toggleMute} onFull={full} res={e.res} />}
+        <Tabs tab={tab} setTab={setTab} W={P} onGear={gearOn} />
         <Pages tab={tab} W={P}>
-          <Grid W={P} bottom={insets.bottom} active={E[aimI].ch} other={dual ? E[1 - aimI].ch : undefined} show={!big && !gear && tab === 0} onAir={onAir} pick={pick} hold={hold} />
+          <Grid W={P} bottom={insets.bottom} active={E[aimI].ch} other={dual ? E[1 - aimI].ch : undefined} onAir={onAir} pick={pick} hold={hold} />
           <YouTubeTab show={!big && !gear && tab === 1} bottom={insets.bottom} dual={!!two} onPlay={playYt} onNoise={onNoise} onShow={showYt} />
-          <YouTubeTab only="tv360" show={!big && !gear && tab === 2} bottom={insets.bottom} dual={!!two} onPlay={playYt} onNoise={onNoise} onShow={show360} />
-          <Plus W={P} bottom={insets.bottom} show={!big && !gear && tab === 3} onPlay={play} onAcct={acctOn} />
-          <Schedule epg={epg} load={loadDay} active={e.ch} now={now} bottom={insets.bottom} show={!big && !gear && tab === 4} onRec={recRow} onReplay={replayRow} />
+          <Schedule epg={epg} load={loadDay} active={e.ch} now={now} bottom={insets.bottom} show={!big && !gear && tab === 2} onRec={recRow} />
         </Pages>
-        <Settings open={gear} close={gearOff} W={P} bottom={insets.bottom} onView={onView} onVtv={onVtv} toAcct={toAcct} />
-        <VtvgoKeep />
+        <Settings open={gear} close={gearOff} W={P} bottom={insets.bottom} onView={onView} />
       </View>
       {!!note && (
         <View pointerEvents="none" style={{ position: 'absolute', zIndex: 30, top: (wide ? 0 : insets.top) + 12, left: 0, right: 0, alignItems: 'center' }}>
@@ -548,26 +409,8 @@ function Root() {
         </View>
       )}
       <Sheet open={sheet} close={() => setSheet(null)} e={E[sheetI]} cur={onAir(E[sheetI].ch).cur} wide={wide} bottom={insets.bottom} />
-      {/* 4.3: vuốt từ mép PHẢI, giữ 1 giây (vòng xanh đầy) rồi thả: sang Trình duyệt. Cùng cử chỉ để từ Trình duyệt về Tivi. */}
-      {apps === false && !big && !gear && <EdgeHold top={insets.top} bottom={insets.bottom} icon={<WebIco />} side="right" onDone={() => appsOn('web')} />}
-      {/* 4.5: ngăn ứng dụng gắn từ lần mở đầu tiên rồi giữ luôn (Trình duyệt, Bida 3D sống tiếp khi về Tivi). */}
-      {appsEver.current && (
-        <View style={[StyleSheet.absoluteFill, { zIndex: apps !== false ? 100 : -1 }]} pointerEvents={apps !== false ? 'auto' : 'none'}>
-          <Apps onBack={appsOff} start={apps || undefined} shown={apps !== false} startN={appsN} />
-        </View>
-      )}
     </View>
   );
 }
 const NONE: string[] = [];
 const { frame } = StyleSheet.create({ frame: { position: 'absolute', left: 0, right: 0, top: 0 } });
-
-// Biểu tượng Trình duyệt (quả địa cầu) trên nút tròn của cử chỉ mép trái.
-function WebIco() {
-  return (
-    <Svg width={20} height={20} viewBox="0 0 24 24">
-      <SvgCircle cx={12} cy={12} r={9} stroke="#fff" strokeWidth={1.8} fill="none" />
-      <SvgPath d="M3 12h18M12 3c-3 2.6-3 15.4 0 18M12 3c3 2.6 3 15.4 0 18" stroke="#fff" strokeWidth={1.6} fill="none" />
-    </Svg>
-  );
-}

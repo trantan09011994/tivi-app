@@ -12,13 +12,6 @@ export const isReplay = (c: Channel) => c.group === 'XEM';
 export const hasEpg = (c: Channel) => !isFast(c) && !isReplay(c) && !!(c.vtvgo || c.htv || c.thvl || c.atv);
 
 const go = (slug: string) => `https://vtvgo.vn/channel/${slug}`;
-// 4.6.8: trang kênh VTV bên TV360 (Cài đặt > Nguồn phát VTV). Chưa đăng nhập TV360 chỉ xem được VTV1 và VTV5 (dò 20/12/2026).
-const T360: Record<string, string> = { vtv1: 'vtv1?ch=2', vtv2: 'vtv2?ch=3', vtv3: 'vtv3?ch=4', vtv4: 'vtv4?ch=108', vtv5: 'vtv5?ch=110', vtv6: 'vtv6?ch=10043', vtv7: 'vtv7?ch=6', vtv8: 'vtv8?ch=115', vtv9: 'vtv9?ch=8', vtv10: 'vtv10?ch=98',
-  // 4.7.1: kênh HTV bên TV360 (Cài đặt > Nguồn phát HTV), mã dò trên m.tv360.vn/tv ngày 23/12/2026. HTV5 không có trên TV360.
-  htv7: 'htv7-hd?ch=193', htv9: 'htv9-hd?ch=194', htv1: 'htv1?ch=190', htv2: 'htv2?ch=191', htv3: 'htv3?ch=192', htv4: 'htv4?ch=9',
-  htvtt: 'htv-the-thao?ch=195', htvcgd: 'htvc-gia-dinh?ch=11', htvcphim: 'htvc-phim-truyen-hd?ch=15', htvcpn: 'htvc-phu-nu?ch=12' };
-export const tv360Url = (id: string) => (T360[id] ? `https://m.tv360.vn/tv/${T360[id]}` : '');
-export const is360 = (url: string) => /^https:\/\/(m\.)?tv360\.vn\//.test(url);
 const V = (n: number, vtvgo: string, c: [string, string], hd?: string): Channel => ({ id: `vtv${n}`, group: 'VTV', n, name: `VTV${n}`, vtvgo, web: go(`vtv${n}`), hd, c });
 // THVL2-5: đài khoá luồng bằng khoá riêng (drm.thvli.vn) nên phát bằng trình phát trên trang THVLi. `thvl` là mã kênh để lấy lịch.
 const T = (n: number, c: [string, string], thvl?: string): Channel => ({ thvl, id: `thvl${n}`, group: 'THVL', n, name: `THVL${n}`, web: `https://www.thvli.vn/live/thvl${n}-hd`, c });
@@ -63,24 +56,6 @@ const K = (list: string): Channel[] =>
   list.trim().split('\n').map((l) => {
     const [id, vtvgo, slug, name, short, a, b] = l.trim().split('|');
     return { id, group: 'KHAC', n: short, name, vtvgo, web: go(slug), c: [a, b] };
-  });
-
-// 2.8: bỏ nhóm Kênh nước ngoài và Kênh SCTV (thuộc gói cao hơn PLUS). Giữ hàm Q/SC để dễ thêm lại.
-// Kênh nước ngoài của gói VTV GO PLUS (đo 16/12/2026): cả 21 kênh khóa DRM FairPlay của hãng, app không giải khóa
-// nên không phát bằng trình phát của app; app mở trang VTVgo của kênh (đã đăng nhập ở Tài khoản VTVgo) để chính trang phát.
-// `vtvgo` chỉ để lấy lịch. plain (2.7): trang khóa bản quyền nên app nhúng nguyên trang web, không chèn gì vào video.
-// `vtvgo` chỉ để lấy lịch. Cần tài khoản (acct): chưa liên kết thì ô mờ và nhắc liên kết.
-// Kênh SCTV (2.8, người xem muốn nhóm riêng dưới Kênh nước ngoài): trên VTVgo thuộc gói One VTV Max, phát bằng nguyên
-// trang VTVgo như kênh nước ngoài, không lấy link thẳng. `vtvgo` là mã kênh để lấy lịch.
-const SC = (list: string): Channel[] =>
-  list.trim().split('\n').map((l, i) => {
-    const [vtvgo, slug, name] = l.trim().split('|');
-    return { id: `sctv-${vtvgo.slice(4)}`, group: 'SCTV', n: name, name, vtvgo, web: go(slug), acct: true, plain: true, c: HUES[i % HUES.length] };
-  });
-const Q = (list: string): Channel[] =>
-  list.trim().split('\n').map((l, i) => {
-    const [vtvgo, slug, name] = l.trim().split('|');
-    return { id: `qt-${slug}`, group: 'QT', n: name, name, vtvgo, web: go(slug), acct: true, plain: true, c: HUES[i % HUES.length] };
   });
 
 export const CHANNELS: Channel[] = [

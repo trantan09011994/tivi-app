@@ -1,9 +1,9 @@
 import { ReactNode, RefObject, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, PanResponder, ScrollViewInstance, View } from 'react-native';
+import { Animated, Easing, PanResponder, ScrollView, View } from 'react-native';
 import { Icon, tap } from './ui';
 
 // Chỗ cuộn bao quanh danh sách, để kéo tới mép thì tự cuộn tiếp.
-export type Scroller = { ref: RefObject<ScrollViewInstance | null>; y: number; top: number; height: number; max: number; lock: (on: boolean) => void };
+export type Scroller = { ref: RefObject<ScrollView | null>; y: number; top: number; height: number; max: number; lock: (on: boolean) => void };
 type Props = { ids: string[]; h: number; row: (id: string) => ReactNode; name: (id: string) => string; onChange: (ids: string[]) => void; scroller: RefObject<Scroller> };
 
 // Danh sách kéo tay nắm bên phải để đổi chỗ; các dòng khác trượt nhường chỗ.

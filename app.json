@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "XemTivi",
-    "slug": "xem-tivi",
+    "slug": "xem-tivi-6s",
     "version": "4.7.2",
     "orientation": "default",
     "icon": "./assets/icon.png",
@@ -12,8 +12,8 @@
     ],
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.trantan.xemtivi",
-      "buildNumber": "66",
+      "bundleIdentifier": "com.trantan.xemtivi.nhe",
+      "buildNumber": "1",
       "infoPlist": {
         "CFBundleDisplayName": "Xem Tivi",
         "ITSAppUsesNonExemptEncryption": false,
@@ -22,7 +22,6 @@
           "NSAllowsArbitraryLoads": true,
           "NSAllowsLocalNetworking": true
         },
-        "NSLocalNetworkUsageDescription": "Xem Tivi (Tải Video) tìm app Tải Video PC trong cùng Wi-Fi để gửi và nhận file.",
         "UIFileSharingEnabled": true,
         "LSSupportsOpeningDocumentsInPlace": true
       }
@@ -46,24 +45,13 @@
       [
         "expo-media-library",
         {
-          "photosPermission": "Xem Tivi cần quyền này để gom bản ghi vào album, để Tải Video lưu video vào Ảnh và chọn ảnh, video gửi sang máy tính.",
-          "savePhotosPermission": "Xem Tivi cần quyền này để lưu chương trình đã ghi và video Tải Video tải về vào Thư viện ảnh.",
+          "photosPermission": "Xem Tivi cần quyền này để gom bản ghi vào album.",
+          "savePhotosPermission": "Xem Tivi cần quyền này để lưu chương trình đã ghi vào Thư viện ảnh.",
           "isAccessMediaLocationEnabled": false
         }
       ],
-      "expo-screen-orientation",
-      "@bacons/apple-targets",
-      "expo-secure-store",
-      "expo-quick-actions",
-      [
-        "expo-image-picker",
-        {
-          "photosPermission": "Xem Tivi cần quyền này để gom bản ghi vào album, để Tải Video lưu video vào Ảnh và chọn ảnh, video gửi sang máy tính.",
-          "cameraPermission": false,
-          "microphonePermission": false
-        }
-      ]
+      "expo-screen-orientation"
     ],
-    "scheme": "xemtivi"
+    "scheme": "xemtivinhe"
   }
 }

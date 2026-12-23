@@ -48,7 +48,7 @@ export const Marquee = memo(function Marquee({ text, style, on = true }: { text:
     </View>
   );
 });
-// Giữ bao lâu thì mở: giữ ô kênh để xem 2 kênh và giữ bánh răng để mở ngăn ứng dụng dùng chung một mốc.
+// Giữ bao lâu thì mở: giữ ô kênh để xem 2 kênh.
 export const HOLD = 450;
 export const tap = () => void Haptics.selectionAsync().catch(() => {});
 export const thud = () => void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});

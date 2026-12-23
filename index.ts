@@ -2,10 +2,6 @@ import { registerRootComponent } from 'expo';
 
 import App from './App';
 import { logError } from './src/errlog';
-import { keepCookies } from './src/cookiekeep';
-
-// 4.3: đặt lại cookie VTVgo/Google bị iOS bỏ khi tắt app, trước khi trang nào được nạp.
-void keepCookies();
 
 // 4.0: lỗi xảy ra ngoài lúc vẽ màn hình (bấm nút, hẹn giờ) làm app tự thoát mà không để lại dấu vết.
 // Ghi lỗi vào Nhật ký lỗi (Cài đặt) trước khi giao lại cho xử lý mặc định.

@@ -1,7 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Channel, CHANNELS, hasEpg, hasStream, oneLevel, tv360Url } from './channels';
+import { Channel, CHANNELS, hasEpg, hasStream, oneLevel } from './channels';
 import { beside, prefs, ready } from './prefs';
-import { vtvgoToken } from './vtvgo';
 
 const API = 'https://api.vtvdigital.org';
 export type Source = { kind: 'hls' | 'web'; url: string; q: string; host: string; v?: Variant[] };
@@ -58,17 +57,7 @@ export function join(base: string, rel: string) {
 
 const host = (u: string) => u.split('/')[2] ?? '';
 
-// 3.8: đệm trước cho VTVgo+: link luồng và danh sách mức hình của video vừa được xem trước (mở thẻ phim, chạm thẻ)
-// giữ 60 giây, bấm Phát là dùng lại ngay, không phải xin lại. Chỉ áp cho video VTVgo+ (mã 'vod:'), kênh trực tiếp giữ nguyên.
-const VOD_TTL = 60e3;
-const vodLinks = new Map<string, { at: number; p: Promise<string[]> }>();
-const vodMasters = new Map<string, { at: number; p: Promise<{ url: string; v: Variant[] }> }>();
 export async function master(url: string) {
-  const hit = vodMasters.get(url);
-  if (hit && Date.now() - hit.at < VOD_TTL) return hit.p;
-  return master0(url);
-}
-async function master0(url: string) {
   const r = await req(url, {}, 5000);
   const v = parseMaster(r.text, r.url);
   // Vài đài tỉnh chỉ có một mức hình nên danh sách là các đoạn luôn.
@@ -79,162 +68,16 @@ async function master0(url: string) {
   return { url: r.url, v };
 }
 
-// Mã nguồn: '3' kênh trực tiếp; 'vod:58xd' video theo yêu cầu; 'cu:3|slot|start|end' xem lại một buổi đã phát.
-function what(id: string) {
-  if (id.startsWith('vod:')) return { id: id.slice(4), isVOD: true };
-  if (id.startsWith('cu:')) {
-    const [channelId, programId, startTime, endTime] = id.slice(3).split('|');
-    return { channelId, programId, startTime, endTime };
-  }
-  return { channelId: id };
-}
-
-function vtvgo(id: string): Promise<string[]> {
-  if (!id.startsWith('vod:')) return vtvgo0(id);
-  const hit = vodLinks.get(id);
-  if (hit && Date.now() - hit.at < VOD_TTL) return hit.p;
-  const p = vtvgo0(id);
-  vodLinks.set(id, { at: Date.now(), p });
-  p.then(
-    (urls) => urls.slice(0, 2).forEach((u) => {
-      const m = master0(u);
-      vodMasters.set(u, { at: Date.now(), p: m });
-      m.catch(() => vodMasters.delete(u));
-    }),
-    () => vodLinks.delete(id),
-  );
-  return p;
-}
-// Chạm thẻ phim / mở trang phim: xin sẵn link và danh sách mức hình (vài KB), không tải hình.
-export const warmVod = (id: string) => void vtvgo(`vod:${id}`).catch(() => {});
-async function vtvgo0(id: string): Promise<string[]> {
-  const body = JSON.stringify({ ...what(id), platform: 'webPC', appVersion: '20261210', deviceId: await deviceId() });
-  // Đã liên kết tài khoản VTVgo (gói VTV GO PLUS): gửi kèm phiên của người xem để máy chủ cấp thêm luồng 1080p.
-  const token = await vtvgoToken();
-  const headers: Record<string, string> = { 'content-type': 'application/json' };
-  if (token) headers.authorization = `Bearer ${token}`;
-  // 4.6.6: máy chủ không nhận phiên (hết hạn, bị đăng xuất) thì xin luồng miễn phí, kênh vẫn xem được.
-  const ask = (h: Record<string, string>) => req(`${API}/live-channel/v21.0/playback/source`, { method: 'POST', headers: h, body });
-  const r = await ask(headers).catch((e) => {
-    if (!token || !/HTTP 40[13]/.test(String(e))) throw e;
-    return ask({ 'content-type': 'application/json' });
-  });
+// Bản 6s: chỉ xin luồng miễn phí của VTVgo (không tài khoản), bỏ mọi luồng có khóa DRM và luồng của gói.
+async function vtvgo(id: string): Promise<string[]> {
+  const body = JSON.stringify({ channelId: id, platform: 'webPC', appVersion: '20261210', deviceId: await deviceId() });
+  const r = await req(`${API}/live-channel/v21.0/playback/source`, { method: 'POST', headers: { 'content-type': 'application/json' }, body });
   const modes: any[] = JSON.parse(r.text).data?.sourceModes ?? [];
-  // Chỉ lấy luồng không DRM. Luồng của gói (isVip) chỉ có khi tài khoản đã mua gói; có thì đứng trước.
-  const pick = (vip: boolean) =>
-    modes
-      .filter((m) => !!m.isVip === vip)
-      // Video theo yêu cầu không có multiSource: chính mục đó là nguồn.
-      .flatMap((m) => m.multiSource ?? (m.sources ? [m] : []))
-      .filter((s: any) => (s.drmTypeID ?? s.drmInfo?.drmType ?? 'none') === 'none' && s.manifestType === 'hls')
-      .flatMap((s: any) => (s.sources ?? []).map((x: any) => x.url as string));
-  // Giữ một chỗ cho luồng miễn phí (trong 3 nguồn đầu): có kênh luồng miễn phí lại nét hơn (ANTV).
-  return token ? [...pick(true).slice(0, 2), ...pick(false)] : pick(false);
-}
-
-// 4.6.6: tài khoản đang liên kết có mở được luồng 1080p của gói không, hỏi thẳng máy chủ bằng kênh VTV2.
-// 'co' có 1080p; 'khong' máy chủ nhận phiên nhưng không cấp luồng của gói; 'tu-choi' máy chủ không nhận phiên; 'loi' lỗi mạng.
-export async function checkPlan(): Promise<'co' | 'khong' | 'tu-choi' | 'loi'> {
-  const token = await vtvgoToken();
-  if (!token) return 'tu-choi';
-  try {
-    const body = JSON.stringify({ channelId: '2', platform: 'webPC', appVersion: '20261210', deviceId: await deviceId() });
-    const r = await req(`${API}/live-channel/v21.0/playback/source`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body });
-    const vip = ((JSON.parse(r.text).data?.sourceModes ?? []) as any[]).filter((m) => m.isVip);
-    return vip.some((m) => (m.multiSource ?? []).some((s: any) => (s.sources ?? []).length)) ? 'co' : 'khong';
-  } catch (e) {
-    return /HTTP 40[13]/.test(String(e)) ? 'tu-choi' : 'loi';
-  }
-}
-
-// Video VTVgo+ có luồng không khóa bản quyền không (2.7). Lỗi mạng thì cứ cho thử phát.
-export const vodFree = (id: string) => vtvgo(`vod:${id}`).then((u) => u.length > 0, () => true);
-
-// 3.3: video VTVgo+ phát được thật không, thử như lúc bấm phát: xin luồng bằng phiên của người xem (nếu có), chỉ lấy
-// luồng không DRM, đọc danh sách phát và một danh sách mức hình (vài KB, không tải hình). Có đoạn hình là phát được.
-// 3.2 coi "máy chủ cấp luồng" là xem được, nhưng phim nước ngoài One VTV Max chỉ có luồng DRM nên vẫn lọt.
-// true: phát được, false: không phát được, null: lỗi mạng, không kết luận.
-export async function vodPlays(id: string): Promise<boolean | null> {
-  let urls: string[];
-  try {
-    urls = await vtvgo(`vod:${id}`);
-  } catch {
-    return null;
-  }
-  if (!urls.length) return false;
-  let net = false;
-  for (const u of urls.slice(0, 3)) {
-    try {
-      const m = await master(u);
-      const v = [...m.v].sort((x, y) => x.h - y.h)[0];
-      const r = v.url === m.url ? null : await req(v.url, {}, 6000);
-      const text = r ? r.text : '#EXTINF';
-      if (/METHOD=(SAMPLE-AES|AES-128)|com\.apple\.streamingkeydelivery/.test(text)) continue;
-      if (text.includes('#EXTINF')) return true;
-    } catch (e) {
-      if (!/drm|empty|40[134]/i.test(String(e))) net = true;
-    }
-  }
-  return net ? null : false;
-}
-
-// Video không phát được với tài khoản này: ẩn, nhớ 3 ngày (rồi thử lại, phòng khi đã mua gói hay VTVgo mở phim).
-const HIDE_KEY = 'an-vtvgo';
-const HIDE_MS = 3 * 86400e3;
-let hid: Record<string, number> | null = null;
-export async function loadHidden() {
-  if (!hid) hid = await AsyncStorage.getItem(HIDE_KEY).then((t) => (t ? JSON.parse(t) : {}), () => ({}));
-  const now = Date.now();
-  for (const k of Object.keys(hid!)) if (now - hid![k] > HIDE_MS) delete hid![k];
-  return hid!;
-}
-export const isHidden = (id: string) => !!hid && !!hid[id] && Date.now() - hid[id] < HIDE_MS;
-export function markVod(id: string, ok: boolean) {
-  if (!hid) hid = {};
-  if (ok) delete hid[id];
-  else hid[id] = Date.now();
-  void AsyncStorage.setItem(HIDE_KEY, JSON.stringify(hid)).catch(() => {});
-}
-export const hiddenVods = () => Object.keys(hid ?? {}).filter(isHidden).length;
-
-// 3.1: gói của tài khoản. Mỗi video VTVgo+ ghi gói cần có (planIDs: premium = VTVgo PLUS, msky = phim nước ngoài
-// One VTV Max, vtvsport, worldcup...; rỗng = miễn phí). Mỗi gói thử phát thật 2 video của gói (3.3: bằng vodPlays):
-// cả 2 không phát được là gói chưa xem được, ẩn mọi video của gói. Nhớ 12 giờ; nâng gói thì lần quét sau tự hiện lại.
-// Lỗi mạng thì không biết, cứ để hiện.
-const PLAN_KEY = 'goi-vtvgo-3';
-let plans: Record<string, { ok: boolean; at: number; who: string }> | null = null;
-const planAsk = new Map<string, Promise<boolean | null>>();
-export async function planOk(plan: string, ids: string[]): Promise<boolean | null> {
-  const token = await vtvgoToken();
-  const who = token ? token.slice(-16) : 'khach';
-  if (!plans) plans = await AsyncStorage.getItem(PLAN_KEY).then((t) => (t ? JSON.parse(t) : {}), () => ({}));
-  const c = plans![plan];
-  if (c && c.who === who && Date.now() - c.at < 12 * 3600e3) return c.ok;
-  const k = `${plan}|${who}`;
-  if (!planAsk.has(k))
-    planAsk.set(
-      k,
-      (async () => {
-        try {
-          let ok: boolean | null = false;
-          for (const id of ids.slice(0, 2)) {
-            const r = await vodPlays(id);
-            if (r) {
-              ok = true;
-              break;
-            }
-            if (r === null) ok = null;
-          }
-          if (ok === null) return null;
-          plans![plan] = { ok, at: Date.now(), who };
-          void AsyncStorage.setItem(PLAN_KEY, JSON.stringify(plans)).catch(() => {});
-          return ok;
-        } finally {
-          setTimeout(() => planAsk.delete(k), 1000);
-        }
-      })(),
-    );
-  return planAsk.get(k)!;
+  return modes
+    .filter((m) => !m.isVip)
+    .flatMap((m) => m.multiSource ?? (m.sources ? [m] : []))
+    .filter((s: any) => (s.drmTypeID ?? s.drmInfo?.drmType ?? 'none') === 'none' && s.manifestType === 'hls')
+    .flatMap((s: any) => (s.sources ?? []).map((x: any) => x.url as string));
 }
 
 // Luồng ghi sẵn trong trang xem công khai của HTV; trang đổi địa chỉ thì app đổi theo.
@@ -269,9 +112,7 @@ async function build(ch: Channel): Promise<Source[]> {
   const low = [...ok].reverse().map((m) => m.v.find((x) => x.h > 0 && x.h <= 480)).find((x) => !!x);
   if (low) add(low.url, low.h);
   await ready; // lúc mới mở app phải đọc xong Cài đặt mới biết nguồn đã chọn
-  const t360 = (ch.group === 'HTV' ? prefs().htv === 'tv360' : prefs().vtv === 'tv360') ? tv360Url(ch.id) : '';
-  const web = t360 || ch.web;
-  return [...out.slice(0, 3), { kind: 'web', url: web, q: t360 ? 'TV360' : 'Trang đài', host: host(web) }];
+  return [...out.slice(0, 3), { kind: 'web', url: ch.web, q: 'Trang đài', host: host(ch.web) }];
 }
 
 // Tự động (người xem dặn 16/12/2026): luôn vào thẳng mức 1080p nếu nguồn có; mạng yếu (đứng hình 2 lần trong 2 phút)
@@ -290,8 +131,9 @@ export function noteStall() {
 }
 
 // Mức hình người xem chọn trong Cài đặt. Luồng để tiếng riêng thì phải dùng danh sách đầy đủ mới có tiếng.
-export function chosen(s: Source): { url: string; q: string } {
-  const max = prefs().view || (isWeak() ? 0 : 1080);
+// `cap`: khung không có tiếng lúc xem 2 kênh thì lấy mức nhẹ, máy 6s khỏi giải mã hai luồng 1080p một lúc.
+export function chosen(s: Source, cap = 0): { url: string; q: string } {
+  const max = cap || prefs().view || (isWeak() ? 0 : 1080);
   const v = max && s.v?.some((x) => x.h) ? s.v.find((x) => x.h <= max) ?? s.v[s.v.length - 1] : null;
   return v && !v.split ? { url: v.url, q: `${v.h}p` } : s;
 }
@@ -310,14 +152,9 @@ export function getSources(ch: Channel, fresh = false) {
   return p;
 }
 
-// Lấy sẵn link ở nền để đổi kênh nhanh, mỗi lúc 2 kênh để không giành mạng với kênh đang xem.
+// Lấy sẵn link ở nền để đổi kênh nhanh. Bản 6s: chỉ nhóm VTV, mỗi lúc một kênh cho máy nhẹ; kênh khác lấy khi mở tới.
 export async function scan() {
-  // Đài địa phương nhiều, chỉ lấy link khi mở tới (xem `warm`).
-  const todo = CHANNELS.filter((c) => hasStream(c) && c.group !== 'DP' && !c.plain);
-  const run = async () => {
-    for (let c = todo.shift(); c; c = todo.shift()) await getSources(c).catch(() => {});
-  };
-  await Promise.all([run(), run()]);
+  for (const c of CHANNELS.filter((x) => hasStream(x) && x.group === 'VTV')) await getSources(c).catch(() => {});
 }
 
 // Lấy sẵn link hai kênh kề bên để vuốt qua là lên ngay.

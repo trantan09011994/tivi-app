@@ -6,23 +6,19 @@ import Svg, { Circle } from 'react-native-svg';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import { chosen } from './api';
 import { CINEMA, INLINE } from './cinema';
-import { is360, isReplay } from './channels';
+import { isReplay } from './channels';
 import { AdClock, useEngine } from './engine';
-import { SiteFrame, YtFrame } from './YouTube';
+import { YtFrame } from './YouTube';
 import { usePrefs } from './prefs';
-import { G, useGlass } from './glass';
 import { isVod, RecButton, RecChip } from './rec/ui';
 import { Icon, Marquee, Press, tap, Text } from './ui';
 
-// Tự phóng khi phim có viền đen (xem ngang). Chỉnh số ở đây.
 // Độ đậm nền đen của 4 nút trong khung và nút Nguồn (0 = trong suốt hẳn, 1 = đen đặc).
 export const BTN_DARK = 0.4;
-export const ZOOM = { scanMs: 1500, inMs: 10000, outMs: 5000, gapMs: 60000 };
 
-type Props = { e: ReturnType<typeof useEngine>; wide: boolean; tall?: boolean; insets: EdgeInsets; title?: string; onStep: (d: number) => void; onSources: () => void; onFull: () => void; onRec: () => void; focus: boolean; aim?: boolean; dual: boolean; wake?: number };
+type Props = { e: ReturnType<typeof useEngine>; wide: boolean; tall?: boolean; insets: EdgeInsets; title?: string; onStep: (d: number) => void; onSources: () => void; onFull: () => void; onRec: () => void; focus: boolean; aim?: boolean; dual: boolean };
 
-export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull, onRec, focus, aim, dual, wake = 0 }: Props) {
-  const glass = useGlass();
+export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull, onRec, focus, aim, dual }: Props) {
   // 3.4: 4 nút trong khung và nút Nguồn cùng một kiểu: nền đen trong suốt, viền mảnh, hình trắng.
   const sq = st.sq;
   const pill = st.pill;
@@ -75,89 +71,16 @@ export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull
   useEffect(() => {
     if (e.web) e.js(e.web, `window.__xtBig&&__xtBig(${big})`);
   }, [big, e.web]);
-  // Phim màn ảnh rộng: đài chiếu phim có dải đen trên/dưới nằm sẵn trong hình, xem ngang bị viền đen 4 phía.
-  // 3.0: không còn nút. Xem ngang thì app tự đo dải đen mỗi 2,5 giây (3 lần liền giống nhau mới tin, tránh nhầm cảnh tối),
-  // thấy dải đen là tự phóng cho kín khung, hết dải đen (quảng cáo, chương trình 16:9) thì tự trả về. Cầm dọc để nguyên.
-  // Kéo 2 ngón ra là phóng kín, chụm 2 ngón vào là về hình gốc; đã tự chọn thì giữ tới khi đổi kênh.
-  const [bars, setBars] = useState(0);
+  // Bản 6s: bỏ phần tự đo dải đen để tự phóng (chép từng khung hình 1080p ra đo rất nặng với máy này, mà màn hình 6s
+  // cũng là 16:9 nên phóng chỉ cắt hai bên). Vẫn kéo 2 ngón ra để phóng, chụm vào để về hình gốc.
   // Mức phóng: 0 hình gốc, 1 vừa màn hình (chỉ cắt viền đen, không lẹm chữ/logo), 2 kín màn hình.
   const [user, setUser] = useState<number | null>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
   const zs = useRef(new Animated.Value(1)).current;
-  const front = e.players[e.front];
-  const live = wide && focus && e.phase === 'ok';
-  const scan = live && !e.web;
-  const scanPage = live && !!e.web && e.cinema && !plain;
   useEffect(() => {
-    setBars(0);
     setUser(null);
   }, [e.ch.id, e.front]);
-  // Lọc số đo, chống khung nhảy ra vào khi đang xem (số chỉnh ở ZOOM, đầu file).
-  // Cùng một kênh lúc có phim viền đen, lúc chương trình 16:9 hay quảng cáo:
-  // - vào phóng: dải đen 4-30% chiều cao, mép thẳng, đứng yên (lệch < 1,5%) suốt ZOOM.inMs;
-  // - về gốc: hàng trên cùng có hình liên tục ZOOM.outMs (về luôn, không để cắt mất hình 16:9);
-  // - sau một lần tự đổi, phải qua ZOOM.gapMs mới tự phóng lại; đổi kênh/khung thì tính lại từ đầu;
-  // - cảnh tối, chuyển cảnh đen, không đọc được hình: giữ nguyên. Kéo 2 ngón chỉnh tay luôn được ưu tiên.
-  const feed = useRef<(b: number) => void>(() => {});
-  useEffect(() => {
-    let since = 0; // lúc bắt đầu thấy viền đứng yên
-    let lo = 0, hi = 0;
-    let gone = 0; // lúc bắt đầu thấy hết viền
-    let last = -Infinity; // lần tự đổi gần nhất
-    let cur = 0;
-    const set = (v: number) => {
-      if (v === cur) return;
-      cur = v;
-      last = Date.now();
-      setBars(v);
-    };
-    feed.current = (b: number) => {
-      const now = Date.now();
-      // -1: không đọc được hình, -2: cả khung tối (chuyển cảnh): giữ nguyên.
-      // -3-x: dải tối cao x nhưng không có mép thẳng. Đang phóng mà x vẫn bằng viền phim là cảnh tối trong phim: giữ;
-      // x khác hẳn là phim đã hết, sang chương trình 16:9 có phần trên tối (trời đêm): tính như hết viền.
-      if (b <= -3 && cur && Math.abs(-3 - b - cur) > 0.012) b = 0;
-      if (b < 0) return;
-      if (b < 0.03) {
-        since = 0;
-        if (!gone) gone = now;
-        if (cur && now - gone >= ZOOM.outMs) set(0);
-        return;
-      }
-      gone = 0;
-      if (b < 0.04 || b > 0.3) return void (since = 0);
-      if (!since || Math.max(hi, b) - Math.min(lo, b) >= 0.015) {
-        since = now;
-        lo = hi = b;
-        return;
-      }
-      lo = Math.min(lo, b);
-      hi = Math.max(hi, b);
-      if (now - since < ZOOM.inMs) return;
-      const v = (lo + hi) / 2;
-      if (cur && Math.abs(v - cur) < 0.02) return; // đang phóng đúng cỡ rồi
-      if (!cur && now - last < ZOOM.gapMs) return;
-      set(v);
-    };
-  }, [e.ch.id, e.front]);
-  useEffect(() => {
-    if (!scan) return;
-    const tick = () => {
-      try {
-        feed.current((front as unknown as { xtBars?: () => number }).xtBars?.() ?? -1);
-      } catch {}
-    };
-    tick();
-    const t = setInterval(tick, ZOOM.scanMs);
-    return () => clearInterval(t);
-  }, [scan, front]);
-  // Trang đài: trang tự đo (nếu trang cho đọc hình) rồi báo về.
-  useEffect(() => {
-    if (!e.web) return;
-    e.pageBars.current = scanPage ? (b: number) => feed.current(b) : null;
-    e.js(e.web, `window.__xtScan&&__xtScan(${scanPage})`);
-  }, [scanPage, e.web]);
-  const level = wide && !tall ? (user ?? (bars > 0 ? 1 : 0)) : 0;
+  const level = wide && !tall ? (user ?? 0) : 0;
   const zoom = level > 0;
   // Video đài là khung 16:9.
   // Mức 2 (kín): phần phim lấp đầy màn hình, cắt dải đen và chút mép (có thể lẹm logo, tên chương trình).
@@ -167,16 +90,9 @@ export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull
     if (!box.w || !box.h || !level) return 1;
     const dw = Math.min(box.w, (box.h * 16) / 9);
     const dh = (dw * 9) / 16;
-    const full = Math.max(box.w / dw, box.h / (dh * (1 - 2 * bars)));
+    const full = Math.max(box.w / dw, box.h / dh, 1.18);
     if (level >= 2) return full;
-    // 3.5: mức giữa phóng tới sát mép trong của đảo động (Dynamic Island), không chừa lề an toàn thừa.
-    // Khi xoay ngang, vùng an toàn bên đảo là ~59 điểm nhưng đảo chỉ chiếm tới ~49 điểm tính từ mép máy (cách mép ~11, rộng ~37):
-    // lấy vùng an toàn trừ 10 là đúng mép đảo. Hai bên bằng nhau để hình nằm giữa.
-    const edge = Math.max(0, Math.max(insets.left, insets.right) - 10);
-    const safe = (box.w - 2 * edge) / dw;
-    if (safe > 1.01) return Math.min(full, safe);
-    const fit = Math.min(box.w / dw, box.h / (dh * (1 - 2 * bars)));
-    return bars > 0 && fit > 1.01 ? fit : 1 + (full - 1) / 2;
+    return 1 + (full - 1) / 2;
   })();
   useEffect(() => {
     // 3.7: thoát toàn màn hình khi hình đang phóng (kênh có viền đen như HTV, tự phóng sau 10 giây) thì bỏ phóng ngay,
@@ -259,7 +175,7 @@ export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull
   const still = dual && !wide;
   const side = wide ? Math.max(insets.left, insets.right, 16) : 10;
   const q0 = e.sources[e.idx] && chosen(e.sources[e.idx]).q;
-  const q = e.web && e.res ? `${is360(e.pages.find((x) => x.key === e.web)?.url ?? '') ? 'TV360' : q0 || 'Trang đài'} · ${e.res}p` : q0;
+  const q = e.web && e.res ? `${q0 || 'Trang đài'} · ${e.res}p` : q0;
   const sizeBtn = iphone ? (
     // Chỉ là hình vẽ: chạm xuyên xuống nút trong suốt của trang để mở trình phát iPhone.
     <View pointerEvents="none" accessibilityLabel="Toàn màn hình" style={sq}><Icon name="full" size={20} /></View>
@@ -272,9 +188,7 @@ export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull
   return (
     <View style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]} onLayout={(v) => setBox({ w: v.nativeEvent.layout.width, h: v.nativeEvent.layout.height })}>
       {e.players.map((p, i) => (
-        // 4.4: `wake` đổi mỗi lần từ Trình duyệt/ứng dụng về Tivi: dựng lại khung video. Khung bị che lâu đôi khi đứng hình
-        // (xoay máy thì hết, vì xoay buộc dựng lại khung); giờ tự làm việc đó lúc về.
-        <Animated.View key={`${i}-${wake}`} pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: e.op[i], zIndex: e.front === i ? 2 : 1 }, e.front === i && { transform: [{ scale: zs }] }]}>
+        <Animated.View key={i} pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: e.op[i], zIndex: e.front === i ? 2 : 1 }, e.front === i && { transform: [{ scale: zs }] }]}>
           <VideoView
             ref={(v) => void (views.current[i] = v)}
             player={p}
@@ -290,7 +204,7 @@ export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull
       {e.pages.map((p) => (
         // Trang mới nạp trong suốt ở trên cùng, có hình mới hiện dần; người xem không thấy giao diện trang.
         <Animated.View key={p.key} pointerEvents={p.key === e.web && (touch || hole || !!p.ch.yt) ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, { zIndex: 4, backgroundColor: '#000', opacity: p.op }]}>
-          {p.ch.site ? <SiteFrame e={e} p={p} bind={(v) => void (e.refs[p.key] = v)} /> : p.ch.yt ? <YtFrame e={e} p={p} wide={wide} bind={(v) => void (e.refs[p.key] = v)} /> : <WebView
+          {p.ch.yt ? <YtFrame e={e} p={p} wide={wide} bind={(v) => void (e.refs[p.key] = v)} /> : <WebView
             ref={(v: WebView<object> | null) => void (e.refs[p.key] = v)}
             injectedJavaScript={skip ? CINEMA : `window.__xtNoSkip=true;${CINEMA}`}
             injectedJavaScriptForMainFrameOnly={false}
@@ -299,9 +213,7 @@ export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull
             onMessage={(m: WebViewMessageEvent) => e.pageSays(p.key, m.nativeEvent.data)}
             scrollEnabled={!e.cinema}
             bounces={false}
-            // TV360 dùng chung đăng nhập với thẻ TV360 (kho cookie XTWeb).
-            sharedCookiesEnabled={!is360(p.url)}
-            applicationNameForUserAgent={is360(p.url) ? 'XTWeb Version/17.7 Mobile/15E148 Safari/604.1' : undefined}
+            sharedCookiesEnabled
             source={{ uri: p.url }}
             style={{ flex: 1, backgroundColor: '#000' }}
             allowsInlineMediaPlayback

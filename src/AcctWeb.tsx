@@ -1,19 +1,16 @@
-import { useRef, useState } from 'react';
-import { ActivityIndicator, Alert, View } from 'react-native';
+import { ReactNode, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Modal, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
-import { NativeSheet } from './browser/parts';
 import { setPrefs } from './prefs';
 import { Press, Text } from './ui';
 
-// 4.7.2 anh dặn: Cài đặt có chỗ đăng nhập TV360 và YouTube; đăng nhập một lần ở đây, ra ngoài bấm thẻ TV360/YouTube là vào luôn.
-// Trang đăng nhập mở trong cùng kho dữ liệu "XTWeb" với thẻ TV360, thẻ YouTube và Trình duyệt (dấu XTWeb trong UA), nên
-// đăng nhập ở đây là các thẻ đó dùng được ngay. Anh tự gõ mật khẩu trên trang chính thức; app không đọc, không lưu mật khẩu.
-// Trạng thái (đã đăng nhập hay chưa) do trang tự báo mỗi lần nạp xong.
-export type AcctSite = 'tv360' | 'yt';
-const UA = 'XTWeb XTPop Version/17.7 Mobile/15E148 Safari/604.1';
+// Cài đặt > Tài khoản YouTube: đăng nhập Google một lần, thẻ YouTube dùng luôn (iOS 15 chỉ có một kho dữ liệu web chung).
+// Anh tự gõ mật khẩu trên trang chính thức; app không đọc, không lưu mật khẩu.
+export type AcctSite = 'yt';
+// Khai đúng Safari của iOS 15: YouTube và Google gửi trang mà WebKit 15.6 chạy được.
+export const UA15 = 'Version/15.6 Mobile/15E148 Safari/604.1';
 export const ACCT: Record<AcctSite, { name: string; login: string; home: string; out: string }> = {
-  tv360: { name: 'TV360', login: 'https://m.tv360.vn/login', home: 'https://m.tv360.vn/', out: 'https://m.tv360.vn/' },
   yt: {
     name: 'YouTube',
     login: 'https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fm.youtube.com%2F',
@@ -21,18 +18,23 @@ export const ACCT: Record<AcctSite, { name: string; login: string; home: string;
     out: 'https://m.youtube.com/logout',
   },
 };
-// Trang báo đã đăng nhập chưa: YouTube có cờ LOGGED_IN; TV360 thì xem trang còn nút "Đăng nhập" ở đầu trang không,
-// và có mã đăng nhập trong cookie đọc được hay localStorage không.
+// Trang báo đã đăng nhập chưa: YouTube có cờ LOGGED_IN.
 const CHECK = `(function(){function s(v){window.ReactNativeWebView&&window.ReactNativeWebView.postMessage('xtacct:'+v)}
 function go(){try{var h=location.hostname;
 if(/youtube\\.com$/.test(h)){var c=window.ytcfg&&ytcfg.get&&ytcfg.get('LOGGED_IN');if(c!=null)return s(c?1:0);return s(/SAPISID=|__Secure-3PAPISID=/.test(document.cookie)?1:0)}
-if(/tv360\\.vn$/.test(h)){if(/\\/login/.test(location.pathname))return s(0);var k=Object.keys(localStorage||{}).join(' ');
-var t=/token|auth|session|profile|user/i.test(document.cookie+' '+k);var b=[].some.call(document.querySelectorAll('a,button'),function(e){return /^\\s*Đăng nhập\\s*$/i.test(e.innerText||'')});
-return s(t&&!b?1:b?0:t?1:0)}}catch(e){}}
+}catch(e){}}
 setTimeout(go,1500);setTimeout(go,4000)})();true;`;
-const CLEAR = `(function(){try{document.cookie.split(';').forEach(function(c){var n=c.split('=')[0].trim();
-['','.'+location.hostname,'.tv360.vn'].forEach(function(d){document.cookie=n+'=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/'+(d?';domain='+d:'')})});
-localStorage.clear();sessionStorage.clear()}catch(e){}window.ReactNativeWebView&&window.ReactNativeWebView.postMessage('xtacct:out')})();true;`;
+function NativeSheet({ open, close, children }: { open: boolean; close: () => void; children: ReactNode }) {
+  const [alive, setAlive] = useState(open);
+  useEffect(() => {
+    if (open) setAlive(true);
+  }, [open]);
+  return (
+    <Modal visible={open} animationType="slide" presentationStyle="pageSheet" allowSwipeDismissal onRequestClose={close} onDismiss={() => setAlive(false)}>
+      <View style={{ flex: 1, backgroundColor: '#1c1c1e' }}>{(open || alive) && children}</View>
+    </Modal>
+  );
+}
 
 export function AcctSheet({ site, close }: { site: AcctSite | null; close: () => void }) {
   return (
@@ -49,19 +51,18 @@ function Body({ site, close }: { site: AcctSite; close: () => void }) {
   const [url, setUrl] = useState(a.login);
   const [on, setOn] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(true);
-  const key = site === 'tv360' ? 'acct360' : 'acctYt';
+  const key = 'acctYt';
   const said = (e: WebViewMessageEvent) => {
     const m = /^xtacct:(.+)$/.exec(e.nativeEvent.data);
     if (!m) return;
-    if (m[1] === 'out') return void (setPrefs({ [key]: false }), setOn(false), setUrl(`${a.home}?r=${Date.now()}`));
     const v = m[1] === '1';
     setOn(v);
     setPrefs({ [key]: v });
   };
   const out = () =>
-    Alert.alert(`Đăng xuất ${a.name}?`, site === 'yt' ? 'Tài khoản Google trong Trình duyệt của app cũng đăng xuất theo.' : undefined, [
+    Alert.alert(`Đăng xuất ${a.name}?`, undefined, [
       { text: 'Thôi', style: 'cancel' },
-      { text: 'Đăng xuất', style: 'destructive', onPress: () => (site === 'yt' ? setUrl(a.out) : ref.current?.injectJavaScript(CLEAR)) },
+      { text: 'Đăng xuất', style: 'destructive', onPress: () => setUrl(a.out) },
     ]);
   return (
     <View style={{ flex: 1 }}>
@@ -83,7 +84,7 @@ function Body({ site, close }: { site: AcctSite; close: () => void }) {
         <WebView
           ref={ref}
           source={{ uri: url }}
-          applicationNameForUserAgent={UA}
+          applicationNameForUserAgent={UA15}
           injectedJavaScript={CHECK}
           onMessage={said}
           onLoadStart={() => setBusy(true)}

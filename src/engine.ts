@@ -4,7 +4,7 @@ import { Animated, AppState, Easing } from 'react-native';
 import type { WebView } from 'react-native-webview';
 import { chosen, getSources, isWeak, noteStall, Source } from './api';
 import { prefs } from './prefs';
-import { byId, Channel, hasStream, is360, isReplay } from './channels';
+import { byId, Channel, hasStream, isReplay } from './channels';
 import { heal } from './fix';
 
 export type Phase = 'off' | 'loading' | 'ok' | 'dead';
@@ -26,14 +26,10 @@ export class AdClock {
   get = () => this.now;
 }
 const PAGE_WAIT = 15e3;
-// Kênh TV360 vừa không mở được (đòi đăng nhập): 10 phút tới vào thẳng VTVgo, khỏi chờ lại. Đổi nguồn trong Cài đặt thì thử lại ngay.
-const no360: Record<string, number> = {};
-export const retry360 = () => Object.keys(no360).forEach((k) => delete no360[k]);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const FADE = 380;
-// Lúc xem 2 kênh mà khung có tiếng bị khựng: khung kia xuống mức nhẹ một lúc, nhường mạng.
-let weakAt = 0;
-const cap = (h: number) => (h ? { width: Math.round((h * 16) / 9), height: h } : null);
+// Khung không có tiếng lúc xem 2 kênh chỉ lấy tới mức này.
+const LOW = 480;
 const setup = (p: VideoPlayer) => {
   p.muted = true;
   p.keepScreenOnWhilePlaying = true;
@@ -84,7 +80,7 @@ export function useEngine(first: string, idle = false) {
   const fadeFrom = useRef<number | null>(null); // trình phát đang nhỏ dần trong lần mờ chéo đang chạy
   const soundT = useRef<ReturnType<typeof setTimeout> | undefined>(undefined); // hẹn bật/tắt tiếng trang đài giữa lúc mờ chéo
   const lastTune = useRef(0);
-  const r = useRef({ ch, front: 0, idx: 0, muted: false, web: 0, shown: false, pages: [] as Page[], key: 0, on: {} as Record<number, (ok: boolean) => void>, full: {} as Record<number, boolean>, phase: (idle ? 'off' : 'loading') as Phase, quiet: idle, cap: 0, move: Date.now(), last: -1, revived: 0, good: {} as Record<string, { i: number; at: number }>, bad: {} as Record<string, number>, host: '', halt: 0, kick: 0, gone: false, back: 0, auto: '', hints: 0, weak: false }).current;
+  const r = useRef({ ch, front: 0, idx: 0, muted: false, web: 0, shown: false, pages: [] as Page[], key: 0, on: {} as Record<number, (ok: boolean) => void>, full: {} as Record<number, boolean>, phase: (idle ? 'off' : 'loading') as Phase, quiet: idle, low: false, move: Date.now(), last: -1, revived: 0, good: {} as Record<string, { i: number; at: number }>, bad: {} as Record<string, number>, host: '', halt: 0, kick: 0, gone: false, back: 0, auto: '', hints: 0, weak: false }).current;
   const phaseTo = (p: Phase) => setPhase((r.phase = p));
   const mute = () => r.muted || r.quiet;
 
@@ -171,7 +167,7 @@ export function useEngine(first: string, idle = false) {
   const openPage = useCallback(async (next: Channel, url: string, tk: number) => {
     const page: Page = { key: ++r.key, ch: next, url, op: new Animated.Value(0) };
     keep([...r.pages.filter((p) => p.key === r.web), page]);
-    const ok = await Promise.race([new Promise<boolean>((res) => (r.on[page.key] = res)), sleep(next.group === 'DP' ? 2 * PAGE_WAIT : is360(url) ? 9000 : PAGE_WAIT).then(() => !is360(url))]);
+    const ok = await Promise.race([new Promise<boolean>((res) => (r.on[page.key] = res)), sleep(next.group === 'DP' ? 2 * PAGE_WAIT : PAGE_WAIT).then(() => true)]);
     delete r.on[page.key];
     if (tk !== token.current) return false;
     if (!ok) {
@@ -216,13 +212,6 @@ export function useEngine(first: string, idle = false) {
       if (key === r.web) {
         setCinema(m === 'cinema');
         js(key, `window.__xtSound&&__xtSound(${!mute()})`);
-      }
-    } else if (m === 'khong') {
-      // Đang xem mà TV360 khóa lại (hết phiên): về VTVgo ngay.
-      if (r.on[key]) r.on[key](false);
-      else if (key === r.web) {
-        no360[r.ch.id] = Date.now();
-        void tune(r.ch, { stream: true, pick: 0 });
       }
     } else if (m.startsWith('res:')) {
       if (key === r.web) setRes(Number(m.slice(4)) || 0);
@@ -305,7 +294,7 @@ export function useEngine(first: string, idle = false) {
     const from = opt.pick ?? (opt.skip != null ? opt.skip + 1 : good && Date.now() - good.at < 30 * 60e3 ? good.i : 0);
     const order: number[] = [];
     // Kênh ưu tiên trang đài (THVL1 1080p, người xem chọn 16/12/2026): mở trang trước, trang lỗi thì về luồng thẳng.
-    const pageFirst = (!!next.pageFirst || (is360(list[n].url) && Date.now() - (no360[next.id] ?? 0) > 600e3)) && n > 0 && opt.pick == null && opt.skip == null && !opt.page && !opt.stream;
+    const pageFirst = !!next.pageFirst && n > 0 && opt.pick == null && opt.skip == null && !opt.page && !opt.stream;
     if (opt.page || !n || pageFirst) order.push(n);
     else {
       for (let k = 0; k < n; k++) order.push((from + k) % n);
@@ -335,16 +324,14 @@ export function useEngine(first: string, idle = false) {
         r.idx = i;
         setIdx(i);
         if (ok) return phaseTo('ok');
-        if (pageFirst && is360(s.url)) no360[next.id] = Date.now();
-        // Trang TV360 đang xem đứng hình, nạp lại vẫn không lên: về VTVgo, không để màn hình báo lỗi.
-        if (!pageFirst && n && is360(s.url)) return tune(next, { stream: true, pick: 0 });
         if (pageFirst) return tune(next, { stream: true, pick: 0 });
         return fail(i);
       }
-      const slot = await probe(chosen(s).url, tk, next.group === 'DP' ? 14e3 : 8000);
+      const slot = await probe(chosen(s, r.quiet ? LOW : 0).url, tk, next.group === 'DP' ? 14e3 : 8000);
       if (tk !== token.current) return;
       setHealth((h) => ({ ...h, [i]: slot >= 0 }));
       if (slot < 0) continue;
+      r.low = r.quiet;
       r.good[next.id] = { i, at: Date.now() };
       r.host = s.host;
       r.idx = i;
@@ -428,11 +415,6 @@ export function useEngine(first: string, idle = false) {
       }
       stuck = Date.now();
       const p = players.current[r.front];
-      const want = r.quiet ? (Date.now() - weakAt < 120e3 ? 480 : 720) : 0;
-      if (want !== r.cap) {
-        r.cap = want;
-        players.current.forEach((x) => (x.maxResolution = cap(want)));
-      }
       const now = p.currentTime;
       if (now !== r.last) {
         r.last = now;
@@ -457,7 +439,6 @@ export function useEngine(first: string, idle = false) {
         noteStall();
         tune(r.ch, { skip: r.idx, fresh: true });
       } else if (still > 1500) {
-        if (!r.quiet) weakAt = Date.now();
         p.play();
       }
     }, 500);
@@ -513,6 +494,8 @@ export function useEngine(first: string, idle = false) {
     if (r.phase === 'off') return;
     if (r.web) js(r.web, `window.__xtSound&&__xtSound(${!mute()})`);
     else if (r.shown) fadeAudio(q ? r.front : null, q ? null : r.front);
+    // Khung nhẹ (480p) vừa được chuyển tiếng sang: nạp lại mức nét, hình cũ giữ tới khi hình mới chạy.
+    if (!q && r.low && !r.web && r.phase === 'ok') setTimeout(() => !r.quiet && r.low && r.phase === 'ok' && void tune(r.ch, { pick: r.idx }), FADE + 100);
   }, []);
   // Đóng khung: dừng hẳn để không tốn mạng.
   const stop = useCallback(() => {

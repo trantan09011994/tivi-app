@@ -21,10 +21,9 @@ export const setTitle = (chId: string, t: string) => void (titles[chId] = t, sub
 export const useYtTitle = (c: Channel) => useSyncExternalStore((f) => (subs.add(f), () => void subs.delete(f)), () => (c.yt && titles[c.id]) || c.name);
 
 // Khung trên hỏi thẻ YouTube mở trang xem của một video (chủ video không cho phát ở khung nhúng).
-// Trang khác thì mã là "<trang> <địa chỉ>"; trang có thẻ riêng (TV360) thì mở đúng thẻ của nó.
-const openers: Record<string, ((id: string) => void) | null> = {};
-export const onOpen = (f: ((id: string) => void) | null, tab = '') => void (openers[tab] = f);
-export const openInTab = (id: string) => (openers[id.includes(' ') ? id.split(' ')[0] : ''] ?? openers[''])?.(id);
+let opener: ((id: string) => void) | null = null;
+export const onOpen = (f: ((id: string) => void) | null) => void (opener = f);
+export const openInTab = (id: string) => opener?.(id);
 
 // Giao diện tối có sẵn của YouTube (lựa chọn lưu ở cookie PREF, f6=400), nền đổi sang đen như app.
 export const DARK_JS = `(function(){try{
@@ -82,4 +81,4 @@ onError:function(e){say('cinema');say('yterr:'+e.data)}}});
 setInterval(function(){if(ok&&P.getPlayerState()===1)say((P.getVideoData().video_id||'${id}')!=='${id}'?'yt:0':'yt:'+Math.floor(P.getCurrentTime()))},5000)}
 </script><script src="https://www.youtube.com/iframe_api" onerror="say('yterr:mang')"></script></body></html>`;
 // Trang chứa trình phát cần một địa chỉ gốc để YouTube nhận ra nơi nhúng (thiếu thì báo lỗi 153); YouTube dặn dùng mã app.
-export const YT_BASE = 'https://com.trantan.xemtivi/';
+export const YT_BASE = 'https://com.trantan.xemtivi.nhe/';

@@ -1,17 +1,17 @@
-# Tạo file .ipa chưa ký để cài bằng AltStore / SideStore.
-name: iOS IPA
+# Bản cho iPhone 6s (iOS 15.8.5): tạo file .ipa chưa ký để cài bằng TrollStore.
+name: iOS IPA 6s
 
 on:
   push:
-    branches: [main]
+    branches: [tivi-6s]
     paths-ignore: ['**.md', 'channels.json']
   workflow_dispatch:
 
 permissions:
-  contents: write # để lưu kết quả vào nhánh ipa
+  contents: write # để lưu kết quả vào nhánh ipa-6s
 
 concurrency:
-  group: ios-ipa
+  group: ios-ipa-6s
   cancel-in-progress: true
 
 jobs:
@@ -31,13 +31,6 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      # Swift 6.2 của Xcode 26.3 báo "sending 'slot' risks causing data races" ở expo-modules-jsi;
-      # bọc con trỏ bằng UncheckedSendable, đúng cách thư viện tự khuyên dùng.
-      - name: Patch expo-modules-jsi for Xcode 26.3
-        run: |
-          F=node_modules/expo-modules-jsi/apple/Sources/ExpoModulesJSI/Runtime/Values/JavaScriptObject.swift
-          perl -0pi -e 's/(\n(\s*)try runtime\._withUnsafeGuaranteedRef \{ runtime in)/\n$2let boxedSlot = UncheckedSendable(slot)$1/; s/JavaScriptValue\.Slot\(slot\), runtime\)/JavaScriptValue.Slot(boxedSlot.value), runtime)/' "$F"
-          grep -q 'JavaScriptValue.Slot(boxedSlot.value), runtime)' "$F"
       - run: sed -i '' "s/'[^']*'/'${GITHUB_SHA:0:7}'/" src/build.ts
       - name: Generate the native project
         run: npx expo prebuild --platform ios
@@ -54,18 +47,23 @@ jobs:
         run: |
           APP=build/Build/Products/Release-iphoneos/XemTivi.app
           test -s "$APP/main.jsbundle"
-          # Widget lịch phải nằm trong app.
-          test -f "$APP/PlugIns/LichViet.appex/LichViet"
+          # Mọi phần trong app phải chạy được iOS 15.8: phần nào đòi cao hơn là app tự đóng lúc mở (lỗi của bản 4.7.2).
+          for B in "$APP/XemTivi" "$APP"/Frameworks/*.framework/*; do
+            file "$B" | grep -q Mach-O || continue
+            M=$(vtool -show-build "$B" | awk '/minos|version/ && !/LC_/ {print $2; exit}')
+            echo "$(basename "$B") cần iOS $M"
+            [ "$(printf '%s\n15.8\n' "$M" | sort -V | tail -1)" = "15.8" ] || { echo "::error::$B cần iOS $M"; exit 1; }
+          done
           mkdir Payload
           cp -R "$APP" Payload/
           zip -qry XemTivi.ipa Payload
           ls -lh XemTivi.ipa
       - uses: actions/upload-artifact@v7
         with:
-          name: XemTivi-ipa
+          name: XemTivi-6s-ipa
           path: XemTivi.ipa
           if-no-files-found: error
-      # Lưu file .ipa (hoặc log khi lỗi) vào nhánh `ipa` để tải về bằng git.
+      # Lưu file .ipa (hoặc log khi lỗi) vào nhánh `ipa-6s` để tải về bằng git.
       - name: Publish the result to the ipa branch
         if: ${{ !cancelled() }}
         env:
@@ -76,9 +74,9 @@ jobs:
           tail -3000 build.log > out/build.log 2>/dev/null || true
           echo "$STATUS $GITHUB_SHA" > out/status.txt
           cd out
-          git init -q -b ipa
+          git init -q -b ipa-6s
           git config user.name github-actions
           git config user.email github-actions@github.com
           git add -A
           git commit -qm "Build $GITHUB_SHA: $STATUS"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ipa
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ipa-6s
