@@ -33,7 +33,7 @@ const LOW = 480;
 const setup = (p: VideoPlayer) => {
   p.muted = true;
   p.keepScreenOnWhilePlaying = true;
-  p.staysActiveInBackground = true; // nghe tiếp khi khoá máy, xem tiếp bằng cửa sổ nhỏ
+  p.staysActiveInBackground = false; // bản 6s: thoát app là tắt tiếng (23/12/2026); chỉ cửa sổ nhỏ tự bấm mới phát tiếp
 };
 
 // Hai trình phát: kênh/nguồn mới nạp ở trình phát đang ẩn, có hình rồi mới mờ chéo sang.
@@ -82,7 +82,9 @@ export function useEngine(first: string, idle = false) {
   const wantSound = useRef(() => {}); // khung đang im mà người xem bật tiếng ngay trong trang
   const lvlT = useRef<ReturnType<typeof setTimeout> | undefined>(undefined); // hẹn đổi mức hình khi chuyển tiếng giữa 2 khung
   const srcs = useRef<Source[]>([]); // nguồn của kênh đang xem
-  const r = useRef({ ch, front: 0, idx: 0, muted: false, web: 0, shown: false, pages: [] as Page[], key: 0, on: {} as Record<number, (ok: boolean) => void>, full: {} as Record<number, boolean>, phase: (idle ? 'off' : 'loading') as Phase, quiet: idle, low: false, move: Date.now(), last: -1, revived: 0, good: {} as Record<string, { i: number; at: number }>, bad: {} as Record<string, number>, host: '', halt: 0, kick: 0, gone: false, back: 0, auto: '', hints: 0, weak: false }).current;
+  const small = useRef(false); // đang phát trong cửa sổ nhỏ
+  const away = () => AppState.currentState === 'background' && !small.current;
+  const r = useRef({ ch, front: 0, idx: 0, muted: false, web: 0, shown: false, pages: [] as Page[], key: 0, on: {} as Record<number, (ok: boolean) => void>, full: {} as Record<number, boolean>, phase: (idle ? 'off' : 'loading') as Phase, quiet: idle, low: false, move: Date.now(), last: -1, revived: 0, good: {} as Record<string, { i: number; at: number }>, bad: {} as Record<string, number>, host: '', halt: 0, kick: 0, gone: false, back: 0, auto: '', hints: 0, weak: false, late: false }).current;
   const phaseTo = (p: Phase) => setPhase((r.phase = p));
   const mute = () => r.muted || r.quiet;
 
@@ -273,6 +275,15 @@ export function useEngine(first: string, idle = false) {
   }, []);
 
   const tune = useCallback(async (next: Channel, opt: { pick?: number; skip?: number; fresh?: boolean; page?: boolean; healed?: boolean; stream?: boolean } = {}): Promise<void> => {
+    // Đã thoát app: không mở gì thêm (mở là có tiếng), quay lại app mới mở.
+    if (away()) {
+      ++token.current;
+      r.ch = next;
+      setCh(next);
+      phaseTo('loading');
+      return void (r.late = true);
+    }
+    r.late = false;
     const tk = ++token.current;
     r.weak = !prefs().view && isWeak();
     const asleep = r.phase === 'off';
@@ -428,7 +439,7 @@ export function useEngine(first: string, idle = false) {
       if (r.phase !== 'ok' || r.web || AppState.currentState !== 'active') {
         r.move = Date.now();
         // Người xem tự tạm dừng thì trạng thái vẫn là readyToPlay, không đụng tới.
-        const bad = r.phase === 'ok' && !r.web && AppState.currentState === 'background' && !r.quiet && players.current[r.front].status !== 'readyToPlay';
+        const bad = small.current && r.phase === 'ok' && !r.web && AppState.currentState === 'background' && !r.quiet && players.current[r.front].status !== 'readyToPlay';
         if (!bad) stuck = Date.now();
         else if (Date.now() - stuck > 10e3) {
           stuck = Date.now();
@@ -480,19 +491,25 @@ export function useEngine(first: string, idle = false) {
         left = r.phase === 'off' ? 0 : Date.now();
         pos = players.current[r.front].currentTime;
         r.revived = 0;
+        if (away() && r.phase !== 'off') {
+          // Kênh đang mở dở thì hủy, quay lại app mở lại từ đầu; kênh đang phát thì dừng.
+          if (r.phase === 'loading') ++token.current, (r.late = true);
+          players.current.forEach((p) => p.pause());
+        }
       }
       if (s === 'active' && left) {
-        const away = Date.now() - left;
+        const gone = Date.now() - left;
         left = 0;
         // 4.4.9: đã dừng hẳn lúc app còn ở nền (mở app con bằng lối tắt ngoài màn hình chính) thì không tự phát lại,
         // nếu không kênh cũ (VTV1) chạy tiếng phía sau app con.
         if (r.phase === 'off') return;
         r.move = Date.now();
+        if (r.late) return void tune(r.ch);
         if (r.web) return; // đã nhắc phát ở trên
         if (isReplay(r.ch) && r.phase === 'ok') return; // video xem lại: giữ đúng chỗ đang xem
         // Suốt lúc ở nền vẫn phát đều thì để yên, không nạp lại.
-        const ran = r.revived > 0 || players.current[r.front].currentTime - pos > (away / 1e3) * 0.6;
-        if (r.phase !== 'ok' || (away > 20e3 && !ran)) tune(r.ch, { fresh: away > 30 * 60e3 });
+        const ran = r.revived > 0 || players.current[r.front].currentTime - pos > (gone / 1e3) * 0.6;
+        if (r.phase !== 'ok' || (gone > 20e3 && !ran)) tune(r.ch, { fresh: gone > 30 * 60e3 });
         else players.current[r.front].play();
       }
     });
@@ -510,7 +527,6 @@ export function useEngine(first: string, idle = false) {
     }
     if (r.quiet === q) return;
     r.quiet = q;
-    players.current.forEach((p) => (p.staysActiveInBackground = !q));
     if (r.phase === 'off') return;
     if (r.web) js(r.web, `window.__xtSound&&__xtSound(${!mute()})`);
     else if (r.shown) fadeAudio(q ? r.front : null, q ? null : r.front);
@@ -540,7 +556,6 @@ export function useEngine(first: string, idle = false) {
   }, []);
 
   useEffect(() => {
-    players.current.forEach((p) => (p.staysActiveInBackground = !r.quiet));
     if (!idle) tune(r.ch);
     return () => void ++token.current;
   }, []);
@@ -565,5 +580,5 @@ export function useEngine(first: string, idle = false) {
   const resume = useCallback(() => void (r.web && js(r.web, 'window.__xtResume&&__xtResume()')), []);
   const pip = useCallback(() => void (r.web && js(r.web, 'window.__xtPip&&__xtPip(true)')), []);
 
-  return { players: [a, b], op, ch, front, phase, web, pages, cinema, ad, halt, resume, pip, pipSay, res: web ? res : 0, adClock: adClock.current, refs, pageSays, js, sources, idx, trying, health, muted, retryIn, tune, webFailed, webGone, toggleMute, setQuiet, stop, nudge, wantSound };
+  return { players: [a, b], op, ch, front, phase, web, pages, cinema, ad, halt, resume, pip, pipSay, res: web ? res : 0, adClock: adClock.current, refs, pageSays, js, sources, idx, trying, health, muted, retryIn, tune, webFailed, webGone, toggleMute, setQuiet, stop, nudge, wantSound, small };
 }

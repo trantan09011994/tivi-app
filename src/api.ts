@@ -169,8 +169,9 @@ export function warm(ch: Channel) {
 export const vnDay = (offset = 0) => new Date(Date.now() + 7 * 3600e3 + offset * 864e5).toISOString().slice(0, 10);
 export const hhmm = (t: number) => new Date(t + 7 * 3600e3).toISOString().slice(11, 16);
 
-export async function getEpg(day: string): Promise<Record<string, Program[]>> {
-  const all = await Promise.allSettled([epgVtvgo(day), epgHtv(day), epgThvl(day), epgAtv(day)]);
+// `part`: nguồn nào về trước thì đưa ra trước, khỏi chờ nguồn chậm nhất.
+export async function getEpg(day: string, part?: (d: Record<string, Program[]>) => void): Promise<Record<string, Program[]>> {
+  const all = await Promise.allSettled([epgVtvgo(day), epgHtv(day), epgThvl(day), epgAtv(day)].map((p) => p.then((d) => (part?.(d), d))));
   const ok = all.flatMap((x) => (x.status === 'fulfilled' ? [x.value] : []));
   if (all[0].status === 'rejected' && !ok.some((x) => Object.keys(x).length)) throw all[0].reason;
   return Object.assign({}, ...ok);

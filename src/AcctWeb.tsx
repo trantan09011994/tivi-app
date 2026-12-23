@@ -1,5 +1,5 @@
 import { ReactNode, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, View } from 'react-native';
+import { ActivityIndicator, Alert, Keyboard, Modal, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import { setPrefs } from './prefs';
@@ -52,6 +52,13 @@ function Body({ site, close }: { site: AcctSite; close: () => void }) {
   const [on, setOn] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(true);
   const key = 'acctYt';
+  // Bàn phím mở thì trang co lại phía trên bàn phím, ô đang gõ luôn thấy được.
+  const [kb, setKb] = useState(0);
+  useEffect(() => {
+    const a = Keyboard.addListener('keyboardWillShow', (k) => setKb(k.endCoordinates.height));
+    const b = Keyboard.addListener('keyboardWillHide', () => setKb(0));
+    return () => (a.remove(), b.remove());
+  }, []);
   const said = (e: WebViewMessageEvent) => {
     const m = /^xtacct:(.+)$/.exec(e.nativeEvent.data);
     if (!m) return;
@@ -80,7 +87,7 @@ function Body({ site, close }: { site: AcctSite; close: () => void }) {
           <Text style={{ color: '#000', fontSize: 15, fontWeight: '700' }}>Xong</Text>
         </Press>
       </View>
-      <View style={{ flex: 1, paddingBottom: insets.bottom }}>
+      <View style={{ flex: 1, paddingBottom: kb || insets.bottom }}>
         <WebView
           ref={ref}
           source={{ uri: url }}

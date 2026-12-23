@@ -1,6 +1,7 @@
 import * as SplashScreen from 'expo-splash-screen';
 import { YouTubeTab } from './src/YouTube';
 import { isTall, isYt } from './src/yt';
+import { Keyboard } from 'react-native';
 import { logError } from './src/errlog';
 import { StatusBar } from 'expo-status-bar';
 import { Component, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
@@ -113,9 +114,11 @@ function Root() {
   }, [E[aimI].ch]);
 
   const loadDay = useCallback((day: string) => {
-    getEpg(day)
-      .then((d) => setEpg((x) => ({ ...x, [day]: d })))
-      .catch(() => setEpg((x) => (x[day] ? x : { ...x, [day]: 'lỗi' })));
+    const put = (d: Record<string, Program[]>) => setEpg((x) => ({ ...x, [day]: { ...(x[day] && x[day] !== 'lỗi' ? x[day] : {}), ...d } }));
+    getEpg(day, put).catch((err) => {
+      logError(`Lịch ${day}: ${err}`);
+      setEpg((x) => (x[day] ? x : { ...x, [day]: 'lỗi' }));
+    });
   }, []);
   useEffect(() => {
     SplashScreen.hideAsync().catch(() => {});
@@ -149,6 +152,13 @@ function Root() {
   }, []);
 
   const today = epg[vnDay()];
+  // Chưa có lịch của nhóm VTV thì 20 giây thử lại một lần tới khi có (trước đây phải chờ 30 phút).
+  const noEpg = !today || today === 'lỗi' || !today.vtv1?.length;
+  useEffect(() => {
+    if (!noEpg) return;
+    const t = setInterval(() => void (AppState.currentState === 'active' && loadDay(vnDay())), 20e3);
+    return () => clearInterval(t);
+  }, [noEpg]);
   const onAir = useCallback((c: Channel): { cur?: Program; next?: Program } => {
     const list = today && today !== 'lỗi' ? today[c.id] ?? [] : [];
     const i = list.findIndex((p) => p.from <= now && now < p.to);
@@ -286,6 +296,25 @@ function Root() {
   }, []);
   const full = useCallback(() => fullOf(at.current.main), []);
   // Xem 2 kênh: nút Toàn màn hình của khung YouTube; khung đó nhận tiếng rồi mở lớn.
+  // Thoát YouTube: về kênh tivi vừa xem trước đó.
+  const lastTv = useRef<Channel>(E[0].ch);
+  useEffect(() => {
+    if (!isYt(e.ch)) lastTv.current = e.ch;
+  }, [e.ch.id]);
+  const exitYt = useCallback((i: number) => {
+    const { E, two } = at.current;
+    setUpFull(false);
+    if (two === 'mo') return shut(i);
+    void E[i].tune(lastTv.current);
+  }, []);
+  const exitMain = useCallback(() => exitYt(at.current.main), []);
+  // Bàn phím đang mở ở thẻ YouTube: thẻ phủ kín phần trên bàn phím (màn 6s thấp, bàn phím che hết ô tìm). Tivi vẫn phát bên dưới.
+  const [kb, setKb] = useState(0);
+  useEffect(() => {
+    const a = Keyboard.addListener('keyboardWillShow', (k) => setKb(k.endCoordinates.height));
+    const b = Keyboard.addListener('keyboardWillHide', () => setKb(0));
+    return () => (a.remove(), b.remove());
+  }, []);
   const rowFull = useCallback((i: number) => (focus(i), fullOf(i)), []);
   useEffect(() => {
     if (wide || !isYt(e.ch)) return setUpFull(false);
@@ -300,6 +329,7 @@ function Root() {
     });
   }, [e.ch.id]);
   const big = wide || upFull;
+  const typing = kb > 0 && tab === 1 && !gear && !big;
   // 3.5: vào/ra toàn màn hình: khung hình co giãn mượt 0,35 giây (thay cho LayoutAnimation của 3.4, trên máy thật không chạy).
   // Ra khỏi toàn màn hình: khung bắt đầu cao bằng cả màn dọc rồi thu dần về khung trên cùng, hình (giữ tỉ lệ) trôi lên đúng chỗ.
   // Vào toàn màn hình: khung bắt đầu từ cỡ khung dọc rồi nở ra. Video không nạp lại, chỉ đổi cỡ khung chứa.
@@ -385,7 +415,7 @@ function Root() {
             {/* 3.7: kênh trang đài (VL1-5…): đổi cỡ WebView từng khung hình thì trang dựng lại không kịp, nên WebView nhảy cỡ
                 đúng một lần ngay từ đầu, rồi trượt êm từ giữa khung cũ về chỗ mới (khung ngoài vẫn co giãn như kênh thường). */}
             <Animated.View style={x.web && fly && !split ? { height: boxH, transform: [{ translateY: flyV.interpolate({ inputRange: [0, 1], outputRange: [(fly.h - boxH) / 2, 0] }) }] } : { height: split ? V : hFrame, overflow: 'hidden' }}>
-              <Player e={x} wide={big} tall={upFull} insets={insets} title={i === main ? cur?.title : undefined} focus={i === main} aim={dual && i === aimI} dual={dual} onStep={(d) => step(i, d)} onSources={sources} onFull={full} onRec={recAt[i]} />
+              <Player e={x} wide={big} tall={upFull} insets={insets} title={i === main ? cur?.title : undefined} focus={i === main} aim={dual && i === aimI} dual={dual} onStep={(d) => step(i, d)} onSources={sources} onFull={split && dual ? () => rowFull(i) : full} onExit={() => exitYt(i)} onRec={recAt[i]} />
             </Animated.View>
             {split && (i === main || dual) && <FrameRow ch={x.ch} title={name(x.ch)} sound={i === main && !x.muted} aim={dual && i === aimI} onAim={() => setAim(i)} onSound={() => (i === main ? (x.toggleMute(), E.forEach((y) => y.nudge())) : focus(i))} onRec={recAt[i]} onFull={() => rowFull(i)} onClose={() => shut(i)} />}
           </Animated.View>
@@ -400,14 +430,16 @@ function Root() {
         )}
       </Animated.View>
       {/* Xem ngang thì chỉ ẩn phần dưới, xoay về dọc là có ngay, giữ nguyên chỗ đang cuộn. */}
-      <View style={big ? { display: 'none' } : { flex: 1, overflow: 'hidden' }}>
+      <View style={big ? { display: 'none' } : typing ? { position: 'absolute', zIndex: 20, left: 0, right: 0, top: insets.top, bottom: kb, overflow: 'hidden', backgroundColor: '#000' } : { flex: 1, overflow: 'hidden' }}>
+        <View style={typing ? { display: 'none' } : undefined}>
         <RecBar open={pick} two={two || recCh === e.ch.id ? undefined : openTwo} hide={two ? [e.ch.id, ...(dual ? [o.ch.id] : [])] : NONE} />
         {/* Hai khung đã có hàng tên riêng, nhường chỗ cho danh sách kênh. */}
-        {!two && <Info ch={e.ch} cur={cur} next={next} now={now} onRec={record} muted={e.muted} onMute={e.toggleMute} onFull={full} res={e.res} />}
+        {!two && <Info ch={e.ch} cur={cur} next={next} now={now} onRec={record} muted={e.muted} onMute={e.toggleMute} onFull={full} onExit={exitMain} day={today} res={e.res} />}
         <Tabs tab={tab} setTab={setTab} W={P} onGear={gearOn} />
+        </View>
         <Pages tab={tab} W={P}>
           <Grid W={P} bottom={insets.bottom} active={E[aimI].ch} other={dual ? E[1 - aimI].ch : undefined} onAir={onAir} pick={pick} hold={hold} />
-          <YouTubeTab show={!big && !gear && tab === 1} bottom={insets.bottom} dual={!!two} onPlay={playYt} onNoise={onNoise} onShow={showYt} />
+          <YouTubeTab show={!big && !gear && tab === 1} bottom={typing ? 0 : insets.bottom} dual={!!two} onPlay={playYt} onNoise={onNoise} onShow={showYt} />
           <Schedule epg={epg} load={loadDay} active={e.ch} now={now} bottom={insets.bottom} show={!big && !gear && tab === 2} onRec={recRow} />
         </Pages>
         <Settings open={gear} close={gearOff} W={P} bottom={insets.bottom} onView={onView} />

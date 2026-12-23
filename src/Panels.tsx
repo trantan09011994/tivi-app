@@ -41,7 +41,7 @@ export function Glow({ color }: { color: string }) {
   );
 }
 
-export const Info = memo(function Info({ ch, cur, next, now, onRec, muted, onMute, onFull, res }: { ch: Channel; cur?: Program; next?: Program; now: number; onRec: () => void; muted?: boolean; onMute?: () => void; onFull?: () => void; res?: number }) {
+export const Info = memo(function Info({ ch, cur, next, now, onRec, muted, onMute, onFull, onExit, day, res }: { ch: Channel; cur?: Program; next?: Program; now: number; onRec: () => void; muted?: boolean; onMute?: () => void; onFull?: () => void; onExit?: () => void; day?: Day; res?: number }) {
   const glass = useGlass();
   const ytName = useYtTitle(ch);
   const pct = cur ? Math.min(100, Math.max(0, ((now - cur.from) / (cur.to - cur.from)) * 100)) : 0;
@@ -51,12 +51,13 @@ export const Info = memo(function Info({ ch, cur, next, now, onRec, muted, onMut
         <Logo ch={ch} size={46} />
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: 13, fontWeight: '700', color: GREY }} numberOfLines={1}>{ch.yt && res ? `${ch.tag} · ${res}p` : isReplay(ch) ? ch.tag : ch.name}</Text>
-          <Marquee text={isReplay(ch) ? ytName : cur?.title ?? (hasStream(ch) ? 'Đang phát trực tiếp' : 'Xem trên trang của đài')} style={{ fontSize: 17, fontWeight: '800' }} />
+          <Text style={{ fontSize: 17, fontWeight: '800' }} numberOfLines={1}>{isReplay(ch) ? ytName : cur?.title ?? (!day ? 'Đang tải lịch phát…' : day === 'lỗi' ? 'Chưa tải được lịch, đang thử lại' : hasStream(ch) ? 'Đang phát trực tiếp' : 'Xem trên trang của đài')}</Text>
         </View>
         {ch.yt ? (
           <>
             <Press label={muted ? 'Bật tiếng' : 'Tắt tiếng'} onPress={onMute!} style={glass ? [st.rec, G.btn] : st.rec}><Icon name={muted ? 'mute' : 'sound'} size={20} /></Press>
             <Press label="Toàn màn hình" onPress={onFull!} style={glass ? [st.rec, G.btn] : st.rec}><Icon name="full" size={20} /></Press>
+            <Press label="Thoát YouTube, về kênh tivi" onPress={onExit!} style={glass ? [st.rec, G.btn] : st.rec}><Icon name="close" size={20} /></Press>
           </>
         ) : (
           <RecButton ch={ch} ask={onRec} box={glass ? [st.rec, G.btn] : st.rec} />
@@ -69,7 +70,7 @@ export const Info = memo(function Info({ ch, cur, next, now, onRec, muted, onMut
           <Text style={st.time}>{hhmm(cur.to)}</Text>
         </View>
       )}
-      {next && <Marquee text={`Tiếp theo ${hhmm(next.from)} · ${next.title}`} style={{ fontSize: 13, color: GREY }} />}
+      {next && <Text style={{ fontSize: 13, color: GREY }} numberOfLines={1}>{`Tiếp theo ${hhmm(next.from)} · ${next.title}`}</Text>}
     </View>
   );
 });

@@ -8,6 +8,7 @@ import { chosen } from './api';
 import { CINEMA, INLINE } from './cinema';
 import { isReplay } from './channels';
 import { AdClock, useEngine } from './engine';
+import { MediaCtl } from './MediaCtl';
 import { YtFrame } from './YouTube';
 import { usePrefs } from './prefs';
 import { isVod, RecButton, RecChip } from './rec/ui';
@@ -16,9 +17,9 @@ import { Icon, Marquee, Press, tap, Text } from './ui';
 // Độ đậm nền đen của 4 nút trong khung và nút Nguồn (0 = trong suốt hẳn, 1 = đen đặc).
 export const BTN_DARK = 0.4;
 
-type Props = { e: ReturnType<typeof useEngine>; wide: boolean; tall?: boolean; insets: EdgeInsets; title?: string; onStep: (d: number) => void; onSources: () => void; onFull: () => void; onRec: () => void; focus: boolean; aim?: boolean; dual: boolean };
+type Props = { e: ReturnType<typeof useEngine>; wide: boolean; tall?: boolean; insets: EdgeInsets; title?: string; onStep: (d: number) => void; onSources: () => void; onFull: () => void; onExit: () => void; onRec: () => void; focus: boolean; aim?: boolean; dual: boolean };
 
-export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull, onRec, focus, aim, dual }: Props) {
+export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull, onExit, onRec, focus, aim, dual }: Props) {
   // 3.4: 4 nút trong khung và nút Nguồn cùng một kiểu: nền đen trong suốt, viền mảnh, hình trắng.
   const sq = st.sq;
   const pill = st.pill;
@@ -60,7 +61,8 @@ export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull
   const PR = side0 + 104; // ô Cửa sổ nhỏ: cách mép phải (Toàn màn hình 42 + Loa 42 + 2 khoảng 10)
   // THVL2-5 (xem dọc): nút Toàn màn hình mở trình phát iPhone ngay trong trang. Trong trình phát đó vuốt về màn hình
   // chính thì iPhone tự đưa ra cửa sổ nhỏ như các kênh khác; xem trong khung thì iPhone bắt phải chạm nút Cửa sổ nhỏ.
-  const iphone = hole && !wide && e.ch.group === 'THVL';
+  // Bản 6s: không mở trình phát iPhone nữa, vì thoát app từ đó thì iPhone tự ra cửa sổ nhỏ và vẫn còn tiếng.
+  const iphone = false;
   useEffect(() => {
     if (e.web) e.js(e.web, `window.__xtUi&&__xtUi(${hole},${PR},${low},${iphone ? side0 : -1})`);
   }, [hole, e.web, PR, low, iphone, side0]);
@@ -135,7 +137,9 @@ export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull
             nativeControls={false}
             contentFit="contain"
             allowsPictureInPicture={canPip}
-            startsPictureInPictureAutomatically={canPip && focus && e.front === i && !e.web}
+            startsPictureInPictureAutomatically={false}
+            onPictureInPictureStart={() => void (e.small.current = true)}
+            onPictureInPictureStop={() => void (e.small.current = false)}
           />
         </Animated.View>
       ))}
@@ -165,13 +169,7 @@ export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull
       ))}
 
       {yt ? (
-        // Nút Thoát nằm dưới hàng nút trên cùng của YouTube (màn 6s đúng 16:9 nên không có viền đen để đặt ngoài hình).
-        wide && (
-          <Press label="Thoát toàn màn hình" onPress={onFull} style={[pill, { position: 'absolute', zIndex: 6, right: 12, top: Math.max(insets.top, 12) + 50, height: 38, backgroundColor: 'rgba(0,0,0,0.6)' }]}>
-            <Icon name={tall ? 'close' : 'small'} size={18} />
-            <Text style={st.pillT}>Thoát</Text>
-          </Press>
-        )
+        <MediaCtl e={e} wide={wide} tall={tall} insets={insets} onFull={onFull} onExit={onExit} focus={focus} dual={dual && !wide} />
       ) : touch ? (
         // Trang đài đang cần chạm trực tiếp (hỏi tuổi, chưa vào khung phát, quảng cáo phải tự bấm Bỏ qua):
         // vẫn đúng các nút như kênh thường, cùng chỗ cùng kiểu, chỉ bỏ lớp tối và hai mũi tên giữa để không che nút của trang.

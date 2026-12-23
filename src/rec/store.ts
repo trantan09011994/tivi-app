@@ -1,4 +1,5 @@
 // Ghi chương trình trên iPhone: file tạm nằm trong app, xong thì chuyển vào Thư viện ảnh, album "Xem Tivi".
+import { createVideoPlayer, type VideoPlayer } from 'expo-video';
 import { fetch } from 'expo/fetch';
 import { Directory, File, FileHandle, Paths } from 'expo-file-system';
 import * as Photos from 'expo-media-library';
@@ -126,6 +127,25 @@ async function report(head: string, lines: string[]) {
   Alert.alert(head, lines.join('\n'));
 }
 
+// Bản 6s: thoát app thì tivi im, mà app không phát gì thì iPhone cho ngủ sau vài giây, bản ghi bị đứt.
+// Trong lúc ghi, phát lặp một đoạn hoàn toàn im lặng để iPhone cho app ghi tiếp; ghi xong là tắt.
+let awake: VideoPlayer | null = null;
+function stayAwake(on: boolean) {
+  try {
+    if (on && !awake) {
+      awake = createVideoPlayer(require('../../assets/im.wav'));
+      awake.loop = true;
+      awake.staysActiveInBackground = true;
+      awake.audioMixingMode = 'mixWithOthers';
+      awake.play();
+    } else if (!on && awake) {
+      awake.pause();
+      awake.release();
+      awake = null;
+    }
+  } catch {}
+}
+
 export function startRec(ch: Channel, title: string, programEnd: number | null, server: string) {
   if (!canRecord(ch)) return;
   // Bản trước đang lưu thì ghi bản mới ngay khi lưu xong.
@@ -179,6 +199,7 @@ export function startRec(ch: Channel, title: string, programEnd: number | null, 
     set(null);
     return Alert.alert('Chưa ghi được', 'Không tạo được file ghi trong máy.');
   }
+  stayAwake(true);
   const run = async () => {
     let err = false;
     const st = await rec.run(until ?? Infinity).catch(() => {
@@ -209,6 +230,7 @@ export function startRec(ch: Channel, title: string, programEnd: number | null, 
   };
   const done = run().catch(() => {}).then(() => {
     job = null;
+    stayAwake(false);
     set(null);
   });
   job = { rec, done };

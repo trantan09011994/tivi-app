@@ -6,9 +6,12 @@ import type { Channel } from './channels';
 import type { Page, useEngine } from './engine';
 import { Icon, Press, Text } from './ui';
 import { UA15 } from './AcctWeb';
+import { setCtl } from './ctl';
 import { DARK_JS, HUSH_JS, keepPos, onOpen, openInTab, PICK_JS, setTitle, YT_BASE, ytChannel, ytHtml, ytId } from './yt';
 
 const HOME = 'https://m.youtube.com/';
+// YouTube nhận ra iPhone (iOS 15) thì chỉ đưa một file 360p; nhận là Safari máy Mac thì đưa luồng nhiều mức tới 1080p.
+const UA_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.6 Safari/605.1.15';
 const http = (r: { url: string }) => /^(https?:|about:)/i.test(r.url); // không cho trang tự nhảy sang app YouTube
 
 // Khung phát: trình phát nhúng chính thức, giữ nguyên nút và quảng cáo của YouTube.
@@ -24,6 +27,7 @@ export function YtFrame({ e, p, wide, tall, bind }: { e: ReturnType<typeof useEn
     if (ready.current) turnTo(size);
   }, [size]);
   const says = (m: string) => {
+    if (m.startsWith('ctl:')) return setCtl(p.key, m.slice(4));
     if (m.startsWith('yt:')) return setErr(''), keepPos(id, Number(m.slice(3)) || 0);
     if (m.startsWith('ytten:')) return setTitle(p.ch.id, m.slice(6));
     if (m.startsWith('yterr:')) return setErr(m === 'yterr:mang' ? 'mang' : 'chan'), e.pageSays(p.key, 'cinema');
@@ -38,6 +42,7 @@ export function YtFrame({ e, p, wide, tall, bind }: { e: ReturnType<typeof useEn
       <WebView
         ref={bind}
         source={{ html, baseUrl: YT_BASE }}
+        userAgent={UA_MAC}
         originWhitelist={['*']}
         onShouldStartLoadWithRequest={(r) => {
           // Khung này chỉ chứa trình phát. Bấm video gợi ý trong trình phát thì phát luôn ở đây; bấm quảng cáo hay liên kết khác thì mở ngoài.
@@ -136,6 +141,7 @@ export const YouTubeTab = memo(function YouTubeTab({ show, bottom, dual, onPlay,
             onContentProcessDidTerminate={() => web.current?.reload()}
             applicationNameForUserAgent={UA15}
             allowsInlineMediaPlayback
+            hideKeyboardAccessoryView
             mediaPlaybackRequiresUserAction
             decelerationRate="normal"
             style={{ flex: 1, backgroundColor: '#000' }}

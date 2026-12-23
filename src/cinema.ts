@@ -8,7 +8,6 @@ export const INLINE = `(function () {
     if (!v.hasAttribute('webkit-playsinline')) v.setAttribute('webkit-playsinline', '');
     v.playsInline = true;
     if (v.hasAttribute('disablepictureinpicture')) v.removeAttribute('disablepictureinpicture');
-    if (!v.hasAttribute('autopictureinpicture')) v.setAttribute('autopictureinpicture', '');
   }
   var none = function () { return Promise.resolve(); };
   var V = HTMLVideoElement.prototype, M = HTMLMediaElement.prototype, play = M.play, make = Document.prototype.createElement;
@@ -142,12 +141,12 @@ export const CINEMA = `(function () {
   // Cửa sổ nhỏ cho video trong trang (chế độ hiển thị của chính iPhone cho thẻ video).
   // Trang THVLi đặt cờ cấm cửa sổ nhỏ (disablePictureInPicture) lên thẻ video của trình phát, nên lúc rời app
   // lệnh mở cửa sổ nhỏ bị bỏ qua, chỉ còn tiếng (2.2). Nút trong trang thì gỡ cờ trước nên vẫn mở được.
-  // Từ 2.3: luôn gỡ cờ này trên mọi video của trang và bật autopictureinpicture, lệnh lúc rời app cũng gỡ cờ trước.
+  // Bản 6s: thoát app là tắt tiếng, nên không bật tự ra cửa sổ nhỏ; chỉ nút Cửa sổ nhỏ mới mở.
+  window.__xtSmall = function () { return vids().some(function (v) { return v.webkitPresentationMode === 'picture-in-picture'; }); };
   function allowPip(x) {
     try {
       if (x.disablePictureInPicture) x.disablePictureInPicture = false;
       if (x.hasAttribute('disablepictureinpicture')) x.removeAttribute('disablepictureinpicture');
-      if (!x.hasAttribute('autopictureinpicture')) { x.setAttribute('autopictureinpicture', ''); try { x.autoPictureInPicture = true; } catch (e) {} }
     } catch (e) {}
   }
   // Lúc rời app: chọn đúng video đang chạy (trang THVLi còn thẻ video của quảng cáo IMA nằm trong khung, đã dừng),

@@ -62,6 +62,17 @@ patch('expo-screen-orientation', 'ScreenOrientationRegistry.swift', [
         let windowScene = self.rootViewController?.view.window?.windowScene
 `,
   ],
+  // iOS 15: thư viện luôn xoay về một phía cố định nên cầm nghiêng phía kia thì hình lộn đầu.
+  // Xoay đúng phía máy đang nghiêng; chưa nghiêng lần nào thì nút Home nằm bên phải.
+  ['  var lastOrientationMask: UIInterfaceOrientationMask\n', '  var lastOrientationMask: UIInterfaceOrientationMask\n  static var xtLand: UIInterfaceOrientation = .landscapeRight\n'],
+  [
+    '        UIDevice.current.setValue(newOrientation.rawValue, forKey: "orientation")\n',
+    `        if newOrientation.isLandscape && orientationMask.contains(.landscape) {
+          newOrientation = ScreenOrientationRegistry.xtLand
+        }
+        UIDevice.current.setValue(newOrientation.rawValue, forKey: "orientation")
+`,
+  ],
 ]);
 // Báo cho app khi người dùng xoay máy thật; ra ngoài app vẫn giữ hướng đã khóa.
 patch('expo-screen-orientation', 'ScreenOrientationModule.swift', [
@@ -72,6 +83,10 @@ patch('expo-screen-orientation', 'ScreenOrientationModule.swift', [
       screenOrientationRegistry.registerController(self)
       NotificationCenter.default.addObserver(forName: UIDevice.orientationDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
         let held = UIDevice.current.orientation
+        // Máy nghiêng trái thì màn hình xoay phải và ngược lại.
+        if held.isLandscape {
+          ScreenOrientationRegistry.xtLand = held == .landscapeLeft ? .landscapeRight : .landscapeLeft
+        }
         if held == .portrait || held.isLandscape {
           self?.sendEvent("xtTurn", ["wide": held.isLandscape])
         }
@@ -113,3 +128,54 @@ patch('expo-screen-orientation', 'ScreenOrientationViewController.swift', [
 `,
   ],
 ]);
+
+// Bản 6s: thoát app là tắt hẳn tiếng. iOS dừng mọi video của trang (kể cả khung YouTube) lúc app ra nền, mở lại thì cho phát.
+// Chỉ chừa trang mà người xem đã tự bấm nút Cửa sổ nhỏ.
+patch('react-native-webview', 'RNCWebViewImpl.m', [
+  [
+    '- (void)dealloc\n{\n  [[NSNotificationCenter defaultCenter] removeObserver:self];\n',
+    `- (void)xtLeave
+{
+  if (@available(iOS 15.0, *)) {
+    WKWebView *web = _webView;
+    if (web == nil) return;
+    __block UIBackgroundTaskIdentifier task = [UIApplication.sharedApplication beginBackgroundTaskWithExpirationHandler:^{
+      [UIApplication.sharedApplication endBackgroundTask:task];
+      task = UIBackgroundTaskInvalid;
+    }];
+    [web evaluateJavaScript:@"!!(window.__xtSmall&&window.__xtSmall())" completionHandler:^(id small, NSError *error) {
+      BOOL keep = [small isKindOfClass:[NSNumber class]] && [small boolValue];
+      if (!keep && UIApplication.sharedApplication.applicationState == UIApplicationStateBackground) {
+        [web setAllMediaPlaybackSuspended:YES completionHandler:nil];
+      }
+      dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+        if (task != UIBackgroundTaskInvalid) {
+          [UIApplication.sharedApplication endBackgroundTask:task];
+          task = UIBackgroundTaskInvalid;
+        }
+      });
+    }];
+  }
+}
+
+- (void)xtBack
+{
+  if (@available(iOS 15.0, *)) {
+    [_webView setAllMediaPlaybackSuspended:NO completionHandler:nil];
+  }
+}
+
+- (void)dealloc
+{
+  [[NSNotificationCenter defaultCenter] removeObserver:self];
+`,
+  ],
+  [
+    '  [[NSNotificationCenter defaultCenter]addObserver:self\n                                          selector:@selector(appDidBecomeActive)\n',
+    `  [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(xtLeave) name:UIApplicationDidEnterBackgroundNotification object:nil];
+  [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(xtBack) name:UIApplicationWillEnterForegroundNotification object:nil];
+  [[NSNotificationCenter defaultCenter]addObserver:self
+                                          selector:@selector(appDidBecomeActive)
+`,
+  ],
+], 'apple');
