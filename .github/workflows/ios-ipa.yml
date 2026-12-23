@@ -43,29 +43,17 @@ jobs:
             -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY= build | tee build.log | grep -E '^(===|\*\*)|error:' || { tail -80 build.log; exit 1; }
-      - name: Build and test the Wake PC helper
-        run: |
-          clang -fobjc-arc -O2 -Wall -framework Foundation native/batpcd.m -o /tmp/batpcd-mac
-          /tmp/batpcd-mac --mau > /tmp/mau.txt; cat /tmp/mau.txt
-          printf '%s\n' fd478ce6eb49490def0f43b2a155a95fd07797879536a87de8cba5f50931940d x0960c869cfc08e860cf7e64d1bb3d8257c27b516 x091c0b9138cc2407a0bbbb505cf8d8d496968912 59f7c8d95bc76eef43af09f0a95b71473e5df23efdc170e7269d6b96db1d5c7d f40aea6480a1ac23f708e4cca8ad634539a6c244868e6d89e992a3c18bbe72c5 | diff - /tmp/mau.txt
-          python3 native/thu.py /tmp/batpcd-mac 2>&1 | tee thu.log || true  # ntfy có thể chặn máy build, xem thu.log
-          xcrun -sdk iphoneos clang -arch arm64 -miphoneos-version-min=15.0 -fobjc-arc -O2 -Wall -framework Foundation native/batpcd.m -o build/Build/Products/Release-iphoneos/XemTivi.app/batpcd
       - name: Package the IPA
         run: |
           APP=build/Build/Products/Release-iphoneos/XemTivi.app
           test -s "$APP/main.jsbundle"
           # Mọi phần trong app phải chạy được iOS 15.8: phần nào đòi cao hơn là app tự đóng lúc mở (lỗi của bản 4.7.2).
-          for B in "$APP/XemTivi" "$APP/batpcd" "$APP"/Frameworks/*.framework/*; do
+          for B in "$APP/XemTivi" "$APP"/Frameworks/*.framework/*; do
             file "$B" | grep -q Mach-O || continue
             M=$(vtool -show-build "$B" | awk '/minos|version/ && !/LC_/ {print $2; exit}')
             echo "$(basename "$B") cần iOS $M"
             [ "$(printf '%s\n15.8\n' "$M" | sort -V | tail -1)" = "15.8" ] || { echo "::error::$B cần iOS $M"; exit 1; }
           done
-          # Ký kèm quyền để TrollStore giữ lại: app được mở tiến trình chờ, tiến trình được phát gói đánh thức.
-          for F in "$APP"/Frameworks/*.framework; do codesign -f -s - "$F"; done
-          codesign -f -s - --entitlements native/batpcd.entitlements "$APP/batpcd"
-          codesign -f -s - --entitlements native/app.entitlements --generate-entitlement-der "$APP"
-          codesign -d --entitlements - "$APP" ; codesign -d --entitlements - "$APP/batpcd"
           mkdir Payload
           cp -R "$APP" Payload/
           zip -qry XemTivi.ipa Payload
@@ -83,7 +71,6 @@ jobs:
         run: |
           mkdir out
           cp XemTivi.ipa out/ 2>/dev/null || true
-          cp thu.log out/ 2>/dev/null || true
           tail -3000 build.log > out/build.log 2>/dev/null || true
           echo "$STATUS $GITHUB_SHA" > out/status.txt
           cd out
@@ -93,3 +80,66 @@ jobs:
           git add -A
           git commit -qm "Build $GITHUB_SHA: $STATUS"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ipa-6s
+
+  # Mở thử app trên iPhone giả lập: app tự đóng hay báo lỗi lúc mở thì biết trước khi gửi. b4 là bản người xem báo lỗi, để so.
+  thu:
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { ten: moi, ref: '' }
+          - { ten: b4, ref: 5f9e5de8755d8b4fc7c128570508f9b2b8ec1097 }
+    steps:
+      - name: Pick the newest Xcode 26
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app | grep -v -i beta | sort -V | tail -1)
+          echo "DEVELOPER_DIR=$X/Contents/Developer" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.ref || github.sha }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx expo prebuild --platform ios
+        env:
+          CI: '1'
+      - name: Build for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/XemTivi.xcworkspace -scheme XemTivi -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 || { grep -E 'error:' build.log | head -20; tail -60 build.log; exit 1; }
+      - name: Open the app
+        run: |
+          mkdir -p out
+          APP=build/Build/Products/Release-iphonesimulator/XemTivi.app
+          xcrun simctl list runtimes | tee out/thu.txt
+          U=$(xcrun simctl list devices available | grep -E 'iPhone' | head -1 | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b > /dev/null
+          xcrun simctl install "$U" "$APP"
+          xcrun simctl launch "$U" com.trantan.xemtivi.nhe | tee -a out/thu.txt
+          for T in 10 40; do
+            sleep $T
+            xcrun simctl io "$U" screenshot "out/man-$T.png" || true
+            xcrun simctl spawn "$U" launchctl list | grep xemtivi | tee -a out/thu.txt || echo "APP KHÔNG CÒN CHẠY sau $T" | tee -a out/thu.txt
+          done
+          xcrun simctl spawn "$U" log show --last 3m --predicate 'process == "XemTivi"' --style compact 2>/dev/null | grep -iE 'error|exception|fatal|javascript' | head -80 > out/log.txt || true
+          cp ~/Library/Logs/DiagnosticReports/XemTivi* out/ 2>/dev/null || true
+      - name: Publish the check
+        if: ${{ !cancelled() }}
+        env:
+          STATUS: ${{ job.status }}
+        run: |
+          mkdir -p out; tail -200 build.log > out/build.log 2>/dev/null || true
+          echo "$STATUS $GITHUB_SHA" > out/status.txt
+          cd out
+          git init -q -b ipa-6s-thu-${{ matrix.ten }}
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add -A
+          git commit -qm "Check $GITHUB_SHA: $STATUS"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ipa-6s-thu-${{ matrix.ten }}

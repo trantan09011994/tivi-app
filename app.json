@@ -13,7 +13,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.trantan.xemtivi.nhe",
-      "buildNumber": "4",
+      "buildNumber": "5",
       "infoPlist": {
         "CFBundleDisplayName": "Xem Tivi",
         "ITSAppUsesNonExemptEncryption": false,
@@ -23,8 +23,7 @@
           "NSAllowsLocalNetworking": true
         },
         "UIFileSharingEnabled": true,
-        "LSSupportsOpeningDocumentsInPlace": true,
-        "NSCameraUsageDescription": "Xem Tivi cần máy ảnh để quét mã ghép Bật PC."
+        "LSSupportsOpeningDocumentsInPlace": true
       }
     },
     "plugins": [
@@ -53,9 +52,6 @@
       ],
       "expo-screen-orientation"
     ],
-    "scheme": [
-      "xemtivinhe",
-      "xemtivi"
-    ]
+    "scheme": "xemtivinhe"
   }
 }

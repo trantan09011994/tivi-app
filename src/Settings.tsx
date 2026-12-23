@@ -11,7 +11,7 @@ import { clearTemp, freeGB, savePending, tempInfo, useRec } from './rec/store';
 import { Icon, Logo, Press, Text } from './ui';
 import { G, useGlass } from './glass';
 import { AcctSheet, type AcctSite } from './AcctWeb';
-import { batPcSub, openBatPc } from './BatPc';
+import { batPcSub, hasBatPc, openBatPc } from './BatPc';
 import { clearErrors, ErrRow, readErrors } from './errlog';
 
 const GREY = '#8a8f94';
@@ -236,9 +236,9 @@ function Main({ close, bottom, onSort, onLinks, onView }: { close: () => void; b
           <Row icon="user" tint={TINT.red} title="Tài khoản YouTube" sub={p.acctYt ? 'Đã đăng nhập · thẻ YouTube vào xem luôn' : 'Đăng nhập Google một lần, app nhớ'} label="Tài khoản YouTube" onPress={() => setWeb('yt')} />
         </Group>
 
-        <Group title="Nhà">
+        {hasBatPc && <Group title="Nhà">
           <Row icon="link" tint={TINT.teal} title="Bật PC từ xa" sub={batPcSub()} label="Bật PC từ xa" onPress={openBatPc} />
-        </Group>
+        </Group>}
 
         <Group title="Bộ nhớ">
           <Row icon="trash" tint={TINT.grey} title="Dọn rác" sub={swept ? `Vừa giải phóng ${size(swept)}` : undefined} right={<Press label="Dọn rác" onPress={tidy} style={[st.btn, glass && G.pill]}><Text style={st.btnT}>{size(trash)}</Text></Press>} />

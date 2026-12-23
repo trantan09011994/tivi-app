@@ -17,6 +17,8 @@ type Native = {
   askCamera(): Promise<boolean>;
 };
 const M = requireOptionalNativeModule<Native>('BatPc');
+// Bản nào không kèm phần gốc thì ẩn hẳn mục Bật PC.
+export const hasBatPc = !!M;
 type ScanProps = { style?: StyleProp<ViewStyle>; onCode: (e: NativeSyntheticEvent<{ text: string }>) => void };
 const Scan = M ? requireNativeView<ScanProps>('BatPc') : null;
 const GREY = '#8a8f94';
