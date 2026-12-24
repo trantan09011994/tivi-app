@@ -17,8 +17,10 @@ const hm = (t: number) => { const d = new Date(t * 1000); return `${two(d.getHou
 
 export type Nhom = { key: string; films: Film[]; main: Film; hang: number; vga: boolean; cho: boolean };
 
-// thứ tự quan trọng: đang chạy VGA > chờ bạn duyệt > đang làm việc nhẹ > đứng yên
-const hang = (x: Film) => (x.vga ? 0 : x.gates.some((g) => g.state === 'cho') ? 1 : x.run && !x.run.idle ? 2 : 3);
+// thứ tự (khớp widget, wg.py trên PC): Claude đang làm/sửa > Ưu tiên > chờ bạn duyệt > đang chạy VGA > đang làm việc nhẹ > đứng yên.
+// 2026-12-24: PC tự chuyển Ưu tiên sang phim khác khi render xong trong lúc Claude vẫn sửa phim cũ, nên phim Claude đang làm đứng đầu.
+const hang = (x: Film) =>
+  x.claude?.s === 'lam' ? 0 : x.dk?.uu ? 1 : x.gates.some((g) => g.state === 'cho') ? 2 : x.vga ? 3 : x.run && !x.run.idle ? 4 : 5;
 const moiNhat = (x: Film) => Math.max(x.updated, x.ds?.at ?? 0, x.run?.last ?? 0, x.claude?.last ?? 0);
 
 export function nhom(films: Film[]): Nhom[] {

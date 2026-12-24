@@ -676,7 +676,7 @@ function trangThai(x: Film, films: Film[]) {
   return { t: st ? `${st.state === 'doing' ? 'Đang' : 'Tiếp theo'}: ${st.name}` : '', col: C.grey };
 }
 // 4.8.0 anh: xếp theo việc quan trọng: đang chạy VGA (nổi bật) > chờ duyệt > đang làm việc nhẹ > đứng yên.
-const hang = (x: Film) => (x.vga ? 0 : x.gates.some((g) => g.state === 'cho') ? 1 : x.run && !x.run.idle ? 2 : 3);
+  const hang = (x: Film) => (x.claude?.s === 'lam' ? 0 : x.dk?.uu ? 1 : x.gates.some((g) => g.state === 'cho') ? 2 : x.vga ? 3 : x.run && !x.run.idle ? 4 : 5);
 function DuAnList({ films, cur, pick, cat }: { films: Film[]; cur: string; pick: (id: string) => void; cat: (id: string) => void }) {
   const ds0 = [...films].sort((a, b) => hang(a) - hang(b) || b.updated - a.updated);
   return (
