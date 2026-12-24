@@ -137,7 +137,8 @@ export const CHANNELS: Channel[] = [
   A(2, 'TV3', ['#ff7f6a', '#b3202d']),
   A(3, 'TV2', ['#5aa9ff', '#1d4fb0']),
   ...P('Nam', '133|truyen-hinh-dong-thap-1|THĐT|Đồng Tháp 1|Đồng Tháp 1'),
-  S('thdt2', 'Nam', 'THĐT', 'Đồng Tháp 2', 'Miền Tây', 'https://thdt.vn/truyen-hinh', 'https://618b88f69e53b.streamlock.net/THDT2/thdttv2/playlist.m3u8', ['#7ed957', '#23803a']),
+  // 4.7.9 anh: Miền Tây 2 (Đồng Tháp 2) phát bằng trang TV360 1080p (luồng thdt.vn cũ thấp hơn); giữ mã thdt2 để không mất yêu thích.
+  { id: 'thdt2', group: 'DP', area: 'Nam', tag: 'THĐT', n: 'Miền Tây', name: 'Đồng Tháp 2', web: t3('dong-thap-2?ch=90'), c: ['#7ed957', '#23803a'] },
   // 4.6.6: trang canthotv.vn phát 1080p (VTVgo chỉ 720p), VTVgo để dự phòng.
   ...P('Nam', '243|truyen-hinh-can-tho-1|THTPCT|Cần Thơ 1|Cần Thơ 1').map((c) => ({ ...c, hd: 'https://cdn.canthotv.vn/CT1/ngrp:cantho1_all/playlist.m3u8' })),
   S('ct2', 'Nam', 'THTPCT', 'Cần Thơ 2', 'Cần Thơ 2', 'https://canthotv.vn/can-tho-2/', 'https://cdn.canthotv.vn/CT2/ngrp:cantho2_all/playlist.m3u8', ['#ff8552', '#b8321a']),

@@ -16,7 +16,7 @@ import { ua } from './ua';
 
 const BASE = 'https://m.tv360.vn';
 export const MUC = [
-  { k: 'tv', n: 'TV & Sự kiện', url: `${BASE}/tv` },
+  // 4.7.9 anh: bỏ mục TV & Sự kiện (kênh tivi đã có ở màn ngoài)
   { k: 'phim', n: 'Phim', url: `${BASE}/movies` },
   { k: 'tt', n: 'Thể thao', url: `${BASE}/page/sport` },
 ] as const;
@@ -83,8 +83,8 @@ export const Tv360Tab = memo(function Tv360Tab({ show, bottom, onPlay, onNoise, 
   const web = useRef<WebView<object>>(null);
   const other = useRef<WebView<object>>(null);
   const [ever, setEver] = useState(false);
-  const [url, setUrl] = useState<string>(MUC[1].url); // mở lần đầu ở mục Phim
-  const [now, setNow] = useState<string>(MUC[1].url);
+  const [url, setUrl] = useState<string>(MUC[0].url); // mở lần đầu ở mục Phim
+  const [now, setNow] = useState<string>(MUC[0].url);
   const [back, setBack] = useState(false);
   const [bad, setBad] = useState(false);
   const [n, setN] = useState(0);

@@ -68,18 +68,30 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   // 4.7.4: dựng sẵn trang chat ẩn sau 1,5 giây để bấm Chat là hiện liền
   const [chatOn, setChatOn] = useState(false);
   const [chat, setChat] = useState(false);
+  // 4.7.9 anh: vuốt qua mượt như app gốc: trang Claude chạy theo ngón tay từ lúc bắt đầu vuốt (trước chỉ hiện khi nhấc tay).
+  const { width } = useWindowDimensions();
+  const chatX = useRef(new Animated.Value(1)).current; // 0 = trang Claude đang hiện, 1 = nằm ngoài mép phải
+  const wRef = useRef(width);
+  wRef.current = width;
   const moChat = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => false,
-      onMoveShouldSetPanResponder: (_e, g) => g.dx < -12 && Math.abs(g.dx) > Math.abs(g.dy) * 2,
-      onPanResponderRelease: (_e, g) => void ((g.dx < -40 || g.vx < -0.4) && (tap(), setChatOn(true), setChat(true))),
+      onMoveShouldSetPanResponder: (_e, g) => g.dx < -8 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+      onPanResponderGrant: () => setChatOn(true),
+      onPanResponderMove: (_e, g) => chatX.setValue(Math.min(1, Math.max(0, 1 + g.dx / wRef.current))),
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderRelease: (_e, g) => {
+        if (g.dx < -wRef.current / 4 || g.vx < -0.4) return void (tap(), setChat(true));
+        Animated.spring(chatX, { toValue: 1, useNativeDriver: true, damping: 26, stiffness: 260, overshootClamping: true }).start();
+      },
+      onPanResponderTerminate: () => Animated.spring(chatX, { toValue: 1, useNativeDriver: true, overshootClamping: true }).start(),
     }),
   ).current;
+  // 4.7.9: dựng sẵn trang Claude ngay khi mở Tiến độ (trước chờ 1,5 giây) để vuốt sang là có trang, không chờ nạp
   useEffect(() => {
-    const t = setTimeout(() => setChatOn(true), 1500);
+    const t = setTimeout(() => setChatOn(true), 200);
     return () => clearTimeout(t);
   }, []);
-  const { width } = useWindowDimensions();
   const [token, setTok] = useState<string | null | undefined>(undefined);
   const [repo, setRep] = useState(DEF_REPO);
   const [st, setSt] = useState<Status | null>(null);
@@ -439,13 +451,14 @@ export function TienDo({ onBack }: { onBack: () => void }) {
         }}
       />
       {/* 4.7.6: Chat không còn là thẻ: vuốt sang trái từ mép phải (hay chạm tay nắm "‹") là trang Claude trượt vào. */}
-      {!chat && <View style={{ position: 'absolute', right: 0, top: '22%', bottom: '22%', width: 16, zIndex: 50 }} {...moChat.panHandlers} />}
+      {!chat && <View style={{ position: 'absolute', right: 0, top: '18%', bottom: '18%', width: 22, zIndex: 50 }} {...moChat.panHandlers} />}
+      {/* 4.7.9 anh: tay nắm nhỏ, gọn: một vạch mảnh sát mép phải (vùng chạm vẫn rộng) */}
       {!chat && (
         <Press label="Mở chat Claude" onPress={() => (tap(), setChatOn(true), setChat(true))} style={s.namChat}>
-          <Text style={{ color: C.text, fontSize: 15, fontWeight: '800' }}>‹</Text>
+          <View style={{ width: 4, height: 34, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.45)' }} />
         </Press>
       )}
-      {(chatOn || chat) && <ChatClaude open={chat} close={() => setChat(false)} />}
+      {(chatOn || chat) && <ChatClaude pos={chatX} open={chat} close={() => setChat(false)} />}
       {luong && conn && (() => {
         const lf = (st?.films ?? []).find((x) => x.id === luong);
         return lf ? <Luong f={lf} conn={conn} font={px} close={() => setLuong(null)} open={(list, i) => setGal({ list, i })} play={setVid} /> : null;
@@ -1382,7 +1395,7 @@ function VideoInner({ v, conn, close }: { v: Video; conn: Conn; close: () => voi
 }
 
 export const s = StyleSheet.create({
-  namChat: { position: 'absolute', right: 0, top: '46%', width: 18, height: 56, zIndex: 51, borderTopLeftRadius: 10, borderBottomLeftRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)' },
+  namChat: { position: 'absolute', right: 0, top: '46%', width: 22, height: 56, paddingRight: 3, alignItems: 'flex-end', zIndex: 51, justifyContent: 'center' },
   top: { minHeight: 60, paddingBottom: 6, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12 },
   gear: { minHeight: 44, minWidth: 60, alignItems: 'flex-end', justifyContent: 'center', paddingHorizontal: 6 },
   seg: { borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 },

@@ -1,6 +1,7 @@
 import { MenuView } from '@react-native-menu/menu';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, PanResponder, StyleSheet, useWindowDimensions, View } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+import { ActivityIndicator, Animated, Image, Keyboard, PanResponder, Platform, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 
@@ -34,6 +35,49 @@ const CHI_CHU = `(function(){
   window.__xtCoSet(window.__xtCo || 100);
   function gan(){ var h = document.head || document.documentElement; if (!co.isConnected) h.appendChild(co); if (!mau.isConnected) h.appendChild(mau); }
   gan(); document.addEventListener('DOMContentLoaded', gan); setTimeout(gan, 1500);
+  // 4.7.9 anh: ô nhập do app tự vẽ (mượt như app gốc), nội dung chat vẫn là trang claude.ai.
+  // App chỉ đưa chữ/ảnh anh gõ vào ô chat của trang rồi bấm nút Gửi của trang, như anh tự bấm. Không đọc gì gửi đi đâu khác.
+  var an = document.createElement('style'); an.id = 'xt-an';
+  an.textContent = '[data-xtan]{position:absolute!important;left:-9999px!important;height:1px!important;overflow:hidden!important;opacity:0!important}';
+  function oNhap(){ return document.querySelector('div.ProseMirror[contenteditable=true]') || document.querySelector('[contenteditable=true][role=textbox]'); }
+  function hop(ed){ return ed && (ed.closest('fieldset') || ed.closest('form') || ed.parentElement && ed.parentElement.parentElement && ed.parentElement.parentElement.parentElement); }
+  function nut(re){ var bs = document.querySelectorAll('button[aria-label]'); for (var i = 0; i < bs.length; i++) if (re.test(bs[i].getAttribute('aria-label'))) return bs[i]; return null; }
+  function bao(o){ try { window.ReactNativeWebView.postMessage(JSON.stringify(o)); } catch (e) {} }
+  var cu = '';
+  function soi(){
+    var ed = oNhap(), h = hop(ed), app = window.__xtNhap !== 'web';
+    if (!an.isConnected) (document.head || document.documentElement).appendChild(an);
+    var cuH = document.querySelector('[data-xtan]');
+    if (cuH && (cuH !== h || !app)) cuH.removeAttribute('data-xtan');
+    if (h && app) h.setAttribute('data-xtan', '1');
+    var st = (ed ? 'co' : 'khong') + (nut(/^(stop|dừng)/i) ? ':ban' : '');
+    if (st !== cu) { cu = st; bao({ t: 'nhap', co: !!ed, ban: st.indexOf(':ban') > 0 }); }
+  }
+  setInterval(soi, 800); soi();
+  window.__xtNhapSet = function(m){ window.__xtNhap = m; cu = ''; soi(); };
+  window.__xtDung = function(){ var b = nut(/^(stop|dừng)/i); if (b) b.click(); };
+  window.__xtGui = function(id, chu, anh){
+    var ed = oNhap(); if (!ed) return bao({ t: 'gui', id: id, ok: false, loi: 'khong-o' });
+    var buoc2 = function(){
+      ed.focus();
+      document.execCommand('selectAll', false, null);
+      document.execCommand('insertText', false, chu || '');
+      var n = 0, t = setInterval(function(){
+        var b = nut(/^(send|gửi)/i);
+        if (b && !b.disabled) { clearInterval(t); b.click(); bao({ t: 'gui', id: id, ok: true }); }
+        else if (++n > 150) { clearInterval(t); bao({ t: 'gui', id: id, ok: false, loi: anh && anh.length ? 'anh' : 'nut' }); }
+      }, 100);
+    };
+    if (!anh || !anh.length) return buoc2();
+    var inp = document.querySelector('input[type=file]');
+    if (!inp) return bao({ t: 'gui', id: id, ok: false, loi: 'khong-tep' });
+    try {
+      var dt = new DataTransfer();
+      anh.forEach(function(a){ var bin = atob(a.b64), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); dt.items.add(new File([u], a.ten, { type: a.loai })); });
+      inp.files = dt.files; inp.dispatchEvent(new Event('change', { bubbles: true }));
+    } catch (e) { return bao({ t: 'gui', id: id, ok: false, loi: 'anh' }); }
+    setTimeout(buoc2, 600);
+  };
 })(); true;`;
 
 // 4.7.6 anh dặn: bỏ thẻ Chat. Ở Tiến độ phim vuốt sang trái (từ mép phải) là trang Claude trượt vào; vuốt sang phải
@@ -42,7 +86,7 @@ const CHI_CHU = `(function(){
 // Nút "Aa" trên hàng giờ: cỡ chữ (nhớ lại) và tải lại trang.
 const CO = [88, 100, 112, 125, 140];
 const coJs = (n: number) => `window.__xtCo=${n};window.__xtCoSet&&window.__xtCoSet(${n});true;`;
-export function ChatClaude({ close, login, open = true }: { close: () => void; login?: boolean; open?: boolean }) {
+export function ChatClaude({ close, login, open = true, pos }: { close: () => void; login?: boolean; open?: boolean; pos?: Animated.Value }) {
   const insets = useSafeAreaInsets();
   const { width: W } = useWindowDimensions();
   const [ready, setReady] = useState(false);
@@ -52,9 +96,11 @@ export function ChatClaude({ close, login, open = true }: { close: () => void; l
   const start = useRef(login ? LOGIN : getPrefs().chatUrl || HOME).current;
   // đặt lại cookie đã giữ trước khi mở trang, để khỏi phải đăng nhập lại
   useEffect(() => void keepCookies().finally(() => setReady(true)), []);
-  const x = useRef(new Animated.Value(open ? 0 : 1)).current; // 0 = đang hiện, 1 = nằm bên phải ngoài màn
+  // 0 = đang hiện, 1 = nằm bên phải ngoài màn. 4.7.9: Tiến độ phim đưa vào `pos` để trang chạy theo ngón tay ngay lúc vuốt mở.
+  const own = useRef(new Animated.Value(open ? 0 : 1)).current;
+  const x = pos ?? own;
   useEffect(() => {
-    Animated.timing(x, { toValue: open ? 0 : 1, duration: 280, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    Animated.spring(x, { toValue: open ? 0 : 1, useNativeDriver: true, damping: 26, stiffness: 260, mass: 0.9, overshootClamping: true }).start();
   }, [open]);
   const fns = useRef({ close });
   fns.current = { close };
@@ -67,11 +113,57 @@ export function ChatClaude({ close, login, open = true }: { close: () => void; l
       onPanResponderMove: (_e, g) => x.setValue(Math.max(0, g.dx) / W),
       onPanResponderRelease: (_e, g) => {
         if (g.dx > W / 4 || g.vx > 0.5) tap(), fns.current.close();
-        else Animated.timing(x, { toValue: 0, duration: 200, useNativeDriver: true }).start();
+        else Animated.spring(x, { toValue: 0, useNativeDriver: true, damping: 26, stiffness: 260, overshootClamping: true }).start();
       },
-      onPanResponderTerminate: () => Animated.timing(x, { toValue: 0, duration: 200, useNativeDriver: true }).start(),
+      onPanResponderTerminate: () => Animated.spring(x, { toValue: 0, useNativeDriver: true, damping: 26, stiffness: 260, overshootClamping: true }).start(),
     }),
   ).current;
+  // 4.7.9 anh: ô nhập của app. Trang báo có ô chat hay không (đổi giao diện thì app tự trả về ô nhập của trang).
+  const [nhap, setNhap] = useState<'app' | 'web'>(() => getPrefs().chatNhap ?? 'app');
+  const [coO, setCoO] = useState(false);
+  const [ban, setBan] = useState(false);
+  const [chu, setChu] = useState('');
+  const [anh, setAnh] = useState<{ uri: string; b64: string; ten: string; loai: string }[]>([]);
+  const [dangGui, setDangGui] = useState(false);
+  const [loi, setLoi] = useState('');
+  const [kb, setKb] = useState(0);
+  useEffect(() => {
+    const a = Keyboard.addListener('keyboardWillShow', (e) => setKb(e.endCoordinates.height));
+    const b = Keyboard.addListener('keyboardWillHide', () => setKb(0));
+    return () => (a.remove(), b.remove());
+  }, []);
+  const dungApp = nhap === 'app' && coO && !login;
+  const doiNhap = (m: 'app' | 'web') => (setNhap(m), setPrefs({ chatNhap: m }), web.current?.injectJavaScript(`window.__xtNhapSet&&window.__xtNhapSet('${m}');true;`));
+  const chonAnh = async (may: boolean) => {
+    const o = { mediaTypes: ['images'] as ImagePicker.MediaType[], quality: 0.8, base64: true, exif: false };
+    const r = may ? await ImagePicker.launchCameraAsync(o) : await ImagePicker.launchImageLibraryAsync({ ...o, allowsMultipleSelection: true, selectionLimit: 5 });
+    if (r.canceled) return;
+    const moi = r.assets.filter((a) => a.base64).map((a, i) => ({ uri: a.uri, b64: a.base64!, ten: a.fileName || `anh-${Date.now()}-${i}.jpg`, loai: a.mimeType || 'image/jpeg' }));
+    setAnh((x) => [...x, ...moi].slice(0, 5));
+  };
+  const gui = () => {
+    const t = chu.trim();
+    if ((!t && !anh.length) || dangGui) return;
+    tap();
+    setDangGui(true);
+    setLoi('');
+    const id = String(Date.now());
+    web.current?.injectJavaScript(`window.__xtGui&&window.__xtGui(${JSON.stringify(id)},${JSON.stringify(t)},${JSON.stringify(anh.map(({ b64, ten, loai }) => ({ b64, ten, loai })))});true;`);
+  };
+  const nhan = (raw: string) => {
+    let m: { t?: string; co?: boolean; ban?: boolean; ok?: boolean; loi?: string };
+    try {
+      m = JSON.parse(raw);
+    } catch {
+      return;
+    }
+    if (m.t === 'nhap') (setCoO(!!m.co), setBan(!!m.ban));
+    if (m.t === 'gui') {
+      setDangGui(false);
+      if (m.ok) (setChu(''), setAnh([]));
+      else setLoi(m.loi === 'anh' ? 'Trang chưa nhận ảnh. Thử lại, hoặc dùng ô nhập của trang (nút Aa).' : 'Không gửi được. Chữ vẫn còn, thử lại hoặc dùng ô nhập của trang (nút Aa).');
+    }
+  };
   const doiCo = (n: number) => (setCo(n), setPrefs({ chatFont: n }), web.current?.injectJavaScript(coJs(n)));
   const page = ready ? (
     <WebView
@@ -82,8 +174,9 @@ export function ChatClaude({ close, login, open = true }: { close: () => void; l
       sharedCookiesEnabled
       incognito={false}
       applicationNameForUserAgent={UA}
-      injectedJavaScriptBeforeContentLoaded={`window.__xtCo=${co};` + CHI_CHU}
-      injectedJavaScript={`window.__xtCo=${co};` + CHI_CHU}
+      injectedJavaScriptBeforeContentLoaded={`window.__xtCo=${co};window.__xtNhap='${login ? 'web' : nhap}';` + CHI_CHU}
+      injectedJavaScript={`window.__xtCo=${co};window.__xtNhap='${login ? 'web' : nhap}';` + CHI_CHU}
+      onMessage={(e) => nhan(e.nativeEvent.data)}
       allowsInlineMediaPlayback
       setSupportMultipleWindows={false}
       keyboardDisplayRequiresUserAction={false}
@@ -116,12 +209,62 @@ export function ChatClaude({ close, login, open = true }: { close: () => void; l
     );
   return (
     <Animated.View pointerEvents={open ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, { backgroundColor: C.bg, paddingTop: insets.top, zIndex: 60, transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, W] }) }] }]}>
-      {page}
+      <View style={{ flex: 1 }}>{page}</View>
+      {dungApp && (
+        <View style={[ct.day, { paddingBottom: kb ? kb + 6 : Math.max(insets.bottom, 8) }]}>
+          {!!loi && <Text style={ct.loi}>{loi}</Text>}
+          {anh.length > 0 && (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 4, paddingBottom: 8 }}>
+              {anh.map((a, i) => (
+                <View key={a.uri + i}>
+                  <Image source={{ uri: a.uri }} style={ct.anh} />
+                  <Press label="Bỏ ảnh này" onPress={() => setAnh((x) => x.filter((_, j) => j !== i))} style={ct.boAnh}>
+                    <Text style={{ color: '#fff', fontSize: 11, fontWeight: '800' }}>✕</Text>
+                  </Press>
+                </View>
+              ))}
+            </ScrollView>
+          )}
+          <View style={ct.o}>
+            <MenuView
+              themeVariant="dark"
+              onPressAction={({ nativeEvent: n }) => void chonAnh(n.event === 'may')}
+              actions={[
+                { id: 'thu', title: 'Ảnh trong máy', image: 'photo.on.rectangle' },
+                { id: 'may', title: 'Chụp ảnh', image: 'camera' },
+              ]}
+              shouldOpenOnLongPress={false}>
+              <View accessibilityLabel="Thêm ảnh" style={ct.cong}>
+                <Text style={{ color: C.text, fontSize: 22, fontWeight: '400', marginTop: -2 }}>+</Text>
+              </View>
+            </MenuView>
+            <TextInput
+              value={chu}
+              onChangeText={setChu}
+              placeholder="Nhắn Claude"
+              placeholderTextColor="rgba(255,255,255,0.4)"
+              multiline
+              style={[ct.go, { fontSize: Math.round((16 * co) / 100) }]}
+              keyboardAppearance="dark"
+            />
+            {ban && !chu.trim() && !anh.length ? (
+              <Press label="Dừng trả lời" onPress={() => web.current?.injectJavaScript('window.__xtDung&&window.__xtDung();true;')} style={[ct.gui, { backgroundColor: C.text }]}>
+                <View style={{ width: 11, height: 11, borderRadius: 2, backgroundColor: '#000' }} />
+              </Press>
+            ) : (
+              <Press label="Gửi" onPress={gui} style={[ct.gui, { opacity: chu.trim() || anh.length ? 1 : 0.35 }]}>
+                {dangGui ? <ActivityIndicator color="#000" size="small" /> : <Text style={{ color: '#000', fontSize: 18, fontWeight: '900', marginTop: -2 }}>↑</Text>}
+              </Press>
+            )}
+          </View>
+        </View>
+      )}
       {/* Hàng giờ/pin: nút Aa nằm ở khoảng trống giữa giờ và đảo động. */}
       <MenuView
         themeVariant="dark"
-        onPressAction={({ nativeEvent: n }) => (n.event === 'lai' ? setKey((k) => k + 1) : doiCo(Number(n.event)))}
+        onPressAction={({ nativeEvent: n }) => (n.event === 'lai' ? setKey((k) => k + 1) : n.event === 'nhap' ? doiNhap(nhap === 'app' ? 'web' : 'app') : doiCo(Number(n.event)))}
         actions={[
+          { id: 'nhap', title: 'Ô nhập của app', subtitle: 'Tắt thì dùng ô nhập của trang claude.ai', state: (nhap === 'app' ? 'on' : undefined) as 'on' | undefined },
           ...CO.map((n) => ({ id: String(n), title: n === 100 ? 'Chữ vừa' : n < 100 ? 'Chữ nhỏ' : n === 112 ? 'Chữ lớn' : n === 125 ? 'Chữ lớn hơn' : 'Chữ rất lớn', state: (co === n ? 'on' : undefined) as 'on' | undefined })),
           { id: 'lai', title: 'Tải lại trang', image: 'arrow.clockwise' },
         ]}
@@ -142,6 +285,14 @@ export function ChatClaude({ close, login, open = true }: { close: () => void; l
 const ct = StyleSheet.create({
   bar: { height: 36, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10 },
   btn: { height: 34, minWidth: 44, paddingHorizontal: 8, justifyContent: 'center', borderRadius: 17, backgroundColor: C.card },
+  day: { paddingHorizontal: 10, paddingTop: 8, backgroundColor: C.bg },
+  o: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, padding: 6, borderRadius: 24, backgroundColor: '#1c1c1e', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.12)' },
+  cong: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.1)' },
+  go: { flex: 1, maxHeight: 130, minHeight: 34, color: '#fff', paddingTop: Platform.OS === 'ios' ? 7 : 4, paddingBottom: 7, paddingHorizontal: 4, alignSelf: 'center' },
+  gui: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: '#e8e3d8' },
+  anh: { width: 64, height: 64, borderRadius: 12, backgroundColor: '#222' },
+  boAnh: { position: 'absolute', top: -4, right: -4, width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.8)' },
+  loi: { color: '#ffb340', fontSize: 13, paddingHorizontal: 6, paddingBottom: 6 },
   aa: { width: 36, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)' },
   nam: { position: 'absolute', left: 0, top: '46%', width: 18, height: 56, borderTopRightRadius: 10, borderBottomRightRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)' },
 });
