@@ -1,0 +1,2 @@
+com.trantan.batpc6s: 52167
+52167	0	UIKitApplication:com.trantan.batpc6s[0c12][rb-legacy]
