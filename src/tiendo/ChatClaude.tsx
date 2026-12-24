@@ -20,6 +20,7 @@ import { ua } from '../ua';
 // - 4.7.8: gửi được ảnh, tệp như trên claude.ai (trước chỉ chữ). App không đọc, không gửi gì thay anh.
 // - Trang chat nào anh mở lần cuối thì lần sau mở thẳng trang đó.
 const HOME = 'https://claude.ai/projects';
+const NEN = '#191919'; // màu nền trang claude.ai bản tối (đo trên máy anh), cho dải trên cùng và dải vạch vuốt cùng màu trang
 export const LOGIN = 'https://claude.ai/login';
 // 4.7.2: XTPop = cho trang mở cửa sổ phụ thật (đăng nhập Google, Apple của claude.ai), xem scripts/patch-native.js
 const UA = ua('XTWeb', 'XTPop');
@@ -253,8 +254,9 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
       </View>
     );
   return (
-    <Animated.View pointerEvents={open ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, { backgroundColor: C.bg, paddingTop: insets.top, zIndex: 60, transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, W] }) }] }]}>
-      <View style={{ flex: 1 }}>{page}</View>
+    // 4.8.1 anh: trang lên sát đảo động (hết dải đen trên giờ, nền cùng màu trang), dưới chừa chỗ vạch vuốt của iPhone (dòng "Opus" bị đè).
+    <Animated.View pointerEvents={open ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, { backgroundColor: NEN, paddingTop: Math.max(0, insets.top - 8), zIndex: 60, transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, W] }) }] }]}>
+      <View style={{ flex: 1, paddingBottom: dungApp || kb ? 0 : insets.bottom }}>{page}</View>
       {dungApp && (
         <View style={[ct.day, { paddingBottom: kb ? kb + 6 : Math.max(insets.bottom, 8) }]}>
           {!!loi && <Text style={ct.loi}>{loi}</Text>}
@@ -304,8 +306,8 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
           </View>
         </View>
       )}
-      {/* 4.8.0 anh: nút Aa đè lên giờ: dời ra góc trái hàng giờ/pin, trước giờ. */}
-      <MenuView
+      {/* 4.8.1 anh: nút Aa ở hàng giờ bấm không ăn: dời xuống dải dưới cùng bên trái (cạnh vạch vuốt), bàn phím hiện thì ẩn. */}
+      {!kb && <MenuView
         themeVariant="dark"
         onPressAction={({ nativeEvent: n }) => (n.event === 'lai' ? setKey((k) => k + 1) : n.event === 'nhap' ? doiNhap(nhap === 'app' ? 'web' : 'app') : doiCo(Number(n.event)))}
         actions={[
@@ -314,11 +316,11 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
           ...CO.map((n) => ({ id: String(n), title: n === 100 ? 'Chữ vừa' : n < 100 ? 'Chữ nhỏ' : n === 112 ? 'Chữ lớn' : n === 125 ? 'Chữ lớn hơn' : 'Chữ rất lớn', state: (coChon === n ? 'on' : undefined) as 'on' | undefined })),
           { id: 'lai', title: 'Tải lại trang', image: 'arrow.clockwise' },
         ]}
-        style={{ position: 'absolute', left: 6, top: Math.max(0, insets.top / 2 - 15) }}>
-        <View accessibilityLabel="Cỡ chữ và tải lại trang chat" style={ct.aa}>
+        style={{ position: 'absolute', left: 10, bottom: Math.max(2, (insets.bottom - 26) / 2) }}>
+        <View accessibilityLabel="Cỡ chữ và tải lại trang chat" style={[ct.aa, { height: 26 }]}>
           <Text style={{ color: C.text, fontSize: 13, fontWeight: '800' }}>Aa</Text>
         </View>
-      </MenuView>
+      </MenuView>}
       {/* 4.8.0 anh: bỏ tay nắm "›": chỉ vuốt sang phải từ mép trái là về Tiến độ phim (dải vuốt rộng hơn cho dễ ăn). */}
       <View style={{ position: 'absolute', left: 0, top: insets.top + 56, bottom: 110, width: 22 }} {...pan.panHandlers} />
     </Animated.View>
