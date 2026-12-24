@@ -256,7 +256,10 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
   return (
     // 4.8.1 anh: trang lên sát đảo động (hết dải đen trên giờ, nền cùng màu trang), dưới chừa chỗ vạch vuốt của iPhone (dòng "Opus" bị đè).
     <Animated.View pointerEvents={open ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, { backgroundColor: NEN, paddingTop: Math.max(0, insets.top - 8), zIndex: 60, transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, W] }) }] }]}>
-      <View style={{ flex: 1, paddingBottom: dungApp || kb ? 0 : insets.bottom }}>{page}</View>
+      {/* 4.8.4 anh: bàn phím che nửa dưới ô nhập web (mất hàng chọn mô hình). Trước đây khung trang cao thêm đúng lúc phím mở
+          (bỏ phần chừa vạch vuốt), WKWebView tính phần bị phím che theo khung cũ nên ô nhập tụt xuống dưới phím đúng bằng phần đó.
+          Giờ phần chừa dưới giữ nguyên khi phím mở/đóng: phần đó nằm dưới bàn phím, WebView tự đẩy ô nhập lên sát mép phím. */}
+      <View style={{ flex: 1, paddingBottom: dungApp ? 0 : insets.bottom }}>{page}</View>
       {dungApp && (
         <View style={[ct.day, { paddingBottom: kb ? kb + 6 : Math.max(insets.bottom, 8) }]}>
           {!!loi && <Text style={ct.loi}>{loi}</Text>}
