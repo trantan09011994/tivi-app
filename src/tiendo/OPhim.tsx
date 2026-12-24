@@ -232,7 +232,7 @@ function Nut({ f, cmd }: { f: Film; cmd: Cmd }) {
         {d.dung ? B('chay', '▶ Chạy', 'Đã gửi lệnh chạy tiếp.', true) : B('dung', '⏸ Dừng', 'Đã gửi lệnh tạm dừng.', false)}
         {d.uu ? B('thoi_uu', '★ Ưu tiên', 'Đã thôi ưu tiên.', true) : B('uu', '☆ Ưu tiên', 'Đã gửi lệnh ưu tiên.', false)}
         {B('nhac', daNhac ? `Nhắc ${hm(f.nhac!.bam)}` : '🔔 Nhắc', 'Đã gửi lời nhắc.', daNhac)}
-        {d.sat ? B('thoi_sat', '👁 Đang theo dõi', 'Đã thôi theo dõi sát.', true) : B('sat', '👁 Theo dõi', 'PC sẽ tự nhắc khi phim nghỉ quá 10 phút.', false)}
+        {d.sat ? B('thoi_sat', '👁 Theo dõi', 'Đã thôi theo dõi sát.', true) : B('sat', '👁 Theo dõi', 'PC sẽ tự nhắc khi phim nghỉ quá 10 phút.', false)}
       </View>
       {!!wait && <Text style={{ fontSize: 12.5, color: AM }}>Đang gửi lệnh cho PC…</Text>}
       {!!err && <Text style={{ fontSize: 12.5, color: C.red }}>{err}</Text>}
