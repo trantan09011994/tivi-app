@@ -37,7 +37,12 @@ const CHI_CHU = `(function(){
     + 'html,body{background:#000!important}'
     // 4.8.4 anh: "khung chat kéo trái phải lên xuống được, to hơn màn xíu". Trang khít đúng bề ngang, không kéo ngang,
     // không nảy cả khung; chỉ khung tin nhắn bên trong cuộn dọc.
-    + 'html,body{max-width:100vw!important;overflow-x:hidden!important;overscroll-behavior:none!important}';
+    + 'html,body{max-width:100vw!important;overflow-x:hidden!important;overscroll-behavior:none!important}'
+    // 4.8.4 anh: "Xài font apple đi": trang Claude dùng font hệ thống của iPhone (SF Pro) như phần app và widget;
+    // đoạn mã giữ font chữ đều. Biểu tượng của trang là hình SVG nên không bị ảnh hưởng.
+    + ':root,body{--font-ui:-apple-system,system-ui,sans-serif!important;--font-sans:-apple-system,system-ui,sans-serif!important;--font-serif:-apple-system,system-ui,sans-serif!important;--font-claude-response:-apple-system,system-ui,sans-serif!important;--font-user-message:-apple-system,system-ui,sans-serif!important;--font-ui-serif:-apple-system,system-ui,sans-serif!important}'
+    + 'html,body,button,input,textarea,select,p,span,div,a,li,h1,h2,h3,h4,h5,h6,td,th,label,blockquote,strong,em{font-family:-apple-system,system-ui,sans-serif!important}'
+    + 'pre,code,kbd,samp,pre *,code *{font-family:ui-monospace,Menlo,monospace!important}';
   // chạm ô nhập có chữ nhỏ hơn 16px là iPhone tự phóng trang to lên rồi không thu lại: khóa tỷ lệ 1
   function khoaZoom(){
     var m = document.querySelector('meta[name=viewport]');
