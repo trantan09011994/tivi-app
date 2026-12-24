@@ -25,6 +25,7 @@ import { TuMoPhim } from './GoiY';
 import { BangCanh } from './BangCanh';
 import { DemNguoc, TuDuyet } from './TuDuyet';
 import { KhungHinh } from './KhungHinh';
+import { DanhSachLoi, DoanHang, useLoi } from './DoanPhim';
 import { rungKhiCoViec } from './rung';
 import { BatPcNut } from './BatPc';
 import { BaO, MenuPhim, nhom, type Nhom, OPhim, tenNgan } from './OPhim';
@@ -484,7 +485,7 @@ function Den({ st, f, online, direct }: { st: Status; f?: Film; online: boolean;
 }
 
 type CardProps = { n?: Nhom; chon: (id: string) => void; onLuong: (film: string) => void; sec: Sec; setSec: (s: Sec) => void; onPick: (film: string) => void; f: Film; w: number; conn: Conn; st: Status; open: Open; play: (v: Video) => void; cmd: (c: Record<string, unknown>, done: string) => Promise<void>; font: number };
-type Sec = 'buoc' | 'anh' | 'duyet' | 'luong' | 'chat'; // 4.7.1: bỏ Gợi ý, gộp Ảnh + Video
+type Sec = 'buoc' | 'anh' | 'duyet' | 'luong' | 'chat' | 'loi'; // 4.8.4: Bước vào dòng gộp trong ô phim, thêm Lỗi đã lưu // 4.7.1: bỏ Gợi ý, gộp Ảnh + Video
 
 const nameFilm = (x: Film) => x.title || TITLES[x.id] || x.id;
 
@@ -608,34 +609,40 @@ function FilmCard({ n, chon, f, w, conn, st, open, play, cmd, font, onLuong, sec
   const doing = f.steps.find((x) => x.state === 'doing') ?? f.steps.find((x) => x.state === 'todo');
   const wait = f.gates.find((g) => g.state === 'cho');
   const last = (f.chat ?? []).slice(-1)[0];
+  const [moBuoc, setMoBuoc] = useState(false);
+  const soLoi = useLoi(f.id).length;
   const tabs: { id: Sec; t: string; n?: number; dot?: boolean }[] = [
     // 4.7.4: bỏ Luồng (anh không dùng nữa). 4.7.6: bỏ thẻ Chat, vuốt sang trái để mở chat Claude.
-    { id: 'buoc', t: 'Bước' },
+    // 4.8.4 anh: ô Bước trùng ý với ô phim: danh sách việc bung ra khi chạm dòng "đang làm gì" trong ô phim.
     { id: 'anh', t: 'Ảnh·Video' },
     { id: 'duyet', t: 'Duyệt', n: f.history?.length ?? 0 },
+    { id: 'loi', t: 'Lỗi đã lưu', n: soLoi },
   ];
+  const coi = sec === 'buoc' ? 'anh' : sec;
   const eta = f.eta && done < 10 ? `xong khoảng ${clock(f.eta.at)} (còn ${f.eta.min >= 60 ? `${Math.floor(f.eta.min / 60)} giờ ${f.eta.min % 60} phút` : `${f.eta.min} phút`})` : '';
   return (
     <View style={{ gap: 12 }}>
       {/* 4.8.1 anh: gói hết vào 1 ô (đang làm gì, render tới đâu, chờ card, giờ xong, 4 nút nhỏ) cho vừa 1 trang iPhone 15 Pro Max.
           Danh sách việc đầy đủ nằm ở thẻ Bước, khung hình đang render ở thẻ Ảnh·Video, Duyệt tự động trong Cài đặt. */}
-      <OPhim n={n} f={f} pick={chon} cmd={cmd} nameOf={(id) => { const x = st.films.find((y) => y.id === id); return x ? nameFilm(x) : id; }} />
+      <OPhim n={n} f={f} pick={chon} cmd={cmd} moBuoc={moBuoc} onBuoc={() => setMoBuoc((x) => !x)} nameOf={(id) => { const x = st.films.find((y) => y.id === id); return x ? nameFilm(x) : id; }} />
+      {moBuoc && <CacBuoc f={f} st={st} onPick={chon} />}
+      {moBuoc && !f.moi && !(f.ds?.list.length || f.ds?.ref) && <Steps f={f} />}
+      {moBuoc && !!f.bang?.rows.length && <BangCanh b={f.bang} />}
+      {/* 4.8.4 anh: đoạn phim đã render ra ngay trang chính, chạm để xem to, khoanh lỗi, gửi */}
+      <DoanHang film={f.id} conn={conn} w={w} />
       {wait && <GateBox f={f} g={wait} w={w} conn={conn} open={open} cmd={cmd} play={play} />}
       {!f.moi && <TuMoPhim film={f.id} tu={st.tu} cmd={cmd} />}
       <View style={[s.tabs, G.pill]}>
         {tabs.map((t) => (
-          <Press key={t.id} label={t.t} onPress={() => (tap(), t.id === 'luong' ? onLuong(f.id) : setSec(t.id))} style={[s.tab, sec === t.id && { backgroundColor: 'rgba(255,255,255,0.16)' }]}>
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontSize: 13.5, fontWeight: '700', color: sec === t.id ? C.text : C.grey }}>{t.t}{t.n ? <Text style={{ fontWeight: '500', color: C.dim }}>{` ${t.n}`}</Text> : null}</Text>
+          <Press key={t.id} label={t.t} onPress={() => (tap(), t.id === 'luong' ? onLuong(f.id) : setSec(t.id))} style={[s.tab, coi === t.id && { backgroundColor: 'rgba(255,255,255,0.16)' }]}>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontSize: 13.5, fontWeight: '700', color: coi === t.id ? C.text : C.grey }}>{t.t}{t.n ? <Text style={{ fontWeight: '500', color: C.dim }}>{` ${t.n}`}</Text> : null}</Text>
             {t.dot && <View style={s.badge} />}
           </Press>
         ))}
       </View>
-      {sec === 'buoc' && <CacBuoc f={f} st={st} onPick={chon} />}
-      {sec === 'buoc' && !f.moi && !(f.ds?.list.length || f.ds?.ref) && <Steps f={f} />}
-      {sec === 'buoc' && !!f.bang?.rows.length && <BangCanh b={f.bang} />}
-      {sec === 'buoc' && <HinhMoi f={f} w={w} conn={conn} open={open} />}
       {sec === 'duyet' && <History f={f} />}
-      {sec === 'anh' && (
+      {sec === 'loi' && <DanhSachLoi film={f.id} conn={conn} />}
+      {coi === 'anh' && (
         <View style={{ gap: 8 }}>
           {/* 4.8.1: khung "Đang sửa lại" (bản xong trước, đang sửa gì) dời vào đây, ô phim trên đầu đã ghi Đang sửa lại */}
           {!!f.sua && <SuaLai f={f} play={play} />}

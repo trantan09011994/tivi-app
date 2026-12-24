@@ -99,7 +99,7 @@ function Dem({ since }: { since: number }) {
 }
 
 /** Ô thông tin của phim đang xem: thay thẻ "Đã xong x bước", thẻ Đang chạy, khung Phim đang dừng và 4 nút to. */
-export function OPhim({ n, f, pick, cmd, nameOf }: { n?: Nhom; f: Film; pick: (id: string) => void; cmd: Cmd; nameOf: (id: string) => string }) {
+export function OPhim({ n, f, pick, cmd, nameOf, moBuoc, onBuoc }: { n?: Nhom; f: Film; pick: (id: string) => void; cmd: Cmd; nameOf: (id: string) => string; moBuoc?: boolean; onBuoc?: () => void }) {
   const r = f.run;
   const ds = (n?.films ?? [f]).map((x) => x.ds).find((d) => d && !d.ref && d.list.length) ?? null;
   const ok = ds ? ds.list.filter((x) => x.s === '✓').length : f.steps.filter((x) => x.state === 'done').length;
@@ -143,6 +143,10 @@ export function OPhim({ n, f, pick, cmd, nameOf }: { n?: Nhom; f: Film; pick: (i
       </View>
       {/* 4.8.4 anh: thẻ trên và ô Bước dưới trùng ý. Thẻ chỉ còn MỘT dòng nói phim đang làm gì hay đang chờ gì;
           danh sách việc xem ở ô Bước. Thứ tự: lệnh đang chạy > đang chờ gì > việc đang làm (✱) > việc kế. */}
+      {/* 4.8.4 anh: hai ô trùng ý gộp còn dòng này; chạm để bung danh sách việc ngay dưới ô phim */}
+      <Press label={moBuoc ? 'Thu danh sách việc' : 'Xem danh sách việc'} onPress={() => (tap(), onBuoc?.())}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 9, paddingVertical: 7, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.05)' }}>
+      <View style={{ flex: 1 }}>
       {(() => {
         const S = { fontSize: 13.5, lineHeight: 19, color: C.text } as const;
         if (j) return (
@@ -155,8 +159,11 @@ export function OPhim({ n, f, pick, cmd, nameOf }: { n?: Nhom; f: Film; pick: (i
         if (f.dk?.cho) return <Text style={{ ...S, color: AM }} numberOfLines={1}>{`Nhường máy cho ${nameOf(f.dk.cho)}`}</Text>;
         if (dang.length) return <Text style={S} numberOfLines={1}><Text style={{ color: AM, fontWeight: '800' }}>{'✱ '}</Text>{dang[0].t}</Text>;
         if (f.nhac?.cho || ke) return <Text style={S} numberOfLines={1}><Text style={{ color: C.grey }}>Việc kế: </Text>{f.nhac?.cho || ke?.t}</Text>;
-        return null;
+        return <Text style={{ ...S, color: C.grey }} numberOfLines={1}>{doneAll ? 'Đã xong các việc' : 'Danh sách việc'}</Text>;
       })()}
+      </View>
+      <Text style={{ fontSize: 12.5, color: C.grey, fontVariant: ['tabular-nums'] }}>{`${ok}/${all} việc ${moBuoc ? '⌄' : '›'}`}</Text>
+      </Press>
       {bad.length > 0 && <Text style={{ fontSize: 13, color: C.red }} numberOfLines={1}>{`Lỗi chưa sửa: ${bad.length} · ${bad[0].scene != null ? `cảnh ${bad[0].scene + 1}: ` : ''}${bad[0].text}`}</Text>}
       {f.claude?.s === 'tat' && <Text style={{ fontSize: 13, color: C.red }}>App Claude trên PC đang tắt, nhắc làm chưa tới được.</Text>}
       {!doneAll && !f.moi && <Nut f={f} cmd={cmd} />}
