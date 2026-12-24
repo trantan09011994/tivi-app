@@ -61,9 +61,10 @@ export const infoJs = (s: Site) => !s.play ? '' : `(function(){
   function V(){return [].slice.call(document.querySelectorAll('video'))}
   function lang(){if(!xem())return;V().forEach(function(v){v.muted=true;v.autoplay=false;if(!v.paused)v.pause()})}
   document.addEventListener('play',lang,true);document.addEventListener('playing',lang,true);
-  function ten(a){var g=a&&a.querySelector&&a.querySelector('img[alt]');return ((a&&(a.getAttribute('title')||a.getAttribute('aria-label')))||(g&&g.alt)||(a&&a.innerText)||'').replace(/\\s+/g,' ').trim().slice(0,140)}
+  function ten(a){var g=a&&a.querySelector&&a.querySelector('img[alt]');return ((a&&(a.getAttribute('title')||a.getAttribute('aria-label')))||(g&&g.alt)||(a&&a.innerText)||'').replace(/\\s+/g,' ').trim().replace(/^(Xem ngay|Chi tiết|Xem)\\s+/i,'').slice(0,140)}
   function phat(u,t){if(told===u.split('#')[0])return;told=u.split('#')[0];say({phim:u,title:t||''})}
-  document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a[href]');if(a&&re.test(a.href))phat(a.href,ten(a))},true);
+  // vừa bấm phim thì trang có thể tự đổi địa chỉ thêm (WeTV thêm tên tập): không phát lại lần hai
+  var bam=0;document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a[href]');if(a&&re.test(a.href)){bam=Date.now();phat(a.href,ten(a))}},true);
   var css=document.createElement('style');css.textContent='html.xti [data-xt=pl]{display:none!important}';
   function khung(){var b=PL&&document.querySelector(PL),v=null,s0=0;
     V().forEach(function(x){var r=x.getBoundingClientRect();if(r.width*r.height>s0){s0=r.width*r.height;v=x}});
@@ -72,7 +73,7 @@ export const infoJs = (s: Site) => !s.play ? '' : `(function(){
     return e}
   setInterval(function(){
     if(!css.isConnected)(document.head||document.documentElement).appendChild(css);
-    var h=location.href;if(h!==last){last=h;if(xem())phat(h,document.title);say({tai:h})}
+    var h=location.href;if(h!==last){var cung=h.indexOf(last.split(/[?#]/)[0]+'/')===0;last=h;if(xem()&&!cung&&Date.now()-bam>5000)phat(h,document.title);say({tai:h})}
     if(xem()){var k=khung();if(k&&k.getAttribute('data-xt')!=='pl'){[].forEach.call(document.querySelectorAll('[data-xt=pl]'),function(x){x.removeAttribute('data-xt')});k.setAttribute('data-xt','pl')}document.documentElement.classList.add('xti')}
     else document.documentElement.classList.remove('xti');
     lang();
