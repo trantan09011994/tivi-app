@@ -64,6 +64,7 @@ export type Film = {
   dk?: { dung: boolean; uu: boolean; cho: string; sat?: boolean }; // tạm dừng, ưu tiên, đang nhường phim nào
   nhac?: { cho: string; bam: number; toi: number }; // 4.6.3: việc kế phiên ghi, lúc bấm Nhắc làm, lúc lời nhắc tới phiên
   claude?: { s: 'lam' | 'cho' | 'nghi' | 'tat' | ''; last: number };
+  vga?: boolean; // 4.8.0: phim đang có Blender chạy (dùng card VGA)
 };
 export type Status = {
   v: number;
@@ -318,6 +319,7 @@ export type Prefs = {
   screen: 'live' | '1m' | 'off';
   chatUrl?: string; // 4.7.1: trang claude.ai mở lần cuối trong thẻ Chat
   chatFont?: number; // 4.7.6: cỡ chữ trang chat (%)
+  chatCo?: number; // 4.8.0: cỡ chữ trang chat (%); 0 hay chưa có = theo cỡ chữ của app (Cài đặt > Cỡ chữ)
   chatNhap?: 'app' | 'web'; // 4.7.9: ô nhập của trang claude.ai (mặc định, đủ tính năng) hay của app
   tab: 'phim' | 'chat'; // thẻ đang mở (nhớ lần trước; menu giữ biểu tượng "Claude" mở thẳng thẻ chat)
   seenVids?: string[]; // 4.7.1: video đã báo ở đầu app (phim xong, bản nháp sửa)

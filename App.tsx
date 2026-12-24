@@ -1,6 +1,5 @@
 import * as SplashScreen from 'expo-splash-screen';
 import { isVod } from './src/rec/ui';
-import { Tv360Tab } from './src/Tv360Tab';
 import { doDoc, isYt } from './src/yt';
 import { logError } from './src/errlog';
 import { StatusBar } from 'expo-status-bar';
@@ -530,7 +529,7 @@ function Root() {
             {/* 3.7: kênh trang đài (VL1-5…): đổi cỡ WebView từng khung hình thì trang dựng lại không kịp, nên WebView nhảy cỡ
                 đúng một lần ngay từ đầu, rồi trượt êm từ giữa khung cũ về chỗ mới (khung ngoài vẫn co giãn như kênh thường). */}
             <Animated.View style={x.web && fly && !split ? { height: boxH, transform: [{ translateY: flyV.interpolate({ inputRange: [0, 1], outputRange: [(fly.h - boxH) / 2, 0] }) }] } : { height: split ? V : hFrame, overflow: 'hidden' }}>
-              <Player wake={wake} e={x} wide={big} tall={upFull} insets={insets} title={i === main ? cur?.title : undefined} focus={i === main} aim={dual && i === aimI} dual={dual} onStep={(d) => step(i, d)} onSources={sources} onFull={full} onRec={recAt[i]} />
+              <Player wake={wake} e={x} wide={big} tall={upFull} insets={insets} title={i === main ? cur?.title : undefined} focus={i === main} aim={dual && i === aimI} dual={dual} onStep={(d) => step(i, d)} onSources={sources} onFull={full} onRec={recAt[i]} onExit={i === main ? () => void e.tune(tvLast.current ?? byId('vtv1')!) : undefined} />
             </Animated.View>
             {split && (i === main || dual) && <FrameRow ch={x.ch} title={name(x.ch)} sound={i === main && !x.muted} aim={dual && i === aimI} onAim={() => setAim(i)} onSound={() => (i === main ? (x.toggleMute(), E.forEach((y) => y.nudge())) : focus(i))} onRec={recAt[i]} onFull={() => rowFull(i)} onClose={() => shut(i)} />}
           </Animated.View>
@@ -552,9 +551,9 @@ function Root() {
         <Tabs tab={tab} setTab={setTab} W={P} onGear={gearOn} onApps={appsOn} />
         <Pages tab={tab} W={P}>
           <Grid W={P} bottom={insets.bottom} active={E[aimI].ch} other={dual ? E[1 - aimI].ch : undefined} show={!big && !gear && tab === 0} onAir={onAir} pick={pick} hold={hold} />
-          <Tv360Tab show={!big && !gear && tab === 1} bottom={insets.bottom} onPlay={playYt} onNoise={onNoise} onShow={show360} />
-          <Plus W={P} bottom={insets.bottom} show={!big && !gear && tab === 2} onPlay={play} onAcct={acctOn} />
-          <Schedule epg={epg} load={loadDay} active={e.ch} now={now} bottom={insets.bottom} show={!big && !gear && tab === 3} onRec={recRow} onReplay={replayRow} />
+          {/* 4.8.0 anh: bỏ hẳn thẻ TV360 (nhiều phim TV360 khóa trên web iPhone). Kênh tivi lấy nguồn TV360 và đăng nhập TV360 trong Cài đặt vẫn giữ. */}
+          <Plus W={P} bottom={insets.bottom} show={!big && !gear && tab === 1} onPlay={play} onAcct={acctOn} />
+          <Schedule epg={epg} load={loadDay} active={e.ch} now={now} bottom={insets.bottom} show={!big && !gear && tab === 2} onRec={recRow} onReplay={replayRow} />
         </Pages>
         <Settings open={gear} close={gearOff} W={P} bottom={insets.bottom} onView={onView} onVtv={onVtv} toAcct={toAcct} />
         <VtvgoKeep />

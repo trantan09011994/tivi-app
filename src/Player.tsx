@@ -21,9 +21,9 @@ import { ua } from './ua';
 export const BTN_DARK = 0.4;
 export const ZOOM = { scanMs: 1500, inMs: 10000, outMs: 5000, gapMs: 60000 };
 
-type Props = { e: ReturnType<typeof useEngine>; wide: boolean; tall?: boolean; insets: EdgeInsets; title?: string; onStep: (d: number) => void; onSources: () => void; onFull: () => void; onRec: () => void; focus: boolean; aim?: boolean; dual: boolean; wake?: number };
+type Props = { e: ReturnType<typeof useEngine>; wide: boolean; tall?: boolean; insets: EdgeInsets; title?: string; onStep: (d: number) => void; onSources: () => void; onFull: () => void; onRec: () => void; focus: boolean; aim?: boolean; dual: boolean; wake?: number; onExit?: () => void };
 
-export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull, onRec, focus, aim, dual, wake = 0 }: Props) {
+export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull, onRec, focus, aim, dual, wake = 0, onExit }: Props) {
   const glass = useGlass();
   // 3.4: 4 nút trong khung và nút Nguồn cùng một kiểu: nền đen trong suốt, viền mảnh, hình trắng.
   const sq = st.sq;
@@ -317,7 +317,7 @@ export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull
 
       {yt ? (
         // 4.7.4: YouTube và trang phim dùng lớp nút riêng của app, cùng kiểu kênh tivi (MediaCtl.tsx).
-        <MediaCtl e={e} wide={wide} tall={!!tall} insets={insets} onFull={onFull} focus={focus} still={still} />
+        <MediaCtl e={e} wide={wide} tall={!!tall} insets={insets} onFull={onFull} focus={focus} still={still} onExit={onExit} />
       ) : touch ? (
         // Trang đài đang cần chạm trực tiếp (hỏi tuổi, chưa vào khung phát, quảng cáo phải tự bấm Bỏ qua):
         // vẫn đúng các nút như kênh thường, cùng chỗ cùng kiểu, chỉ bỏ lớp tối và hai mũi tên giữa để không che nút của trang.

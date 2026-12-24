@@ -113,13 +113,13 @@ export const FRAME_JS = `(function(){
   function hoi(){if(!box||Date.now()-cham>6000)return false;return DLG().some(function(x){
     if(pre.indexOf(x)>=0||box.contains(x)||x.contains(box))return false;var r=x.getBoundingClientRect();if(r.width<innerWidth*.5||r.height<80)return false;var fx=false;for(var y=x;y&&y!==document.documentElement;y=y.parentElement)if(getComputedStyle(y).position==='fixed')fx=true;return fx&&/VIP|mua gói|đăng ký gói|đăng nhập/i.test(x.innerText||x.textContent||'')&&(auto=x)})}
   // 4.7.4: nút riêng của app (Player.tsx): dừng/phát, tua, âm thanh (audioTracks của Safari), phụ đề (textTracks), tốc độ.
-  var goc=false,ctk=0,NUT=[];
+  var goc=false,ctk=0,NUT=[],khoa='',kt=0;
   // 4.7.6: nút của trang hiện trên hình (Bỏ qua giới thiệu, Tập tiếp theo, Bỏ qua quảng cáo khi được bấm…): lớp nút của app
   // che mất nên không bấm được. Báo tên lên app; app vẽ lại thành nút riêng, bấm thì bấm hộ đúng nút của trang.
   var NRE=/^(Bỏ qua( giới thiệu| quảng cáo| intro| tóm tắt)?|Tập (tiếp|kế)( theo)?|Xem tập (tiếp|kế)( theo)?|Xem tiếp|Phát tiếp|Skip( Intro| Ad| Recap)?|Next( Episode)?)\\s*[›>»]?$/i;
   function nut(){var o=[],seen=[];[].forEach.call(document.querySelectorAll('button,a,[role=button],div,span'),function(x){if(o.length>=3)return;var c=x.textContent||'';if(!c||c.length>60)return;var t=c.replace(/\\s+/g,' ').trim();if(!t||t.length>28||!NRE.test(t))return;
-    if(x.disabled||x.getAttribute('aria-disabled')==='true')return;var r=x.getBoundingClientRect();if(r.width<8||r.height<8)return;var s=getComputedStyle(x);if(s.display==='none'||(s.visibility==='hidden'&&x.getAttribute('data-xs')!=='no'&&!x.closest('[data-xs=no]')))return;
-    for(var i=0;i<seen.length;i++)if(seen[i].contains(x)||x.contains(seen[i]))return;seen.push(x);o.push(x)});NUT=o;return o.map(function(x){return (x.innerText||'').replace(/\\s+/g,' ').trim()})}
+    if(x.disabled||x.getAttribute('aria-disabled')==='true'||x.closest('[data-xr]'))return;var r=x.getBoundingClientRect();if(r.width<8||r.height<8)return;var s=getComputedStyle(x);if(s.display==='none'||(s.visibility==='hidden'&&x.getAttribute('data-xs')!=='no'&&!x.closest('[data-xs=no]')))return;
+    for(var i=0;i<seen.length;i++)if(seen[i].contains(x)||x.contains(seen[i]))return;seen.push(x);o.push(x)});NUT=o;return o.map(function(x){return (x.innerText||x.textContent||'').replace(/\\s+/g,' ').trim()})}
   function bam(x){try{['pointerdown','mousedown','pointerup','mouseup'].forEach(function(n){x.dispatchEvent(new (n[0]==='p'&&window.PointerEvent?PointerEvent:MouseEvent)(n,{bubbles:true,cancelable:true,view:window}))});x.click()}catch(e){}}
   // 4.7.7: tập trước / tập sau như app TV360: tìm trong chính trang liên kết của tập số ±1 cùng phim (…-tap-N…).
   function tap(d){var p=location.pathname,m=/^(.*)-tap-(\\d+)/.exec(p),base=m?m[1]:p.replace(/-[a-z0-9]{2,5}$/,''),n=(m?+m[2]:1)+d;if(n<1||base===p)return null;var re=new RegExp('-tap-'+n+'(\\\\b|-|$)'),o=null;
@@ -157,10 +157,13 @@ export const FRAME_JS = `(function(){
     if(box&&box===w360&&v&&!v.hasAttribute('data-xs-v'))v.setAttribute('data-xs-v','');
     // 4.7.8: nút tròn nhỏ của TV360 nổi trên hình (nút › ở góc dưới): app đã có nút riêng nên ẩn đi
     if(box&&box===w360)[].forEach.call(box.querySelectorAll('button,a,div,span'),function(x){if(x.hasAttribute('data-xs')||x.querySelector('video'))return;var r=x.getBoundingClientRect();if(r.width<20||r.width>80||Math.abs(r.width-r.height)>6)return;
-      var c=getComputedStyle(x);if((parseFloat(c.borderTopLeftRadius)||0)<r.width*0.4||!/absolute|fixed/.test(c.position))return;if((x.textContent||'').replace(/\\s+/g,'').length>2)return;x.setAttribute('data-xs','no')});
+      var c=getComputedStyle(x);if((parseFloat(c.borderTopLeftRadius)||0)<r.width*0.4||!/absolute|fixed/.test(c.position))return;if((x.textContent||'').replace(/\\s+/g,'').length>2)return;x.setAttribute('data-xs','no');x.setAttribute('data-xr','1')});
     if(!box&&!list&&v&&v.readyState>=2)open(v);else if(box)hide(box);
     if(box&&!told){told=true;say('cinema');say('tx:co')}
     if(!told&&!tell&&!list&&(Date.now()-since>12000||(Date.now()-since>1500&&/(^|\\.)tv360\\.vn$/.test(location.hostname)&&/Vui lòng đăng nhập/.test((document.body||{}).innerText||'')))){tell=true;say('tx:khong')}
+    // 4.8.0: phim có khóa bản quyền mà TV360 không cho xem trên web iPhone: trang hiện bảng "Nội dung chưa hỗ trợ xem trên nền tảng/phiên bản này"
+    // (bảng nằm ngoài khung phát nên bị ẩn, bấm phát như không có tác dụng). Đọc chữ trong trang (bỏ qua script) rồi báo app hiện câu báo rõ.
+    if(khoa!==location.href&&++kt%2===0&&/(^|\\.)tv360\\.vn$/.test(location.hostname)&&document.body){var tw=document.createTreeWalker(document.body,4,null),nd;while((nd=tw.nextNode())){var pe=nd.parentElement;if(pe&&/^(SCRIPT|STYLE|NOSCRIPT)$/.test(pe.tagName))continue;if(/chưa hỗ trợ xem trên nền tảng/i.test(nd.nodeValue||'')){khoa=location.href;say('tx:khoa');break}}}
     if(box&&v&&v.paused&&!v.currentTime&&!v.__xtGo){v.__xtGo=1;v.play().catch(function(){})}
     if(v&&v.videoHeight){var h=v.videoWidth>v.videoHeight?Math.max(v.videoHeight,Math.round(v.videoWidth*9/16)):v.videoWidth;if(h!==rez||++nhac%10===0){rez=h;say('res:'+h)}}
     var m=document.querySelector('meta[property="og:title"]'),t=((m&&m.content)||document.title||'').trim(),tp=/-tap-(\\d+)\\b/.exec(location.pathname);if(t&&tp&&!/Tập \\d/i.test(t))t=t.slice(0,120)+' - Tập '+tp[1];if(t&&t!==ten){ten=t;say('ytten:'+t.slice(0,140))}

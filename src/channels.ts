@@ -48,7 +48,7 @@ const DAI: Record<string, string> = {
   '236': 'https://tructuyen.baoquangtri.vn:5443/LiveApp/streams/20VcR6dL2B9Krwob13486956694488871.m3u8', // Quảng Trị
 };
 // Đài tỉnh phát 1080p (đo 20/12/2026; Cần Thơ 3 đo 23/12/2026): ô kênh có nhãn "1080p" nhỏ ở góc phải trên.
-const FHD = new Set([...Object.keys(DAI).map((k) => `dp${k}`), 'dp243', 'ct2', 'ct3', 'dnrt2', 'dp221', 'dp185']);
+const FHD = new Set([...Object.keys(DAI).map((k) => `dp${k}`), 'dp243', 'ct2', 'ct3', 'dnrt2', 'dp221', 'dp185', 'thdt2']); // 4.8.0: Đồng Tháp 2 (Miền Tây 2) phát 1080p từ TV360
 export const is1080 = (c: { id: string }) => FHD.has(c.id);
 const P = (area: Area, list: string): Channel[] =>
   list.trim().split('\n').map((l) => {

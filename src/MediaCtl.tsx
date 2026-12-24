@@ -21,7 +21,7 @@ const mmss = (t: number) => {
 };
 type Sheet = 'au' | 'cc' | 'rate' | 'menu' | null;
 
-export function MediaCtl({ e, wide, tall = false, insets, onFull, focus, still }: { e: ReturnType<typeof useEngine>; wide: boolean; tall?: boolean; insets: EdgeInsets; onFull: () => void; focus: boolean; still: boolean }) {
+export function MediaCtl({ e, wide, tall = false, insets, onFull, focus, still, onExit }: { e: ReturnType<typeof useEngine>; wide: boolean; tall?: boolean; insets: EdgeInsets; onFull: () => void; focus: boolean; still: boolean; onExit?: () => void }) {
   const key = e.web;
   const c = useCtl(key);
   const name = useYtTitle(e.ch);
@@ -61,10 +61,16 @@ export function MediaCtl({ e, wide, tall = false, insets, onFull, focus, still }
       <Text style={st.pillT}>Thoát</Text>
     </Press>
   );
+  // 4.8.0 anh: phim (TV360…): thoát là nút ✕ nhỏ ở góc trên bên trái khung phát, luôn hiện khi cầm dọc (thay nút "✕ Thoát" dưới khung).
+  const xBtn = site && onExit && !wide && !tall && (
+    <Press label="Thoát phim, về kênh tivi" onPress={() => onExit()} style={[st.x, { zIndex: 10 }]}>
+      <Icon name="close" size={15} />
+    </Press>
+  );
   // 4.7.6: nút của trang đang hiện trên hình (Bỏ qua giới thiệu, Tập tiếp theo…): luôn hiện ở góc dưới bên phải, bấm là bấm hộ nút đó.
-  const nuts = !c?.goc && !still && Date.now() - (c?.at ?? 0) < 4000 && (c?.nut ?? []).length > 0 && (
+  const nuts = !c?.goc && !still && Date.now() - (c?.at ?? 0) < 4000 && (c?.nut ?? []).some((t) => t.replace(/[\s›>»]/g, '')) && (
     <View pointerEvents="box-none" style={{ position: 'absolute', zIndex: 8, right: side, bottom: ui ? low + 96 : low + 10, alignItems: 'flex-end', gap: 8 }}>
-      {c!.nut!.map((t, i) => (
+      {c!.nut!.map((t, i) => !t.replace(/[\s›>»]/g, '') ? null : (
         <Press key={`${i}${t}`} label={t} onPress={act(() => run('nut', i))} style={[st.pill, st.nut]}>
           <Text style={st.pillT}>{`${t.replace(/\s*[›>»]$/, '')} ›`}</Text>
         </Press>
@@ -82,11 +88,12 @@ export function MediaCtl({ e, wide, tall = false, insets, onFull, focus, still }
         </View>
         {wide && !tall && <View style={{ position: 'absolute', right: 16, top: Math.max(insets.top, 12) }}>{full}</View>}
         {exit}
+        {xBtn}
       </View>
     );
   // Trang đang hiện danh sách tập, bảng đăng nhập hay báo lỗi (không có video đang chạy): nhường chạm cho trang.
   if (!e.cinema || !c || Date.now() - c.at > 4000 || !(c.d > 0 || c.p))
-    return tall ? <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { zIndex: 6 }]}>{exit}</View> : wide ? <View style={{ position: 'absolute', zIndex: 6, right: 16, top: Math.max(insets.top, 12) }}>{full}</View> : null;
+    return tall ? <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { zIndex: 6 }]}>{exit}</View> : wide ? <View style={{ position: 'absolute', zIndex: 6, right: 16, top: Math.max(insets.top, 12) }}>{full}</View> : xBtn ? <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { zIndex: 6 }]}>{xBtn}</View> : null;
   const au = (c?.au ?? []).length > 1;
   const cc = (c?.sub ?? []).length > 0;
   return (
@@ -95,7 +102,7 @@ export function MediaCtl({ e, wide, tall = false, insets, onFull, focus, still }
       <Animated.View pointerEvents={ui ? 'box-none' : 'none'} style={[StyleSheet.absoluteFill, { opacity: fade }]}>
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.42)' }]} />
         <View pointerEvents="box-none" style={[st.row, { paddingHorizontal: side, paddingTop: wide ? Math.max(insets.top, 12) : 8 }]}>
-          <View style={{ flex: 1 }} pointerEvents="none">
+          <View style={{ flex: 1, paddingLeft: xBtn ? 34 : 0 }} pointerEvents="none">
             <Text style={{ fontSize: wide ? 18 : 15, fontWeight: '800' }} numberOfLines={1}>{name}</Text>
           </View>
           {/* 4.7.7: kiểu app TV360: ⋮ mở bảng Cài đặt (chất lượng/tốc độ/phụ đề/âm thanh/chạm trang) */}
@@ -116,6 +123,7 @@ export function MediaCtl({ e, wide, tall = false, insets, onFull, focus, still }
         </View>
       </Animated.View>
       {exit}
+      {xBtn}
       {nuts}
       {sheet === 'menu' && (
         <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { zIndex: 9 }]}>
@@ -261,6 +269,7 @@ const st = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   mid: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 44 },
   ghost: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center' },
+  x: { position: 'absolute', left: 8, top: 8, width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.45)', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.18)' },
   round: { width: 50, height: 50, borderRadius: 25, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
   sq: { width: 42, height: 42, borderRadius: 13, backgroundColor: DARK, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' },
   nut: { height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.72)', borderColor: 'rgba(255,255,255,0.5)', borderWidth: 1 },

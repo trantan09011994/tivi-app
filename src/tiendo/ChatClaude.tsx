@@ -11,7 +11,7 @@ import { C } from '../apps/kit';
 import { keepCookies } from '../cookiekeep';
 import { Press, tap } from '../ui';
 import { getPrefs, setPrefs } from './api';
-import { Text } from './fs';
+import { basePx, Text } from './fs';
 import { ua } from '../ua';
 
 // 4.7.1: thẻ Chat = trang chat thật của claude.ai (dự án "3D MỚI Làm Phim"), anh nhắn và nhận đúng trong cuộc chat đó.
@@ -111,7 +111,10 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
   const { width: W } = useWindowDimensions();
   const [ready, setReady] = useState(false);
   const [key, setKey] = useState(0);
-  const [co, setCo] = useState(() => getPrefs().chatFont ?? 100);
+  // 4.8.0 anh: chữ mặc định to bằng chữ của app (Cài đặt > Cỡ chữ của Tiến độ phim): cỡ chính 16 = 112 % trang claude.ai.
+  const coApp = Math.round(Math.min(170, Math.max(90, basePx(getPrefs()) * 7)));
+  const [coChon, setCoChon] = useState(() => getPrefs().chatCo ?? 0);
+  const co = coChon || coApp;
   const web = useRef<WebView<object>>(null);
   const start = useRef(login ? LOGIN : getPrefs().chatUrl || HOME).current;
   // đặt lại cookie đã giữ trước khi mở trang, để khỏi phải đăng nhập lại
@@ -202,7 +205,7 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
       else setLoi(m.loi === 'anh' ? 'Trang chưa nhận ảnh. Thử lại, hoặc dùng ô nhập của trang (nút Aa).' : 'Không gửi được. Chữ vẫn còn, thử lại hoặc dùng ô nhập của trang (nút Aa).');
     }
   };
-  const doiCo = (n: number) => (setCo(n), setPrefs({ chatFont: n }), web.current?.injectJavaScript(coJs(n)));
+  const doiCo = (n: number) => (setCoChon(n), setPrefs({ chatCo: n }), web.current?.injectJavaScript(coJs(n || coApp)));
   const page = ready ? (
     <WebView
       ref={web}
@@ -299,25 +302,23 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
           </View>
         </View>
       )}
-      {/* Hàng giờ/pin: nút Aa nằm ở khoảng trống giữa giờ và đảo động. */}
+      {/* 4.8.0 anh: nút Aa đè lên giờ: dời ra góc trái hàng giờ/pin, trước giờ. */}
       <MenuView
         themeVariant="dark"
         onPressAction={({ nativeEvent: n }) => (n.event === 'lai' ? setKey((k) => k + 1) : n.event === 'nhap' ? doiNhap(nhap === 'app' ? 'web' : 'app') : doiCo(Number(n.event)))}
         actions={[
           { id: 'nhap', title: 'Ô nhập của app', subtitle: 'Tắt thì dùng ô nhập của trang claude.ai', state: (nhap === 'app' ? 'on' : undefined) as 'on' | undefined },
-          ...CO.map((n) => ({ id: String(n), title: n === 100 ? 'Chữ vừa' : n < 100 ? 'Chữ nhỏ' : n === 112 ? 'Chữ lớn' : n === 125 ? 'Chữ lớn hơn' : 'Chữ rất lớn', state: (co === n ? 'on' : undefined) as 'on' | undefined })),
+          { id: '0', title: 'Chữ theo app', subtitle: 'To bằng chữ của Tiến độ phim (Cài đặt > Cỡ chữ)', state: (!coChon ? 'on' : undefined) as 'on' | undefined },
+          ...CO.map((n) => ({ id: String(n), title: n === 100 ? 'Chữ vừa' : n < 100 ? 'Chữ nhỏ' : n === 112 ? 'Chữ lớn' : n === 125 ? 'Chữ lớn hơn' : 'Chữ rất lớn', state: (coChon === n ? 'on' : undefined) as 'on' | undefined })),
           { id: 'lai', title: 'Tải lại trang', image: 'arrow.clockwise' },
         ]}
-        style={{ position: 'absolute', left: Math.round(W / 2) - 112, top: Math.max(0, insets.top / 2 - 16) }}>
+        style={{ position: 'absolute', left: 6, top: Math.max(0, insets.top / 2 - 15) }}>
         <View accessibilityLabel="Cỡ chữ và tải lại trang chat" style={ct.aa}>
           <Text style={{ color: C.text, fontSize: 13, fontWeight: '800' }}>Aa</Text>
         </View>
       </MenuView>
-      {/* Mép trái: vuốt sang phải để về; tay nắm "›" chạm cũng về (khi vuốt không ăn). */}
-      <View style={{ position: 'absolute', left: 0, top: insets.top + 56, bottom: 120, width: 16 }} {...pan.panHandlers} />
-      <Press label="Về Tiến độ phim" onPress={() => (tap(), close())} style={ct.nam}>
-        <Text style={{ color: C.text, fontSize: 15, fontWeight: '800' }}>›</Text>
-      </Press>
+      {/* 4.8.0 anh: bỏ tay nắm "›": chỉ vuốt sang phải từ mép trái là về Tiến độ phim (dải vuốt rộng hơn cho dễ ăn). */}
+      <View style={{ position: 'absolute', left: 0, top: insets.top + 56, bottom: 110, width: 22 }} {...pan.panHandlers} />
     </Animated.View>
   );
 });
@@ -333,6 +334,5 @@ const ct = StyleSheet.create({
   anh: { width: 64, height: 64, borderRadius: 12, backgroundColor: '#222' },
   boAnh: { position: 'absolute', top: -4, right: -4, width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.8)' },
   loi: { color: '#ffb340', fontSize: 13, paddingHorizontal: 6, paddingBottom: 6 },
-  aa: { width: 36, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)' },
-  nam: { position: 'absolute', left: 0, top: '46%', width: 18, height: 56, borderTopRightRadius: 10, borderBottomRightRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)' },
+  aa: { width: 34, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)' },
 });

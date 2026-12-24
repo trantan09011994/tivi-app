@@ -244,8 +244,10 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   // 4.4.9: anh bỏ phần chat; ngăn này chỉ còn xem trước ảnh, video và duyệt cảnh.
   // thứ tự cố định theo lúc bắt đầu (PC xếp theo lần sửa cuối, để vậy thì trang tiêu đề nhảy chỗ khi đang kéo)
   const all = [...(st?.films ?? [])].sort((a, b) => b.started - a.started || a.id.localeCompare(b.id));
-  // 4.6.2: phim đã cất không hiện trên tiêu đề nữa; nếu phim đó được làm lại (chưa đủ 10 bước) thì tự hiện lại
-  const isCat = (x: Film) => prefs.cat.includes(x.id) && x.steps.every((y) => y.state === 'done');
+  // 4.6.2: phim đã cất không hiện trên tiêu đề nữa.
+  // 4.8.0 anh: cất được cả phim đang làm (nút Cất ở mỗi dòng dự án). Cất chỉ là ẩn trong app: việc trên PC vẫn chạy, file vẫn còn.
+  // Phim đã cất mà cần duyệt hay đang chạy VGA thì mục Đã cất ghi một dòng nhỏ, không tự nhảy lại danh sách.
+  const isCat = (x: Film) => prefs.cat.includes(x.id);
   const films = all.filter((x) => !isCat(x));
   const xongs = all.filter(isCat);
   const f = all.find((x) => x.id === filmId && (!isCat(x) || xemId === x.id)) ?? films.find((x) => x.gates.some((g) => g.state === 'cho')) ?? films.find((x) => x.run && !x.run.idle && x.steps.some((y) => y.state !== 'done')) ?? films.find((x) => x.steps.some((y) => y.state !== 'done')) ?? films[0];
@@ -263,6 +265,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   const cat = (id: string) => {
     thud();
     setPrefs({ cat: [...getPrefs().cat.filter((x) => x !== id), id].slice(-100) });
+    if (id !== f?.id) return; // cất phim khác trong danh sách: phim đang xem giữ nguyên
     setXemId(null);
     setFilmId(null);
     setSec('buoc');
@@ -370,13 +373,13 @@ export function TienDo({ onBack }: { onBack: () => void }) {
               </View>
             )}
             {f && !xemCat && f.steps.every((x) => x.state === 'done') && (
-              <Press label="Cất phim vào mục Phim đã xong" onPress={() => cat(f.id)} style={[s.cat, { backgroundColor: C.accent, flex: undefined }]}>
-                <Text style={[s.catT, { color: '#000' }]}>✓ Cất vào mục Phim đã xong</Text>
+              <Press label="Cất phim vào mục Đã cất" onPress={() => cat(f.id)} style={[s.cat, { backgroundColor: C.accent, flex: undefined }]}>
+                <Text style={[s.catT, { color: '#000' }]}>✓ Cất vào mục Đã cất</Text>
               </Press>
             )}
             {!!err && <Text style={[s.meta, { color: C.red }]}>{err}</Text>}
             {!!sent && <Text style={[s.meta, { color: C.accent }]}>{`✓ ${sent}`}</Text>}
-            {f && !xemCat && films.length > 1 && <DuAnList films={films} cur={f.id} pick={(id) => (tap(), setFilmId(id), setSec('buoc'))} />}
+            {f && !xemCat && films.length > 0 && <DuAnList films={films} cur={f.id} pick={(id) => (tap(), setFilmId(id), setSec('buoc'))} cat={cat} />}
             {f ? (
               <FilmCard key={f.id} f={f} w={w} conn={conn} st={st} open={(list, i) => setGal({ list, i })} play={setVid} cmd={cmd} font={px} onLuong={setLuong} sec={sec} setSec={setSec} onPick={setNewFilm} />
             ) : (
@@ -390,15 +393,24 @@ export function TienDo({ onBack }: { onBack: () => void }) {
             )}
             {xongs.length > 0 && !xemCat && (
               <View style={[s.card, G.card, { paddingVertical: 2 }]}>
-                <Press label={`Phim đã xong, ${xongs.length} phim`} onPress={() => (tap(), setMoXong(!moXong))} style={s.xrow}>
-                  <Text style={[s.b, { flex: 1 }]}>{`Phim đã xong (${xongs.length})`}</Text>
+                <Press label={`Đã cất, ${xongs.length} phim`} onPress={() => (tap(), setMoXong(!moXong))} style={s.xrow}>
+                  <Text style={[s.b, { flex: 1 }]}>{`Đã cất (${xongs.length})`}</Text>
+                  {(() => {
+                    const d = xongs.filter((x) => x.gates.some((g) => g.state === 'cho')).length, v = xongs.filter((x) => x.vga).length;
+                    const t = [d && `${d} chờ duyệt`, v && `${v} chạy VGA`].filter(Boolean).join(' · ');
+                    return t ? <Text style={{ fontSize: 12.5, color: AM, marginRight: 6 }}>{t}</Text> : null;
+                  })()}
                   <Text style={{ fontSize: 15, color: C.grey }}>{moXong ? '⌃' : '⌄'}</Text>
                 </Press>
                 {moXong && xongs.map((x) => (
                   <Press key={x.id} label={`Xem lại phim ${nameFilm(x)}`} onPress={() => (tap(), setXemId(x.id), setFilmId(x.id), setSec('anh'))} style={[s.xrow, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line }]}>
                     <View style={{ flex: 1 }}>
                       <Text style={{ color: C.text, fontSize: 15, fontWeight: '600' }} numberOfLines={1}>{nameFilm(x)}</Text>
-                      <Text style={s.meta}>{`${x.videos?.length ?? 0} video · xong ${ago(x.updated)}`}</Text>
+                      {x.gates.some((g) => g.state === 'cho') || x.vga ? (
+                        <Text style={[s.meta, { color: AM }]}>{x.gates.some((g) => g.state === 'cho') ? 'Đang chờ bạn duyệt' : 'Đang chạy VGA'}</Text>
+                      ) : (
+                        <Text style={s.meta}>{x.steps.every((y) => y.state === 'done') ? `${x.videos?.length ?? 0} video · xong ${ago(x.updated)}` : `Đang làm dở · cất lúc trước, sửa lần cuối ${ago(x.updated)}`}</Text>
+                      )}
                     </View>
                     <Text style={{ fontSize: 15, color: C.grey }}>›</Text>
                   </Press>
@@ -452,13 +464,8 @@ export function TienDo({ onBack }: { onBack: () => void }) {
         }}
       />
       {/* 4.7.6: Chat không còn là thẻ: vuốt sang trái từ mép phải (hay chạm tay nắm "‹") là trang Claude trượt vào. */}
-      {!chat && <View style={{ position: 'absolute', right: 0, top: '18%', bottom: '18%', width: 22, zIndex: 50 }} {...moChat.panHandlers} />}
-      {/* 4.7.9 anh: tay nắm nhỏ, gọn: một vạch mảnh sát mép phải (vùng chạm vẫn rộng) */}
-      {!chat && (
-        <Press label="Mở chat Claude" onPress={() => (tap(), setChatOn(true), setChat(true))} style={s.namChat}>
-          <View style={{ width: 4, height: 34, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.45)' }} />
-        </Press>
-      )}
+      {/* 4.8.0 anh: bỏ tay nắm: chỉ vuốt sang trái từ mép phải là qua chat, vuốt sang phải là về. */}
+      {!chat && <View accessibilityLabel="Vuốt sang trái để mở chat Claude" accessibilityActions={[{ name: 'activate', label: 'Mở chat Claude' }]} onAccessibilityAction={() => (setChatOn(true), setChat(true))} style={{ position: 'absolute', right: 0, top: '12%', bottom: '12%', width: 24, zIndex: 50 }} {...moChat.panHandlers} />}
       {(chatOn || chat) && <ChatClaude pos={chatX} open={chat} close={dongChat} />}
       {luong && conn && (() => {
         const lf = (st?.films ?? []).find((x) => x.id === luong);
@@ -678,11 +685,14 @@ function trangThai(x: Film, films: Film[]) {
   const st = x.steps.find((y) => y.state === 'doing') ?? x.steps.find((y) => y.state === 'todo');
   return { t: st ? `${st.state === 'doing' ? 'Đang' : 'Tiếp theo'}: ${st.name}` : '', col: C.grey };
 }
-function DuAnList({ films, cur, pick }: { films: Film[]; cur: string; pick: (id: string) => void }) {
+// 4.8.0 anh: xếp theo việc quan trọng: đang chạy VGA (nổi bật) > chờ duyệt > đang làm việc nhẹ > đứng yên.
+const hang = (x: Film) => (x.vga ? 0 : x.gates.some((g) => g.state === 'cho') ? 1 : x.run && !x.run.idle ? 2 : 3);
+function DuAnList({ films, cur, pick, cat }: { films: Film[]; cur: string; pick: (id: string) => void; cat: (id: string) => void }) {
+  const ds0 = [...films].sort((a, b) => hang(a) - hang(b) || b.updated - a.updated);
   return (
     <View style={[s.card, G.card, { paddingVertical: 4, gap: 0 }]}>
       <Text style={[s.meta, { paddingTop: 6, paddingBottom: 2 }]}>{`Dự án đang có (${films.length})`}</Text>
-      {films.map((x, i) => {
+      {ds0.map((x, i) => {
         const tt = trangThai(x, films);
         const ds = x.ds?.ref ? films.find((y) => y.id === x.ds!.ref)?.ds ?? null : x.ds ?? null;
         const ok = ds ? ds.list.filter((y) => y.s === '✓').length : x.steps.filter((y) => y.state === 'done').length;
@@ -690,10 +700,16 @@ function DuAnList({ films, cur, pick }: { films: Film[]; cur: string; pick: (id:
         return (
           <Press key={x.id} label={`Mở dự án ${nameFilm(x)}`} onPress={() => pick(x.id)} style={[s.xrow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line }, x.id === cur && { backgroundColor: 'rgba(255,255,255,0.06)', marginHorizontal: -8, paddingHorizontal: 8, borderRadius: 10 }]}>
             <View style={{ flex: 1, gap: 1 }}>
-              <Text style={{ color: C.text, fontSize: 15, fontWeight: '700' }} numberOfLines={1}>{nameFilm(x)}</Text>
-              <Text style={{ color: tt.col, fontSize: 13 }} numberOfLines={2}>{tt.t}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                {x.vga && <View style={s.vga}><Text style={{ color: '#000', fontSize: 11, fontWeight: '900' }}>VGA</Text></View>}
+                <Text style={{ flex: 1, color: C.text, fontSize: 15, fontWeight: x.vga ? '900' : '700' }} numberOfLines={1}>{nameFilm(x)}</Text>
+              </View>
+              <Text style={{ color: x.vga ? C.accent : tt.col, fontSize: 13 }} numberOfLines={2}>{x.vga ? `Đang chạy VGA · ${tt.t}` : tt.t}</Text>
             </View>
             <Text style={{ fontSize: 13, color: C.grey, fontVariant: ['tabular-nums'] }}>{`${ok}/${n}`}</Text>
+            <Press label={`Cất dự án ${nameFilm(x)}`} onPress={() => cat(x.id)} style={s.catNho}>
+              <Text style={{ color: C.grey, fontSize: 12.5, fontWeight: '700' }}>Cất</Text>
+            </Press>
           </Press>
         );
       })}
@@ -1396,7 +1412,6 @@ function VideoInner({ v, conn, close }: { v: Video; conn: Conn; close: () => voi
 }
 
 export const s = StyleSheet.create({
-  namChat: { position: 'absolute', right: 0, top: '46%', width: 22, height: 56, paddingRight: 3, alignItems: 'flex-end', zIndex: 51, justifyContent: 'center' },
   top: { minHeight: 60, paddingBottom: 6, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12 },
   gear: { minHeight: 44, minWidth: 60, alignItems: 'flex-end', justifyContent: 'center', paddingHorizontal: 6 },
   seg: { borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 },
@@ -1434,6 +1449,8 @@ export const s = StyleSheet.create({
   cin: { color: C.text, fontSize: 16, minHeight: 26, maxHeight: 140, paddingVertical: 2, paddingHorizontal: 2 },
   cbtn: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.25)' },
   send: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  vga: { paddingHorizontal: 5, height: 17, borderRadius: 5, justifyContent: 'center', backgroundColor: C.accent },
+  catNho: { marginLeft: 8, height: 28, paddingHorizontal: 10, borderRadius: 14, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
   cat: { flex: 1, minHeight: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   catT: { color: C.text, fontSize: 15, fontWeight: '800' },
   xrow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 50, paddingVertical: 8 },

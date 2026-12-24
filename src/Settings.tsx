@@ -254,12 +254,7 @@ function Main({ close, bottom, onSort, onLinks, onAcct, onView, onVtv }: { close
           <Row icon="grip" tint={TINT.green} title="Đài địa phương" sub={`Sắp xếp, ẩn${gone ? ` · ${gone} đang ẩn` : ''}`} label="Sắp xếp và xóa đài" onPress={onSort} />
           <Row icon="link" tint={TINT.green} title="Sửa link" sub={linkSub} label="Kiểm tra và sửa link" onPress={onLinks} />
           <Row icon="user" tint={TINT.blue} title="Tài khoản VTVgo" sub={vg.token ? (vg.exp > Date.now() ? 'Đã liên kết · VTV 1080p' : 'Phiên hết hạn, mở để đăng nhập lại') : 'Gói VTV GO PLUS: VTV lên 1080p'} label="Tài khoản VTVgo" onPress={onAcct} />
-          <Row icon="user" tint={TINT.red} title="Tài khoản TV360" sub={p.acct360 ? 'Đã đăng nhập · thẻ TV360 vào xem luôn' : 'Đăng nhập một lần, app nhớ'} label="Tài khoản TV360" onPress={() => setWeb('tv360')} />
-          <Row icon="user" tint={TINT.green} title="Tài khoản VieON" sub={p.acctVieon ? 'Đã đăng nhập · thẻ Phim vào xem luôn' : 'Đăng nhập một lần, app nhớ'} label="Tài khoản VieON" onPress={() => setWeb('vieon')} />
-          <Row icon="user" tint={TINT.amber} title="Tài khoản WeTV" sub={p.acctWetv ? 'Đã đăng nhập · thẻ Phim vào xem luôn' : 'Bấm Đăng nhập trên trang WeTV, app nhớ'} label="Tài khoản WeTV" onPress={() => setWeb('wetv')} />
-          <Row icon="user" tint={TINT.teal} title="Tài khoản Vimeo" sub={p.acctVimeo ? 'Đã đăng nhập · thẻ Phim vào xem luôn' : 'Đăng nhập một lần, app nhớ'} label="Tài khoản Vimeo" onPress={() => setWeb('vimeo')} />
-          <Row icon="two" tint={TINT.red} title="TV360 xem cùng tivi" sub={p.ytCung ? 'Bấm phim là mở khung dưới, kênh tivi giữ ở trên' : 'Bấm phim là phát thay kênh tivi'} right={<Seg label="TV360 xem cùng tivi" k="ytCung" items={[[false, 'Tắt'], [true, 'Bật']]} />} />
-          <Row icon="news" tint={TINT.green} title="Trang xem phim khác" sub="iQIYI, Bilibili, Viki, TED… mở trong thẻ Phim (VieON, WeTV, Vimeo đã có sẵn trong thẻ)" label="Trang xem phim khác" onPress={() => setTrang(true)} />
+          <Row icon="user" tint={TINT.red} title="Tài khoản TV360" sub={p.acct360 ? 'Đã đăng nhập · kênh nguồn TV360 xem luôn' : 'Cho các kênh lấy nguồn TV360, đăng nhập một lần'} label="Tài khoản TV360" onPress={() => setWeb('tv360')} />
           <Row icon="source" tint={TINT.red} title="Nguồn phát VTV" sub={p.vtv === 'tv360' ? 'Kênh bị khóa tự về VTVgo' : 'VTVgo, theo tài khoản của bạn'} right={<Seg label="Nguồn phát VTV" k="vtv" items={[['vtvgo', 'VTVgo'], ['tv360', 'TV360']]} after={onVtv} />} />
         </Group>
 
