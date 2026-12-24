@@ -1,0 +1,76 @@
+# App nhỏ Bật PC cho iPhone 6s: ba bản thử, mỗi bản một file .ipa, kết quả ở nhánh ipa-6s-batpc.
+name: BatPC 6s
+on:
+  push:
+    branches: [tivi-6s]
+    paths: ['native/**', '.github/workflows/batpc.yml']
+permissions:
+  contents: write
+concurrency:
+  group: batpc-6s
+  cancel-in-progress: true
+jobs:
+  batpc:
+    runs-on: macos-15-intel
+    timeout-minutes: 40
+    steps:
+      - name: Pick the newest Xcode 26
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app | grep -v -i beta | sort -V | tail -1)
+          echo "DEVELOPER_DIR=$X/Contents/Developer" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+      - run: brew install ldid-procursus
+      - name: Test the helper on the Mac
+        run: |
+          mkdir -p out
+          clang -fobjc-arc -O2 -Wall -framework Foundation native/batpcd.m -o /tmp/batpcd-mac
+          /tmp/batpcd-mac --mau > /tmp/mau.txt
+          printf '%s\n' fd478ce6eb49490def0f43b2a155a95fd07797879536a87de8cba5f50931940d x0960c869cfc08e860cf7e64d1bb3d8257c27b516 x091c0b9138cc2407a0bbbb505cf8d8d496968912 59f7c8d95bc76eef43af09f0a95b71473e5df23efdc170e7269d6b96db1d5c7d f40aea6480a1ac23f708e4cca8ad634539a6c244868e6d89e992a3c18bbe72c5 | diff - /tmp/mau.txt
+          python3 native/thu.py /tmp/batpcd-mac 2>&1 | tee out/thu.log || true
+      - name: Build the three trial packages
+        run: |
+          set -eo pipefail
+          for V in 1 2 3; do
+            bash native/batpc-app/build.sh $V p$V/Payload/BatPC.app
+            (cd p$V && zip -qry ../out/BatPC-6s-1.1-thu$V.ipa Payload)
+          done
+          bash native/batpc-app/build.sh cu pcu/Payload/BatPC.app
+      # Ký lại đúng hai bước TrollStore làm (ldid -S rồi ldid -s cả app) để thấy bản nào ra chữ ký hay quyền khác lạ.
+      - name: Re-sign like TrollStore and dump
+        run: |
+          for V in 1 2 3 cu; do
+            A=p$V/Payload/BatPC.app
+            echo "===== $V trước"; codesign -dvvv "$A/BatPC" 2>&1 || true
+            ldid -e "$A/BatPC" > e.plist 2>/dev/null || true
+            [ -s e.plist ] && ldid -Se.plist "$A/BatPC"
+            ldid -s "$A"; echo "ldid -s: $?"
+            for B in BatPC batpcd; do
+              [ -f "$A/$B" ] || continue
+              echo "----- $V sau: $B"; codesign -dvvv "$A/$B" 2>&1 || true; ldid -e "$A/$B" || true; codesign -v "$A/$B" 2>&1 || true; otool -l "$A/$B" | grep -A4 LC_CODE_SIGNATURE
+            done
+          done > out/ky.txt 2>&1 || true
+      - name: Open on a simulator
+        run: |
+          bash native/batpc-app/build.sh gia-lap BatPC.app
+          U=$(xcrun simctl list devices available | grep -E 'iPhone' | head -1 | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b > /dev/null
+          xcrun simctl install "$U" BatPC.app
+          xcrun simctl launch "$U" com.trantan.batpc6s | tee out/mo.txt
+          sleep 8; xcrun simctl io "$U" screenshot out/batpc-1.png || true
+          # Khóa mẫu trong tài liệu, không dùng thật.
+          xcrun simctl openurl "$U" "xemtivi://batpc?v=1&k=000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f&mac=020000000001" || true
+          sleep 8; xcrun simctl io "$U" screenshot out/batpc-2.png || true
+          xcrun simctl spawn "$U" launchctl list | grep batpc6s | tee -a out/mo.txt || echo "KHÔNG CÒN CHẠY" | tee -a out/mo.txt
+          cp ~/Library/Logs/DiagnosticReports/BatPC* out/ 2>/dev/null || true
+      - name: Publish
+        if: ${{ !cancelled() }}
+        env:
+          STATUS: ${{ job.status }}
+        run: |
+          mkdir -p out; echo "$STATUS $GITHUB_SHA" > out/status.txt; cd out
+          git init -q -b ipa-6s-batpc
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add -A
+          git commit -qm "BatPC $GITHUB_SHA: $STATUS"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ipa-6s-batpc

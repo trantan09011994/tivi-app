@@ -12,6 +12,9 @@
 #ifndef BUILD
 #define BUILD "may-nha"
 #endif
+#ifndef THU
+#define THU "0"
+#endif
 
 static NSString *folder(void) {
   NSString *d = [NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, YES).firstObject stringByAppendingPathComponent:@"batpc"];
@@ -172,7 +175,7 @@ static NSDictionary *readCode(NSString *s) {
   [super viewDidLoad];
   self.view.backgroundColor = UIColor.blackColor;
   UILabel *h = [UILabel new];
-  h.text = @"Bật PC từ xa";
+  h.text = @"Bật PC từ xa · thử " THU;
   h.textColor = UIColor.whiteColor;
   h.font = [UIFont systemFontOfSize:26 weight:UIFontWeightHeavy];
   _st = [UILabel new];
@@ -216,6 +219,13 @@ static NSDictionary *readCode(NSString *s) {
   BOOL up = live && num(s[@"up"]) != 0 && NSDate.date.timeIntervalSince1970 - num(s[@"at"]) < 240;
   BOOL slow = -_since.timeIntervalSinceNow > 20;
   UIColor *green = [UIColor colorWithRed:.42 green:.77 blue:.61 alpha:1], *red = [UIColor colorWithRed:.9 green:.33 blue:.29 alpha:1], *amber = [UIColor colorWithRed:.85 green:.7 blue:.37 alpha:1];
+  if (![NSFileManager.defaultManager fileExistsAtPath:[NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"batpcd"]]) {
+    _row.hidden = _drop.hidden = _again.hidden = _scan.hidden = YES;
+    _st.text = @"Mở được";
+    _st.textColor = UIColor.whiteColor;
+    _sub.text = @"Bản này chỉ để thử mở app, chưa có phần chờ lệnh.";
+    return;
+  }
   _row.hidden = _drop.hidden = !paired;
   _again.hidden = !(paired && on && !up && (gErr || slow));
   [_scan setTitle:paired ? @"Quét mã khác" : @"Quét mã ghép" forState:UIControlStateNormal];
