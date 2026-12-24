@@ -8,7 +8,7 @@ import { checkConn, type Conn, DEF_REPO, driveFiles, type DriveFile, type Prefs,
 import { ago } from './TienDo';
 import { buzz } from './rung';
 import { BatPcBang } from './BatPc';
-import { ChatClaude } from './ChatClaude';
+import { ChatClaude, taiLaiChat } from './ChatClaude';
 import { s } from './TienDo';
 
 // Cài đặt Tiến độ phim (4.4.7): 8 mục anh chọn.
@@ -126,6 +126,7 @@ export function Settings({ shown, repo, token, conn, videos, hw, close, save, st
             <Row t="Tự lưu video mới vào Ảnh">
               <Switch value={p.autoSave} onValueChange={(v) => setPrefs(v ? { autoSave: true, savedVids: [...new Set([...p.savedVids, ...videos])] } : { autoSave: false })} trackColor={{ true: C.accent }} />
             </Row>
+            <Line t="Tải lại trang Claude" onPress={() => (taiLaiChat.forEach((f) => f()), Alert.alert('Đã tải lại trang Claude'))} />
             <Line t="Cỡ chữ" v={`${basePx(p)}`} open={mo === 'cz'} onPress={() => xo('cz')} />
             {mo === 'cz' && (
               <View style={{ gap: 8, paddingBottom: 12 }}>

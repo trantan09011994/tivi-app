@@ -34,7 +34,18 @@ const CHI_CHU = `(function(){
   window.__xtChat = true;
   var mau = document.createElement('style');
   mau.textContent = ':root,[data-mode=dark],.dark{--bg-000:210 5% 7.5%!important;--bg-100:0 0% 0%!important;--bg-200:210 5% 4%!important;--bg-300:210 5% 9%!important;--bg-400:210 5% 11%!important;--bg-500:210 5% 13%!important}'
-    + 'html,body{background:#000!important}';
+    + 'html,body{background:#000!important}'
+    // 4.8.4 anh: "khung chat kéo trái phải lên xuống được, to hơn màn xíu". Trang khít đúng bề ngang, không kéo ngang,
+    // không nảy cả khung; chỉ khung tin nhắn bên trong cuộn dọc.
+    + 'html,body{max-width:100vw!important;overflow-x:hidden!important;overscroll-behavior:none!important}';
+  // chạm ô nhập có chữ nhỏ hơn 16px là iPhone tự phóng trang to lên rồi không thu lại: khóa tỷ lệ 1
+  function khoaZoom(){
+    var m = document.querySelector('meta[name=viewport]');
+    if (!m) { m = document.createElement('meta'); m.name = 'viewport'; (document.head || document.documentElement).appendChild(m); }
+    var c = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
+    if (m.getAttribute('content') !== c) m.setAttribute('content', c);
+  }
+  khoaZoom(); document.addEventListener('DOMContentLoaded', khoaZoom); setTimeout(khoaZoom, 1500); setInterval(khoaZoom, 3000);
   var co = document.createElement('style'); co.id = 'xt-co';
   window.__xtCoSet = function(n){ window.__xtCo = n; co.textContent = 'html{font-size:' + n + '%!important;-webkit-text-size-adjust:100%!important}'; };
   window.__xtCoSet(window.__xtCo || 100);
@@ -130,12 +141,19 @@ const CHI_CHU = `(function(){
 // Không còn thanh Trở về: trang tràn lên sát dưới giờ/pin. Lối thoát luôn có: tay nắm "›" ở mép trái (chạm cũng về).
 // Nút "Aa" trên hàng giờ: cỡ chữ (nhớ lại) và tải lại trang.
 const CO = [88, 100, 112, 125, 140];
+/** Cài đặt > Tải lại trang Claude (4.8.4: bỏ nút Aa, khung trang không kéo được nên không có kéo xuống để tải lại). */
+export const taiLaiChat = new Set<() => void>();
 const coJs = (n: number) => `window.__xtCo=${n};window.__xtCoSet&&window.__xtCoSet(${n});true;`;
 export const ChatClaude = memo(function ChatClaude({ close, login, open = true, pos }: { close: () => void; login?: boolean; open?: boolean; pos?: Animated.Value }) {
   const insets = useSafeAreaInsets();
   const { width: W } = useWindowDimensions();
   const [ready, setReady] = useState(false);
   const [key, setKey] = useState(0);
+  useEffect(() => {
+    const f = () => setKey((k) => k + 1);
+    taiLaiChat.add(f);
+    return () => void taiLaiChat.delete(f);
+  }, []);
   // 4.8.0 anh: chữ mặc định to bằng chữ của app (Cài đặt > Cỡ chữ của Tiến độ phim): cỡ chính 16 = 112 % trang claude.ai.
   const coApp = Math.round(Math.min(170, Math.max(90, basePx(getPrefs()) * 7)));
   // 4.8.4 anh: bỏ nút Aa ("size chữ bằng app trong cài đặt là được rồi"): cỡ chữ trang Claude luôn theo Cài đặt > Cỡ chữ
@@ -273,7 +291,6 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
     <WebView
       ref={web}
       key={key}
-      pullToRefreshEnabled
       source={{ uri: start }}
       style={{ flex: 1, backgroundColor: C.bg }}
       sharedCookiesEnabled
@@ -372,7 +389,7 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
           </View>
         </View>
       )}
-      {/* 4.8.4 anh: bỏ nút Aa. Tải lại trang: kéo trang xuống. Tệp khác (PDF, chụp ảnh): bấm đính kèm, đóng thư viện Ảnh,
+      {/* 4.8.4 anh: bỏ nút Aa. Tải lại trang: Cài đặt > Tải lại trang Claude. Tệp khác (PDF, chụp ảnh): bấm đính kèm, đóng thư viện Ảnh,
           rồi bấm đính kèm lần nữa trong 30 giây là ra menu iPhone như cũ. */}
       {!!goiY && <View pointerEvents="none" style={{ position: 'absolute', left: 16, right: 16, bottom: (kb || insets.bottom) + 70, alignItems: 'center' }}>
         <Text style={{ color: '#fff', fontSize: 13.5, backgroundColor: 'rgba(40,40,44,0.95)', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, overflow: 'hidden', textAlign: 'center' }}>{goiY}</Text>
