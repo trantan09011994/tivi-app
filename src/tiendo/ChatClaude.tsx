@@ -1,7 +1,9 @@
 import { MenuView } from '@react-native-menu/menu';
 import { useEffect, useRef, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
-import { ActivityIndicator, Animated, Image, Keyboard, PanResponder, Platform, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import * as FS from 'expo-file-system/legacy';
+import * as Photos from 'expo-media-library/legacy';
+import { ActivityIndicator, Alert, Animated, Image, Keyboard, PanResponder, Platform, ScrollView, Share, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 
@@ -56,6 +58,21 @@ const CHI_CHU = `(function(){
   setInterval(soi, 800); soi();
   window.__xtNhapSet = function(m){ window.__xtNhap = m; cu = ''; soi(); };
   window.__xtDung = function(){ var b = nut(/^(stop|dừng)/i); if (b) b.click(); };
+  // 4.7.9 anh: ảnh, video, tệp Claude gửi lưu được về máy. Nút Tải của trang tạo liên kết blob:/data: (WKWebView không tự tải)
+  // nên app lấy nội dung tệp đó rồi lưu: ảnh, video vào Ảnh; tệp khác mở bảng Chia sẻ (Lưu vào Tệp).
+  function layTep(u, ten){
+    fetch(u, { credentials: 'include' }).then(function(r){ return r.blob(); }).then(function(b){
+      if (b.size > 60 * 1024 * 1024) return bao({ t: 'tep', loi: 'lon' });
+      var fr = new FileReader(); fr.onload = function(){ var s = String(fr.result); bao({ t: 'tep', ten: ten || 'tep', loai: b.type || '', b64: s.slice(s.indexOf(',') + 1) }); }; fr.readAsDataURL(b);
+    }).catch(function(){ bao({ t: 'tep', loi: 'tai' }); });
+  }
+  document.addEventListener('click', function(e){
+    var a = e.target && e.target.closest && e.target.closest('a[href]'); if (!a) return;
+    var h = a.href || '';
+    if (a.hasAttribute('download') || /^(blob|data):/.test(h)) { e.preventDefault(); e.stopImmediatePropagation(); layTep(h, a.getAttribute('download') || ''); }
+  }, true);
+  var cl = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function(){ if (this.hasAttribute('download') || /^(blob|data):/.test(this.href || '')) return layTep(this.href, this.getAttribute('download') || ''); return cl.apply(this, arguments); };
   window.__xtGui = function(id, chu, anh){
     var ed = oNhap(); if (!ed) return bao({ t: 'gui', id: id, ok: false, loi: 'khong-o' });
     var buoc2 = function(){
@@ -150,6 +167,23 @@ export function ChatClaude({ close, login, open = true, pos }: { close: () => vo
     const id = String(Date.now());
     web.current?.injectJavaScript(`window.__xtGui&&window.__xtGui(${JSON.stringify(id)},${JSON.stringify(t)},${JSON.stringify(anh.map(({ b64, ten, loai }) => ({ b64, ten, loai })))});true;`);
   };
+  // 4.7.9 anh: lưu ảnh, video, tệp Claude gửi. Ảnh, video vào Ảnh; tệp khác qua bảng Chia sẻ.
+  const luuTep = async (f: { loi?: string; ten?: string; loai?: string; b64?: string }) => {
+    if (f.loi || !f.b64) return Alert.alert('Không lưu được', f.loi === 'lon' ? 'Tệp lớn hơn 60 MB.' : 'Trang không đưa được tệp này.');
+    const ten = (f.ten || 'claude').replace(/[\\/:*?"<>|]/g, '_').slice(0, 80) || 'claude';
+    const duoi = /\.[a-z0-9]{2,5}$/i.test(ten) ? '' : ({ 'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp', 'image/gif': '.gif', 'video/mp4': '.mp4', 'audio/mpeg': '.mp3', 'application/pdf': '.pdf' } as Record<string, string>)[f.loai || ''] || '';
+    const uri = `${FS.cacheDirectory}${Date.now()}-${ten}${duoi}`;
+    try {
+      await FS.writeAsStringAsync(uri, f.b64, { encoding: FS.EncodingType.Base64 });
+      if (/^(image|video)\//.test(f.loai || '') || /\.(png|jpe?g|webp|gif|heic|mp4|mov)$/i.test(ten + duoi)) {
+        const p = await Photos.requestPermissionsAsync(true);
+        if (p.granted) return void (await Photos.saveToLibraryAsync(uri), tap(), Alert.alert('Đã lưu vào Ảnh', ten + duoi));
+      }
+      await Share.share({ url: uri });
+    } catch {
+      Alert.alert('Không lưu được', 'Thử lại sau.');
+    }
+  };
   const nhan = (raw: string) => {
     let m: { t?: string; co?: boolean; ban?: boolean; ok?: boolean; loi?: string };
     try {
@@ -158,6 +192,7 @@ export function ChatClaude({ close, login, open = true, pos }: { close: () => vo
       return;
     }
     if (m.t === 'nhap') (setCoO(!!m.co), setBan(!!m.ban));
+    if (m.t === 'tep') void luuTep(m as { loi?: string; ten?: string; loai?: string; b64?: string });
     if (m.t === 'gui') {
       setDangGui(false);
       if (m.ok) (setChu(''), setAnh([]));
@@ -178,6 +213,8 @@ export function ChatClaude({ close, login, open = true, pos }: { close: () => vo
       injectedJavaScript={`window.__xtCo=${co};window.__xtNhap='${login ? 'web' : nhap}';` + CHI_CHU}
       onMessage={(e) => nhan(e.nativeEvent.data)}
       allowsInlineMediaPlayback
+      // 4.7.9 anh: giữ tay trên ảnh trong chat là hiện menu của iOS (Lưu vào Ảnh, Sao chép, Chia sẻ)
+      allowsLinkPreview
       setSupportMultipleWindows={false}
       keyboardDisplayRequiresUserAction={false}
       // anh dặn: chạm ô chat là hiện bàn phím, ô chat nằm sát ngay trên bàn phím. Trang claude.ai tự đẩy ô chat theo
