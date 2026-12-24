@@ -17,6 +17,7 @@ concurrency:
 jobs:
   build:
     # Máy Mac arm64 (macos-26, macos-15) liên tục không có chỗ: chạy trên macos-15-intel với Xcode 26 mới nhất có sẵn.
+    # 2026-12-24: lần chạy 4.8.0 đầu tiên đứng chờ máy 15 phút rồi bị hủy (không có máy Mac rảnh); đẩy lại để chạy lại.
     runs-on: macos-15-intel
     timeout-minutes: 60
     steps:
