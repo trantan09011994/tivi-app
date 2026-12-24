@@ -16,12 +16,13 @@ import { Press, tap, Text } from '../ui';
 import { download, kindOf, Media, noDownload, SCAN_JS, size, useJobs } from './dl';
 import { ACC, Downloads, Glass, GREY, History, I, Ico, NativeSheet, MediaList, PageMenu, Rise, Settings, Shield, st as ps, tile } from './parts';
 import { bstate, ENGINES, setAllow, hasRules, healPacks, HOME, hostOf, loaded, packs, refresh, setB, suggest, Tab, useB, visit } from './store';
+import { UA_SAFARI } from '../ua';
 
 // Trình duyệt (3.2): WKWebView thuần như Safari (không chèn mã chặn nào vào trang) + bộ chặn nội dung của chính iPhone.
 // Giao diện kiểu Safari iOS: thanh địa chỉ nổi ở dưới, cuộn xuống thu gọn, cuộn lên hiện lại; lùi, tới, chia sẻ, aA,
 // tab; lưới tab có tab Riêng tư; Lịch sử; gợi ý khi gõ địa chỉ. Kính tối đen như chủ đề iOS 26.
 // Dấu "XTWeb" (kho cookie riêng) và "XTNoAds" (gắn bộ chặn) để phần iOS nhận ra, xem scripts/patch-native.js.
-const UA_TAIL = 'Mobile/15E148 Safari/604.1';
+const UA_TAIL = UA_SAFARI; // 4.7.8: có Version/<bản iOS> như Safari thật
 const DESK = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.6 Safari/605.1.15';
 let warm = false;
 const FAVS = [
@@ -175,7 +176,7 @@ const Page = memo(function Page({ tab, active, block, zoom, popups, bottomPad, s
   cur.current = tab.url;
   const lastPct = useRef(0);
   const failed = useRef('');
-  const ua = `XTWeb${block ? ' XTNoAds' : ''} ${UA_TAIL}`;
+  const ua = `${UA_TAIL} XTWeb${block ? ' XTNoAds' : ''}`;
   const ref = useRef<WebView<object>>(null);
   // Địa chỉ nạp chỉ lấy lúc tạo tab; sau đó trang tự đi, app chỉ đọc địa chỉ để hiện (đổi source là WebView tải lại).
   const [start] = useState(tab.url);

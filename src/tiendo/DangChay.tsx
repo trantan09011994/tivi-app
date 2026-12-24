@@ -140,8 +140,12 @@ export function DangChay({ f, conn, cmd, many, nameOf, done, eta }: { f: Film; c
   const step = f.steps.find((x) => x.n === r.step);
   const j = r.job;
   const col = r.idle ? C.grey : AM;
-  const now = r.list.filter((x) => x.s === '✱');
-  const next = r.list.find((x) => x.s === '○');
+  // 4.7.8: bảng việc đầy đủ đã hiện ở thẻ "Các bước" thì ở đây không nhắc lại; tiến độ đếm theo bảng việc (trước lệch: bước 7/10 mà Xong 9/10)
+  const ds = f.ds && !f.ds.ref && f.ds.list.length ? f.ds : null;
+  const now = ds ? [] : r.list.filter((x) => x.s === '✱');
+  const next = ds ? undefined : r.list.find((x) => x.s === '○');
+  const okN = ds ? ds.list.filter((x) => x.s === '✓').length : done ?? 0;
+  const allN = ds ? ds.list.length : 10;
   const bad = r.errs.filter((x) => x.fixed === 0);
   const other = r.errs.filter((x) => x.fixed !== 0);
   const errs = all ? [...bad, ...other] : [...bad, ...other].slice(0, 2);
@@ -151,7 +155,7 @@ export function DangChay({ f, conn, cmd, many, nameOf, done, eta }: { f: Film; c
     <View style={[{ borderRadius: 16, padding: 14, gap: 10, borderWidth: 1 }, G.card, { borderColor: r.idle ? C.line : 'rgba(245,196,81,0.55)' }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: col }} />
-        <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: col }}>{`${f.dk?.dung ? 'Tạm dừng render' : r.idle ? 'Đang nghỉ' : 'Đang chạy'} · bước ${r.step}/10`}</Text>
+        <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: col }}>{`${f.dk?.dung ? 'Tạm dừng render' : r.idle ? 'Đang nghỉ' : 'Đang chạy'} · ${f.sua || f.redo ? `sửa lại bước ${r.step}` : `bước ${r.step}/10`}`}</Text>
         {!r.idle && r.since > 0 && <Dem since={r.since} skew={skew} size={21} />}
       </View>
       <View style={{ gap: 2 }}>
@@ -164,9 +168,9 @@ export function DangChay({ f, conn, cmd, many, nameOf, done, eta }: { f: Film; c
       {done != null && (
         <View style={{ gap: 6 }}>
           <View style={{ height: 6, borderRadius: 3, backgroundColor: C.line, overflow: 'hidden' }}>
-            <View style={{ width: `${done * 10}%`, height: '100%', backgroundColor: C.accent }} />
+            <View style={{ width: `${(okN / allN) * 100}%`, height: '100%', backgroundColor: C.accent }} />
           </View>
-          <Text style={{ fontSize: 13, color: C.grey }}>{`Xong ${done}/10 bước${eta ? ` · cả phim ${eta}` : ''}`}</Text>
+          <Text style={{ fontSize: 13, color: C.grey }}>{`Xong ${okN}/${allN} ${ds ? 'việc' : 'bước'}${eta && !f.sua && !f.redo ? ` · cả phim ${eta}` : ''}`}</Text>
         </View>
       )}
       {j && (

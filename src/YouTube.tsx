@@ -10,6 +10,7 @@ import { setPrefs, usePrefs } from './prefs';
 import { Icon, Press, tap, Text } from './ui';
 import { setCtl } from './ctl';
 import { DARK_JS, doDoc, HUSH_JS, keepPos, onOpen, openInTab, PICK_JS, setTitle, YT_BASE, ytChannel, ytHtml, ytId } from './yt';
+import { ua } from './ua';
 
 const root = (u: string) => (u.split('/')[2] ?? '').split(':')[0].split('.').slice(-2).join('.');
 const http = (r: { url: string }) => /^(https?:|about:)/i.test(r.url); // không cho trang tự nhảy sang app YouTube
@@ -28,8 +29,8 @@ export function SiteFrame({ e, p, bind }: { e: ReturnType<typeof useEngine>; p: 
       <WebView
         ref={bind}
         source={{ uri }}
-        applicationNameForUserAgent="XTWeb Version/17.7 Mobile/15E148 Safari/604.1"
-        injectedJavaScriptBeforeContentLoaded={FRAME_JS}
+        applicationNameForUserAgent={ua('XTWeb')}
+        injectedJavaScriptBeforeContentLoaded={FRAME_JS + (p.ch.site === 'tv360' ? GON_360 : '')} // 4.7.8: lúc hiện cả trang (chọn tập) cũng ẩn Mua gói, chuông, thanh Tải app
         onShouldStartLoadWithRequest={(r) => {
           // Bấm quảng cáo thì mở ngoài, khung phim không bị trang quảng cáo chiếm mất.
           if (!stay(r)) return false;
@@ -232,7 +233,7 @@ export const YouTubeTab = memo(function YouTubeTab({ show, bottom, dual, onPlay,
               key={`${site.id}-${n}`}
               ref={other}
               source={{ uri: at || site.url }}
-              applicationNameForUserAgent="XTWeb Version/17.7 Mobile/15E148 Safari/604.1"
+              applicationNameForUserAgent={ua('XTWeb')}
               injectedJavaScriptBeforeContentLoaded={NOISE_JS + pickJs(site) + (site.id === 'tv360' ? GON_360 : '')}
               allowsBackForwardNavigationGestures
               injectedJavaScriptBeforeContentLoadedForMainFrameOnly={false}

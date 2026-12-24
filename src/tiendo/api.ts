@@ -33,8 +33,12 @@ export type Msg = { id: string; at: number; from: 'anh' | 'claude'; text: string
 export type Bang = { kind: string; text: string; at: number; rows: { s: number; st: 'xong' | 'chay' | 'loi' | 'doi'; k: number; n: number; giay: number; dung?: number; con?: number }[] };
 // 4.6.0: phim đang chờ gì: uu = nhường phim được ưu tiên, card = chờ card đồ họa phim khác đang dùng; den = giờ phim kia render xong
 export type Doi = { ly: 'uu' | 'card'; film: string; text: string; den: number; tu: number };
+// 4.7.8: bảng việc bằng lời của phiên làm phim (✓ xong, ✱ đang làm, ○ chưa làm); ref = bảng nằm ở tập khác cùng phiên
+export type Ds = { title: string; list: { s: string; t: string }[]; at: number; ref?: string };
 export type Film = {
   title?: string;
+  ds?: Ds | null;
+  moi?: boolean; // dự án mới khởi tạo, chưa có sổ giờ (chỉ có bảng việc)
   redo?: boolean;
   // 4.7.2: phim đã xong mà PC đang sửa lại (xuất lại cảnh, nháp, ghép); bản xong trước vẫn giữ để xem
   sua?: { ban: string; banAt: number; since: number; chay: boolean; viec: string; canh: number[]; n: number } | null;

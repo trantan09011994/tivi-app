@@ -5,13 +5,14 @@ import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import { NativeSheet } from './browser/parts';
 import { setPrefs } from './prefs';
 import { Press, Text } from './ui';
+import { ua } from './ua';
 
 // 4.7.2 anh dặn: Cài đặt có chỗ đăng nhập TV360 và YouTube; đăng nhập một lần ở đây, ra ngoài bấm thẻ TV360/YouTube là vào luôn.
 // Trang đăng nhập mở trong cùng kho dữ liệu "XTWeb" với thẻ TV360, thẻ YouTube và Trình duyệt (dấu XTWeb trong UA), nên
 // đăng nhập ở đây là các thẻ đó dùng được ngay. Anh tự gõ mật khẩu trên trang chính thức; app không đọc, không lưu mật khẩu.
 // Trạng thái (đã đăng nhập hay chưa) do trang tự báo mỗi lần nạp xong.
 export type AcctSite = 'tv360' | 'yt';
-const UA = 'XTWeb XTPop Version/17.7 Mobile/15E148 Safari/604.1';
+const UA = ua('XTWeb', 'XTPop');
 export const ACCT: Record<AcctSite, { name: string; login: string; home: string; out: string }> = {
   tv360: { name: 'TV360', login: 'https://m.tv360.vn/login', home: 'https://m.tv360.vn/', out: 'https://m.tv360.vn/' },
   yt: {

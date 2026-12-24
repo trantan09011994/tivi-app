@@ -12,6 +12,7 @@ import { GON_360, HUSH_ALL, NOISE_JS, pickJs, Site, siteChannel, siteOf, stay } 
 import { usePrefs } from './prefs';
 import { Icon, Press, tap, Text } from './ui';
 import { onOpen } from './yt';
+import { ua } from './ua';
 
 const BASE = 'https://m.tv360.vn';
 export const MUC = [
@@ -35,6 +36,14 @@ export const INFO_360 = `(function(){
   var re=/^https:\\/\\/(m\\.)?tv360\\.vn\\/(video|movie|tv)\\//,last=location.href,told='';
   function say(o){window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify(o))}
   function xem(){return re.test(location.href)&&!/^\\/tv\\/?$/.test(location.pathname)}
+  // 4.7.8: thẻ chỉ để đọc thông tin, khung trên mới là nơi phát. Trình phát ẩn của trang vẫn xin link phát và báo "đang xem"
+  // (get-link, csl/ping) nên TV360 tính là xem hai cửa sổ cùng lúc: báo lỗi, có lúc rớt phiên, mất gói VIP. Ở trang xem thì chặn các lệnh đó.
+  var CHAN=/\\/composite\\/get-link|\\/csl\\/ping|\\/log\\/watchlog|player-kpi|player-detail|get-live-playlist|get-playlist-stream/;
+  function chan(u){try{return xem()&&CHAN.test(String(u&&u.url||u))}catch(e){return false}}
+  var F=window.fetch;if(F)window.fetch=function(u){if(chan(u))return new Promise(function(){});return F.apply(this,arguments)};
+  var O=XMLHttpRequest.prototype.open,S=XMLHttpRequest.prototype.send;
+  XMLHttpRequest.prototype.open=function(m,u){this.__xtNo=chan(u);return O.apply(this,arguments)};
+  XMLHttpRequest.prototype.send=function(){if(this.__xtNo)return;return S.apply(this,arguments)};
   function V(){return [].slice.call(document.querySelectorAll('video'))}
   function lang(){if(!xem())return;V().forEach(function(v){v.muted=true;if(!v.paused)v.pause()})}
   document.addEventListener('play',lang,true);document.addEventListener('playing',lang,true);
@@ -145,7 +154,7 @@ export const Tv360Tab = memo(function Tv360Tab({ show, bottom, onPlay, onNoise, 
             key={`tv360-${n}`}
             ref={web}
             source={{ uri: url }}
-            applicationNameForUserAgent="XTWeb Version/17.7 Mobile/15E148 Safari/604.1"
+            applicationNameForUserAgent={ua('XTWeb')}
             injectedJavaScriptBeforeContentLoaded={NOISE_JS + GON_360 + GON_THE + INFO_360}
             injectedJavaScriptBeforeContentLoadedForMainFrameOnly={false}
             allowsBackForwardNavigationGestures
@@ -173,7 +182,7 @@ export const Tv360Tab = memo(function Tv360Tab({ show, bottom, onPlay, onNoise, 
               key={`${site.id}-${n}`}
               ref={other}
               source={{ uri: at || site.url }}
-              applicationNameForUserAgent="XTWeb Version/17.7 Mobile/15E148 Safari/604.1"
+              applicationNameForUserAgent={ua('XTWeb')}
               injectedJavaScriptBeforeContentLoaded={NOISE_JS + pickJs(site)}
               injectedJavaScriptBeforeContentLoadedForMainFrameOnly={false}
               allowsBackForwardNavigationGestures

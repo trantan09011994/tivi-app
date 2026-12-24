@@ -9,41 +9,31 @@ import { keepCookies } from '../cookiekeep';
 import { Press, tap } from '../ui';
 import { getPrefs, setPrefs } from './api';
 import { Text } from './fs';
+import { ua } from '../ua';
 
 // 4.7.1: thẻ Chat = trang chat thật của claude.ai (dự án "3D MỚI Làm Phim"), anh nhắn và nhận đúng trong cuộc chat đó.
 // - Đăng nhập một lần (Cài đặt > Đăng nhập Claude); cookie của claude.ai được chép vào Keychain như VTVgo (cookiekeep.ts)
 //   nên iOS tắt hẳn app cũng không bị thoát.
-// - Chỉ chữ: ẩn nút đính kèm và chặn chọn tệp. App không đọc, không gửi gì thay anh.
+// - 4.7.8: gửi được ảnh, tệp như trên claude.ai (trước chỉ chữ). App không đọc, không gửi gì thay anh.
 // - Trang chat nào anh mở lần cuối thì lần sau mở thẳng trang đó.
 const HOME = 'https://claude.ai/projects';
 export const LOGIN = 'https://claude.ai/login';
 // 4.7.2: XTPop = cho trang mở cửa sổ phụ thật (đăng nhập Google, Apple của claude.ai), xem scripts/patch-native.js
-const UA = 'XTWeb XTPop Version/17.7 Mobile/15E148 Safari/604.1';
+const UA = ua('XTWeb', 'XTPop');
+// 4.7.8 anh: gửi được ảnh (trước chặn chọn tệp nên bấm gửi ảnh báo lỗi), cỡ chữ đổi được thật, bớt giật.
+// - Bỏ hẳn phần chặn đính kèm và MutationObserver quét mọi nút mỗi lần trang đổi (trả lời đang chạy là trang đổi liên tục: gây giật).
+// - Cỡ chữ: claude.ai đo chữ theo rem nên đổi cỡ chữ gốc của <html> (text-size-adjust không ăn trong WKWebView).
 const CHI_CHU = `(function(){
-  var css = document.createElement('style');
-  css.textContent = 'input[type=file]{display:none!important}';
-  (document.head || document.documentElement).appendChild(css);
-  var re = /attach|add (files|content|photos)|upload|photo|camera|screenshot|đính kèm|tải lên|thêm tệp|ảnh/i;
-  function an(){
-    document.querySelectorAll('button,[role=button]').forEach(function(b){
-      var t = (b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('data-testid') || '');
-      if (re.test(t)) b.style.display = 'none';
-    });
-  }
-  var click = HTMLInputElement.prototype.click;
-  HTMLInputElement.prototype.click = function(){ if (this.type === 'file') return; return click.apply(this, arguments); };
-  document.addEventListener('paste', function(e){ if (e.clipboardData && e.clipboardData.files && e.clipboardData.files.length) e.preventDefault(); }, true);
-  document.addEventListener('drop', function(e){ e.preventDefault(); }, true);
-  // 4.7.4: màu và cỡ chữ gần với app Tiến độ phim (nền đen, thẻ #121314, chữ nhỏ hơn một chút)
+  if (window.__xtChat) { window.__xtCoSet && window.__xtCoSet(window.__xtCo || 100); return; }
+  window.__xtChat = true;
   var mau = document.createElement('style');
   mau.textContent = ':root,[data-mode=dark],.dark{--bg-000:210 5% 7.5%!important;--bg-100:0 0% 0%!important;--bg-200:210 5% 4%!important;--bg-300:210 5% 9%!important;--bg-400:210 5% 11%!important;--bg-500:210 5% 13%!important}'
     + 'html,body{background:#000!important}';
   var co = document.createElement('style'); co.id = 'xt-co';
-  co.textContent = 'html,body{-webkit-text-size-adjust:' + (window.__xtCo || 100) + '%!important;text-size-adjust:' + (window.__xtCo || 100) + '%!important}';
-  (document.head || document.documentElement).appendChild(co);
-  (document.head || document.documentElement).appendChild(mau);
-  new MutationObserver(an).observe(document.documentElement, { childList: true, subtree: true });
-  an();
+  window.__xtCoSet = function(n){ window.__xtCo = n; co.textContent = 'html{font-size:' + n + '%!important;-webkit-text-size-adjust:100%!important}'; };
+  window.__xtCoSet(window.__xtCo || 100);
+  function gan(){ var h = document.head || document.documentElement; if (!co.isConnected) h.appendChild(co); if (!mau.isConnected) h.appendChild(mau); }
+  gan(); document.addEventListener('DOMContentLoaded', gan); setTimeout(gan, 1500);
 })(); true;`;
 
 // 4.7.6 anh dặn: bỏ thẻ Chat. Ở Tiến độ phim vuốt sang trái (từ mép phải) là trang Claude trượt vào; vuốt sang phải
@@ -51,7 +41,7 @@ const CHI_CHU = `(function(){
 // Không còn thanh Trở về: trang tràn lên sát dưới giờ/pin. Lối thoát luôn có: tay nắm "›" ở mép trái (chạm cũng về).
 // Nút "Aa" trên hàng giờ: cỡ chữ (nhớ lại) và tải lại trang.
 const CO = [88, 100, 112, 125, 140];
-const coJs = (n: number) => `window.__xtCo=${n};var c=document.getElementById('xt-co');if(c)c.textContent='html,body{-webkit-text-size-adjust:${n}%!important;text-size-adjust:${n}%!important}';true;`;
+const coJs = (n: number) => `window.__xtCo=${n};window.__xtCoSet&&window.__xtCoSet(${n});true;`;
 export function ChatClaude({ close, login, open = true }: { close: () => void; login?: boolean; open?: boolean }) {
   const insets = useSafeAreaInsets();
   const { width: W } = useWindowDimensions();

@@ -14,6 +14,7 @@ import { usePrefs } from './prefs';
 import { G, useGlass } from './glass';
 import { isVod, RecButton, RecChip } from './rec/ui';
 import { Icon, Marquee, Press, tap, Text } from './ui';
+import { ua } from './ua';
 
 // Tự phóng khi phim có viền đen (xem ngang). Chỉnh số ở đây.
 // Độ đậm nền đen của 4 nút trong khung và nút Nguồn (0 = trong suốt hẳn, 1 = đen đặc).
@@ -302,7 +303,7 @@ export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull
             bounces={false}
             // TV360 dùng chung đăng nhập với thẻ TV360 (kho cookie XTWeb).
             sharedCookiesEnabled={!is360(p.url)}
-            applicationNameForUserAgent={is360(p.url) ? 'XTWeb Version/17.7 Mobile/15E148 Safari/604.1' : undefined}
+            applicationNameForUserAgent={is360(p.url) ? ua('XTWeb') : undefined}
             source={{ uri: p.url }}
             style={{ flex: 1, backgroundColor: '#000' }}
             allowsInlineMediaPlayback

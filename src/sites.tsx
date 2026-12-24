@@ -57,7 +57,7 @@ export const FRAME_JS = `(function(){
   window.__xtSound=function(on){want=on;V().forEach(function(v){v.muted=!on;if(on&&!v.volume)v.volume=1})};
   window.__xtResume=function(){if(run){run=false;V().forEach(function(v){if(v===big())v.play().catch(function(){})})}};
   // Nút "Chọn tập": hiện lại trang để chọn tập khác hay đăng nhập; đổi sang tập mới hoặc bấm lần nữa thì phóng kín lại.
-  window.__xtPage=function(){list=!list;if(list){clear();told=false;say('page');say('tx:co');setTimeout(function(){var a=document.querySelector('a[href*="tap-"]');if(a)a.scrollIntoView({block:'center'})},500)}else since=Date.now()};
+  window.__xtPage=function(){list=!list;if(!list)auto=null;if(list){clear();told=false;say('page');say('tx:co');setTimeout(function(){var a=document.querySelector('a[href*="tap-"]');if(a)a.scrollIntoView({block:'center'})},500)}else since=Date.now()};
   // Khổ trang cố định 390 điểm để xoay ngang không làm trang dựng lại từ đầu (WeTV nạp lại trang khi khung đổi khổ).
   function vp(){var m=document.querySelector('meta[name=viewport]'),c='width=390,user-scalable=no';if(!m&&document.head){m=document.createElement('meta');m.name='viewport';document.head.appendChild(m)}if(m&&m.content!==c)m.content=c}
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'){var b=big();run=!!b&&!b.paused}});
@@ -70,9 +70,12 @@ export const FRAME_JS = `(function(){
     mid.forEach(function(x){x.setAttribute('data-xs','in')});v.setAttribute('data-xs-v','');top.setAttribute('data-xs','box');hide(top);document.documentElement.classList.add('xts');box=top;window.dispatchEvent(new Event('resize'))}
   function hide(top){for(var e=top;e&&e!==document.body;e=e.parentElement){if(e!==top)e.setAttribute('data-xs','up');[].forEach.call(e.parentElement?e.parentElement.children:[],function(x){if(x!==e&&!x.hasAttribute('data-xs')&&!/^(SCRIPT|STYLE|LINK)$/.test(x.tagName))x.setAttribute('data-xs','no')})}}
   // Vừa bấm mà trang hiện bảng hỏi (mua gói, đăng nhập) nằm ngoài khung phát thì hiện lại trang cho thấy bảng đó.
-  var cham=0;document.addEventListener('click',function(){cham=Date.now()},true);
-  function hoi(){if(!box||Date.now()-cham>6000)return false;return [].some.call(document.querySelectorAll('[role=dialog],[class*="modal" i],[class*="popup" i],[class*="dialog" i]'),function(x){
-    if(box.contains(x)||x.contains(box))return false;var r=x.getBoundingClientRect();if(r.width<innerWidth*.5||r.height<80)return false;var fx=false;for(var y=x;y&&y!==document.documentElement;y=y.parentElement)if(getComputedStyle(y).position==='fixed')fx=true;return fx&&/VIP|mua gói|đăng ký gói|đăng nhập/i.test(x.innerText||x.textContent||'')})}
+  // 4.7.8: chỉ tính bảng MỚI hiện sau lúc bấm (thanh đầu trang có chữ Mua gói không phải bảng hỏi); bảng tắt đi hoặc xoay máy thì tự về khung phát.
+  var cham=0,pre=[],auto=null;function DLG(){return [].slice.call(document.querySelectorAll('[role=dialog],[class*="modal" i],[class*="popup" i],[class*="dialog" i]'))}
+  document.addEventListener('click',function(){cham=Date.now();pre=DLG()},true);
+  window.addEventListener('resize',function(){if(list&&auto){list=false;auto=null;since=Date.now()}});
+  function hoi(){if(!box||Date.now()-cham>6000)return false;return DLG().some(function(x){
+    if(pre.indexOf(x)>=0||box.contains(x)||x.contains(box))return false;var r=x.getBoundingClientRect();if(r.width<innerWidth*.5||r.height<80)return false;var fx=false;for(var y=x;y&&y!==document.documentElement;y=y.parentElement)if(getComputedStyle(y).position==='fixed')fx=true;return fx&&/VIP|mua gói|đăng ký gói|đăng nhập/i.test(x.innerText||x.textContent||'')&&(auto=x)})}
   // 4.7.4: nút riêng của app (Player.tsx): dừng/phát, tua, âm thanh (audioTracks của Safari), phụ đề (textTracks), tốc độ.
   var goc=false,ctk=0,NUT=[];
   // 4.7.6: nút của trang hiện trên hình (Bỏ qua giới thiệu, Tập tiếp theo, Bỏ qua quảng cáo khi được bấm…): lớp nút của app
@@ -103,16 +106,22 @@ export const FRAME_JS = `(function(){
   setInterval(function(){
     if(++ctk%2===0)ctl();
     if(!list&&hoi()){cham=0;window.__xtPage()}
+    else if(list&&auto&&(!auto.isConnected||!auto.getBoundingClientRect().height)){list=false;auto=null;since=Date.now()}
     if(!css.isConnected)(document.head||document.documentElement).appendChild(css);
     vp();if(location.href!==at){at=location.href;list=false;since=Date.now();tell=false;ten='';say('tai:'+at)}
     mute();V().forEach(function(v){if(!v.hasAttribute('playsinline')){v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.playsInline=true}});
     if(box&&!(box.isConnected&&(box.querySelector('video')||box.id==='player-base-wrapper')))clear();
     var v=big();
+    // 4.7.8: trang dựng lại khung phát (xoay ngang rồi dọc) mà video đã sang chỗ khác: bỏ khung cũ, nhịp sau phóng lại đúng khung có video
+    if(box&&!list&&v&&v.readyState>=2&&!box.contains(v))clear();
     // 4.7.7: TV360 (đã đăng nhập) có lúc video chưa đủ hình mà trang đã hiện cả trang (đầu trang, mô tả, thanh "Tải app"):
     // trang TV360 thì phóng ngay khung #player-base-wrapper, không chờ hình.
     var w360=/(^|\\.)tv360\\.vn$/.test(location.hostname)&&document.getElementById('player-base-wrapper');
-    if(!box&&!list&&w360){w360.setAttribute('data-xs','box');[].forEach.call(w360.querySelectorAll('*'),function(x){if(x.querySelector&&x.querySelector('video'))x.setAttribute('data-xs','in')});hide(w360);document.documentElement.classList.add('xts');box=w360;window.dispatchEvent(new Event('resize'))}
+    if(!box&&!list&&w360&&(!v||w360.contains(v))){w360.setAttribute('data-xs','box');[].forEach.call(w360.querySelectorAll('*'),function(x){if(x.querySelector&&x.querySelector('video'))x.setAttribute('data-xs','in')});hide(w360);document.documentElement.classList.add('xts');box=w360;window.dispatchEvent(new Event('resize'))}
     if(box&&box===w360&&v&&!v.hasAttribute('data-xs-v'))v.setAttribute('data-xs-v','');
+    // 4.7.8: nút tròn nhỏ của TV360 nổi trên hình (nút › ở góc dưới): app đã có nút riêng nên ẩn đi
+    if(box&&box===w360)[].forEach.call(box.querySelectorAll('button,a,div,span'),function(x){if(x.hasAttribute('data-xs')||x.querySelector('video'))return;var r=x.getBoundingClientRect();if(r.width<20||r.width>80||Math.abs(r.width-r.height)>6)return;
+      var c=getComputedStyle(x);if((parseFloat(c.borderTopLeftRadius)||0)<r.width*0.4||!/absolute|fixed/.test(c.position))return;if((x.textContent||'').replace(/\\s+/g,'').length>2)return;x.setAttribute('data-xs','no')});
     if(!box&&!list&&v&&v.readyState>=2)open(v);else if(box)hide(box);
     if(box&&!told){told=true;say('cinema');say('tx:co')}
     if(!told&&!tell&&!list&&(Date.now()-since>12000||(Date.now()-since>1500&&/(^|\\.)tv360\\.vn$/.test(location.hostname)&&/Vui lòng đăng nhập/.test((document.body||{}).innerText||'')))){tell=true;say('tx:khong')}
