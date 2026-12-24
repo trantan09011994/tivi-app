@@ -21,17 +21,18 @@ import { AM, Text } from './fs';
 export type Doan = { i: number; text: string; t0: number; t1: number; f0: number; n: number; k: number; st: 'xong' | 'dang' | 'chua' | 'loi'; ink: boolean; v: number; ban: 'dep' | 'nhap'; coNhap?: boolean };
 type GopyLoi = { so: number; doan: number; khung_phim: number; loi: string; st: 'gui' | 'cho' | 'dang' | 'xong'; ban?: 'dep' | 'nhap'; pham?: 'ca' | 'doan'; ap?: number[] };
 type Gopy = { lan: string; gui_luc: number; cho: boolean; loi: GopyLoi[] };
-type DS = { co: boolean; tls?: string; run?: string; dur?: number; doan?: Doan[]; gopy?: Gopy[] };
+type DS = { luu?: Loi[]; xoa?: string[]; co: boolean; tls?: string; run?: string; dur?: number; doan?: Doan[]; gopy?: Gopy[] };
 export type Loi = { id: string; doan: number; ban?: 'dep' | 'nhap'; pham?: 'ca' | 'doan'; k: number; x: number; y: number; r: number; text: string; at: number };
 
 const XANH = '#41d67c';
 const DUONG = '#5ab0ff';
 const DO = '#ff5b4f';
+const TIM = '#c9b8ff';
 const FPS = 30;
 const KEY = 'td.loi.v1';
 const q = (c: Conn) => `k=${encodeURIComponent(c.pc!.key)}`;
 const mp4 = (c: Conn, film: string, d: Doan) => `${c.pc!.url}/doan/mp4?film=${film}&i=${d.i}&ban=${d.ban}&v=${d.v}_${d.k}&${q(c)}`;
-const khung = (c: Conn, film: string, d: Doan, k: number, w: number) => `${c.pc!.url}/doan/khung?film=${film}&i=${d.i}&ban=${d.ban}&k=${k}&w=${w}&v=${d.v}_${d.k}&${q(c)}`;
+const khung = (c: Conn, film: string, d: Doan, k: number, w: number) => `${c.pc!.url}/doan/khung?film=${film}&i=${d.i}&ban=${d.ban}&f=${k}&w=${w}&v=${d.v}_${d.k}&${q(c)}`;
 const giay = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 // ---------- lỗi đã lưu trên máy ----------
@@ -46,6 +47,44 @@ async function ghiLoi(film: string, ds: Loi[]) {
   b[film] = ds;
   await AsyncStorage.setItem(KEY, JSON.stringify(b)).catch(() => {});
   nghe.forEach((f) => f());
+}
+// Danh sách lỗi chưa gửi dùng chung với app PC (PC giữ notes\gopy_<phim>\luu.json). Máy mất nối PC: vẫn lưu tại máy,
+// việc thêm/sửa/xoá xếp vào hàng chờ, nối lại thì đẩy lên theo id (không mất, không nhân đôi; id đã xoá không sống lại).
+type Op = { t: 'luu'; loi: Loi } | { t: 'xoa'; id: string };
+const KEY_CHO = 'td.loi.cho.v1';
+async function hangCho(): Promise<Record<string, Op[]>> {
+  return JSON.parse((await AsyncStorage.getItem(KEY_CHO).catch(() => null)) || '{}') || {};
+}
+async function dayLen(film: string, conn: Conn, op: Op) {
+  if (!conn.pc) return false;
+  try {
+    const r = await fetch(`${conn.pc.url}/lenh`, { method: 'POST', headers: { 'X-Key': conn.pc.key, 'Content-Type': 'application/json' },
+      body: JSON.stringify(op.t === 'luu' ? { type: 'loi_luu', film, loi: op.loi } : { type: 'loi_xoa', film, id: op.id }) });
+    return r.ok;
+  } catch {
+    return false;
+  }
+}
+async function lamLoi(film: string, conn: Conn, op: Op) {
+  const b = await boLoi();
+  const cu = b[film] ?? [];
+  await ghiLoi(film, op.t === 'luu' ? [...cu.filter((x) => x.id !== op.loi.id), op.loi] : cu.filter((x) => x.id !== op.id));
+  if (await dayLen(film, conn, op)) return;
+  const h = await hangCho();
+  h[film] = [...(h[film] ?? []), op].slice(-100);
+  await AsyncStorage.setItem(KEY_CHO, JSON.stringify(h)).catch(() => {});
+}
+/** Mỗi lần lấy danh sách đoạn từ PC: đẩy hàng chờ lên trước, xong thì lấy danh sách của PC làm chuẩn. */
+async function dongBo(film: string, conn: Conn, d: DS) {
+  const h = await hangCho();
+  const ops = h[film] ?? [];
+  let i = 0;
+  for (; i < ops.length; i++) if (!(await dayLen(film, conn, ops[i]))) break;
+  if (i) (h[film] = ops.slice(i), await AsyncStorage.setItem(KEY_CHO, JSON.stringify(h)).catch(() => {}));
+  if (i < ops.length || !d.luu) return false; // còn việc chưa đẩy được: giữ danh sách trên máy
+  const b = await boLoi();
+  if (JSON.stringify(b[film] ?? []) !== JSON.stringify(d.luu)) await ghiLoi(film, d.luu);
+  return i > 0; // có đẩy lên thì lấy lại danh sách cho khớp
 }
 export function useLoi(film: string) {
   const [ds, setDs] = useState<Loi[]>([]);
@@ -71,6 +110,7 @@ export function useDoan(film: string, conn: Conn) {
         const j = (await r.json()) as DS;
         NHO[film] = j;
         setD(j);
+        if (await dongBo(film, conn, j)) setTimeout(() => void lay(), 300);
       }
     } catch {}
   }, [film, conn.pc?.url, conn.pc?.key]);
@@ -87,6 +127,7 @@ export function useDoan(film: string, conn: Conn) {
 function mau(d: Doan, cho: Set<number>, moiSua: Set<number>) {
   if (cho.has(d.i)) return DO;
   if (moiSua.has(d.i)) return DUONG;
+  if (d.ban === 'nhap' && d.st === 'xong') return TIM; // nháp: tím như chú thích, không lẫn với bản đẹp
   return d.st === 'xong' ? XANH : d.st === 'dang' ? AM : d.st === 'loi' ? DO : 'rgba(255,255,255,0.14)';
 }
 
@@ -110,7 +151,7 @@ export function DoanHang({ film, conn, w }: { film: string; conn: Conn; w: numbe
   const daCuon = useRef('');
   const ds = d?.doan ?? [];
   const { cho, moiSua } = useMemo(() => tinhLoi(d, luu), [d, luu]);
-  const W = Math.floor((w - 3 * 8) / 3.6);
+  const W = Math.floor((w - 2 * 9) / 2.6); // 4.8.4 anh: ô to hơn, dùng khoảng trống dưới
   const H = Math.round(W * 16 / 9);
   const dang = ds.findIndex((x) => x.st === 'dang');
   // có nháp mới lúc đang mở trang: báo một dòng
@@ -136,7 +177,7 @@ export function DoanHang({ film, conn, w }: { film: string; conn: Conn; w: numbe
     <View style={{ gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
         <Text style={{ fontSize: 15.5, fontWeight: '800', color: C.text }}>Đoạn phim</Text>
-        <Text style={{ flex: 1, fontSize: 12.5, color: C.grey }} numberOfLines={1}>{`xong ${xong.length}/${ds.length} · xem được ${giay(xem)} / ${giay(d.dur ?? 0)}`}</Text>
+        <Text style={{ flex: 1, fontSize: 12.5, color: C.grey }} numberOfLines={1}>{`đẹp ${xong.filter((x) => x.ban !== 'nhap').length} · nháp ${xong.filter((x) => x.ban === 'nhap').length} / ${ds.length} · xem được ${giay(xem)} / ${giay(d.dur ?? 0)}`}</Text>
         {!!xong.length && (
           <Press label="Phát nối các đoạn đã xong" onPress={() => (tap(), setMo(xong[0].i))}>
             <Text style={{ fontSize: 13.5, fontWeight: '800', color: AM }}>▶ Phát nối</Text>
@@ -245,7 +286,7 @@ function XemDoan({ film, conn, ds, dau, close }: { film: string; conn: Conn; ds:
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 5, marginTop: 12 }}>
                 {ds.map((x) => (
                   <Press key={x.i} label={`Đoạn ${x.i + 1}`} onPress={() => x.k > 0 && (tap(), setI(x.i))}
-                    style={{ minWidth: 30, height: 30, paddingHorizontal: 4, borderRadius: 7, alignItems: 'center', justifyContent: 'center', backgroundColor: x.i === i ? '#fff' : x.st === 'xong' ? 'rgba(65,214,124,0.28)' : x.st === 'dang' ? 'rgba(240,184,74,0.28)' : 'rgba(255,255,255,0.08)' }}>
+                    style={{ minWidth: 30, height: 30, paddingHorizontal: 4, borderRadius: 7, alignItems: 'center', justifyContent: 'center', backgroundColor: x.i === i ? '#fff' : x.st === 'xong' && x.ban === 'nhap' ? 'rgba(201,184,255,0.28)' : x.st === 'xong' ? 'rgba(65,214,124,0.28)' : x.st === 'dang' ? 'rgba(240,184,74,0.28)' : 'rgba(255,255,255,0.08)' }}>
                     <Text style={{ fontSize: 12.5, fontWeight: '800', color: x.i === i ? '#000' : x.k > 0 ? '#fff' : '#666' }}>{x.i + 1}</Text>
                   </Press>
                 ))}
@@ -278,7 +319,7 @@ function KhoanhLoi({ film, conn, d, k0, xong }: { film: string; conn: Conn; d: D
   const luuLoi = async () => {
     if (!chu.trim()) return Alert.alert('Gõ lỗi gì trước đã');
     tap();
-    await ghiLoi(film, [...luu, { id: `${Date.now()}`, doan: d.i, ban: d.ban, pham, k, x: vong?.x ?? 0, y: vong?.y ?? 0, r: vong?.r ?? 0, text: chu.trim(), at: Date.now() }]);
+    await lamLoi(film, conn, { t: 'luu', loi: { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, doan: d.i, ban: d.ban, pham, k, x: vong?.x ?? 0, y: vong?.y ?? 0, r: vong?.r ?? 0, text: chu.trim(), at: Date.now() } });
     xong();
   };
   // ảnh khung 9:16 vừa khung nhìn
@@ -358,9 +399,10 @@ function NutGui({ film, conn }: { film: string; conn: Conn }) {
     tap();
     setDang(true);
     try {
-      const r = await send(conn, { type: 'gopy', film, items: luu.map((x) => ({ doan: x.doan, ban: x.ban ?? 'dep', pham: x.pham ?? 'ca', khung: x.k, x: x.x, y: x.y, r: x.r, text: x.text })) });
+      const r = await send(conn, { type: 'gopy', film, ids: luu.map((x) => x.id), items: luu.map((x) => ({ doan: x.doan, ban: x.ban ?? 'dep', pham: x.pham ?? 'ca', khung: x.k, x: x.x, y: x.y, r: x.r, text: x.text })) });
       if (r === 'pc') {
-        await ghiLoi(film, []);
+        const b = await boLoi(); // PC đã gỡ đúng các lỗi vừa gửi; trên máy cũng gỡ đúng các lỗi đó
+        await ghiLoi(film, (b[film] ?? []).filter((x) => !luu.some((y) => y.id === x.id)));
         Alert.alert('Đã gửi', `${luu.length} lỗi đã tới phiên Claude của phim. Đoạn nào sửa xong sẽ đổi màu xanh dương.`);
       } else Alert.alert('Chưa gửi được', 'Lỗi chỉ gửi khi app nối thẳng PC. Lỗi vẫn còn trên máy, thử lại sau.');
     } catch (e) {
@@ -382,8 +424,8 @@ export function DanhSachLoi({ film, conn }: { film: string; conn: Conn }) {
   const luu = useLoi(film);
   const { d } = useDoan(film, conn);
   const ds = d?.doan ?? [];
-  const sua = (x: Loi) => Alert.prompt('Sửa lỗi', `Đoạn ${x.doan + 1} · khung ${x.k + 1}`, (t) => t?.trim() && void ghiLoi(film, luu.map((y) => (y.id === x.id ? { ...y, text: t.trim() } : y))), 'plain-text', x.text);
-  const xoa = (x: Loi) => Alert.alert('Xoá lỗi này?', x.text, [{ text: 'Thôi', style: 'cancel' }, { text: 'Xoá', style: 'destructive', onPress: () => void ghiLoi(film, luu.filter((y) => y.id !== x.id)) }]);
+  const sua = (x: Loi) => Alert.prompt('Sửa lỗi', `Đoạn ${x.doan + 1} · khung ${x.k + 1}`, (t) => t?.trim() && void lamLoi(film, conn, { t: 'luu', loi: { ...x, text: t.trim(), at: x.at } }), 'plain-text', x.text);
+  const xoa = (x: Loi) => Alert.alert('Xoá lỗi này?', x.text, [{ text: 'Thôi', style: 'cancel' }, { text: 'Xoá', style: 'destructive', onPress: () => void lamLoi(film, conn, { t: 'xoa', id: x.id }) }]);
   const da = (d?.gopy ?? []).flatMap((g) => g.loi.map((x) => ({ ...x, lan: g.lan })));
   return (
     <View style={[{ borderRadius: 16, padding: 12, gap: 4 }, G.card]}>
