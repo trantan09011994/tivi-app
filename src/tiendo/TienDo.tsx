@@ -195,7 +195,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
       setErr('');
       if (Date.now() - lastLive.current > LIVE_EVERY) {
         lastLive.current = Date.now();
-        send(c, { type: 'live', secs: 180, screen: p.screen }).catch(() => (lastLive.current = 0));
+        send(c, { type: 'live', secs: 180, screen: 'off' }).catch(() => (lastLive.current = 0));
       }
       AsyncStorage.setItem(CACHE, JSON.stringify(s)).catch(() => {});
       autoSave(s, c);
@@ -220,7 +220,6 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   }, [hien]);
 
   // đổi tốc độ ảnh màn hình trong Cài đặt: báo PC ngay
-  useEffect(() => void (lastLive.current = 0), [prefs.screen]);
 
   // 4.7.1: thông báo đầu app chỉ cho phim xong và bản nháp đã sửa; lần đầu mở bản này thì coi như đã xem hết
   const [bao, setBao] = useState<{ film: string; v: Video; kind: 'xong' | 'nhap' }[]>([]);
@@ -395,7 +394,6 @@ export function TienDo({ onBack }: { onBack: () => void }) {
                 <Press label="Mở Chat" onPress={() => (tap(), setChatOn(true), setChat(true))} style={[s.btn, G.pill, { minHeight: 44 }]}>
                   <Text style={{ color: C.text, fontWeight: '700' }}>💬 Mở Chat</Text>
                 </Press>
-                {!!st.screen && <Screen st={st} conn={conn} w={w} open={(list, i) => setGal({ list, i })} />}
               </>
             )}
           </>
@@ -883,18 +881,6 @@ function Pics({ f, w, conn, open }: { f: Film; w: number; conn: Conn; open: Open
   );
 }
 
-function Screen({ st, conn, w, open }: { st: Status; conn: Conn; w: number; open: Open }) {
-  if (!st.screen || getPrefs().screen === 'off') return null;
-  return (
-    <View style={{ gap: 6 }}>
-      <Text style={s.label}>{`MÀN HÌNH PC · ${ago(st.screenAt).toUpperCase()}`}</Text>
-      <Press label="Xem màn hình PC" onPress={() => open([st.screen!], 0)}>
-        <Image source={screenSource(conn, st.screen)} style={{ width: w, height: w * 0.5625, borderRadius: 12, backgroundColor: C.card }} resizeMode="contain" />
-      </Press>
-      <Text style={[s.meta, { fontSize: 12 }]}>{st.live ? 'Đang xem trực tiếp, ảnh mới khoảng mỗi 10 giây.' : 'Mở ngăn này là PC gửi ảnh nhanh hơn.'}</Text>
-    </View>
-  );
-}
 
 // 4.5.2: luồng chat của phiên Claude đang dựng đúng phim này trên PC (chỉ đọc), cập nhật 2 giây một lần
 type LMedia = { id: string; kind: 'img' | 'vid' | 'file'; name: string; size: number };
@@ -1062,7 +1048,6 @@ function Machine({ f, st, conn, w, open }: { f: Film; st: Status; conn: Conn; w:
   const [doc, setDoc] = useState('');
   return (
     <View style={{ gap: 16 }}>
-      <Screen st={st} conn={conn} w={w} open={open} />
       {f.logs.slice(0, 1).map((l) => (
         <View key={l.name} style={{ gap: 6 }}>
           <Text style={s.label}>{`LOG ${l.name} · ${ago(l.at).toUpperCase()}`}</Text>

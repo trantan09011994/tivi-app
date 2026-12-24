@@ -196,8 +196,6 @@ export function Settings({ shown, repo, token, conn, videos, hw, close, save, st
             )}
             {!!hw && <Text style={[s.meta, { fontSize: 13, paddingVertical: 10 }, s.sep]}>{hw}</Text>}
             <Line t="Bật PC từ xa" v="qua iPhone 6s" onPress={() => setBp(true)} />
-            <Line t="Ảnh màn hình PC" v={{ live: 'Trực tiếp', '1m': '1 phút', off: 'Tắt' }[p.screen]} open={mo === 'mh'} onPress={() => xo('mh')} />
-            {mo === 'mh' && <View style={{ paddingBottom: 12 }}><Seg<Prefs['screen']> items={[['live', 'Trực tiếp'], ['1m', '1 phút'], ['off', 'Tắt']]} value={p.screen} pick={(v) => setPrefs({ screen: v })} /></View>}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
