@@ -1,5 +1,6 @@
 import { MenuView } from '@react-native-menu/menu';
 import { memo, useEffect, useRef, useState } from 'react';
+import { useAppActive } from '../apps/active';
 import * as ImagePicker from 'expo-image-picker';
 import * as FS from 'expo-file-system/legacy';
 import * as Photos from 'expo-media-library/legacy';
@@ -134,6 +135,7 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
       onStartShouldSetPanResponder: () => false,
       onMoveShouldSetPanResponder: (_e, g) => g.dx > 10 && Math.abs(g.dx) > Math.abs(g.dy) * 2,
       onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: () => Keyboard.dismiss(), // bắt đầu vuốt về là cất bàn phím, khỏi kéo theo qua trang đầu
       onPanResponderMove: (_e, g) => x.setValue(Math.max(0, g.dx) / W),
       onPanResponderRelease: (_e, g) => {
         if (g.dx > W / 4 || g.vx > 0.5) tap(), fns.current.close();
@@ -156,6 +158,15 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
     const b = Keyboard.addListener('keyboardWillHide', () => setKb(0));
     return () => (a.remove(), b.remove());
   }, []);
+  // 4.8.4 anh: đang gõ ở trang Claude mà vuốt về Tiến độ phim thì bàn phím dính theo qua trang đầu. Rời trang Claude
+  // (vuốt về, về Tivi, mở app khác) là đóng bàn phím ngay; chỉ bỏ con trỏ khỏi ô nhập nên chữ đang gõ dở vẫn còn.
+  const hien = useAppActive();
+  useEffect(() => {
+    if (open && hien) return;
+    Keyboard.dismiss();
+    web.current?.injectJavaScript('(function(){var a=document.activeElement;if(a&&a.blur)a.blur();})();true;');
+  }, [open, hien]);
+  useEffect(() => () => Keyboard.dismiss(), []);
   const dungApp = nhap === 'app' && coO && !login;
   const doiNhap = (m: 'app' | 'web') => (setNhap(m), setPrefs({ chatNhap: m }), web.current?.injectJavaScript(`window.__xtNhapSet&&window.__xtNhapSet('${m}');true;`));
   const chonAnh = async (may: boolean) => {
