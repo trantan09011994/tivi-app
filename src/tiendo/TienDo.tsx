@@ -16,6 +16,7 @@ import { CACHE, FONT, vidKind, vidKey, getPrefs, setPrefs, usePrefs, type Conn, 
 import * as Network from 'expo-network';
 
 import { KbView } from './kb';
+import { guiWidget } from './widget';
 import { Md } from './md';
 import { Settings } from './CaiDat';
 import { ChatClaude } from './ChatClaude';
@@ -188,6 +189,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
       if (p.video === 'nhe') c.light = true;
       else if (p.video === 'nhe4g') c.light = await Network.getNetworkStateAsync().then((n) => n.type === Network.NetworkStateType.CELLULAR).catch(() => false);
       if (c.pc) lastOk.current = Date.now();
+      if (c.pc) void guiWidget(c.pc);
       setSt(s);
       setConn(c);
       setErr('');

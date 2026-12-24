@@ -13,6 +13,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.trantan.xemtivi",
+      "entitlements": { "com.apple.security.application-groups": ["group.com.trantan.xemtivi"] },
       "buildNumber": "75",
       "infoPlist": {
         "CFBundleDisplayName": "Xem Tivi",

@@ -157,5 +157,8 @@ struct LichViet: Widget {
 
 @main
 struct LichBundle: WidgetBundle {
-  var body: some Widget { LichViet() }
+  var body: some Widget {
+    LichViet()
+    TiendoWidget()
+  }
 }
