@@ -11,10 +11,14 @@ import { ua } from './ua';
 // Trang đăng nhập mở trong cùng kho dữ liệu "XTWeb" với thẻ TV360, thẻ YouTube và Trình duyệt (dấu XTWeb trong UA), nên
 // đăng nhập ở đây là các thẻ đó dùng được ngay. Anh tự gõ mật khẩu trên trang chính thức; app không đọc, không lưu mật khẩu.
 // Trạng thái (đã đăng nhập hay chưa) do trang tự báo mỗi lần nạp xong.
-export type AcctSite = 'tv360' | 'yt';
+export type AcctSite = 'tv360' | 'yt' | 'vieon' | 'wetv' | 'vimeo';
 const UA = ua('XTWeb', 'XTPop');
 export const ACCT: Record<AcctSite, { name: string; login: string; home: string; out: string }> = {
   tv360: { name: 'TV360', login: 'https://m.tv360.vn/login', home: 'https://m.tv360.vn/', out: 'https://m.tv360.vn/' },
+  // 4.7.9 anh: VieON, WeTV, Vimeo cho thẻ Phim. WeTV đăng nhập bằng nút "Đăng nhập" ngay trên trang chủ.
+  vieon: { name: 'VieON', login: 'https://vieon.vn/auth/', home: 'https://vieon.vn/', out: 'https://vieon.vn/' },
+  wetv: { name: 'WeTV', login: 'https://wetv.vip/vi', home: 'https://wetv.vip/vi', out: 'https://wetv.vip/vi' },
+  vimeo: { name: 'Vimeo', login: 'https://vimeo.com/log_in', home: 'https://vimeo.com/watch', out: 'https://vimeo.com/log_out' },
   yt: {
     name: 'YouTube',
     login: 'https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fm.youtube.com%2F',
@@ -29,7 +33,9 @@ function go(){try{var h=location.hostname;
 if(/youtube\\.com$/.test(h)){var c=window.ytcfg&&ytcfg.get&&ytcfg.get('LOGGED_IN');if(c!=null)return s(c?1:0);return s(/SAPISID=|__Secure-3PAPISID=/.test(document.cookie)?1:0)}
 if(/tv360\\.vn$/.test(h)){if(/\\/login/.test(location.pathname))return s(0);var k=Object.keys(localStorage||{}).join(' ');
 var t=/token|auth|session|profile|user/i.test(document.cookie+' '+k);var b=[].some.call(document.querySelectorAll('a,button'),function(e){return /^\\s*Đăng nhập\\s*$/i.test(e.innerText||'')});
-return s(t&&!b?1:b?0:t?1:0)}}catch(e){}}
+return s(t&&!b?1:b?0:t?1:0)}
+if(/vieon\\.vn$|wetv\\.vip$|vimeo\\.com$/.test(h)){if(/\\/(auth|log_in|login)/.test(location.pathname))return s(0);
+var nut=[].some.call(document.querySelectorAll('a,button,[role=button]'),function(e){var r=e.getBoundingClientRect();return r.width>0&&/^\\s*(Đăng nhập|Log in|Sign in|Login)\\s*$/i.test(e.innerText||'')});return s(nut?0:1)}}catch(e){}}
 setTimeout(go,1500);setTimeout(go,4000)})();true;`;
 const CLEAR = `(function(){try{document.cookie.split(';').forEach(function(c){var n=c.split('=')[0].trim();
 ['','.'+location.hostname,'.tv360.vn'].forEach(function(d){document.cookie=n+'=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/'+(d?';domain='+d:'')})});
@@ -50,7 +56,7 @@ function Body({ site, close }: { site: AcctSite; close: () => void }) {
   const [url, setUrl] = useState(a.login);
   const [on, setOn] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(true);
-  const key = site === 'tv360' ? 'acct360' : 'acctYt';
+  const key = ({ tv360: 'acct360', yt: 'acctYt', vieon: 'acctVieon', wetv: 'acctWetv', vimeo: 'acctVimeo' } as const)[site];
   const said = (e: WebViewMessageEvent) => {
     const m = /^xtacct:(.+)$/.exec(e.nativeEvent.data);
     if (!m) return;
@@ -62,7 +68,7 @@ function Body({ site, close }: { site: AcctSite; close: () => void }) {
   const out = () =>
     Alert.alert(`Đăng xuất ${a.name}?`, site === 'yt' ? 'Tài khoản Google trong Trình duyệt của app cũng đăng xuất theo.' : undefined, [
       { text: 'Thôi', style: 'cancel' },
-      { text: 'Đăng xuất', style: 'destructive', onPress: () => (site === 'yt' ? setUrl(a.out) : ref.current?.injectJavaScript(CLEAR)) },
+      { text: 'Đăng xuất', style: 'destructive', onPress: () => (site === 'yt' || site === 'vimeo' ? setUrl(a.out) : ref.current?.injectJavaScript(CLEAR)) },
     ]);
   return (
     <View style={{ flex: 1 }}>

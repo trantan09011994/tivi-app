@@ -118,7 +118,8 @@ function Gear({ onPress, onHold }: { onPress: () => void; onHold: () => void }) 
 }
 
 // 4.7.6: bỏ thẻ YouTube trên bản 15 Pro Max (bản 6s vẫn giữ).
-const TABS = ['Kênh', 'TV360', 'VTVgo+', 'Lịch'];
+// 4.7.9 anh: thẻ TV360 thành thẻ Phim (TV360, VieON, WeTV, Vimeo)
+const TABS = ['Kênh', 'Phim', 'VTVgo+', 'Lịch'];
 export const Tabs = memo(function Tabs({ tab, setTab, W, onGear, onApps }: { tab: number; setTab: (n: number) => void; W: number; onGear: () => void; onApps: () => void }) {
   const v = useSlide(tab);
   const w = (W - 32 - 6 - 50) / TABS.length;

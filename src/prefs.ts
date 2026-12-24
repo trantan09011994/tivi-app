@@ -14,6 +14,9 @@ export type Prefs = {
   album: string;
   vtv: 'vtvgo' | 'tv360'; // nguồn phát kênh VTV; TV360 không mở được thì tự về VTVgo
   htv: 'goc' | 'tv360'; // 4.7.1: nguồn phát kênh HTV (4.7.5: không dùng nữa, app tự lấy TV360 cho HTV1-4)
+  acctVieon?: boolean; // 4.7.9: Cài đặt > Tài khoản VieON / WeTV / Vimeo (trang tự báo)
+  acctWetv?: boolean;
+  acctVimeo?: boolean;
   acct360?: boolean; // 4.7.2: trang TV360 báo đã đăng nhập (Cài đặt > Tài khoản TV360)
   acctYt?: boolean; // 4.7.2: trang YouTube báo đã đăng nhập
   ytCung?: boolean; // 4.7.4: bấm video YouTube thì xem cùng tivi (2 khung); trước ở nút Cùng tivi trong thẻ

@@ -139,7 +139,7 @@ export function MediaCtl({ e, wide, tall = false, insets, onFull, focus, still }
 function Seek({ c, keep, to, side, bottom }: { c: Ctl; keep: () => void; to: (t: number) => void; side: number; bottom: number }) {
   const [w, setW] = useState(1);
   const [drag, setDrag] = useState<number | null>(null);
-  const live = useRef({ w: 1, d: 0, x0: 0, f: 0 });
+  const live = useRef({ w: 1, d: 0, x0: 0, f: 0, cho: 0, het: 0 });
   live.current.w = w;
   live.current.d = c.d;
   const clamp = (f: number) => Math.max(0, Math.min(1, f));
@@ -161,12 +161,21 @@ function Seek({ c, keep, to, side, bottom }: { c: Ctl; keep: () => void; to: (t:
         setDrag(live.current.f);
       },
       onPanResponderRelease: () => {
-        if (live.current.d > 0) to(Math.min(live.current.d - 1, live.current.f * live.current.d));
-        setTimeout(() => setDrag(null), 600); // chờ trang báo chỗ mới, chấm khỏi nhảy về chỗ cũ
+        // 4.7.9 anh: tua mượt: chấm đứng yên ở chỗ thả cho tới khi trang báo đã tới đó (tối đa 4 giây), không giật về chỗ cũ.
+        if (live.current.d > 0) {
+          live.current.cho = Math.min(live.current.d - 1, live.current.f * live.current.d);
+          live.current.het = Date.now() + 4000;
+          to(live.current.cho);
+        } else setDrag(null);
       },
       onPanResponderTerminate: () => setDrag(null),
     }),
   ).current;
+  useEffect(() => {
+    const L = live.current;
+    if (drag === null || !L.het) return;
+    if (Math.abs(c.t - L.cho) < 2.5 || Date.now() > L.het) (L.het = 0, setDrag(null));
+  }, [c.t, c.at]);
   // Giữa hai lần trang báo (mỗi giây), chấm vẫn chạy đều.
   const [, setT] = useState(0);
   useEffect(() => {

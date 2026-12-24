@@ -4,21 +4,22 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import type { Channel } from './channels';
 import { Press, Text } from './ui';
 
-export type Site = { id: string; name: string; url: string; note: string; color: string; play?: string };
+// 4.7.9: pl = khung phát của trang (để ẩn ở thẻ thông tin), tim = trang tìm, login = trang đăng nhập (Cài đặt).
+export type Site = { id: string; name: string; url: string; note: string; color: string; play?: string; pl?: string; tim?: string; login?: string };
 export const SITES: { title: string; list: Site[] }[] = [
   { title: 'Phim và show Việt', list: [
-    { id: 'vieon', name: 'VieON', url: 'https://vieon.vn/', note: 'Phát khung trên', color: '#3ac882', play: '^https://vieon\\.vn/[^?#]+\\.html' },
+    { id: 'vieon', name: 'VieON', url: 'https://vieon.vn/', note: 'Phát khung trên', color: '#3ac882', play: '^https://vieon\\.vn/[^?#]+\\.html', pl: '#PLAYER_CONTAINER', tim: 'https://vieon.vn/tim-kiem/', login: 'https://vieon.vn/auth/' },
     { id: 'tv360', name: 'TV360', url: 'https://tv360.vn/', note: 'Phát khung trên', color: '#ee0033', play: '^https://(m\\.)?tv360\\.vn/(video|movie|tv)/' },
   ] },
   { title: 'Phim Hàn, Trung, Thái và anime', list: [
-    { id: 'wetv', name: 'WeTV', url: 'https://wetv.vip/vi', note: 'Phát khung trên', color: '#ff7a22', play: '^https://wetv\\.vip/(\\w\\w/)?play/' },
+    { id: 'wetv', name: 'WeTV', url: 'https://wetv.vip/vi', note: 'Phát khung trên', color: '#ff7a22', play: '^https://wetv\\.vip/(\\w\\w/)?play/', pl: '#internal-player-wrapper', login: 'https://wetv.vip/vi' },
     { id: 'iq', name: 'iQIYI', url: 'https://www.iq.com/?lang=vi_vn', note: 'Xem trong thẻ', color: '#00cc36' },
     { id: 'bili', name: 'Bilibili', url: 'https://www.bilibili.tv/vi', note: 'Xem trong thẻ', color: '#00a1d6' },
     { id: 'viki', name: 'Viki', url: 'https://www.viki.com/?locale=vi', note: 'Xem trong thẻ', color: '#1f7cf0' },
   ] },
   { title: 'Video ngắn và tài liệu', list: [
     { id: 'ted', name: 'TED', url: 'https://www.ted.com/talks', note: 'Phát khung trên', color: '#e62b1e', play: '^https://www\\.ted\\.com/talks/\\w+' },
-    { id: 'vimeo', name: 'Vimeo', url: 'https://vimeo.com/watch', note: 'Phát khung trên', color: '#1ab7ea', play: '^https://vimeo\\.com/\\d{6,}' },
+    { id: 'vimeo', name: 'Vimeo', url: 'https://vimeo.com/watch', note: 'Phát khung trên', color: '#1ab7ea', play: '^https://vimeo\\.com/\\d{6,}', pl: '.js-player', tim: 'https://vimeo.com/search', login: 'https://vimeo.com/log_in' },
     { id: 'dm', name: 'Dailymotion', url: 'https://www.dailymotion.com/vn', note: 'Xem trong thẻ', color: '#4a6cff' },
     { id: 'nasa', name: 'NASA+', url: 'https://plus.nasa.gov/', note: 'Xem trong thẻ', color: '#2f6bd8' },
   ] },
@@ -42,6 +43,40 @@ export const pickJs = (s: Site) => !s.play ? '' : `(function(){
     e.preventDefault();e.stopImmediatePropagation();var g=a.querySelector('img[alt]');go(a.href,a.getAttribute('title')||a.getAttribute('aria-label')||(g&&g.alt)||a.textContent)},true);
   // Trang đổi địa chỉ bằng mã (không có liên kết) sang trang xem: lùi lại và phát ở khung trên.
   setInterval(function(){var h=location.href;if(h===last)return;var was=re.test(last),tv=/\\/tv\\/[^?#]+/,a=tv.exec(last),b=tv.exec(h);last=h;if(a&&b){if(a[0]!==b[0])go(h,'');return}if(!was&&re.test(h)&&!/\\/tv\\//.test(h)){go(h,'');history.back()}},300);
+})();true;`;
+// 4.7.9 anh: VieON, WeTV, Vimeo giống thẻ TV360: bấm phim là phát ở khung trên, còn thẻ mở trang thông tin của phim
+// (tên, mô tả, danh sách tập, phim tương tự). Trình phát của trang trong thẻ bị ẩn, luôn dừng, và không cho tải luồng phim
+// (để không phát hai nơi, không bị trang tính là xem hai máy). Bấm tập khác: khung trên đổi tập.
+export const infoJs = (s: Site) => !s.play ? '' : `(function(){
+  if(window.top!==window||window.__xtInfo)return;window.__xtInfo=true;
+  var re=new RegExp(${JSON.stringify(s.play)}),PL=${JSON.stringify(s.pl || '')},last=location.href,told='';
+  function say(o){window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify(o))}
+  function xem(){return re.test(location.href)}
+  var CHAN=/\\.m3u8|\\.mpd|\\.m4s|\\.ts(\\?|$)|\\/(drm|license|widevine|fairplay)|vimeocdn\\.com\\/.*(playlist|segment|\\.mp4)|vod-adaptive/i;
+  function chan(u){try{return xem()&&CHAN.test(String(u&&u.url||u))}catch(e){return false}}
+  var F=window.fetch;if(F)window.fetch=function(u){if(chan(u))return new Promise(function(){});return F.apply(this,arguments)};
+  var O=XMLHttpRequest.prototype.open,S=XMLHttpRequest.prototype.send;
+  XMLHttpRequest.prototype.open=function(m,u){this.__xtNo=chan(u);return O.apply(this,arguments)};
+  XMLHttpRequest.prototype.send=function(){if(this.__xtNo)return;return S.apply(this,arguments)};
+  function V(){return [].slice.call(document.querySelectorAll('video'))}
+  function lang(){if(!xem())return;V().forEach(function(v){v.muted=true;v.autoplay=false;if(!v.paused)v.pause()})}
+  document.addEventListener('play',lang,true);document.addEventListener('playing',lang,true);
+  function ten(a){var g=a&&a.querySelector&&a.querySelector('img[alt]');return ((a&&(a.getAttribute('title')||a.getAttribute('aria-label')))||(g&&g.alt)||(a&&a.innerText)||'').replace(/\\s+/g,' ').trim().slice(0,140)}
+  function phat(u,t){if(told===u.split('#')[0])return;told=u.split('#')[0];say({phim:u,title:t||''})}
+  document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a[href]');if(a&&re.test(a.href))phat(a.href,ten(a))},true);
+  var css=document.createElement('style');css.textContent='html.xti [data-xt=pl]{display:none!important}';
+  function khung(){var b=PL&&document.querySelector(PL),v=null,s0=0;
+    V().forEach(function(x){var r=x.getBoundingClientRect();if(r.width*r.height>s0){s0=r.width*r.height;v=x}});
+    var e=b||(v&&v.parentElement);if(!e)return null;var r=e.getBoundingClientRect();
+    while(e.parentElement&&e.parentElement!==document.body){var q=e.parentElement.getBoundingClientRect();if(q.height>r.height*1.15+4||q.width>innerWidth+2)break;e=e.parentElement}
+    return e}
+  setInterval(function(){
+    if(!css.isConnected)(document.head||document.documentElement).appendChild(css);
+    var h=location.href;if(h!==last){last=h;if(xem())phat(h,document.title);say({tai:h})}
+    if(xem()){var k=khung();if(k&&k.getAttribute('data-xt')!=='pl'){[].forEach.call(document.querySelectorAll('[data-xt=pl]'),function(x){x.removeAttribute('data-xt')});k.setAttribute('data-xt','pl')}document.documentElement.classList.add('xti')}
+    else document.documentElement.classList.remove('xti');
+    lang();
+  },400);
 })();true;`;
 export const siteOf = (id?: string) => SITES.flatMap((g) => g.list).find((s) => s.id === id);
 export const siteChannel = (s: Site, url: string, title: string): Channel => ({
@@ -89,7 +124,7 @@ export const FRAME_JS = `(function(){
   function tap(d){var p=location.pathname,m=/^(.*)-tap-(\\d+)/.exec(p),base=m?m[1]:p.replace(/-[a-z0-9]{2,5}$/,''),n=(m?+m[2]:1)+d;if(n<1||base===p)return null;var re=new RegExp('-tap-'+n+'(\\\\b|-|$)'),o=null;
     [].some.call(document.querySelectorAll('a[href]'),function(a){try{var u=new URL(a.href,location.href);if(u.pathname.indexOf(base+'-tap-')===0&&re.test(u.pathname)){o=u.href;return true}}catch(e){}return false});return o}
   function tl(v){var a=[],t=[],i;if(v.audioTracks)for(i=0;i<v.audioTracks.length;i++){var x=v.audioTracks[i];a.push({id:String(i),n:x.label||x.language||('Âm thanh '+(i+1)),on:x.enabled})}
-    if(v.textTracks)for(i=0;i<v.textTracks.length;i++){var y=v.textTracks[i];if(y.kind==='subtitles'||y.kind==='captions')t.push({id:String(i),n:y.label||y.language||('Phụ đề '+(i+1)),on:y.mode==='showing'})}return{a:a,t:t}}
+    if(v.textTracks)for(i=0;i<v.textTracks.length;i++){var y=v.textTracks[i];if(y.kind==='subtitles'||y.kind==='captions')t.push({id:String(i),n:(!/shaka|texttrack/i.test(y.label||'')&&y.label)||y.language||('Phụ đề '+(i+1)),on:y.mode==='showing'})}return{a:a,t:t}}
   function ctl(){var v=big();if(!v||!box)return;var k=tl(v),d=isFinite(v.duration)?v.duration:0;
     say('ctl:'+JSON.stringify({t:v.currentTime||0,d:d,p:!v.paused,w:v.readyState<3&&!v.paused,r:v.playbackRate,rs:[0.75,1,1.25,1.5,2],au:k.a,sub:k.t.map(function(x){return{id:x.id,n:x.n}}),cc:(k.t.filter(function(x){return x.on})[0]||{}).id||'',goc:goc,nut:nut(),tp:!!tap(-1),tn:!!tap(1)}))}
   window.__xtCtl=function(k,a){var v=big();if(!v)return;

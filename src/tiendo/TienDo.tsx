@@ -70,7 +70,8 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   const [chat, setChat] = useState(false);
   // 4.7.9 anh: vuốt qua mượt như app gốc: trang Claude chạy theo ngón tay từ lúc bắt đầu vuốt (trước chỉ hiện khi nhấc tay).
   const { width } = useWindowDimensions();
-  const chatX = useRef(new Animated.Value(1)).current; // 0 = trang Claude đang hiện, 1 = nằm ngoài mép phải
+  const chatX = useRef(new Animated.Value(1)).current;
+  const dongChat = useRef(() => setChat(false)).current; // 0 = trang Claude đang hiện, 1 = nằm ngoài mép phải
   const wRef = useRef(width);
   wRef.current = width;
   const moChat = useRef(
@@ -458,7 +459,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
           <View style={{ width: 4, height: 34, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.45)' }} />
         </Press>
       )}
-      {(chatOn || chat) && <ChatClaude pos={chatX} open={chat} close={() => setChat(false)} />}
+      {(chatOn || chat) && <ChatClaude pos={chatX} open={chat} close={dongChat} />}
       {luong && conn && (() => {
         const lf = (st?.films ?? []).find((x) => x.id === luong);
         return lf ? <Luong f={lf} conn={conn} font={px} close={() => setLuong(null)} open={(list, i) => setGal({ list, i })} play={setVid} /> : null;

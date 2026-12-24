@@ -1,5 +1,5 @@
 import { MenuView } from '@react-native-menu/menu';
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import * as FS from 'expo-file-system/legacy';
 import * as Photos from 'expo-media-library/legacy';
@@ -55,8 +55,11 @@ const CHI_CHU = `(function(){
     var st = (ed ? 'co' : 'khong') + (nut(/^(stop|dừng)/i) ? ':ban' : '');
     if (st !== cu) { cu = st; bao({ t: 'nhap', co: !!ed, ban: st.indexOf(':ban') > 0 }); }
   }
-  setInterval(soi, 800); soi();
-  window.__xtNhapSet = function(m){ window.__xtNhap = m; cu = ''; soi(); };
+  // ô nhập của trang (mặc định): không soi gì, trang chạy y như mở bằng Safari
+  var hen = 0;
+  function bat(){ clearInterval(hen); if (window.__xtNhap !== 'web') { hen = setInterval(soi, 800); soi(); } else soi(); }
+  bat();
+  window.__xtNhapSet = function(m){ window.__xtNhap = m; cu = ''; bat(); };
   window.__xtDung = function(){ var b = nut(/^(stop|dừng)/i); if (b) b.click(); };
   // 4.7.9 anh: ảnh, video, tệp Claude gửi lưu được về máy. Nút Tải của trang tạo liên kết blob:/data: (WKWebView không tự tải)
   // nên app lấy nội dung tệp đó rồi lưu: ảnh, video vào Ảnh; tệp khác mở bảng Chia sẻ (Lưu vào Tệp).
@@ -103,7 +106,7 @@ const CHI_CHU = `(function(){
 // Nút "Aa" trên hàng giờ: cỡ chữ (nhớ lại) và tải lại trang.
 const CO = [88, 100, 112, 125, 140];
 const coJs = (n: number) => `window.__xtCo=${n};window.__xtCoSet&&window.__xtCoSet(${n});true;`;
-export function ChatClaude({ close, login, open = true, pos }: { close: () => void; login?: boolean; open?: boolean; pos?: Animated.Value }) {
+export const ChatClaude = memo(function ChatClaude({ close, login, open = true, pos }: { close: () => void; login?: boolean; open?: boolean; pos?: Animated.Value }) {
   const insets = useSafeAreaInsets();
   const { width: W } = useWindowDimensions();
   const [ready, setReady] = useState(false);
@@ -136,7 +139,7 @@ export function ChatClaude({ close, login, open = true, pos }: { close: () => vo
     }),
   ).current;
   // 4.7.9 anh: ô nhập của app. Trang báo có ô chat hay không (đổi giao diện thì app tự trả về ô nhập của trang).
-  const [nhap, setNhap] = useState<'app' | 'web'>(() => getPrefs().chatNhap ?? 'app');
+  const [nhap, setNhap] = useState<'app' | 'web'>(() => getPrefs().chatNhap ?? 'web');
   const [coO, setCoO] = useState(false);
   const [ban, setBan] = useState(false);
   const [chu, setChu] = useState('');
@@ -317,7 +320,7 @@ export function ChatClaude({ close, login, open = true, pos }: { close: () => vo
       </Press>
     </Animated.View>
   );
-}
+});
 
 const ct = StyleSheet.create({
   bar: { height: 36, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10 },
