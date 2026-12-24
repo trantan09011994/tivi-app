@@ -156,7 +156,7 @@ struct TDMedium: View {
           HStack(spacing: 4) {
             Circle().fill(e.pcOk ? XANH : DO).frame(width: 7, height: 7)
             Text("PC").foregroundStyle(XAM)
-            Circle().fill(f.claude.isEmpty || f.claude == "tat" ? DO : XANH).frame(width: 7, height: 7).padding(.leading, 4)
+            Circle().fill(f.claude == "tat" ? DO : XANH).frame(width: 7, height: 7).padding(.leading, 4)
             Text("Claude · \(gio(d.at))").foregroundStyle(XAM)
           }.font(.system(size: 11.5, weight: .semibold)).lineLimit(1)
         }
