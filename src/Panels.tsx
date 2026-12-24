@@ -1,4 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
+import { MenuView } from '@react-native-menu/menu';
 import { memo, ReactNode, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, ScrollViewInstance, StyleSheet, View } from 'react-native';
 import { chosen, hhmm, Program, vnDay } from './api';
@@ -8,6 +9,7 @@ import { useChannels, usePrefs } from './prefs';
 import { G, Sheen, useGlass } from './glass';
 import { useVtvgo } from './vtvgo';
 import { useYtTitle } from './yt';
+import { raLenh, usePhimDang } from './phimsrc';
 import { canRecord } from './rec/store';
 import { RecButton, RecSheet } from './rec/ui';
 import { HOLD, Icon, Logo, Marquee, Press, tap, Text, thud } from './ui';
@@ -124,25 +126,56 @@ export const Tabs = memo(function Tabs({ tab, setTab, W, onGear, onApps }: { tab
   const v = useSlide(tab);
   const w = (W - 32 - 6 - 50) / TABS.length;
   const glass = useGlass();
+  const phim = usePhimDang();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 16, marginTop: 12 }}>
     <View style={[st.tabs, glass && G.btn]}>
       {glass && <Sheen r={13} />}
       <Animated.View style={[st.thumb, glass && G.thumb, { width: w, transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [0, w] }) }] }]} />
       {TABS.map((t, i) => (
+        t === 'Phim' && tab === i ? (
+          <PhimNut key={t} w={w} />
+        ) : (
         <Press key={t} label={t} onPress={() => setTab(i)} style={{ width: w, alignItems: 'center', justifyContent: 'center' }}>
           {t === 'VTVgo+' ? (
             <Text style={{ fontSize: 14, fontWeight: '700', color: tab === i ? '#fff' : '#9aa3b2' }} numberOfLines={1}>VTVgo<Text style={{ fontSize: 14, fontWeight: '800', color: '#6cc49b' }}>+</Text></Text>
           ) : (
-            <Text style={{ fontSize: 14, fontWeight: '700', color: tab === i ? '#fff' : '#9aa3b2' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>{t}</Text>
+            <Text style={{ fontSize: 14, fontWeight: '700', color: tab === i ? '#fff' : '#9aa3b2' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>{t === 'Phim' ? TEN_PHIM[phim] ?? 'Phim' : t}</Text>
           )}
         </Press>
+        )
       ))}
     </View>
     <Gear onPress={onGear} onHold={onApps} />
     </View>
   );
 });
+
+const TEN_PHIM: Record<string, string> = { tv360: 'TV360', vieon: 'VieON', wetv: 'WeTV', vimeo: 'Vimeo' };
+// Thẻ Phim đang mở: bấm tên thẻ là bung bảng chọn trang (TV360 Phim, TV360 Thể thao, VieON, WeTV, Vimeo, Về trang chủ).
+function PhimNut({ w }: { w: number }) {
+  const phim = usePhimDang();
+  return (
+    <MenuView
+      themeVariant="dark"
+      shouldOpenOnLongPress={false}
+      onPressAction={({ nativeEvent: n }) => (tap(), raLenh(n.event))}
+      actions={[
+        { id: 'tv360:phim', title: 'TV360 · Phim', state: (phim === 'tv360' ? 'on' : undefined) as 'on' | undefined },
+        { id: 'tv360:tt', title: 'TV360 · Thể thao' },
+        { id: 'vieon', title: 'VieON', state: (phim === 'vieon' ? 'on' : undefined) as 'on' | undefined },
+        { id: 'wetv', title: 'WeTV', state: (phim === 'wetv' ? 'on' : undefined) as 'on' | undefined },
+        { id: 'vimeo', title: 'Vimeo', state: (phim === 'vimeo' ? 'on' : undefined) as 'on' | undefined },
+        { id: 'nha', title: `Về trang chủ ${TEN_PHIM[phim] ?? ''}`, image: 'house' },
+      ]}
+      style={{ width: w, height: '100%' }}>
+      <View accessibilityRole="button" accessibilityLabel={`Đang xem ${TEN_PHIM[phim]}, chọn trang khác`} style={{ width: w, height: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3 }}>
+        <Text style={{ fontSize: 14, fontWeight: '800', color: '#fff' }} numberOfLines={1}>{TEN_PHIM[phim] ?? 'Phim'}</Text>
+        <Text style={{ fontSize: 10, fontWeight: '800', color: '#fff', marginTop: 1 }}>▾</Text>
+      </View>
+    </MenuView>
+  );
+}
 
 export function Pages({ tab, W, children }: { tab: number; W: number; children: ReactNode[] }) {
   const v = useSlide(tab);

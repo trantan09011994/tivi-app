@@ -13,6 +13,7 @@ import { usePrefs } from './prefs';
 import { Icon, Press, tap, Text } from './ui';
 import { onOpen } from './yt';
 import { ua } from './ua';
+import { datPhimDang, usePhimLenh } from './phimsrc';
 
 const BASE = 'https://m.tv360.vn';
 export const MUC = [
@@ -65,7 +66,7 @@ export const INFO_360 = `(function(){
 // Thẻ gọn: ẩn thanh đầu trang của TV360 (đã có 3 mục và nút tìm của app), thanh cookie và thanh "Tải app".
 const GON_THE = `(function(){
   if(window.top!==window||window.__xtGon2)return;window.__xtGon2=true;
-  var css=document.createElement('style');css.textContent='#headerSeparator,#headerGap{display:none!important}';
+  var css=document.createElement('style');css.textContent='';
   function an(){if(!css.isConnected)(document.head||document.documentElement).appendChild(css);
     [].forEach.call(document.querySelectorAll('div,section'),function(b){var s=getComputedStyle(b);if(s.position!=='fixed')return;var t=(b.innerText||'').trim();if(/^Cookies/.test(t)&&/Đồng ý tất cả/.test(t))b.style.setProperty('display','none','important')})}
   // 4.7.7: bỏ khung quảng cáo "QC" và nút Tải xuống (anh chỉ xem, không tải).
@@ -114,6 +115,21 @@ export const Tv360Tab = memo(function Tv360Tab({ show, bottom, onPlay, onNoise, 
     if (id !== 'tv360' && !mo.includes(id)) setMo((m) => [...m, id]);
   };
   const muc = mucOf(now);
+  // 4.7.9 anh: gom hết hàng nút: chọn trang từ tên thẻ "Phim" trên thanh thẻ (bảng chọn), nên thẻ hiện được nhiều hơn.
+  useEffect(() => datPhimDang(src), [src]);
+  const lenh = usePhimLenh();
+  useEffect(() => {
+    if (!lenh.n) return;
+    const k = lenh.k;
+    if (k === 'tv360:phim' || k === 'tv360:tt') {
+      const u = MUC[k === 'tv360:tt' ? 1 : 0].url;
+      if (src !== 'tv360') (doiSrc('tv360'), setUrl(u), setNow(u), web.current?.injectJavaScript(`location.href=${JSON.stringify(u)};true;`));
+      else go(u);
+    } else if (k === 'nha') {
+      if (src === 'tv360') go(MUC[0].url);
+      else refs.current[src]?.injectJavaScript(`location.href=${JSON.stringify(siteOf(src)!.url)};true;`);
+    } else if (k !== src) doiSrc(k);
+  }, [lenh.n]);
   const hush = () => (web.current?.injectJavaScript(HUSH_ALL), other.current?.injectJavaScript(HUSH_ALL));
   const go = (u: string) => {
     tap();
@@ -144,8 +160,6 @@ export const Tv360Tab = memo(function Tv360Tab({ show, bottom, onPlay, onNoise, 
     const h = BackHandler.addEventListener('hardwareBackPress', () => (site ? (siteBack ? other.current?.goBack() : setSite(null)) : src !== 'tv360' ? refs.current[src]?.goBack() : web.current?.goBack(), true));
     return () => h.remove();
   }, [show, canBack, site, siteBack, src]);
-  const SRC = ['tv360', 'vieon', 'wetv', 'vimeo'].map((id) => siteOf(id)!).filter(Boolean);
-  const cur = siteOf(src);
   const says = (s: Site, m: WebViewMessageEvent) => {
     try {
       const v = JSON.parse(m.nativeEvent.data) as { keu?: boolean; phim?: string; title?: string; tai?: string };
@@ -161,41 +175,7 @@ export const Tv360Tab = memo(function Tv360Tab({ show, bottom, onPlay, onNoise, 
           <Press label="Về TV360" onPress={() => (tap(), other.current?.injectJavaScript(HUSH_ALL), setSite(null))} style={st.pill}><Text style={st.pillT}>‹ TV360</Text></Press>
           <Text style={{ fontSize: 15, fontWeight: '800', flex: 1 }} numberOfLines={1}>{site.name}</Text>
         </View>
-      ) : (
-        <>
-        <View style={[st.bar, { paddingBottom: 6 }]}>
-          {SRC.map((x) => (
-            <Press key={x.id} label={`Mở ${x.name}`} onPress={() => doiSrc(x.id)} style={[st.src, src === x.id && { backgroundColor: x.color, borderColor: x.color }]}>
-              <Text style={[st.srcT, src === x.id && { color: '#fff' }]} numberOfLines={1}>{x.name}</Text>
-            </Press>
-          ))}
-        </View>
-        {src !== 'tv360' ? (
-          <View style={st.bar}>
-            <Press label={`Trang chủ ${cur?.name}`} onPress={() => (tap(), cur && refs.current[src]?.injectJavaScript(`location.href=${JSON.stringify(cur.url)};true;`))} style={st.muc}>
-              <Text style={st.mucT} numberOfLines={1}>Trang chủ</Text>
-            </Press>
-            {sBack[src] && (
-              <Press label="Lùi trang" onPress={() => (tap(), refs.current[src]?.goBack())} style={st.muc}>
-                <Text style={st.mucT} numberOfLines={1}>‹ Lùi</Text>
-              </Press>
-            )}
-            {!!cur?.tim && (
-              <Press label={`Tìm trên ${cur.name}`} onPress={() => (tap(), refs.current[src]?.injectJavaScript(`location.href=${JSON.stringify(cur.tim)};true;`))} style={st.tim}><Icon name="search" size={18} /></Press>
-            )}
-          </View>
-        ) : (
-        <View style={st.bar}>
-          {MUC.map((m) => (
-            <Press key={m.k} label={m.n} onPress={() => go(m.url)} style={[st.muc, muc === m.k && st.on]}>
-              <Text style={[st.mucT, muc === m.k && { color: '#fff' }]} numberOfLines={1}>{m.n}</Text>
-            </Press>
-          ))}
-          <Press label="Tìm trên TV360" onPress={() => go(`${BASE}/search`)} style={[st.tim, now.startsWith(`${BASE}/search`) && st.on]}><Icon name="search" size={18} /></Press>
-        </View>
-        )}
-        </>
-      )}
+      ) : null}
       <View style={{ flex: 1 }}>
         {ever && !bad && (
           <WebView
