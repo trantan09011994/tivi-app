@@ -1,0 +1,2 @@
+2026-12-24 12:07:01.228 E  XemTivi[32200:16c23] [com.apple.coreaudio:as_client]     SessionAPIUtilities.h:176   AudioSessionGetProperty (kMXSessionProperty_HasEchoCancelledInput) failed with error: -50 (sessionID: 0x0)
+2026-12-24 12:07:01.230 E  XemTivi[32200:16c23] [com.apple.coreaudio:as_client]     SessionAPIUtilities.h:176   AudioSessionGetProperty (kMXSessionProperty_HasEchoCancelledInput) failed with error: -50 (sessionID: 0x0)
