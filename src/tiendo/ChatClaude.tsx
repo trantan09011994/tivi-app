@@ -127,15 +127,16 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
   useEffect(() => {
     Animated.spring(x, { toValue: open ? 0 : 1, useNativeDriver: true, damping: 26, stiffness: 260, mass: 0.9, overshootClamping: true }).start();
   }, [open]);
-  const fns = useRef({ close });
-  fns.current = { close };
+  const fns = useRef({ close, blur: () => {} });
+  fns.current.close = close;
   // Vuốt sang phải từ mép trái của trang chat: kéo theo tay, quá 1/4 màn (hay vuốt nhanh) thì về Tiến độ phim.
   const pan = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => false,
       onMoveShouldSetPanResponder: (_e, g) => g.dx > 10 && Math.abs(g.dx) > Math.abs(g.dy) * 2,
       onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: () => Keyboard.dismiss(), // bắt đầu vuốt về là cất bàn phím, khỏi kéo theo qua trang đầu
+      // bắt đầu vuốt về là cất bàn phím (cả ô nhập trong web: Keyboard.dismiss chỉ cất ô nhập của app), khỏi kéo theo qua trang đầu
+      onPanResponderGrant: () => (Keyboard.dismiss(), fns.current.blur()),
       onPanResponderMove: (_e, g) => x.setValue(Math.max(0, g.dx) / W),
       onPanResponderRelease: (_e, g) => {
         if (g.dx > W / 4 || g.vx > 0.5) tap(), fns.current.close();
@@ -161,10 +162,11 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
   // 4.8.4 anh: đang gõ ở trang Claude mà vuốt về Tiến độ phim thì bàn phím dính theo qua trang đầu. Rời trang Claude
   // (vuốt về, về Tivi, mở app khác) là đóng bàn phím ngay; chỉ bỏ con trỏ khỏi ô nhập nên chữ đang gõ dở vẫn còn.
   const hien = useAppActive();
+  fns.current.blur = () => web.current?.injectJavaScript('(function(){var a=document.activeElement;if(a&&a.blur)a.blur();})();true;');
   useEffect(() => {
     if (open && hien) return;
     Keyboard.dismiss();
-    web.current?.injectJavaScript('(function(){var a=document.activeElement;if(a&&a.blur)a.blur();})();true;');
+    fns.current.blur();
   }, [open, hien]);
   useEffect(() => () => Keyboard.dismiss(), []);
   const dungApp = nhap === 'app' && coO && !login;
