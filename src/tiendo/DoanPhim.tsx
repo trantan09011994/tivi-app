@@ -15,7 +15,7 @@ import { useAppActive } from '../apps/active';
 import { C } from '../apps/kit';
 import { G } from '../glass';
 import { Press, tap } from '../ui';
-import { type Conn, send } from './api';
+import { type Conn } from './api';
 import { AM, Text } from './fs';
 
 export type Doan = { i: number; text: string; t0: number; t1: number; f0: number; n: number; k: number; st: 'xong' | 'dang' | 'chua' | 'loi'; ink: boolean; v: number; ban: 'dep' | 'nhap'; coNhap?: boolean };
@@ -399,12 +399,22 @@ function NutGui({ film, conn }: { film: string; conn: Conn }) {
     tap();
     setDang(true);
     try {
-      const r = await send(conn, { type: 'gopy', film, ids: luu.map((x) => x.id), items: luu.map((x) => ({ doan: x.doan, ban: x.ban ?? 'dep', pham: x.pham ?? 'ca', khung: x.k, x: x.x, y: x.y, r: x.r, text: x.text })) });
+      // gửi thẳng PC (không xếp hàng GitHub): PC trả chua_phien khi phim chưa có phiên Claude ghi cứng, lúc đó không gửi đại
+      if (!conn.pc) throw new Error('Lỗi chỉ gửi khi app nối thẳng PC. Lỗi vẫn còn trên máy, thử lại sau.');
+      const rq = await fetch(`${conn.pc.url}/lenh`, { method: 'POST', headers: { 'X-Key': conn.pc.key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'gopy', film, ids: luu.map((x) => x.id), items: luu.map((x) => ({ doan: x.doan, ban: x.ban ?? 'dep', pham: x.pham ?? 'ca', khung: x.k, x: x.x, y: x.y, r: x.r, text: x.text })) }) });
+      const j = await rq.json().catch(() => ({}));
+      if (j.chua_phien) {
+        Alert.alert('Chưa gửi', 'Chưa biết phiên Claude của phim này nên chưa gửi, để khỏi tới nhầm phiên. Lỗi vẫn lưu, gửi lại sau.');
+        setDang(false);
+        return;
+      }
+      const r = rq.ok && j.ok ? 'pc' : 'loi';
       if (r === 'pc') {
         const b = await boLoi(); // PC đã gỡ đúng các lỗi vừa gửi; trên máy cũng gỡ đúng các lỗi đó
         await ghiLoi(film, (b[film] ?? []).filter((x) => !luu.some((y) => y.id === x.id)));
         Alert.alert('Đã gửi', `${luu.length} lỗi đã tới phiên Claude của phim. Đoạn nào sửa xong sẽ đổi màu xanh dương.`);
-      } else Alert.alert('Chưa gửi được', 'Lỗi chỉ gửi khi app nối thẳng PC. Lỗi vẫn còn trên máy, thử lại sau.');
+      } else Alert.alert('Chưa gửi được', 'PC chưa nhận lỗi. Lỗi vẫn còn trên máy, thử lại sau.');
     } catch (e) {
       Alert.alert('Chưa gửi được', String((e as Error).message || e));
     }
