@@ -116,7 +116,7 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
   const [coChon, setCoChon] = useState(() => getPrefs().chatCo ?? 0);
   const co = coChon || coApp;
   const web = useRef<WebView<object>>(null);
-  const start = useRef(login ? LOGIN : getPrefs().chatUrl || HOME).current;
+  const start = login ? LOGIN : getPrefs().chatUrl || HOME; // nạp lại thì mở đúng cuộc chat gần nhất
   // đặt lại cookie đã giữ trước khi mở trang, để khỏi phải đăng nhập lại
   useEffect(() => void keepCookies().finally(() => setReady(true)), []);
   // 0 = đang hiện, 1 = nằm bên phải ngoài màn. 4.7.9: Tiến độ phim đưa vào `pos` để trang chạy theo ngón tay ngay lúc vuốt mở.
@@ -234,6 +234,8 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
         if (/^https:\/\/claude\.ai\/(project|chat|code)/.test(n.url)) setPrefs({ chatUrl: n.url });
       }}
       onShouldStartLoadWithRequest={(r) => !/^https?:/.test(r.url) ? false : true}
+      // 4.8.1 anh: trang Claude luôn sẵn chữ. iOS thiếu bộ nhớ mà gỡ trang thì nạp lại ngầm ngay (đúng cuộc chat gần nhất), không đợi anh vuốt qua mới nạp.
+      onContentProcessDidTerminate={() => setKey((k) => k + 1)}
     />
   ) : (
     <ActivityIndicator color={C.grey} style={{ marginTop: 40 }} />

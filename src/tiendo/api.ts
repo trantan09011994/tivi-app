@@ -75,6 +75,7 @@ export type Status = {
   screenAt: number;
   live: boolean;
   films: Film[];
+  nghi?: Film[]; // 4.8.1: phim đứng yên quá 12 giờ (PC không đưa vào danh sách chính), chỉ hiện trong menu tên phim
   topics?: TopicSet[];
   idea?: Idea | null;
   hang?: { n: number; items: { film: string; name: string; text: string; note?: string; at: number }[] }; // hàng chờ chủ đề

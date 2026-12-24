@@ -1,0 +1,252 @@
+// 4.8.1 anh chọn mẫu B: dưới thanh CPU luôn chỉ 3 ô phim (ô 1 = phim đang chạy VGA, ô 2-3 = phim đang đợi),
+// chạm ô là đổi phim. Hai tập làm chung một phiên (gấu Bắc Cực tập A + phần 2) gộp một ô.
+// Ô của phim đang xem gói đủ tin: đang làm gì, chạy bao lâu, render tới đâu, chờ card, xong lúc nào, và 1 hàng nút nhỏ.
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { C } from '../apps/kit';
+import { G } from '../glass';
+import { Press, tap } from '../ui';
+import { type Film } from './api';
+
+import { AM, Text } from './fs';
+
+type Cmd = (c: Record<string, unknown>, done: string) => Promise<void>;
+const two = (n: number) => String(n).padStart(2, '0');
+const hm = (t: number) => { const d = new Date(t * 1000); return `${two(d.getHours())}:${two(d.getMinutes())}`; };
+
+export type Nhom = { key: string; films: Film[]; main: Film; hang: number; vga: boolean; cho: boolean };
+
+// thứ tự quan trọng: đang chạy VGA > chờ bạn duyệt > đang làm việc nhẹ > đứng yên
+const hang = (x: Film) => (x.vga ? 0 : x.gates.some((g) => g.state === 'cho') ? 1 : x.run && !x.run.idle ? 2 : 3);
+const moiNhat = (x: Film) => Math.max(x.updated, x.ds?.at ?? 0, x.run?.last ?? 0, x.claude?.last ?? 0);
+
+export function nhom(films: Film[]): Nhom[] {
+  const m = new Map<string, Film[]>();
+  for (const x of films) {
+    const k = x.ds?.ref && films.some((y) => y.id === x.ds!.ref) ? x.ds.ref : x.id;
+    m.set(k, [...(m.get(k) ?? []), x]);
+  }
+  return [...m.entries()]
+    .map(([key, fs]) => {
+      const main = fs.find((x) => x.gates.some((g) => g.state === 'cho')) ?? fs.find((x) => x.id === key) ?? fs[0];
+      return { key, films: fs, main, hang: Math.min(...fs.map(hang)), vga: fs.some((x) => x.vga), cho: fs.some((x) => x.gates.some((g) => g.state === 'cho')) };
+    })
+    .sort((a, b) => a.hang - b.hang || Math.max(...b.films.map(moiNhat)) - Math.max(...a.films.map(moiNhat)));
+}
+
+/** Tên ngắn cho ô: lấy từ tiêu đề bảng việc ("Phim hải ly và sói bản 16: sửa…" -> "Hải ly và sói bản 16"). */
+export function tenNgan(n: Nhom, ten: (x: Film) => string) {
+  const ds = n.films.map((x) => x.ds).find((d) => d && !d.ref && d.title);
+  let t = ds ? ds.title.split(':')[0].replace(/^(?:làm\s+)?phim\s+/i, '').trim() : ten(n.main);
+  t = t.replace(/\s+bản\s+\d+\s*$/i, ''); // "Hải ly và sói bản 16" -> "Hải ly và sói": ô nhỏ, số bản xem ở ô bên dưới
+  if (n.films.length > 1) t = t.replace(/\s*[,(]?\s*(tập|phần)\s.*$/i, '');
+  return t.slice(0, 1).toUpperCase() + t.slice(1);
+}
+
+export function trangNgan(n: Nhom) {
+  const x = n.main;
+  const ds = n.films.map((y) => y.ds).find((d) => d && !d.ref && d.list.length);
+  const cur = ds?.list.find((y) => y.s === '✱');
+  if (n.cho) return { t: 'Chờ bạn duyệt', col: AM };
+  if (n.films.some((y) => y.dk?.dung)) return { t: 'Tạm dừng', col: C.grey };
+  if (n.films.some((y) => y.doi)) return { t: 'Chờ card', col: C.grey };
+  if (n.films.some((y) => y.run?.job)) return { t: 'Đang render', col: C.accent };
+  if (cur) return { t: cur.t, col: n.vga ? C.accent : x.run && !x.run.idle ? AM : C.grey };
+  if (x.steps.every((y) => y.state === 'done')) return { t: 'Đã xong phim', col: C.accent };
+  return { t: 'Đang nghỉ', col: C.grey };
+}
+
+export function BaO({ ds, cur, pick, cat, ten }: { ds: Nhom[]; cur?: string; pick: (id: string) => void; cat: (ids: string[]) => void; ten: (x: Film) => string }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: 7 }}>
+      {ds.slice(0, 3).map((n) => {
+        const on = n.films.some((x) => x.id === cur);
+        const tt = trangNgan(n);
+        const t = tenNgan(n, ten);
+        return (
+          <Press
+            key={n.key}
+            label={`Mở phim ${t}`}
+            onPress={() => (tap(), pick(n.main.id))}
+            onLongPress={() => Alert.alert(`Cất ${t}?`, 'Chỉ ẩn trong app, PC vẫn làm tiếp, file vẫn còn. Xem lại ở mục Phim khác.', [{ text: 'Thôi', style: 'cancel' }, { text: 'Cất', onPress: () => cat(n.films.map((x) => x.id)) }])}
+            style={[{ flex: 1, minWidth: 0, minHeight: 58, borderRadius: 14, paddingHorizontal: 8, paddingVertical: 7, gap: 2, borderWidth: 1.5, borderColor: on ? (n.vga ? C.accent : 'rgba(255,255,255,0.45)') : 'rgba(255,255,255,0.08)' }, G.pill, on && { backgroundColor: n.vga ? 'rgba(65,214,124,0.13)' : 'rgba(255,255,255,0.10)' }]}
+          >
+            <Text style={{ color: C.text, fontSize: 13, fontWeight: '800' }} numberOfLines={1}>{t}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              {n.vga && <View style={{ backgroundColor: C.accent, borderRadius: 4, paddingHorizontal: 3 }}><Text style={{ color: '#000', fontSize: 9.5, fontWeight: '900' }}>VGA</Text></View>}
+              <Text style={{ flex: 1, color: tt.col, fontSize: 11.5 }} numberOfLines={1}>{tt.t}</Text>
+            </View>
+          </Press>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Đồng hồ nhảy từng giây (chỉ dòng này vẽ lại). */
+function Dem({ since }: { since: number }) {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => tick((x) => x + 1), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const s = Math.max(0, Math.floor(Date.now() / 1000 - since));
+  const h = Math.floor(s / 3600);
+  return <Text style={{ fontSize: 15, fontWeight: '800', color: AM, fontVariant: ['tabular-nums'] }}>{`${h ? `${h}:${two(Math.floor(s / 60) % 60)}` : Math.floor(s / 60)}:${two(s % 60)}`}</Text>;
+}
+
+/** Ô thông tin của phim đang xem: thay thẻ "Đã xong x bước", thẻ Đang chạy, khung Phim đang dừng và 4 nút to. */
+export function OPhim({ n, f, pick, cmd, nameOf }: { n?: Nhom; f: Film; pick: (id: string) => void; cmd: Cmd; nameOf: (id: string) => string }) {
+  const r = f.run;
+  const ds = (n?.films ?? [f]).map((x) => x.ds).find((d) => d && !d.ref && d.list.length) ?? null;
+  const ok = ds ? ds.list.filter((x) => x.s === '✓').length : f.steps.filter((x) => x.state === 'done').length;
+  const all = ds ? ds.list.length : 10;
+  const dang = ds ? ds.list.filter((x) => x.s === '✱') : r ? r.list.filter((x) => x.s === '✱') : [];
+  const ke = (ds ?? r)?.list.find((x) => x.s === '○');
+  const j = r?.job;
+  const pct = j?.frac != null ? Math.round(j.frac * 100) : null;
+  const bad = r?.errs.filter((x) => x.fixed === 0) ?? [];
+  const nghi = !r || r.idle;
+  const doneAll = f.steps.every((x) => x.state === 'done') && !f.sua;
+  const head = f.dk?.dung ? 'Tạm dừng' : f.sua ? 'Đang sửa lại' : doneAll ? 'Đã xong phim' : f.vga ? 'Đang chạy VGA' : nghi ? 'Đang nghỉ' : 'Đang làm';
+  const col = f.dk?.dung || (nghi && !f.vga) ? C.grey : f.vga ? C.accent : AM;
+  const phu = [
+    r && !r.idle && r.since ? `từ ${hm(r.since)}` : f.claude?.last ? `làm lần cuối ${hm(f.claude.last)}` : '',
+    f.eta && !doneAll && !f.sua && !f.redo ? `phim xong ~${hm(f.eta.at)}` : '',
+  ].filter(Boolean).join(' · ');
+  return (
+    <View style={[{ borderRadius: 16, padding: 12, gap: 8, borderWidth: 1, borderColor: f.vga ? 'rgba(65,214,124,0.5)' : C.line }, G.card]}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+        <View style={{ flex: 1, gap: 1 }}>
+          <Text style={{ fontSize: 16, fontWeight: '800', color: C.text }} numberOfLines={1}>{nameOf(f.id)}</Text>
+          <Text style={{ fontSize: 12.5, color: col, fontWeight: '700' }} numberOfLines={1}>{head}{phu ? <Text style={{ fontWeight: '400', color: C.grey }}>{` · ${phu}`}</Text> : null}</Text>
+        </View>
+        {r && !r.idle && r.since > 0 ? <Dem since={r.since} /> : null}
+      </View>
+      {(n?.films.length ?? 0) > 1 && (
+        <View style={{ flexDirection: 'row', gap: 6 }}>
+          {n!.films.map((x) => (
+            <Press key={x.id} label={`Xem ${nameOf(x.id)}`} onPress={() => (tap(), pick(x.id))} style={{ flex: 1, minHeight: 30, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6, backgroundColor: x.id === f.id ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.05)' }}>
+              <Text numberOfLines={1} style={{ fontSize: 12, fontWeight: '700', color: x.id === f.id ? C.text : C.grey }}>{`${x.vga ? 'VGA · ' : ''}${nameOf(x.id).replace(/^.*?(tập|phần)\s/i, (m, k) => `${k[0].toUpperCase()}${k.slice(1)} `)}`}</Text>
+            </Press>
+          ))}
+        </View>
+      )}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: C.line, overflow: 'hidden' }}>
+          <View style={{ width: `${(ok / all) * 100}%`, height: '100%', backgroundColor: C.accent }} />
+        </View>
+        <Text style={{ fontSize: 12.5, color: C.grey, fontVariant: ['tabular-nums'] }}>{`${ok}/${all}`}</Text>
+      </View>
+      {j && (
+        <Text style={{ fontSize: 13.5, color: C.text }} numberOfLines={1}>
+          <Text style={{ fontWeight: '700', color: AM }}>{pct != null ? `${pct}% ` : ''}</Text>
+          {`${j.text}${j.total ? ` · xong ${j.done.length}/${j.total} cảnh` : ''}${f.dk?.dung || f.dk?.cho ? ' · đang đứng chờ' : j.eta ? ` · xong khoảng ${hm(j.eta)}` : ''}`}
+        </Text>
+      )}
+      {f.doi ? (
+        <Text style={{ fontSize: 13, color: AM }} numberOfLines={2}>{`${f.doi.ly === 'uu' ? 'Nhường phim được ưu tiên' : 'Chờ card'}: ${nameOf(f.doi.film)} đang dùng${f.doi.den > Date.now() / 1000 ? ` tới khoảng ${hm(f.doi.den)}` : ''}`}</Text>
+      ) : f.dk?.cho ? <Text style={{ fontSize: 13, color: AM }} numberOfLines={1}>{`Nhường máy cho ${nameOf(f.dk.cho)}`}</Text> : null}
+      {!!f.giu?.length && <Text style={{ fontSize: 13, color: AM }} numberOfLines={1}>{`Đang ưu tiên: ${f.giu.map(nameOf).join(', ')} phải chờ`}</Text>}
+      {dang.slice(0, 2).map((x, i) => (
+        <Text key={i} style={{ fontSize: 13.5, lineHeight: 19, color: C.text }} numberOfLines={1}><Text style={{ color: AM, fontWeight: '800' }}>{'✱ '}</Text>{x.t}</Text>
+      ))}
+      {!dang.length && !!(f.nhac?.cho || ke) && <Text style={{ fontSize: 13.5, lineHeight: 19, color: C.text }} numberOfLines={2}><Text style={{ color: C.grey }}>Việc kế: </Text>{f.nhac?.cho || ke?.t}</Text>}
+      {bad.length > 0 && <Text style={{ fontSize: 13, color: C.red }} numberOfLines={1}>{`Lỗi chưa sửa: ${bad.length} · ${bad[0].scene != null ? `cảnh ${bad[0].scene + 1}: ` : ''}${bad[0].text}`}</Text>}
+      {f.claude?.s === 'tat' && <Text style={{ fontSize: 13, color: C.red }}>App Claude trên PC đang tắt, nhắc làm chưa tới được.</Text>}
+      {!doneAll && !f.moi && <Nut f={f} cmd={cmd} />}
+    </View>
+  );
+}
+
+/** 4 nút nhỏ cùng 1 hàng: Dừng, Ưu tiên, Nhắc, Theo dõi sát (trước là 2 hàng nút to). */
+function Nut({ f, cmd }: { f: Film; cmd: Cmd }) {
+  const [wait, setWait] = useState('');
+  const [err, setErr] = useState('');
+  const d = f.dk;
+  const k0 = `${d?.dung}${d?.uu}${d?.sat}${f.nhac?.bam}`;
+  const prev = useRef(k0);
+  useEffect(() => {
+    if (prev.current !== k0) (prev.current = k0, setWait(''));
+  }, [k0]);
+  useEffect(() => {
+    if (!wait) return;
+    const t = setTimeout(() => setWait(''), 30_000);
+    return () => clearTimeout(t);
+  }, [wait]);
+  if (!d) return null;
+  const go = (k: string, done: string) => {
+    if (wait) return;
+    tap();
+    setErr('');
+    setWait(k);
+    cmd(k === 'nhac' ? { type: 'nhac', film: f.id } : { type: 'dk', film: f.id, do: k }, done).catch((e) => (setWait(''), setErr(String((e as Error).message || e))));
+  };
+  const daNhac = !!f.nhac && f.nhac.bam > f.nhac.toi;
+  const B = (k: string, t: string, done: string, on: boolean) => (
+    <Press key={k} label={t} onPress={() => go(k, done)} style={{ flex: 1, minHeight: 36, borderRadius: 11, flexDirection: 'row', gap: 4, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: on ? AM : C.line, backgroundColor: on ? 'rgba(245,196,81,0.16)' : 'rgba(255,255,255,0.05)' }}>
+      {wait === k ? <ActivityIndicator size="small" color={AM} /> : <Text numberOfLines={1} style={{ fontSize: 12.5, fontWeight: '700', color: on ? AM : C.text }}>{t}</Text>}
+    </Press>
+  );
+  return (
+    <View style={{ gap: 4 }}>
+      <View style={{ flexDirection: 'row', gap: 6 }}>
+        {d.dung ? B('chay', '▶ Chạy', 'Đã gửi lệnh chạy tiếp.', true) : B('dung', '⏸ Dừng', 'Đã gửi lệnh tạm dừng.', false)}
+        {d.uu ? B('thoi_uu', '★ Ưu tiên', 'Đã thôi ưu tiên.', true) : B('uu', '☆ Ưu tiên', 'Đã gửi lệnh ưu tiên.', false)}
+        {B('nhac', daNhac ? `Nhắc ${hm(f.nhac!.bam)}` : '🔔 Nhắc', 'Đã gửi lời nhắc.', daNhac)}
+        {d.sat ? B('thoi_sat', '👁 Sát', 'Đã thôi theo dõi sát.', true) : B('sat', '👁 Theo dõi', 'PC sẽ tự nhắc khi phim nghỉ quá 10 phút.', false)}
+      </View>
+      {!!err && <Text style={{ fontSize: 12.5, color: C.red }}>{err}</Text>}
+    </View>
+  );
+}
+
+
+
+/** 4.8.1 anh: chỗ trên cùng là tên phim đang xem ▾ (như mẫu A); bấm vào sổ menu đủ các phim 1, 2, 3, 4, 5, 6…, phim đã cất ở cuối. */
+export function MenuPhim({ shown, close, ds, cats, nghi = [], cur, pick, cat, boCat, ten }: {
+  shown: boolean; close: () => void; ds: Nhom[]; cats: Film[]; nghi?: Film[]; cur?: string; pick: (id: string, daCat: boolean) => void;
+  cat: (ids: string[]) => void; boCat: (id: string) => void; ten: (x: Film) => string;
+}) {
+  const insets = useSafeAreaInsets();
+  const Dong = ({ k, i, t, sub, col, on, vga, go, nut, nutT }: { k: string; i: string; t: string; sub: string; col: string; on: boolean; vga?: boolean; go: () => void; nut: () => void; nutT: string }) => (
+    <Pressable key={k} accessibilityRole="button" accessibilityLabel={`Mở ${t}`} onPress={() => (tap(), go(), close())} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 54, paddingHorizontal: 12, borderRadius: 12 }, on && { backgroundColor: 'rgba(255,255,255,0.10)' }, pressed && { opacity: 0.6 }]}>
+      <Text style={{ width: 20, textAlign: 'center', color: C.grey, fontSize: 14, fontWeight: '800' }}>{i}</Text>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={{ color: C.text, fontSize: 15, fontWeight: '700' }} numberOfLines={1}>{t}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          {vga && <View style={{ backgroundColor: C.accent, borderRadius: 4, paddingHorizontal: 3 }}><Text style={{ color: '#000', fontSize: 9.5, fontWeight: '900' }}>VGA</Text></View>}
+          <Text style={{ flex: 1, color: col, fontSize: 12.5 }} numberOfLines={1}>{sub}</Text>
+        </View>
+      </View>
+      <Press label={`${nutT} ${t}`} onPress={nut} style={{ height: 30, paddingHorizontal: 11, borderRadius: 15, justifyContent: 'center', borderWidth: 1, borderColor: C.line }}>
+        <Text style={{ color: C.grey, fontSize: 12.5, fontWeight: '700' }}>{nutT}</Text>
+      </Press>
+    </Pressable>
+  );
+  return (
+    <Modal visible={shown} transparent animationType="fade" onRequestClose={close}>
+      <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)' }} onPress={close}>
+        <View style={[{ marginTop: insets.top + 58, marginHorizontal: 10, maxHeight: '75%', borderRadius: 18, paddingVertical: 6, backgroundColor: '#1c1c1e', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' }]}>
+          <ScrollView>
+            {ds.map((n, i) => {
+              const tt = trangNgan(n);
+              return Dong({ k: n.key, i: String(i + 1), t: tenNgan(n, ten), sub: tt.t, col: tt.col, on: n.films.some((x) => x.id === cur), vga: n.vga, go: () => pick(n.main.id, false), nut: () => (close(), cat(n.films.map((x) => x.id))), nutT: 'Cất' });
+            })}
+            {nhom(nghi).map((n, i) => {
+              const tt = trangNgan(n);
+              return Dong({ k: n.key, i: String(ds.length + i + 1), t: tenNgan(n, ten), sub: `Đứng yên · ${tt.t}`, col: C.grey, on: n.films.some((x) => x.id === cur), vga: n.vga, go: () => pick(n.main.id, true), nut: () => (close(), cat(n.films.map((x) => x.id))), nutT: 'Cất' });
+            })}
+            {cats.length > 0 && <Text style={{ color: C.grey, fontSize: 12, fontWeight: '700', paddingHorizontal: 14, paddingTop: 10, paddingBottom: 4 }}>{`ĐÃ CẤT (${cats.length})`}</Text>}
+            {cats.map((x) => {
+              const n1 = nhom([x])[0];
+              const tt = trangNgan(n1);
+              return Dong({ k: x.id, i: '·', t: tenNgan(n1, ten), sub: tt.t, col: tt.col, on: x.id === cur, vga: x.vga, go: () => pick(x.id, true), nut: () => (close(), boCat(x.id)), nutT: 'Đưa lên' });
+            })}
+          </ScrollView>
+        </View>
+      </Pressable>
+    </Modal>
+  );
+}

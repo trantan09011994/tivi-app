@@ -60,9 +60,9 @@ function Line({ t, v, first, open, dot, onPress }: { t: string; v?: string; firs
   );
 }
 
-export function Settings({ shown, repo, token, conn, videos, hw, close, save, status, onPlay, onSave }: {
+export function Settings({ shown, repo, token, conn, videos, hw, close, save, status, onPlay, onSave, tuDuyet }: {
   shown: boolean; repo: string; token: string; conn: Conn | null; videos: string[]; hw?: string; close: () => void; save: (token: string | null, repo: string) => Promise<void>;
-  status?: Status | null; onPlay?: (v: Video) => void; onSave?: (v: Video) => void;
+  status?: Status | null; onPlay?: (v: Video) => void; onSave?: (v: Video) => void; tuDuyet?: React.ReactNode;
 }) {
   const [ds, setDs] = useState<DriveFile[] | null>(null); // 4.7.2: phim trên Google Drive
   const p = usePrefs();
@@ -100,6 +100,10 @@ export function Settings({ shown, repo, token, conn, videos, hw, close, save, st
         </View>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, paddingTop: 0, paddingBottom: 60, gap: 8 }} keyboardShouldPersistTaps="handled">
           {!!msg && <Text style={[s.meta, { color: C.accent }]}>{msg}</Text>}
+
+          {/* 4.8.1: Duyệt tự động (dùng chung mọi phim) dời từ trang phim vào đây cho trang phim gọn */}
+          {!!tuDuyet && <Head t="DUYỆT PHIM" />}
+          {tuDuyet}
 
           {/* 4.7.1 anh chọn bản gọn: 4 nhóm, mỗi nhóm 1 khung, bấm dòng nào mới mở phần chọn của dòng đó */}
           <Head t="TÀI KHOẢN" />

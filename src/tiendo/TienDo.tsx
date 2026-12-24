@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FS from 'expo-file-system/legacy';
 import * as ImagePicker from 'expo-image-picker';
-import Svg, { Circle } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { useAppActive } from '../apps/active';
 import * as Photos from 'expo-media-library/legacy';
 import { useVideoPlayer, VideoView } from 'expo-video';
@@ -26,6 +26,7 @@ import { DemNguoc, TuDuyet } from './TuDuyet';
 import { KhungHinh } from './KhungHinh';
 import { rungKhiCoViec } from './rung';
 import { BatPcNut } from './BatPc';
+import { BaO, MenuPhim, nhom, type Nhom, OPhim, tenNgan } from './OPhim';
 import { keepMac } from './wolkey';
 
 // Ngăn "Tiến độ phim": xem PC đang dựng phim tới đâu (10 bước, ảnh, video, log, màn hình PC), duyệt cổng A/B/C
@@ -90,7 +91,8 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   ).current;
   // 4.7.9: dựng sẵn trang Claude ngay khi mở Tiến độ (trước chờ 1,5 giây) để vuốt sang là có trang, không chờ nạp
   useEffect(() => {
-    const t = setTimeout(() => setChatOn(true), 200);
+    // 4.8.1 anh: vào app Claude là nạp trang chat liền (ngầm), kéo qua là có chữ. Đang xem tivi thì app này chưa mở nên không nạp gì.
+    const t = setTimeout(() => setChatOn(true), 0);
     return () => clearTimeout(t);
   }, []);
   const [token, setTok] = useState<string | null | undefined>(undefined);
@@ -243,14 +245,17 @@ export function TienDo({ onBack }: { onBack: () => void }) {
 
   // 4.4.9: anh bỏ phần chat; ngăn này chỉ còn xem trước ảnh, video và duyệt cảnh.
   // thứ tự cố định theo lúc bắt đầu (PC xếp theo lần sửa cuối, để vậy thì trang tiêu đề nhảy chỗ khi đang kéo)
-  const all = [...(st?.films ?? [])].sort((a, b) => b.started - a.started || a.id.localeCompare(b.id));
+  const all = [...(st?.films ?? []), ...(st?.nghi ?? []).filter((x) => xemId === x.id || filmId === x.id)].sort((a, b) => b.started - a.started || a.id.localeCompare(b.id));
   // 4.6.2: phim đã cất không hiện trên tiêu đề nữa.
   // 4.8.0 anh: cất được cả phim đang làm (nút Cất ở mỗi dòng dự án). Cất chỉ là ẩn trong app: việc trên PC vẫn chạy, file vẫn còn.
   // Phim đã cất mà cần duyệt hay đang chạy VGA thì mục Đã cất ghi một dòng nhỏ, không tự nhảy lại danh sách.
   const isCat = (x: Film) => prefs.cat.includes(x.id);
   const films = all.filter((x) => !isCat(x));
   const xongs = all.filter(isCat);
-  const f = all.find((x) => x.id === filmId && (!isCat(x) || xemId === x.id)) ?? films.find((x) => x.gates.some((g) => g.state === 'cho')) ?? films.find((x) => x.run && !x.run.idle && x.steps.some((y) => y.state !== 'done')) ?? films.find((x) => x.steps.some((y) => y.state !== 'done')) ?? films[0];
+  // 4.8.1 anh: luôn chỉ 3 ô phim (VGA trước, rồi phim đang đợi); phim thứ 4 trở đi và phim đã cất vào mục "Phim khác"
+  const nhoms = nhom(films);
+  const khac = [...nhoms.slice(3).flatMap((x) => x.films), ...xongs];
+  const f = all.find((x) => x.id === filmId && (!isCat(x) || xemId === x.id)) ?? nhoms[0]?.main ?? films[0];
   // 4.5.2: phim tự chọn lúc mở thì giữ luôn, duyệt xong không bị nhảy sang phim khác
   useEffect(() => {
     if (f && f.id !== filmId) setFilmId(f.id);
@@ -262,6 +267,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
     if (newFilm && films.some((x) => x.id === newFilm)) (setFilmId(newFilm), setSec('buoc'), setNewFilm(null));
   }, [newFilm, films.map((x) => x.id).join()]);
   const [moXong, setMoXong] = useState(false);
+  const [menu, setMenu] = useState(false);
   const cat = (id: string) => {
     thud();
     setPrefs({ cat: [...getPrefs().cat.filter((x) => x !== id), id].slice(-100) });
@@ -283,9 +289,14 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   const FilmsView = () => (
     <KbView bottom={0}>
       <View style={s.top}>
-        <TiviBack onBack={onBack} big />
+        {/* 4.8.1 anh: nút về Tivi là icon ‹ to bằng nút Cài đặt; Cài đặt to hơn, icon khác (thanh trượt). Tên phim nằm ở 3 ô bên dưới. */}
+        <NutTron label="Về Xem Tivi" onPress={onBack} d="M15 4.5 7.5 12l7.5 7.5" />
         <View style={{ flex: 1, alignItems: 'center', minWidth: 0 }}>
-          {f ? <FilmPager films={xemCat ? [f] : films} id={f.id} pick={setFilmId} /> : <Text style={{ color: C.text, fontSize: 19, fontWeight: '800' }} numberOfLines={1}>Duyệt phim</Text>}
+          {/* 4.8.1 anh: trên cùng là tên phim đang làm (như mẫu A), bấm vào sổ menu các phim 1, 2, 3, 4… */}
+          <Press label="Chọn phim" onPress={() => (tap(), setMenu(true))} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '100%' }}>
+            <Text style={{ flexShrink: 1, color: C.text, fontSize: 19, fontWeight: '800' }} numberOfLines={1}>{f ? tenNgan(nhoms.find((x) => x.films.some((y) => y.id === f.id)) ?? nhom([f])[0], nameFilm) : 'Tiến độ phim'}</Text>
+            <Text style={{ color: C.grey, fontSize: 14 }}>▾</Text>
+          </Press>
           {!!st && !!conn && (
             // 4.7.1 anh dặn: PC và Claude gộp 1 dòng dưới tên phim, chấm xanh = ổn, chấm đỏ = chưa
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
@@ -299,9 +310,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
             </View>
           )}
         </View>
-        <Press label="Cài đặt" onPress={() => (tap(), setSetup(true))} style={s.gear}>
-          <Text style={{ color: C.grey, fontSize: 27 }}>⚙︎</Text>
-        </Press>
+        <NutTron label="Cài đặt" onPress={() => (tap(), setSetup(true))} d="M3.5 7h10M18.5 7h2M3.5 17h3M11.5 17h9" dots={[[16, 7], [9, 17]]} />
       </View>
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -314,17 +323,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
           <ActivityIndicator color={C.grey} style={{ marginTop: 40 }} />
         ) : (
           <>
-            {/* 4.5.5: đổi phim bằng cách kéo tiêu đề; phim khác đang chờ duyệt thì nhắc một dòng, bấm là sang */}
-            {films.filter((x) => x.id !== f?.id).map((x) => {
-              const g = x.gates.find((y) => y.state === 'cho');
-              return g ? (
-                <Press key={x.id} label={`Mở phim ${nameFilm(x)}`} onPress={() => (tap(), setFilmId(x.id))} style={[s.strip, G.pill]}>
-                  <View style={[s.dot, { backgroundColor: AM }]} />
-                  <Text style={{ flex: 1, fontSize: 14, fontWeight: '700', color: AM }} numberOfLines={2}>{`${nameFilm(x)} đang chờ duyệt cổng ${g.id}`}</Text>
-                  <Text style={{ fontSize: 15, color: AM }}>›</Text>
-                </Press>
-              ) : null;
-            })}
+            {/* 4.8.1: phim khác chờ duyệt đã hiện ngay trên ô của nó (3 ô dưới thanh CPU), bỏ dải nhắc riêng */}
             {bao.map((b) => {
               const x = all.find((y) => y.id === b.film);
               return (
@@ -351,15 +350,17 @@ export function TienDo({ onBack }: { onBack: () => void }) {
               ].map((row, i) => (
                 <View key={i} style={{ flexDirection: 'row' }}>
                   {row.map(([k, v], j) => (
-                    <View key={k} style={{ flex: [0.85, 1, 1.25][j], flexDirection: 'row', alignItems: 'baseline', gap: 5 }}>
+                    // 4.8.1 anh: 3 cột bằng nhau, mỗi mục nằm giữa cột (trước lệch trái)
+                    <View key={k} style={{ flex: 1, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 5 }}>
                       <FixText numberOfLines={1} style={{ fontSize: 12, color: C.grey }}>{k}</FixText>
-                      <FixText numberOfLines={1} style={{ flex: 1, fontSize: 13, fontWeight: '700', color: C.text, fontVariant: ['tabular-nums'] }}>{v}</FixText>
+                      <FixText numberOfLines={1} style={{ fontSize: 13, fontWeight: '700', color: C.text, fontVariant: ['tabular-nums'] }}>{v}</FixText>
                     </View>
                   ))}
                 </View>
               ))}
               {st.pc.diskFreeGB != null && <OCung free={st.pc.diskFreeGB} total={st.pc.diskTotalGB} cmd={cmd} />}
             </View>
+            {nhoms.length > 0 && <BaO ds={nhoms} cur={f?.id} pick={(id) => (setXemId(null), setFilmId(id))} cat={(ids) => ids.forEach(cat)} ten={nameFilm} />}
             {f && xemCat && (
               <View style={{ flexDirection: 'row', gap: 10 }}>
                 {films.length > 0 && (
@@ -379,9 +380,8 @@ export function TienDo({ onBack }: { onBack: () => void }) {
             )}
             {!!err && <Text style={[s.meta, { color: C.red }]}>{err}</Text>}
             {!!sent && <Text style={[s.meta, { color: C.accent }]}>{`✓ ${sent}`}</Text>}
-            {f && !xemCat && films.length > 0 && <DuAnList films={films} cur={f.id} pick={(id) => (tap(), setFilmId(id), setSec('buoc'))} cat={cat} />}
             {f ? (
-              <FilmCard key={f.id} f={f} w={w} conn={conn} st={st} open={(list, i) => setGal({ list, i })} play={setVid} cmd={cmd} font={px} onLuong={setLuong} sec={sec} setSec={setSec} onPick={setNewFilm} />
+              <FilmCard key={f.id} chon={(id) => (setXemId(null), setFilmId(id))} n={nhoms.find((x) => x.films.some((y) => y.id === f.id))} f={f} w={w} conn={conn} st={st} open={(list, i) => setGal({ list, i })} play={setVid} cmd={cmd} font={px} onLuong={setLuong} sec={sec} setSec={setSec} onPick={setNewFilm} />
             ) : (
               <>
                 <Empty icon="🎬" title="Chưa có phim nào đang làm" text="Phim làm trong 3 ngày gần nhất sẽ hiện ở đây. Muốn làm phim mới thì nhắn trong Chat." />
@@ -390,32 +390,6 @@ export function TienDo({ onBack }: { onBack: () => void }) {
                 </Press>
                 {!!st.screen && <Screen st={st} conn={conn} w={w} open={(list, i) => setGal({ list, i })} />}
               </>
-            )}
-            {xongs.length > 0 && !xemCat && (
-              <View style={[s.card, G.card, { paddingVertical: 2 }]}>
-                <Press label={`Đã cất, ${xongs.length} phim`} onPress={() => (tap(), setMoXong(!moXong))} style={s.xrow}>
-                  <Text style={[s.b, { flex: 1 }]}>{`Đã cất (${xongs.length})`}</Text>
-                  {(() => {
-                    const d = xongs.filter((x) => x.gates.some((g) => g.state === 'cho')).length, v = xongs.filter((x) => x.vga).length;
-                    const t = [d && `${d} chờ duyệt`, v && `${v} chạy VGA`].filter(Boolean).join(' · ');
-                    return t ? <Text style={{ fontSize: 12.5, color: AM, marginRight: 6 }}>{t}</Text> : null;
-                  })()}
-                  <Text style={{ fontSize: 15, color: C.grey }}>{moXong ? '⌃' : '⌄'}</Text>
-                </Press>
-                {moXong && xongs.map((x) => (
-                  <Press key={x.id} label={`Xem lại phim ${nameFilm(x)}`} onPress={() => (tap(), setXemId(x.id), setFilmId(x.id), setSec('anh'))} style={[s.xrow, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line }]}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={{ color: C.text, fontSize: 15, fontWeight: '600' }} numberOfLines={1}>{nameFilm(x)}</Text>
-                      {x.gates.some((g) => g.state === 'cho') || x.vga ? (
-                        <Text style={[s.meta, { color: AM }]}>{x.gates.some((g) => g.state === 'cho') ? 'Đang chờ bạn duyệt' : 'Đang chạy VGA'}</Text>
-                      ) : (
-                        <Text style={s.meta}>{x.steps.every((y) => y.state === 'done') ? `${x.videos?.length ?? 0} video · xong ${ago(x.updated)}` : `Đang làm dở · cất lúc trước, sửa lần cuối ${ago(x.updated)}`}</Text>
-                      )}
-                    </View>
-                    <Text style={{ fontSize: 15, color: C.grey }}>›</Text>
-                  </Press>
-                ))}
-              </View>
             )}
           </>
         )}
@@ -441,6 +415,8 @@ export function TienDo({ onBack }: { onBack: () => void }) {
       ) : (
         FilmsView()
       )}
+      <MenuPhim shown={menu} close={() => setMenu(false)} ds={nhoms} cats={xongs} nghi={(st?.nghi ?? []).filter((x) => !films.some((y) => y.id === x.id) && !isCat(x))} cur={f?.id} ten={nameFilm} cat={(ids) => ids.forEach(cat)} boCat={boCat}
+        pick={(id, daCat) => (setXemId(daCat ? id : null), setFilmId(id), setSec('buoc'))} />
       {conn && <Gallery g={gal} conn={conn} screen={st?.screen} close={() => setGal(null)} />}
       {conn && <VideoBox v={vid} conn={conn} close={() => setVid(null)} />}
       <Settings
@@ -452,6 +428,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
         videos={(st?.films ?? []).flatMap((f) => f.videos ?? []).map((v) => `${v.p}|${v.at}`)}
         close={() => setSetup(false)}
         status={st}
+        tuDuyet={!!st?.tuDuyet && <TuDuyet v={st.tuDuyet} cmd={cmd} />}
         onPlay={(v) => (setSetup(false), setTimeout(() => setVid(v), 450))}
         onSave={saveVid}
         save={async (t, r) => {
@@ -501,7 +478,7 @@ function Den({ st, f, online, direct }: { st: Status; f?: Film; online: boolean;
   );
 }
 
-type CardProps = { onLuong: (film: string) => void; sec: Sec; setSec: (s: Sec) => void; onPick: (film: string) => void; f: Film; w: number; conn: Conn; st: Status; open: Open; play: (v: Video) => void; cmd: (c: Record<string, unknown>, done: string) => Promise<void>; font: number };
+type CardProps = { n?: Nhom; chon: (id: string) => void; onLuong: (film: string) => void; sec: Sec; setSec: (s: Sec) => void; onPick: (film: string) => void; f: Film; w: number; conn: Conn; st: Status; open: Open; play: (v: Video) => void; cmd: (c: Record<string, unknown>, done: string) => Promise<void>; font: number };
 type Sec = 'buoc' | 'anh' | 'duyet' | 'luong' | 'chat'; // 4.7.1: bỏ Gợi ý, gộp Ảnh + Video
 
 const nameFilm = (x: Film) => x.title || TITLES[x.id] || x.id;
@@ -572,31 +549,42 @@ function Empty({ icon, title, text }: { icon: string; title: string; text: strin
 
 // 4.7.4 anh dặn: khu vực CPU thêm mức ổ cứng; ổ dâng cao thì cảnh báo và nhắc phiên làm phim dọn.
 // PC tự nhắc khi ổ E còn dưới 80 GB (mỗi phim 3 giờ một lần); nút Nhắc dọn để anh nhắc ngay. PC không tự xóa gì.
+// 4.8.1 anh: ổ đĩa chỉ hiện % đã dùng (bỏ "còn 204/932 GB"). Xanh = còn nhiều, vàng = đầy dần, đỏ = gần đầy.
 function OCung({ free, total, cmd }: { free: number; total?: number; cmd: (c: Record<string, unknown>, done: string) => Promise<void> }) {
   const [gui, setGui] = useState(false);
   const used = total ? Math.max(0, Math.min(1, 1 - free / total)) : 0;
-  const muc = free < 40 ? 'do' : free < 80 ? 'vang' : 'ok';
-  const mau = muc === 'do' ? C.red : muc === 'vang' ? '#e3b341' : C.accent;
+  const pct = Math.round(used * 100);
+  const muc = pct >= 90 || free < 40 ? 'do' : pct >= 80 || free < 80 ? 'vang' : 'ok';
+  const mau = muc === 'do' ? C.red : muc === 'vang' ? AM : C.accent;
   return (
-    <View style={{ gap: 5 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Text style={[s.meta, { fontSize: 12 }]}>Ổ E</Text>
-        <View style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}>
-          <View style={{ width: `${Math.round(used * 100)}%`, height: '100%', backgroundColor: mau }} />
-        </View>
-        <Text style={[s.meta, { fontSize: 12, fontVariant: ['tabular-nums'], color: muc === 'ok' ? C.grey : mau }]} numberOfLines={1}>{`còn ${Math.round(free)}${total ? `/${Math.round(total)}` : ''} GB`}</Text>
-        {/* 4.7.6: ổ đầy dần thì nút Nhắc dọn nằm luôn trên dòng này (màu báo mức), không thêm dòng chữ. */}
-        {muc !== 'ok' && (
-          <Press label={muc === 'do' ? 'Ổ sắp đầy, nhắc dọn ổ' : 'Ổ đầy dần, nhắc dọn ổ'} onPress={() => (tap(), setGui(true), cmd({ type: 'don' }, 'Đã nhắc phiên làm phim dọn ổ.').catch(() => setGui(false)))} style={{ height: 24, paddingHorizontal: 10, borderRadius: 12, borderWidth: 1, borderColor: mau, justifyContent: 'center' }}>
-            <Text style={{ fontSize: 12, fontWeight: '700', color: mau }}>{gui ? 'Đã nhắc' : 'Nhắc dọn'}</Text>
-          </Press>
-        )}
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <FixText style={{ fontSize: 12, color: C.grey }}>Ổ E</FixText>
+      <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}>
+        <View style={{ width: `${pct}%`, height: '100%', backgroundColor: mau }} />
       </View>
+      <FixText style={{ fontSize: 13, fontWeight: '800', fontVariant: ['tabular-nums'], color: mau }}>{`${pct}%`}</FixText>
+      {muc !== 'ok' && (
+        <Press label={muc === 'do' ? 'Ổ sắp đầy, nhắc dọn ổ' : 'Ổ đầy dần, nhắc dọn ổ'} onPress={() => (tap(), setGui(true), cmd({ type: 'don' }, 'Đã nhắc phiên làm phim dọn ổ.').catch(() => setGui(false)))} style={{ height: 20, paddingHorizontal: 7, borderRadius: 10, borderWidth: 1, borderColor: mau, justifyContent: 'center' }}>
+          <FixText style={{ fontSize: 11, fontWeight: '700', color: mau }}>{gui ? 'Đã nhắc' : 'Nhắc dọn'}</FixText>
+        </Press>
+      )}
     </View>
   );
 }
 
-function FilmCard({ f, w, conn, st, open, play, cmd, font, onLuong, sec, setSec, onPick }: CardProps) {
+/** Nút tròn trên đầu (về Tivi, Cài đặt): cùng cỡ 38, icon 22 (4.8.1 anh: nhỏ lại xíu). */
+function NutTron({ label, onPress, d, dots }: { label: string; onPress: () => void; d: string; dots?: [number, number][] }) {
+  return (
+    <Press label={label} onPress={onPress} style={[{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' }, G.pill]}>
+      <Svg width={22} height={22} viewBox="0 0 24 24">
+        <Path d={d} stroke={C.text} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        {dots?.map(([x, y], i) => <Circle key={i} cx={x} cy={y} r={2.6} stroke={C.text} strokeWidth={2.2} fill="none" />)}
+      </Svg>
+    </Press>
+  );
+}
+
+function FilmCard({ n, chon, f, w, conn, st, open, play, cmd, font, onLuong, sec, setSec, onPick }: CardProps) {
   const done = f.steps.filter((x) => x.state === 'done').length;
   const doing = f.steps.find((x) => x.state === 'doing') ?? f.steps.find((x) => x.state === 'todo');
   const wait = f.gates.find((g) => g.state === 'cho');
@@ -610,35 +598,11 @@ function FilmCard({ f, w, conn, st, open, play, cmd, font, onLuong, sec, setSec,
   const eta = f.eta && done < 10 ? `xong khoảng ${clock(f.eta.at)} (còn ${f.eta.min >= 60 ? `${Math.floor(f.eta.min / 60)} giờ ${f.eta.min % 60} phút` : `${f.eta.min} phút`})` : '';
   return (
     <View style={{ gap: 12 }}>
-      {/* thẻ Gợi ý là chuyện của phim mới: ẩn phần của phim đang xem để gợi ý hiện ngay trên cùng */}
-      {(
-        <>
-      {/* 4.7.6: phim đang chạy thì tiến độ (x/10, giờ xong) gộp vào thẻ "đang làm" bên dưới, không còn thẻ riêng */}
-      {!f.moi && !(f.run && done < 10) && <View style={[s.card, G.card, { gap: 10 }]}>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
-          <View style={{ flex: 1 }}>
-            <Text style={s.h2} numberOfLines={1}>{f.sua ? 'Đang sửa lại' : done >= 10 ? 'Đã xong phim' : `Đã xong ${done} bước`}</Text>
-            <Text style={s.meta}>{done >= 10 ? `Ghi sổ lần cuối ${ago(f.updated)}` : f.run ? `Ghi sổ lần cuối ${ago(f.updated)}` : doing ? `${f.redo ? 'Làm lại · ' : ''}${doing.state === 'doing' ? 'Đang' : 'Tiếp theo'}: ${doing.n}. ${doing.name}` : ''}</Text>
-          </View>
-          <View style={s.big}>
-            <Text style={{ fontSize: 20, fontWeight: '800', color: C.text }}>{done}<Text style={{ fontSize: 13, color: C.grey }}>/10</Text></Text>
-          </View>
-        </View>
-        <View style={s.bar}><View style={{ width: `${done * 10}%`, height: '100%', backgroundColor: C.accent, borderRadius: 3 }} /></View>
-        {!!eta && <Text style={{ fontSize: 13, color: C.text }}>{`⏱ Cả phim ${eta}, chưa tính lúc chờ duyệt`}</Text>}
-      </View>}
-      {!!f.sua && <SuaLai f={f} play={play} />}
-      <CacBuoc f={f} st={st} onPick={onPick} />
+      {/* 4.8.1 anh: gói hết vào 1 ô (đang làm gì, render tới đâu, chờ card, giờ xong, 4 nút nhỏ) cho vừa 1 trang iPhone 15 Pro Max.
+          Danh sách việc đầy đủ nằm ở thẻ Bước, khung hình đang render ở thẻ Ảnh·Video, Duyệt tự động trong Cài đặt. */}
+      <OPhim n={n} f={f} pick={chon} cmd={cmd} nameOf={(id) => { const x = st.films.find((y) => y.id === id); return x ? nameFilm(x) : id; }} />
       {wait && <GateBox f={f} g={wait} w={w} conn={conn} open={open} cmd={cmd} play={play} />}
-      {f.run && done < 10 && <DangChay done={done} eta={eta} f={sec === 'anh' ? { ...f, hinh: undefined } : f} conn={conn} cmd={cmd} many={st.films.filter((x) => x.steps.some((y) => y.state !== 'done')).length > 1} nameOf={(id) => { const x = st.films.find((y) => y.id === id); return x ? nameFilm(x) : id; }} />}
-        {done < 10 && !f.moi && <DieuKhien f={f} cmd={cmd} />}
-        {done < 10 && !wait && !f.moi && <NhacLam f={f} cmd={cmd} />}
-        {/* 4.7.6: Duyệt tự động xuống dưới hàng nút */}
-        {!!st.tuDuyet && done < 10 && !f.moi && <TuDuyet v={st.tuDuyet} cmd={cmd} />}
-        {!f.moi && <TuMoPhim film={f.id} tu={st.tu} cmd={cmd} />}
-        {sec === 'buoc' && !!f.bang?.rows.length && <BangCanh b={f.bang} />}
-        </>
-      )}
+      {!f.moi && <TuMoPhim film={f.id} tu={st.tu} cmd={cmd} />}
       <View style={[s.tabs, G.pill]}>
         {tabs.map((t) => (
           <Press key={t.id} label={t.t} onPress={() => (tap(), t.id === 'luong' ? onLuong(f.id) : setSec(t.id))} style={[s.tab, sec === t.id && { backgroundColor: 'rgba(255,255,255,0.16)' }]}>
@@ -647,10 +611,15 @@ function FilmCard({ f, w, conn, st, open, play, cmd, font, onLuong, sec, setSec,
           </Press>
         ))}
       </View>
-      {sec === 'buoc' && !f.moi && <Steps f={f} />}
+      {sec === 'buoc' && <CacBuoc f={f} st={st} onPick={chon} />}
+      {sec === 'buoc' && !f.moi && !(f.ds?.list.length || f.ds?.ref) && <Steps f={f} />}
+      {sec === 'buoc' && !!f.bang?.rows.length && <BangCanh b={f.bang} />}
+      {sec === 'buoc' && <HinhMoi f={f} w={w} conn={conn} open={open} />}
       {sec === 'duyet' && <History f={f} />}
       {sec === 'anh' && (
         <View style={{ gap: 8 }}>
+          {/* 4.8.1: khung "Đang sửa lại" (bản xong trước, đang sửa gì) dời vào đây, ô phim trên đầu đã ghi Đang sửa lại */}
+          {!!f.sua && <SuaLai f={f} play={play} />}
           <Pics f={f} w={w} conn={conn} open={open} />
           {!!f.hinh?.length && <View style={{ marginBottom: 8 }}><KhungHinh film={f.id} hinh={f.hinh} conn={conn} w={w} /></View>}
           {(f.videos ?? []).map((v) => {
@@ -737,27 +706,39 @@ function CacBuoc({ f, st, onPick }: { f: Film; st: Status; onPick: (id: string) 
         <Text style={{ color: C.grey, fontSize: 14, lineHeight: 20 }}>{f.steps.every((x) => x.state === 'done') ? 'Phim đã xong. Các bước đã làm xem ở thẻ Bước bên dưới.' : 'Dự án này chưa có danh sách bước bằng lời (phiên làm phim chưa ghi). Bên dưới là 10 bước theo sổ giờ.'}</Text>
       </View>
     );
+  return <BangViec ds={ds} />;
+}
+
+// 4.8.1 anh: ô Bước gọn cho vừa 1 trang: việc đã xong gom 1 dòng, hiện việc đang làm + 2 việc kế, bấm mới mở hết.
+function BangViec({ ds }: { ds: NonNullable<Film['ds']> }) {
+  const [het, setHet] = useState(false);
   const ok = ds.list.filter((x) => x.s === '✓').length;
-  return (
-    <View style={[s.card, G.card, { gap: 8 }]}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-        <Text style={{ flex: 1, color: C.text, fontSize: 16, fontWeight: '800' }} numberOfLines={2}>{ds.title || 'Các bước'}</Text>
-        <Text style={{ color: C.grey, fontSize: 13, fontVariant: ['tabular-nums'] }}>{`${ok}/${ds.list.length}`}</Text>
+  const con = ds.list.filter((x) => x.s !== '✓');
+  const dang = con.filter((x) => x.s === '✱');
+  const ke = con.filter((x) => x.s !== '✱');
+  const hien = het ? ds.list : [...dang, ...ke.slice(0, Math.max(1, 3 - dang.length))];
+  const an = ds.list.length - hien.length - (het ? 0 : ok);
+  const Dong = ({ x }: { x: (typeof ds.list)[number] }) => {
+    const col = x.s === '✓' ? C.accent : x.s === '✱' ? AM : C.dim;
+    return (
+      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
+        <View style={{ width: 16, height: 16, marginTop: 2, borderRadius: 8, borderWidth: 2, borderColor: col, backgroundColor: x.s === '✓' ? col : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+          {x.s === '✓' ? <Text style={{ fontSize: 9, fontWeight: '900', color: '#000' }}>✓</Text> : x.s === '✱' ? <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: col }} /> : null}
+        </View>
+        <Text numberOfLines={het ? undefined : 1} style={{ flex: 1, fontSize: 13.5, lineHeight: 20, color: x.s === '○' ? C.grey : C.text, fontWeight: x.s === '✱' ? '700' : '400' }}>{x.t}</Text>
       </View>
-      <View style={s.bar}><View style={{ width: `${(ok / ds.list.length) * 100}%`, height: '100%', backgroundColor: C.accent, borderRadius: 3 }} /></View>
-      {ds.list.map((x, i) => {
-        const col = x.s === '✓' ? C.accent : x.s === '✱' ? AM : C.dim;
-        return (
-          <View key={i} style={{ flexDirection: 'row', gap: 9, alignItems: 'flex-start' }}>
-            <View style={{ width: 18, height: 18, marginTop: 1, borderRadius: 9, borderWidth: 2, borderColor: col, backgroundColor: x.s === '✓' ? col : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-              {x.s === '✓' ? <Text style={{ fontSize: 10, fontWeight: '900', color: '#000' }}>✓</Text> : x.s === '✱' ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: col }} /> : null}
-            </View>
-            <Text style={{ flex: 1, fontSize: 14, lineHeight: 20, color: x.s === '○' ? C.grey : C.text, fontWeight: x.s === '✱' ? '700' : '400' }}>{x.t}</Text>
-          </View>
-        );
-      })}
-      <Text style={[s.meta, { fontSize: 12 }]}>{`Phiên làm phim ghi lúc ${clock(ds.at)}`}</Text>
-    </View>
+    );
+  };
+  return (
+    <Press label={het ? 'Thu gọn các việc' : 'Xem hết các việc'} onPress={() => (tap(), setHet(!het))} style={[s.card, G.card, { gap: 7, paddingVertical: 11 }]}>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+        <Text style={{ flex: 1, color: C.text, fontSize: 15, fontWeight: '800' }} numberOfLines={het ? 3 : 1}>{ds.title || 'Các bước'}</Text>
+        <Text style={{ color: C.grey, fontSize: 12.5, fontVariant: ['tabular-nums'] }}>{`${ok}/${ds.list.length}`}</Text>
+      </View>
+      {!het && ok > 0 && <Text style={{ fontSize: 13, color: C.accent }}>{`✓ Đã xong ${ok} việc`}</Text>}
+      {hien.map((x, i) => <Dong key={i} x={x} />)}
+      <Text style={{ fontSize: 12, color: C.grey }}>{het ? `Thu gọn · ghi lúc ${clock(ds.at)}` : an > 0 ? `+${an} việc sau · bấm để xem hết` : 'Bấm để xem hết'}</Text>
+    </Press>
   );
 }
 
@@ -834,6 +815,31 @@ function Steps({ f }: { f: Film }) {
       ) : (
         <Text style={[s.meta, { fontSize: 12, textAlign: 'center' }]}>Bấm một chấm để xem tên và ghi chú của bước đó</Text>
       )}
+    </View>
+  );
+}
+
+// 4.8.1 anh: chỗ trống dưới ô Bước: hiện hình mới nhất của phim (khung đang render, không thì 3 ảnh mới nhất), bấm để xem lớn.
+function HinhMoi({ f, w, conn, open }: { f: Film; w: number; conn: Conn; open: Open }) {
+  const moi = [...f.images].sort((a, b) => b.at - a.at).slice(0, 3);
+  const tile = Math.floor((w - 24 - 12) / 3);
+  if (f.hinh?.length && conn.pc)
+    return (
+      <View style={[s.card, G.card, { paddingVertical: 9 }]}>
+        <KhungHinh film={f.id} hinh={f.hinh} conn={conn} nho />
+      </View>
+    );
+  if (!moi.length) return null;
+  return (
+    <View style={[s.card, G.card, { gap: 8, paddingVertical: 11 }]}>
+      <Text style={{ color: C.grey, fontSize: 12.5, fontWeight: '700' }}>{`Ảnh mới nhất · ${ago(moi[0].at)}`}</Text>
+      <View style={{ flexDirection: 'row', gap: 6 }}>
+        {moi.map((p) => (
+          <Pressable key={p.f} accessibilityLabel={p.name} onPress={() => (tap(), open(f.images, f.images.indexOf(p)))}>
+            <Image source={picSource(conn, p, true)} style={{ width: tile, height: tile, borderRadius: 8, backgroundColor: C.line }} />
+          </Pressable>
+        ))}
+      </View>
     </View>
   );
 }

@@ -103,11 +103,12 @@ export const Icon = ({ name, size = 24, color = '#fff' }: { name: keyof typeof I
   </Svg>
 );
 
-export const Press = ({ onPress, style, children, label }: { onPress: () => void; style?: StyleProp<ViewStyle>; children: ReactNode; label?: string }) => (
+export const Press = ({ onPress, onLongPress, style, children, label }: { onPress: () => void; onLongPress?: () => void; style?: StyleProp<ViewStyle>; children: ReactNode; label?: string }) => (
   <Pressable
     accessibilityRole="button"
     accessibilityLabel={label}
     hitSlop={6}
+    onLongPress={onLongPress && (() => (thud(), onLongPress()))}
     onPress={() => {
       tap();
       onPress();
