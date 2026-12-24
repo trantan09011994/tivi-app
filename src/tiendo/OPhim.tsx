@@ -2,7 +2,7 @@
 // chạm ô là đổi phim. Hai tập làm chung một phiên (gấu Bắc Cực tập A + phần 2) gộp một ô.
 // Ô của phim đang xem gói đủ tin: đang làm gì, chạy bao lâu, render tới đâu, chờ card, xong lúc nào, và 1 hàng nút nhỏ.
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, Easing, Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C } from '../apps/kit';
 import { G } from '../glass';
@@ -160,6 +160,39 @@ export function OPhim({ n, f, pick, cmd, nameOf }: { n?: Nhom; f: Film; pick: (i
   );
 }
 
+/** Chữ trong nút: vừa thì đứng giữa, dài hơn nút thì chạy qua lại để đọc hết. */
+function ChuChay({ t, col }: { t: string; col: string }) {
+  const [cw, setCw] = useState(0);
+  const [tw, setTw] = useState(0);
+  const x = useRef(new Animated.Value(0)).current;
+  const tran = cw > 0 && tw > cw + 1;
+  useEffect(() => {
+    x.setValue(0);
+    if (!tran) return;
+    const d = tw - cw;
+    const a = Animated.loop(Animated.sequence([
+      Animated.delay(900),
+      Animated.timing(x, { toValue: -d, duration: d * 45, easing: Easing.linear, useNativeDriver: true }),
+      Animated.delay(900),
+      Animated.timing(x, { toValue: 0, duration: d * 45, easing: Easing.linear, useNativeDriver: true }),
+    ]));
+    a.start();
+    return () => a.stop();
+  }, [tran, tw, cw, x]);
+  const st = { fontSize: 12.5, fontWeight: '700' as const, color: col };
+  return (
+    <View style={{ alignSelf: 'stretch', overflow: 'hidden', alignItems: tran ? 'flex-start' : 'center' }} onLayout={(e) => setCw(e.nativeEvent.layout.width)}>
+      {/* đo bề rộng thật của chữ (ẩn) */}
+      <View style={{ position: 'absolute', width: 400, opacity: 0 }} pointerEvents="none">
+        <Text style={[st, { alignSelf: 'flex-start' }]} onLayout={(e) => setTw(e.nativeEvent.layout.width)}>{t}</Text>
+      </View>
+      <Animated.View style={{ width: tran ? tw : undefined, transform: [{ translateX: x }] }}>
+        <Text numberOfLines={1} style={st}>{t}</Text>
+      </Animated.View>
+    </View>
+  );
+}
+
 /** 4 nút nhỏ cùng 1 hàng: Dừng, Ưu tiên, Nhắc, Theo dõi sát (trước là 2 hàng nút to). */
 function Nut({ f, cmd }: { f: Film; cmd: Cmd }) {
   const [wait, setWait] = useState('');
@@ -184,10 +217,14 @@ function Nut({ f, cmd }: { f: Film; cmd: Cmd }) {
     cmd(k === 'nhac' ? { type: 'nhac', film: f.id } : { type: 'dk', film: f.id, do: k }, done).catch((e) => (setWait(''), setErr(String((e as Error).message || e))));
   };
   const daNhac = !!f.nhac && f.nhac.bam > f.nhac.toi;
+  // 4.8.2 anh: bấm phải thấy phản hồi, nút đang bật phải nhìn ra. Bấm: nút lún + rung, quay vòng tới khi PC nhận.
+  // Đang bật: nền vàng đặc, chữ đen. Chữ dài hơn nút (Theo dõi) thì chạy chữ thay vì cắt "Theo...".
   const B = (k: string, t: string, done: string, on: boolean) => (
-    <Press key={k} label={t} onPress={() => go(k, done)} style={{ flex: 1, minHeight: 36, borderRadius: 11, flexDirection: 'row', gap: 4, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: on ? AM : C.line, backgroundColor: on ? 'rgba(245,196,81,0.16)' : 'rgba(255,255,255,0.05)' }}>
-      {wait === k ? <ActivityIndicator size="small" color={AM} /> : <Text numberOfLines={1} style={{ fontSize: 12.5, fontWeight: '700', color: on ? AM : C.text }}>{t}</Text>}
-    </Press>
+    <Pressable key={k} accessibilityRole="button" accessibilityLabel={t} accessibilityState={{ selected: on, busy: wait === k }} onPress={() => go(k, done)}
+      style={({ pressed }) => [{ flex: 1, minHeight: 36, borderRadius: 11, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: on ? AM : C.line, backgroundColor: on ? AM : 'rgba(255,255,255,0.05)' },
+        pressed && { transform: [{ scale: 0.93 }], backgroundColor: on ? '#d9a93a' : 'rgba(255,255,255,0.16)' }, !!wait && wait !== k && { opacity: 0.5 }]}>
+      {wait === k ? <ActivityIndicator size="small" color={on ? '#000' : AM} /> : <ChuChay t={t} col={on ? '#000' : C.text} />}
+    </Pressable>
   );
   return (
     <View style={{ gap: 4 }}>
@@ -195,8 +232,9 @@ function Nut({ f, cmd }: { f: Film; cmd: Cmd }) {
         {d.dung ? B('chay', '▶ Chạy', 'Đã gửi lệnh chạy tiếp.', true) : B('dung', '⏸ Dừng', 'Đã gửi lệnh tạm dừng.', false)}
         {d.uu ? B('thoi_uu', '★ Ưu tiên', 'Đã thôi ưu tiên.', true) : B('uu', '☆ Ưu tiên', 'Đã gửi lệnh ưu tiên.', false)}
         {B('nhac', daNhac ? `Nhắc ${hm(f.nhac!.bam)}` : '🔔 Nhắc', 'Đã gửi lời nhắc.', daNhac)}
-        {d.sat ? B('thoi_sat', '👁 Sát', 'Đã thôi theo dõi sát.', true) : B('sat', '👁 Theo dõi', 'PC sẽ tự nhắc khi phim nghỉ quá 10 phút.', false)}
+        {d.sat ? B('thoi_sat', '👁 Đang theo dõi', 'Đã thôi theo dõi sát.', true) : B('sat', '👁 Theo dõi', 'PC sẽ tự nhắc khi phim nghỉ quá 10 phút.', false)}
       </View>
+      {!!wait && <Text style={{ fontSize: 12.5, color: AM }}>Đang gửi lệnh cho PC…</Text>}
       {!!err && <Text style={{ fontSize: 12.5, color: C.red }}>{err}</Text>}
     </View>
   );

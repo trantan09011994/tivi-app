@@ -306,7 +306,8 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
           </View>
         </View>
       )}
-      {/* 4.8.1 anh: nút Aa ở hàng giờ bấm không ăn: dời xuống dải dưới cùng bên trái (cạnh vạch vuốt), bàn phím hiện thì ẩn. */}
+      {/* 4.8.1 anh: nút Aa ở hàng giờ bấm không ăn: dời xuống dưới bên trái, bàn phím hiện thì ẩn.
+          4.8.2 anh: thấp quá: nâng lên ngang hàng chọn mô hình (Opus) của trang, bên trái hàng đó đang trống. */}
       {!kb && <MenuView
         themeVariant="dark"
         onPressAction={({ nativeEvent: n }) => (n.event === 'lai' ? setKey((k) => k + 1) : n.event === 'nhap' ? doiNhap(nhap === 'app' ? 'web' : 'app') : doiCo(Number(n.event)))}
@@ -316,7 +317,7 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
           ...CO.map((n) => ({ id: String(n), title: n === 100 ? 'Chữ vừa' : n < 100 ? 'Chữ nhỏ' : n === 112 ? 'Chữ lớn' : n === 125 ? 'Chữ lớn hơn' : 'Chữ rất lớn', state: (coChon === n ? 'on' : undefined) as 'on' | undefined })),
           { id: 'lai', title: 'Tải lại trang', image: 'arrow.clockwise' },
         ]}
-        style={{ position: 'absolute', left: 10, bottom: Math.max(2, (insets.bottom - 26) / 2) }}>
+        style={{ position: 'absolute', left: 14, bottom: dungApp ? Math.max(2, (insets.bottom - 26) / 2) : insets.bottom + 6 }}>
         <View accessibilityLabel="Cỡ chữ và tải lại trang chat" style={[ct.aa, { height: 26 }]}>
           <Text style={{ color: C.text, fontSize: 13, fontWeight: '800' }}>Aa</Text>
         </View>

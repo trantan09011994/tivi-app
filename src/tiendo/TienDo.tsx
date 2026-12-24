@@ -107,6 +107,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   const [sent, setSent] = useState('');
   const lastLive = useRef(0);
   const lastGh = useRef(0);
+  const lastOk = useRef(0); // 4.8.2: lần cuối hỏi thẳng PC được (chấm PC xanh theo cái này, không theo giờ PC ghi file)
   const saving = useRef(false);
   const [filmId, setFilmId] = useState<string | null>(null);
   const [xemId, setXemId] = useState<string | null>(null); // phim đã cất mà anh đang mở xem lại
@@ -186,6 +187,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
       const p = getPrefs();
       if (p.video === 'nhe') c.light = true;
       else if (p.video === 'nhe4g') c.light = await Network.getNetworkStateAsync().then((n) => n.type === Network.NetworkStateType.CELLULAR).catch(() => false);
+      if (c.pc) lastOk.current = Date.now();
       setSt(s);
       setConn(c);
       setErr('');
@@ -239,7 +241,9 @@ export function TienDo({ onBack }: { onBack: () => void }) {
     setTimeout(() => refresh(), via === 'pc' ? 1500 : 15_000);
   };
 
-  const online = st && Date.now() / 1000 - st.at < (conn?.pc ? 60 : 200);
+  // 4.8.2 anh: chấm PC hay đỏ dù PC vẫn mở. PC ghi trạng thái khoảng 67 giây một lần (lâu hơn lúc render nặng) mà app đòi dưới 60 giây.
+  // Giờ: hỏi thẳng PC trả lời được trong 30 giây là PC đang mở; không nối thẳng được thì mới xét giờ PC ghi (qua GitHub, 4 phút).
+  const online = !!st && (Date.now() - lastOk.current < 30_000 || Date.now() / 1000 - st.at < (conn?.pc ? 180 : 240));
   useEffect(() => keepMac(st?.pc?.wol?.mac), [st?.pc?.wol?.mac]);
   const w = width - 32;
 
@@ -302,7 +306,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
               <View style={[s.dot, { width: 7, height: 7, backgroundColor: online ? C.accent : C.red }]} />
               <Text style={{ color: online ? C.grey : C.red, fontSize: 12, fontWeight: '700' }}>PC</Text>
-              <View style={[s.dot, { width: 7, height: 7, marginLeft: 4, backgroundColor: online && f?.claude?.s && f.claude.s !== 'tat' ? C.accent : C.red }]} />
+              <View style={[s.dot, { width: 7, height: 7, marginLeft: 4, backgroundColor: online && f?.claude?.s !== 'tat' ? C.accent : C.red }]} />
               <Text style={{ color: C.grey, fontSize: 12, fontWeight: '700' }}>Claude</Text>
               <Text style={{ color: online ? C.grey : C.red, fontSize: 12 }} numberOfLines={1}>
                 {` · ${Date.now() / 1000 - st.at < 15 ? 'vừa cập nhật' : `cập nhật ${ago(st.at)}`}`}
@@ -344,16 +348,17 @@ export function TienDo({ onBack }: { onBack: () => void }) {
             <View style={[s.strip, G.pill, { flexDirection: 'column', alignItems: 'stretch', gap: 5 }]}>
               {/* 4.7.8 anh: hàng cũ dính chữ, tràn khung. Giờ 2 hàng x 3 ô bằng nhau: tên nhỏ màu xám, số đậm cùng bề rộng; cỡ chữ cố định
                   (không theo cỡ chữ hệ thống) nên số đổi mà chữ không to nhỏ, không nhảy. */}
-              {[
-                [['GPU', st.pc.gpu ? `${st.pc.gpu.use}%` : '–'], ['Nhiệt', st.pc.gpu ? `${st.pc.gpu.temp}°C` : '–'], ['VRAM', st.pc.gpu ? `${(st.pc.gpu.mem / 1024).toFixed(1)}/${Math.round(st.pc.gpu.memTotal / 1024)}G` : '–']],
-                [['CPU', st.pc.cpu != null ? `${st.pc.cpu}%` : '–'], ['RAM', st.pc.ram ? `${st.pc.ram[0]}/${st.pc.ram[1]}G` : '–'], ['Blender', `${st.pc.blender ?? 0}`]],
-              ].map((row, i) => (
+              {/* 4.8.2 anh: số có màu: xanh là mát / chạy nhẹ, vàng là khá cao, đỏ là chạy cao. */}
+              {([
+                [['GPU', st.pc.gpu ? `${st.pc.gpu.use}%` : '–', st.pc.gpu ? muc(st.pc.gpu.use, 70, 90) : ''], ['Nhiệt', st.pc.gpu ? `${st.pc.gpu.temp}°C` : '–', st.pc.gpu ? muc(st.pc.gpu.temp, 70, 80) : ''], ['VRAM', st.pc.gpu ? `${(st.pc.gpu.mem / 1024).toFixed(1)}/${Math.round(st.pc.gpu.memTotal / 1024)}G` : '–', st.pc.gpu ? muc(st.pc.gpu.mem / st.pc.gpu.memTotal * 100, 75, 90) : '']],
+                [['CPU', st.pc.cpu != null ? `${st.pc.cpu}%` : '–', st.pc.cpu != null ? muc(st.pc.cpu, 60, 85) : ''], ['RAM', st.pc.ram ? `${st.pc.ram[0]}/${st.pc.ram[1]}G` : '–', st.pc.ram ? muc(st.pc.ram[0] / st.pc.ram[1] * 100, 75, 90) : ''], ['Blender', `${st.pc.blender ?? 0}`, '']],
+              ] as [string, string, string][][]).map((row, i) => (
                 <View key={i} style={{ flexDirection: 'row' }}>
-                  {row.map(([k, v], j) => (
+                  {row.map(([k, v, m]) => (
                     // 4.8.1 anh: 3 cột bằng nhau, mỗi mục nằm giữa cột (trước lệch trái)
                     <View key={k} style={{ flex: 1, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 5 }}>
                       <FixText numberOfLines={1} style={{ fontSize: 12, color: C.grey }}>{k}</FixText>
-                      <FixText numberOfLines={1} style={{ fontSize: 13, fontWeight: '700', color: C.text, fontVariant: ['tabular-nums'] }}>{v}</FixText>
+                      <FixText numberOfLines={1} style={{ fontSize: 13, fontWeight: '700', color: m || C.text, fontVariant: ['tabular-nums'] }}>{v}</FixText>
                     </View>
                   ))}
                 </View>
@@ -550,23 +555,38 @@ function Empty({ icon, title, text }: { icon: string; title: string; text: strin
 // 4.7.4 anh dặn: khu vực CPU thêm mức ổ cứng; ổ dâng cao thì cảnh báo và nhắc phiên làm phim dọn.
 // PC tự nhắc khi ổ E còn dưới 80 GB (mỗi phim 3 giờ một lần); nút Nhắc dọn để anh nhắc ngay. PC không tự xóa gì.
 // 4.8.1 anh: ổ đĩa chỉ hiện % đã dùng (bỏ "còn 204/932 GB"). Xanh = còn nhiều, vàng = đầy dần, đỏ = gần đầy.
+/** Màu số máy: dưới `vang` là xanh, dưới `do` là vàng, còn lại đỏ. */
+function muc(v: number, vang: number, doo: number) {
+  return v >= doo ? C.red : v >= vang ? AM : C.accent;
+}
+
+// 4.8.2 anh: ổ cứng gọn thành 1 hàng 3 ô như GPU/Nhiệt/VRAM: "Ổ đĩa 91%" | vạch | Nhắc dọn.
 function OCung({ free, total, cmd }: { free: number; total?: number; cmd: (c: Record<string, unknown>, done: string) => Promise<void> }) {
   const [gui, setGui] = useState(false);
   const used = total ? Math.max(0, Math.min(1, 1 - free / total)) : 0;
   const pct = Math.round(used * 100);
-  const muc = pct >= 90 || free < 40 ? 'do' : pct >= 80 || free < 80 ? 'vang' : 'ok';
-  const mau = muc === 'do' ? C.red : muc === 'vang' ? AM : C.accent;
+  const mucO = pct >= 90 || free < 40 ? 'do' : pct >= 80 || free < 80 ? 'vang' : 'ok';
+  const mau = mucO === 'do' ? C.red : mucO === 'vang' ? AM : C.accent;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}>
-        <View style={{ width: `${pct}%`, height: '100%', backgroundColor: mau }} />
+    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 5 }}>
+        <FixText numberOfLines={1} style={{ fontSize: 12, color: C.grey }}>Ổ đĩa</FixText>
+        <FixText numberOfLines={1} style={{ fontSize: 13, fontWeight: '700', color: mau, fontVariant: ['tabular-nums'] }}>{`${pct}%`}</FixText>
       </View>
-      <FixText style={{ fontSize: 13, fontWeight: '800', fontVariant: ['tabular-nums'], color: mau }}>{`${pct}%`}</FixText>
-      {muc !== 'ok' && (
-        <Press label={muc === 'do' ? 'Ổ sắp đầy, nhắc dọn ổ' : 'Ổ đầy dần, nhắc dọn ổ'} onPress={() => (tap(), setGui(true), cmd({ type: 'don' }, 'Đã nhắc phiên làm phim dọn ổ.').catch(() => setGui(false)))} style={{ height: 20, paddingHorizontal: 7, borderRadius: 10, borderWidth: 1, borderColor: mau, justifyContent: 'center' }}>
-          <FixText style={{ fontSize: 11, fontWeight: '700', color: mau }}>{gui ? 'Đã nhắc' : 'Nhắc dọn'}</FixText>
-        </Press>
-      )}
+      <View style={{ flex: 1, alignItems: 'center' }}>
+        <View style={{ width: '80%', height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}>
+          <View style={{ width: `${pct}%`, height: '100%', backgroundColor: mau }} />
+        </View>
+      </View>
+      <View style={{ flex: 1, alignItems: 'center' }}>
+        {mucO !== 'ok' ? (
+          <Press label={mucO === 'do' ? 'Ổ sắp đầy, nhắc dọn ổ' : 'Ổ đầy dần, nhắc dọn ổ'} onPress={() => (tap(), setGui(true), cmd({ type: 'don' }, 'Đã nhắc phiên làm phim dọn ổ.').catch(() => setGui(false)))} style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
+            <FixText numberOfLines={1} style={{ fontSize: 13, fontWeight: '700', color: mau }}>{gui ? '✓ Đã nhắc' : 'Nhắc dọn ›'}</FixText>
+          </Press>
+        ) : (
+          <FixText numberOfLines={1} style={{ fontSize: 12, color: C.grey }}>{`trống ${Math.round(free)}G`}</FixText>
+        )}
+      </View>
     </View>
   );
 }
