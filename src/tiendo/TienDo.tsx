@@ -558,7 +558,6 @@ function OCung({ free, total, cmd }: { free: number; total?: number; cmd: (c: Re
   const mau = muc === 'do' ? C.red : muc === 'vang' ? AM : C.accent;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <FixText style={{ fontSize: 12, color: C.grey }}>Ổ E</FixText>
       <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}>
         <View style={{ width: `${pct}%`, height: '100%', backgroundColor: mau }} />
       </View>
