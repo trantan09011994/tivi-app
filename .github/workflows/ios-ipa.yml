@@ -58,6 +58,17 @@ jobs:
           cp -R "$APP" Payload/
           zip -qry XemTivi.ipa Payload
           ls -lh XemTivi.ipa
+      # App nhỏ Bật PC, tách riêng: biên dịch thẳng, ký kèm quyền để TrollStore giữ lại.
+      - name: Build the Wake PC app
+        run: |
+          set -o pipefail
+          clang -fobjc-arc -O2 -Wall -framework Foundation native/batpcd.m -o /tmp/batpcd-mac
+          /tmp/batpcd-mac --mau > /tmp/mau.txt
+          printf '%s\n' fd478ce6eb49490def0f43b2a155a95fd07797879536a87de8cba5f50931940d x0960c869cfc08e860cf7e64d1bb3d8257c27b516 x091c0b9138cc2407a0bbbb505cf8d8d496968912 59f7c8d95bc76eef43af09f0a95b71473e5df23efdc170e7269d6b96db1d5c7d f40aea6480a1ac23f708e4cca8ad634539a6c244868e6d89e992a3c18bbe72c5 | diff - /tmp/mau.txt
+          python3 native/thu.py /tmp/batpcd-mac 2>&1 | tee thu.log || true  # ntfy có thể chặn máy build, xem thu.log
+          bash native/batpc-app/build.sh iphoneos bp/Payload/BatPC.app
+          (cd bp && zip -qry ../BatPC-6s.ipa Payload)
+          ls -lh BatPC-6s.ipa
       - uses: actions/upload-artifact@v7
         with:
           name: XemTivi-6s-ipa
@@ -70,7 +81,7 @@ jobs:
           STATUS: ${{ job.status }}
         run: |
           mkdir out
-          cp XemTivi.ipa out/ 2>/dev/null || true
+          cp XemTivi.ipa BatPC-6s.ipa thu.log out/ 2>/dev/null || true
           tail -3000 build.log > out/build.log 2>/dev/null || true
           echo "$STATUS $GITHUB_SHA" > out/status.txt
           cd out
@@ -81,26 +92,17 @@ jobs:
           git commit -qm "Build $GITHUB_SHA: $STATUS"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ipa-6s
 
-  # Mở thử app trên iPhone giả lập: app tự đóng hay báo lỗi lúc mở thì biết trước khi gửi. b4 là bản người xem báo lỗi, để so.
+  # Mở thử app trên iPhone giả lập: app tự đóng hay báo lỗi lúc mở thì biết trước khi gửi.
   thu:
     needs: build # xin từng máy một: ba máy cùng lúc thì GitHub không cấp
     runs-on: macos-15-intel
     timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      max-parallel: 1
-      matrix:
-        include:
-          - { ten: moi, ref: '' }
-          - { ten: b4, ref: 5f9e5de8755d8b4fc7c128570508f9b2b8ec1097 }
     steps:
       - name: Pick the newest Xcode 26
         run: |
           X=$(ls -d /Applications/Xcode_26*.app | grep -v -i beta | sort -V | tail -1)
           echo "DEVELOPER_DIR=$X/Contents/Developer" >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ matrix.ref || github.sha }}
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -129,8 +131,16 @@ jobs:
             xcrun simctl io "$U" screenshot "out/man-$T.png" || true
             xcrun simctl spawn "$U" launchctl list | grep xemtivi | tee -a out/thu.txt || echo "APP KHÔNG CÒN CHẠY sau $T" | tee -a out/thu.txt
           done
+          # App Bật PC: mở, rồi đưa vào một mã ghép thử (khóa mẫu trong tài liệu, không dùng thật).
+          bash native/batpc-app/build.sh iphonesimulator BatPC.app
+          xcrun simctl install "$U" BatPC.app
+          xcrun simctl launch "$U" com.trantan.batpc6s | tee -a out/thu.txt
+          sleep 8; xcrun simctl io "$U" screenshot out/batpc-1.png || true
+          xcrun simctl openurl "$U" "xemtivi://batpc?v=1&k=000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f&mac=020000000001" || true
+          sleep 8; xcrun simctl io "$U" screenshot out/batpc-2.png || true
+          xcrun simctl spawn "$U" launchctl list | grep batpc6s | tee -a out/thu.txt || echo "BẬT PC KHÔNG CÒN CHẠY" | tee -a out/thu.txt
           xcrun simctl spawn "$U" log show --last 3m --predicate 'process == "XemTivi"' --style compact 2>/dev/null | grep -iE 'error|exception|fatal|javascript' | head -80 > out/log.txt || true
-          cp ~/Library/Logs/DiagnosticReports/XemTivi* out/ 2>/dev/null || true
+          cp ~/Library/Logs/DiagnosticReports/{XemTivi,BatPC}* out/ 2>/dev/null || true
       - name: Publish the check
         if: ${{ !cancelled() }}
         env:
@@ -139,9 +149,9 @@ jobs:
           mkdir -p out; tail -200 build.log > out/build.log 2>/dev/null || true
           echo "$STATUS $GITHUB_SHA" > out/status.txt
           cd out
-          git init -q -b ipa-6s-thu-${{ matrix.ten }}
+          git init -q -b ipa-6s-thu-moi
           git config user.name github-actions
           git config user.email github-actions@github.com
           git add -A
           git commit -qm "Check $GITHUB_SHA: $STATUS"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ipa-6s-thu-${{ matrix.ten }}
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ipa-6s-thu-moi

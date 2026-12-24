@@ -16,7 +16,6 @@ import { Player } from './src/Player';
 import { beside, prefs } from './src/prefs';
 import { canRecord, freeGB, recNow, recover, startRec, useRecCh } from './src/rec/store';
 import { FrameRow, RecBar, ROW2 } from './src/rec/ui';
-import { BatPc } from './src/BatPc';
 import { Settings } from './src/Settings';
 import { junk, sweep } from './src/clean';
 let lastSweep = 0;
@@ -446,7 +445,6 @@ function Root() {
           <YouTubeTab show={!big && !gear && tab === 1} bottom={typing ? 0 : insets.bottom} onExit={exitTab} onPlay={playYt} onNoise={onNoise} onShow={showYt} />
           <Schedule epg={epg} load={loadDay} active={e.ch} now={now} bottom={insets.bottom} show={!big && !gear && tab === 2} onRec={recRow} />
         </Pages>
-        <BatPc />
         <Settings open={gear} close={gearOff} W={P} bottom={insets.bottom} onView={onView} />
       </View>
       {!!note && (
