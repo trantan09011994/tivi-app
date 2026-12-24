@@ -141,20 +141,22 @@ export function OPhim({ n, f, pick, cmd, nameOf }: { n?: Nhom; f: Film; pick: (i
         </View>
         <Text style={{ fontSize: 12.5, color: C.grey, fontVariant: ['tabular-nums'] }}>{`${ok}/${all}`}</Text>
       </View>
-      {j && (
-        <Text style={{ fontSize: 13.5, color: C.text }} numberOfLines={1}>
-          <Text style={{ fontWeight: '700', color: AM }}>{pct != null ? `${pct}% ` : ''}</Text>
-          {`${j.text}${j.total ? ` · xong ${j.done.length}/${j.total} cảnh` : ''}${f.dk?.dung || f.dk?.cho ? ' · đang đứng chờ' : j.eta ? ` · xong khoảng ${hm(j.eta)}` : ''}`}
-        </Text>
-      )}
-      {f.doi ? (
-        <Text style={{ fontSize: 13, color: AM }} numberOfLines={2}>{`${f.doi.ly === 'uu' ? 'Nhường phim được ưu tiên' : 'Chờ card'}: ${nameOf(f.doi.film)} đang dùng${f.doi.den > Date.now() / 1000 ? ` tới khoảng ${hm(f.doi.den)}` : ''}`}</Text>
-      ) : f.dk?.cho ? <Text style={{ fontSize: 13, color: AM }} numberOfLines={1}>{`Nhường máy cho ${nameOf(f.dk.cho)}`}</Text> : null}
-      {!!f.giu?.length && <Text style={{ fontSize: 13, color: AM }} numberOfLines={1}>{`Đang ưu tiên: ${f.giu.map(nameOf).join(', ')} phải chờ`}</Text>}
-      {dang.slice(0, 2).map((x, i) => (
-        <Text key={i} style={{ fontSize: 13.5, lineHeight: 19, color: C.text }} numberOfLines={1}><Text style={{ color: AM, fontWeight: '800' }}>{'✱ '}</Text>{x.t}</Text>
-      ))}
-      {!dang.length && !!(f.nhac?.cho || ke) && <Text style={{ fontSize: 13.5, lineHeight: 19, color: C.text }} numberOfLines={2}><Text style={{ color: C.grey }}>Việc kế: </Text>{f.nhac?.cho || ke?.t}</Text>}
+      {/* 4.8.4 anh: thẻ trên và ô Bước dưới trùng ý. Thẻ chỉ còn MỘT dòng nói phim đang làm gì hay đang chờ gì;
+          danh sách việc xem ở ô Bước. Thứ tự: lệnh đang chạy > đang chờ gì > việc đang làm (✱) > việc kế. */}
+      {(() => {
+        const S = { fontSize: 13.5, lineHeight: 19, color: C.text } as const;
+        if (j) return (
+          <Text style={S} numberOfLines={1}>
+            <Text style={{ fontWeight: '700', color: AM }}>{pct != null ? `${pct}% ` : '✱ '}</Text>
+            {`${j.text}${j.total ? ` · xong ${j.done.length}/${j.total} cảnh` : ''}${f.dk?.dung || f.dk?.cho ? ' · đang đứng chờ' : j.eta ? ` · xong khoảng ${hm(j.eta)}` : ''}`}
+          </Text>
+        );
+        if (f.doi) return <Text style={{ ...S, color: AM }} numberOfLines={1}>{`${f.doi.ly === 'uu' ? 'Nhường phim làm trước' : 'Chờ card'}: ${nameOf(f.doi.film)}${f.doi.den > Date.now() / 1000 ? ` tới khoảng ${hm(f.doi.den)}` : ''}`}</Text>;
+        if (f.dk?.cho) return <Text style={{ ...S, color: AM }} numberOfLines={1}>{`Nhường máy cho ${nameOf(f.dk.cho)}`}</Text>;
+        if (dang.length) return <Text style={S} numberOfLines={1}><Text style={{ color: AM, fontWeight: '800' }}>{'✱ '}</Text>{dang[0].t}</Text>;
+        if (f.nhac?.cho || ke) return <Text style={S} numberOfLines={1}><Text style={{ color: C.grey }}>Việc kế: </Text>{f.nhac?.cho || ke?.t}</Text>;
+        return null;
+      })()}
       {bad.length > 0 && <Text style={{ fontSize: 13, color: C.red }} numberOfLines={1}>{`Lỗi chưa sửa: ${bad.length} · ${bad[0].scene != null ? `cảnh ${bad[0].scene + 1}: ` : ''}${bad[0].text}`}</Text>}
       {f.claude?.s === 'tat' && <Text style={{ fontSize: 13, color: C.red }}>App Claude trên PC đang tắt, nhắc làm chưa tới được.</Text>}
       {!doneAll && !f.moi && <Nut f={f} cmd={cmd} />}
@@ -195,7 +197,9 @@ function ChuChay({ t, col }: { t: string; col: string }) {
   );
 }
 
-/** 4 nút nhỏ cùng 1 hàng: Dừng, Ưu tiên, Nhắc, Theo dõi sát (trước là 2 hàng nút to). */
+/** 4.8.4 anh: còn 3 nút một hàng: Dừng (bật thì thành Chạy tiếp), Làm trước (lên đầu hàng luân phiên), Ra widget
+ *  (widget màn hình chính theo phim này, một phim một lúc). Nhắc bỏ khỏi hàng nút vì PC tự luân phiên nhắc; vẫn còn dòng
+ *  chữ nhỏ "Nhắc Claude làm ngay" dưới hàng nút cho lúc cần nhắc tay (phim ngoài luân phiên, phim PC đã thôi nhắc). */
 function Nut({ f, cmd }: { f: Film; cmd: Cmd }) {
   const [wait, setWait] = useState('');
   const [err, setErr] = useState('');
@@ -219,11 +223,10 @@ function Nut({ f, cmd }: { f: Film; cmd: Cmd }) {
     cmd(k === 'nhac' ? { type: 'nhac', film: f.id } : { type: 'dk', film: f.id, do: k }, done).catch((e) => (setWait(''), setErr(String((e as Error).message || e))));
   };
   const daNhac = !!f.nhac && f.nhac.bam > f.nhac.toi;
-  // 4.8.2 anh: bấm phải thấy phản hồi, nút đang bật phải nhìn ra. Bấm: nút lún + rung, quay vòng tới khi PC nhận.
-  // Đang bật: nền vàng đặc, chữ đen. Chữ dài hơn nút (Theo dõi) thì chạy chữ thay vì cắt "Theo...".
+  // Bấm: nút lún + rung, quay vòng tới khi PC nhận. Đang bật: nền vàng đặc, chữ đen.
   const B = (k: string, t: string, done: string, on: boolean) => (
     <Pressable key={k} accessibilityRole="button" accessibilityLabel={t} accessibilityState={{ selected: on, busy: wait === k }} onPress={() => go(k, done)}
-      style={({ pressed }) => [{ flex: 1, minHeight: 36, borderRadius: 11, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: on ? AM : C.line, backgroundColor: on ? AM : 'rgba(255,255,255,0.05)' },
+      style={({ pressed }) => [{ flex: 1, minHeight: 38, borderRadius: 12, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: on ? AM : C.line, backgroundColor: on ? AM : 'rgba(255,255,255,0.05)' },
         pressed && { transform: [{ scale: 0.93 }], backgroundColor: on ? '#d9a93a' : 'rgba(255,255,255,0.16)' }, !!wait && wait !== k && { opacity: 0.5 }]}>
       {wait === k ? <ActivityIndicator size="small" color={on ? '#000' : AM} /> : <ChuChay t={t} col={on ? '#000' : C.text} />}
     </Pressable>
@@ -231,12 +234,14 @@ function Nut({ f, cmd }: { f: Film; cmd: Cmd }) {
   return (
     <View style={{ gap: 4 }}>
       <View style={{ flexDirection: 'row', gap: 6 }}>
-        {d.dung ? B('chay', '▶ Chạy', 'Đã gửi lệnh chạy tiếp.', true) : B('dung', '⏸ Dừng', 'Đã gửi lệnh tạm dừng.', false)}
-        {d.uu ? B('thoi_uu', '★ Ưu tiên', 'Đã thôi ưu tiên.', true) : B('uu', '☆ Ưu tiên', 'Đã gửi lệnh ưu tiên.', false)}
-        {B('nhac', daNhac ? `Nhắc ${hm(f.nhac!.bam)}` : '🔔 Nhắc', 'Đã gửi lời nhắc.', daNhac)}
-        {d.sat ? B('thoi_sat', '👁 Theo dõi', 'Đã thôi theo dõi sát.', true) : B('sat', '👁 Theo dõi', 'PC sẽ tự nhắc khi phim nghỉ quá 10 phút.', false)}
+        {d.dung ? B('chay', '▶ Chạy tiếp', 'Đã gửi lệnh chạy tiếp.', true) : B('dung', '⏸ Dừng', 'Đã gửi lệnh tạm dừng.', false)}
+        {d.uu ? B('thoi_uu', '⇧ Làm trước', 'Đã thôi làm trước.', true) : B('uu', '⇧ Làm trước', 'Phim này lên đầu hàng luân phiên.', false)}
+        {d.sat ? B('thoi_sat', '▣ Ra widget', 'Widget thôi theo phim này.', true) : B('sat', '▣ Ra widget', 'Widget sẽ theo phim này.', false)}
       </View>
-      {!!wait && <Text style={{ fontSize: 12.5, color: AM }}>Đang gửi lệnh cho PC…</Text>}
+      <Pressable accessibilityRole="button" onPress={() => go('nhac', 'Đã gửi lời nhắc.')} hitSlop={8} style={({ pressed }) => [{ alignSelf: 'flex-end', paddingVertical: 2 }, pressed && { opacity: 0.5 }]}>
+        <Text style={{ fontSize: 12.5, color: daNhac ? AM : C.grey }}>{wait === 'nhac' ? 'Đang gửi lời nhắc…' : daNhac ? `Đã nhắc Claude lúc ${hm(f.nhac!.bam)}` : 'Nhắc Claude làm ngay ›'}</Text>
+      </Pressable>
+      {!!wait && wait !== 'nhac' && <Text style={{ fontSize: 12.5, color: AM }}>Đang gửi lệnh cho PC…</Text>}
       {!!err && <Text style={{ fontSize: 12.5, color: C.red }}>{err}</Text>}
     </View>
   );
