@@ -186,9 +186,9 @@ function Root() {
   }, []);
   useEffect(() => {
     void QuickActions.setItems([
-      // 4.4.8: chỉ còn các mục anh dùng nhiều nhất
-      { id: 'web', title: 'Trình duyệt', subtitle: 'Không quảng cáo', icon: 'symbol:safari' },
+      // 4.4.8: chỉ còn các mục anh dùng nhiều nhất. 4.9: Tải Video đứng đầu, rồi tới Trình duyệt (người dùng 25/12/2026)
       { id: 'taivideo', title: 'Tải Video', subtitle: 'Dán link là tải', icon: 'symbol:arrow.down.circle' },
+      { id: 'web', title: 'Trình duyệt', subtitle: 'Không quảng cáo', icon: 'symbol:safari' },
     ]).catch(() => {});
     // lối tắt 'tiendo' của bản cũ có thể còn trong menu tới khi app mở lần đầu
     const go = (a?: QuickActions.Action | null) => a?.id && a.id !== 'tiendo' && openApp(a.id);
