@@ -57,6 +57,9 @@ jobs:
           test -s "$APP/main.jsbundle"
           # Widget lịch phải nằm trong app.
           test -f "$APP/PlugIns/LichViet.appex/LichViet"
+          # 4.9.3: mục "Tải Video" trong bảng Chia sẻ về lại (như 4.9.0).
+          test -f "$APP/PlugIns/TaiVideoShare.appex/TaiVideoShare"
+          plutil -p "$APP/PlugIns/TaiVideoShare.appex/Info.plist" | grep -E 'CFBundleIdentifier|CFBundleShortVersionString|CFBundleVersion|PrincipalClass'
           # 4.8.3: widget Tiến độ phim đọc số app lưu trong nhóm chia sẻ (App Group). Bản build không ký thì không mang
           # quyền nào, AltStore ký lại theo quyền có sẵn trong file. Nên ký tạm (ad-hoc) kèm quyền nhóm để AltStore thấy
           # và đăng ký nhóm (AltStore đổi tên nhóm theo mã đội, ghi vào ALTAppGroups).
@@ -70,6 +73,7 @@ jobs:
           sed -i '' 's/^          //' grp.plist
           plutil -lint grp.plist
           find "$APP/Frameworks" -maxdepth 1 \( -name '*.framework' -o -name '*.dylib' \) -exec codesign -f -s - {} \; 2>/dev/null || true
+          codesign -f -s - "$APP/PlugIns/TaiVideoShare.appex"
           codesign -f -s - --entitlements grp.plist "$APP/PlugIns/LichViet.appex"
           codesign -f -s - --entitlements grp.plist "$APP"
           codesign -d --entitlements - "$APP" 2>/dev/null | grep -q group.com.trantan.xemtivi
@@ -77,11 +81,14 @@ jobs:
           mkdir Payload
           cp -R "$APP" Payload/
           zip -qry XemTivi.ipa Payload
-          ls -lh XemTivi.ipa
+          # Bản dự phòng khi Apple ID miễn phí hết chỗ App ID: bỏ mục Chia sẻ, còn lại y hệt.
+          rm -rf Payload/XemTivi.app/PlugIns/TaiVideoShare.appex
+          zip -qry XemTivi-khong-chia-se.ipa Payload
+          ls -lh *.ipa
       - uses: actions/upload-artifact@v7
         with:
           name: XemTivi-ipa
-          path: XemTivi.ipa
+          path: XemTivi*.ipa
           if-no-files-found: error
       # Lưu file .ipa (hoặc log khi lỗi) vào nhánh `ipa` để tải về bằng git.
       - name: Publish the result to the ipa branch
@@ -90,7 +97,7 @@ jobs:
           STATUS: ${{ job.status }}
         run: |
           mkdir out
-          cp XemTivi.ipa out/ 2>/dev/null || true
+          cp XemTivi*.ipa out/ 2>/dev/null || true
           tail -3000 build.log > out/build.log 2>/dev/null || true
           echo "$STATUS $GITHUB_SHA" > out/status.txt
           cd out
