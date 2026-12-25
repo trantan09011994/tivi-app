@@ -165,11 +165,12 @@ export function DoanHang({ film, conn, w }: { film: string; conn: Conn; w: numbe
     }
     nhapTruoc.current = nay;
   }, [ds.map((x) => `${x.ban}${x.st}`).join()]);
+  // 4.8.4 anh: dải đoạn luôn bắt đầu từ đoạn 1 (trước tự cuộn tới đoạn đang render, nhìn như đoạn 4, 5, 6 đứng đầu)
   useEffect(() => {
-    if (dang < 0 || daCuon.current === `${film}${dang}`) return;
-    daCuon.current = `${film}${dang}`;
-    setTimeout(() => sv.current?.scrollTo({ x: Math.max(0, dang * (W + 8) - W), animated: true }), 300);
-  }, [dang, film, W]);
+    if (daCuon.current === film) return;
+    daCuon.current = film;
+    sv.current?.scrollTo({ x: 0, animated: false });
+  }, [film]);
   if (!conn.pc || !d?.co || !ds.length) return null;
   const xong = ds.filter((x) => x.st === 'xong');
   const xem = xong.reduce((a, x) => a + x.t1 - x.t0, 0);
