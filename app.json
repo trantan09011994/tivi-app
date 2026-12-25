@@ -14,7 +14,7 @@
       "entitlements": { "com.apple.security.application-groups": ["group.com.trantan.tiendophim"] },
       "buildNumber": "1",
       "infoPlist": {
-        "CFBundleDisplayName": "Tiến độ phim",
+        "CFBundleDisplayName": "Claude",
         "ITSAppUsesNonExemptEncryption": false,
         "UIRequiresFullScreen": true,
         "NSAppTransportSecurity": { "NSAllowsArbitraryLoads": true, "NSAllowsLocalNetworking": true },

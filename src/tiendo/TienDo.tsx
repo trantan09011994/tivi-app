@@ -12,7 +12,7 @@ import { C, TiviBack } from '../apps/kit';
 import { G } from '../glass';
 import { Press, tap, thud, Text as FixText } from '../ui';
 import { AM, basePx, getPc, Scale, scaled, Text, useScale } from './fs';
-import { CACHE, FONT, vidKind, vidKey, getPrefs, setPrefs, usePrefs, type Conn, DEF_REPO, type Film, type Gate, getRepo, getToken, loadStatus, onFilmLink, takeFilm, type Msg, type Pic, picSource, screenSource, send, setRepo, setToken, type Status, type Video, videoSource } from './api';
+import { CACHE, FONT, vidKind, vidKey, getPrefs, setPrefs, usePrefs, prefsReady, moTuLink, type Conn, DEF_REPO, type Film, type Gate, getRepo, getToken, loadStatus, onFilmLink, takeFilm, type Msg, type Pic, picSource, screenSource, send, setRepo, setToken, type Status, type Video, videoSource } from './api';
 import * as Network from 'expo-network';
 
 import { KbView } from './kb';
@@ -98,7 +98,11 @@ export function TienDo({ onBack }: { onBack?: () => void } = {}) {
   useEffect(() => {
     // 4.8.1 anh: vào app Claude là nạp trang chat liền (ngầm), kéo qua là có chữ. Đang xem tivi thì app này chưa mở nên không nạp gì.
     const t = setTimeout(() => setChatOn(true), 0);
-    return () => clearTimeout(t);
+    // Tiến độ phim 1.0 (anh: "Icon Claude tên Claude bấm là vô"): mở app là vào thẳng trang Claude, trừ khi Cài đặt chọn
+    // Tiến độ phim hoặc app được mở từ widget / link phim. Đợi một nhịp để link mở app (nếu có) kịp đọc.
+    let huy = false;
+    void prefsReady.then(() => setTimeout(() => { if (!huy && (getPrefs().moVao ?? 'claude') === 'claude' && !moTuLink()) (chatX.setValue(0), setChat(true)); }, 60));
+    return () => ((huy = true), clearTimeout(t));
   }, []);
   const [token, setTok] = useState<string | null | undefined>(undefined);
   const [repo, setRep] = useState(DEF_REPO);
@@ -299,7 +303,7 @@ export function TienDo({ onBack }: { onBack?: () => void } = {}) {
   const xemCat = !!f && isCat(f);
   // 4.5.7: mở từ thông báo thì sang đúng phim đó
   useEffect(() => {
-    const go = () => { const x = takeFilm(); if (x) (setXemId(x), setFilmId(x), setSec('buoc')); };
+    const go = () => { const x = takeFilm(); if (moTuLink()) setChat(false); if (x) (setXemId(x), setFilmId(x), setSec('buoc')); };
     go();
     return onFilmLink(go);
   }, []);

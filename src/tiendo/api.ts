@@ -90,11 +90,14 @@ const TOKEN = 'tiendo-token';
 const REPO = 'tiendo:repo';
 // bấm vào thông báo: xemtivi://tiendo?film=<mã phim> mở đúng phim đó
 let wantFilm = '';
+let coLink = false; // vừa mở bằng link widget/thông báo: vào Tiến độ phim, không vào trang Claude
+export const moTuLink = () => coLink;
 const wantSubs = new Set<() => void>();
 export function filmLink(u?: string | null) {
   const m = u?.match(/^(?:xemtivi|tiendophim):\/\/tiendo\/?(?:\?film=([a-z0-9_-]{1,40}))?$/i);
   if (!m) return false;
   wantFilm = m[1] ?? '';
+  coLink = true;
   wantSubs.forEach((f) => f());
   return true;
 }
@@ -352,13 +355,14 @@ export type Prefs = {
   tab: 'phim' | 'chat'; // thẻ đang mở (nhớ lần trước; menu giữ biểu tượng "Claude" mở thẳng thẻ chat)
   seenVids?: string[]; // 4.7.1: video đã báo ở đầu app (phim xong, bản nháp sửa)
   autoFrom?: number; // 4.7.1: phim xong từ lúc này trở đi thì tự tải về Ảnh
+  moVao?: 'claude' | 'phim'; // Tiến độ phim 1.0 (app tên Claude): mở app vào trang Claude (mặc định) hay Tiến độ phim
 };
 const PREFS = 'tiendo:prefs';
 export const DEF_PREFS: Prefs = { model: '', proj: '', lastProj: '', font: 'vua', video: 'goc', autoSave: false, rung: true, savedVids: [], cat: [], screen: 'live', tab: 'chat' };
 let prefs: Prefs = DEF_PREFS;
 const subs = new Set<(p: Prefs) => void>();
-AsyncStorage.getItem(PREFS)
-  .then((t) => t && ((prefs = { ...DEF_PREFS, ...JSON.parse(t) }), subs.forEach((f) => f(prefs))))
+export const prefsReady = AsyncStorage.getItem(PREFS)
+  .then((t) => { if (t) (prefs = { ...DEF_PREFS, ...JSON.parse(t) }), subs.forEach((f) => f(prefs)); })
   .catch(() => {});
 export const getPrefs = () => prefs;
 // 4.7.1: loại video để báo ở đầu app: phim xong (_share.mp4) hay bản nháp đã sửa (tên có "nhap")
