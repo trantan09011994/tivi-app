@@ -245,9 +245,12 @@ function Nut({ f, cmd }: { f: Film; cmd: Cmd }) {
         {d.uu ? B('thoi_uu', '⇧ Làm trước', 'Đã thôi làm trước.', true) : B('uu', '⇧ Làm trước', 'Phim này lên đầu hàng luân phiên.', false)}
         {d.sat ? B('thoi_sat', '▣ Ra widget', 'Widget thôi theo phim này.', true) : B('sat', '▣ Ra widget', 'Widget sẽ theo phim này.', false)}
       </View>
-      <Pressable accessibilityRole="button" onPress={() => go('nhac', 'Đã gửi lời nhắc.')} hitSlop={8} style={({ pressed }) => [{ alignSelf: 'flex-end', paddingVertical: 2 }, pressed && { opacity: 0.5 }]}>
-        <Text style={{ fontSize: 12.5, color: daNhac ? AM : C.grey }}>{wait === 'nhac' ? 'Đang gửi lời nhắc…' : daNhac ? `Đã nhắc Claude lúc ${hm(f.nhac!.bam)}` : 'Nhắc Claude làm ngay ›'}</Text>
-      </Pressable>
+      {/* 4.9.3 anh: "Bỏ chữ vàng đã nhắc Claude": nhắc rồi thì cất hẳn dòng này (ô gọn lại); nhắc lỗi vẫn báo ở dòng lỗi dưới */}
+      {(!daNhac || wait === 'nhac') && (
+        <Pressable accessibilityRole="button" onPress={() => go('nhac', 'Đã gửi lời nhắc.')} hitSlop={8} style={({ pressed }) => [{ alignSelf: 'flex-end', paddingVertical: 2 }, pressed && { opacity: 0.5 }]}>
+          <Text style={{ fontSize: 12.5, color: C.grey }}>{wait === 'nhac' ? 'Đang gửi lời nhắc…' : 'Nhắc Claude làm ngay ›'}</Text>
+        </Pressable>
+      )}
       {!!wait && wait !== 'nhac' && <Text style={{ fontSize: 12.5, color: AM }}>Đang gửi lệnh cho PC…</Text>}
       {!!err && <Text style={{ fontSize: 12.5, color: C.red }}>{err}</Text>}
     </View>

@@ -561,8 +561,8 @@ function OCung({ free, total, cmd }: { free: number; total?: number; cmd: (c: Re
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 5 }}>
-        <FixText numberOfLines={1} style={{ fontSize: 12, color: C.grey }}>Ổ đĩa</FixText>
-        <FixText numberOfLines={1} style={{ fontSize: 13, fontWeight: '700', color: mau, fontVariant: ['tabular-nums'] }}>{`${pct}%`}</FixText>
+        <FixText numberOfLines={1} style={{ fontSize: 13.5, color: C.grey }}>Ổ đĩa</FixText>
+        <FixText numberOfLines={1} style={{ fontSize: 14.5, fontWeight: '700', color: mau, fontVariant: ['tabular-nums'] }}>{`${pct}%`}</FixText>
       </View>
       <View style={{ flex: 1, alignItems: 'center' }}>
         <View style={{ width: '80%', height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}>
@@ -572,10 +572,10 @@ function OCung({ free, total, cmd }: { free: number; total?: number; cmd: (c: Re
       <View style={{ flex: 1, alignItems: 'center' }}>
         {mucO !== 'ok' ? (
           <Press label={mucO === 'do' ? 'Ổ sắp đầy, nhắc dọn ổ' : 'Ổ đầy dần, nhắc dọn ổ'} onPress={() => (tap(), setGui(true), cmd({ type: 'don' }, 'Đã nhắc phiên làm phim dọn ổ.').catch(() => setGui(false)))} style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
-            <FixText numberOfLines={1} style={{ fontSize: 13, fontWeight: '700', color: mau }}>{gui ? '✓ Đã nhắc' : 'Nhắc dọn ›'}</FixText>
+            <FixText numberOfLines={1} style={{ fontSize: 14.5, fontWeight: '700', color: mau }}>{gui ? '✓ Đã nhắc' : 'Nhắc dọn ›'}</FixText>
           </Press>
         ) : (
-          <FixText numberOfLines={1} style={{ fontSize: 12, color: C.grey }}>{`trống ${Math.round(free)}G`}</FixText>
+          <FixText numberOfLines={1} style={{ fontSize: 13.5, color: C.grey }}>{`trống ${Math.round(free)}G`}</FixText>
         )}
       </View>
     </View>

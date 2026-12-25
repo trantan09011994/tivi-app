@@ -32,6 +32,9 @@ const UA = ua('XTWeb', 'XTPop');
 const CHI_CHU = `(function(){
   if (window.__xtChat) { window.__xtCoSet && window.__xtCoSet(window.__xtCo || 100); return; }
   window.__xtChat = true;
+  // 4.9.3: trang claude.ai chỉ cuộn trong khung chat; iOS tự cuộn cả window lên khi bàn phím mở làm ô chat lệch khỏi mép phím.
+  // Khung WebView đã thu lên trên bàn phím, nên window luôn giữ ở mép trên.
+  if (location.hostname === 'claude.ai') window.addEventListener('scroll', function(){ if (window.scrollY || window.scrollX) window.scrollTo(0,0); }, { passive: true });
   var mau = document.createElement('style');
   mau.textContent = ':root,[data-mode=dark],.dark{--bg-000:210 5% 7.5%!important;--bg-100:0 0% 0%!important;--bg-200:210 5% 4%!important;--bg-300:210 5% 9%!important;--bg-400:210 5% 11%!important;--bg-500:210 5% 13%!important}'
     + 'html,body{background:#000!important}'
@@ -204,12 +207,10 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
   const kbRef = useRef(0);
   useEffect(() => {
     const a = Keyboard.addListener('keyboardWillShow', (e) => ((kbRef.current = e.endCoordinates.height), setKb(e.endCoordinates.height)));
-    // 4.9.2 anh: chọn ảnh xong bàn phím mở lại mà ô chat nằm khuất sau bàn phím. Lúc hộp chọn ảnh mở, bàn phím đóng và lệnh
-    // "đưa trang về mép trên" chạy trễ, đè lên lúc bàn phím đã mở lại. Giờ: chỉ đưa về mép trên khi bàn phím vẫn đóng thật,
-    // và mỗi lần bàn phím mở xong thì báo trang tính lại khung nhìn và đẩy ô đang gõ lên trên bàn phím.
-    const d = Keyboard.addListener('keyboardDidShow', () => setTimeout(() => web.current?.injectJavaScript(
-      '(function(){try{window.dispatchEvent(new Event("resize"));if(window.visualViewport)window.visualViewport.dispatchEvent(new Event("resize"));' +
-      'var a=document.activeElement;if(a&&a!==document.body&&a.scrollIntoView)a.scrollIntoView({block:"nearest"});}catch(e){}})();true;'), 60));
+    // 4.9.3 anh: thêm/bỏ ảnh lúc bàn phím mở thì ô chat tụt sau bàn phím (4.9.2 vá theo thời điểm không đủ). Cách mới: lúc phím mở,
+    // khung trang thu lên đúng mép trên bàn phím (paddingBottom = chiều cao phím), trang claude.ai tự xếp ô chat sát đáy khung
+    // như màn hình thấp; không còn để iOS cuộn cả trang lên. Trang giữ window ở mép trên (CHI_CHU: cuộn window là đưa về 0).
+    const d = Keyboard.addListener('keyboardDidShow', () => web.current?.injectJavaScript('window.scrollTo(0,0);true;'));
     // 4.8.4 anh: thanh trên của trang bị cắt nửa, lẹm dưới vùng giờ. Lúc phím mở, iPhone cuộn cả trang web lên cho thấy ô nhập,
     // phím đóng thì không cuộn về. Phím đóng xong là đưa trang về đúng mép trên (trang claude.ai chỉ cuộn trong khung chat).
     const b = Keyboard.addListener('keyboardWillHide', () => ((kbRef.current = 0), setKb(0)));
@@ -351,7 +352,7 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
       {/* 4.8.4 anh: bàn phím che nửa dưới ô nhập web (mất hàng chọn mô hình). Trước đây khung trang cao thêm đúng lúc phím mở
           (bỏ phần chừa vạch vuốt), WKWebView tính phần bị phím che theo khung cũ nên ô nhập tụt xuống dưới phím đúng bằng phần đó.
           Giờ phần chừa dưới giữ nguyên khi phím mở/đóng: phần đó nằm dưới bàn phím, WebView tự đẩy ô nhập lên sát mép phím. */}
-      <View style={{ flex: 1, paddingBottom: dungApp ? 0 : insets.bottom }}>{page}</View>
+      <View style={{ flex: 1, paddingBottom: dungApp ? 0 : kb || insets.bottom }}>{page}</View>
       {dungApp && (
         <View style={[ct.day, { paddingBottom: kb ? kb + 6 : Math.max(insets.bottom, 8) }]}>
           {!!loi && <Text style={ct.loi}>{loi}</Text>}

@@ -5,6 +5,7 @@
 // - Mức dùng Claude 5 giờ / 7 ngày: số thật do phiên Claude ghi (tác vụ nhac-phim-dung → ghi_dung.py), kèm giờ lấy số;
 //   quá giờ đặt lại mà chưa có số mới thì ghi "số cũ". Không dùng mã đăng nhập.
 // 4.9.2: PC chỉ ghi "đang dựng" khi card/CPU bận thật (Blender mở sẵn không tính), giữ 30 giây giữa hai khung.
+// 4.9.3 anh "Thanh cpu lên 1 sz chữ": chữ cả thẻ to thêm một cỡ (~1,5 px), ô cao 68.
 // Nhịp cập nhật giữ như cũ (PC 3 giây khi app mở, app lấy 2 giây).
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, View } from 'react-native';
@@ -95,24 +96,24 @@ export function ThanhMay({ pc, tuoi, mat, hien, duoi }: { pc: Pc; tuoi: number; 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
         <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: cham_, shadowColor: cham_, shadowOpacity: 0.6, shadowRadius: 4 }} />
         <View style={{ flex: 1 }}>
-          <FixText numberOfLines={1} style={{ fontSize: 16, fontWeight: '800', color: C.text }}>{cau}</FixText>
-          <FixText numberOfLines={1} style={{ fontSize: 12, color: GY, marginTop: 1 }}>{phu}</FixText>
+          <FixText numberOfLines={1} style={{ fontSize: 18, fontWeight: '800', color: C.text }}>{cau}</FixText>
+          <FixText numberOfLines={1} style={{ fontSize: 13.5, color: GY, marginTop: 1 }}>{phu}</FixText>
         </View>
       </View>
       <View style={{ flexDirection: 'row', gap: 6, zIndex: 2 }}>
         {o.map((x) => (
           <Pressable key={x.ten} disabled={!x.k} onPress={() => x.k && cham(x.k)} style={{ flex: 1, opacity: mo ? 0.45 : 1 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 12, paddingVertical: 6, paddingHorizontal: 9, height: 60 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 12, paddingVertical: 6, paddingHorizontal: 8, height: 68 }}>
               <Vong mau={x.mau} chay={chay && !mo} hien={hien} pt={x.pt} />
               <View style={{ flex: 1, minWidth: 0 }}>
-                <FixText numberOfLines={1} style={{ fontSize: 11.5, color: GY }}>{x.ten}</FixText>
-                <FixText numberOfLines={1} style={{ fontSize: 16.5, fontWeight: '800', color: x.mau === GY ? C.text : x.mau, fontVariant: ['tabular-nums'] }}>{x.so}</FixText>
-                <FixText numberOfLines={1} style={{ fontSize: 10.5, color: GY }}>{x.phu}</FixText>
+                <FixText numberOfLines={1} style={{ fontSize: 13, color: GY }}>{x.ten}</FixText>
+                <FixText numberOfLines={1} style={{ fontSize: 19, fontWeight: '800', color: x.mau === GY ? C.text : x.mau, fontVariant: ['tabular-nums'] }}>{x.so}</FixText>
+                <FixText numberOfLines={1} style={{ fontSize: 12, color: GY }}>{x.phu}</FixText>
               </View>
             </View>
             {bong === x.k && !!x.k && (
               <View pointerEvents="none" style={{ position: 'absolute', left: 4, bottom: '100%', marginBottom: 4, backgroundColor: '#2a2a30', borderColor: '#48484e', borderWidth: 1, borderRadius: 11, paddingVertical: 6, paddingHorizontal: 10, shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 8 }}>
-                <FixText numberOfLines={1} style={{ fontSize: 13, fontWeight: '700', color: C.text }}>{x.bong}</FixText>
+                <FixText numberOfLines={1} style={{ fontSize: 14.5, fontWeight: '700', color: C.text }}>{x.bong}</FixText>
               </View>
             )}
           </Pressable>
@@ -123,17 +124,17 @@ export function ThanhMay({ pc, tuoi, mat, hien, duoi }: { pc: Pc; tuoi: number; 
           {d.w.map((w) => {
             const cu = now > w.reset;
             return (
-              <View key={w.k} style={{ flexDirection: 'row', alignItems: 'center', gap: 7, height: 21 }}>
-                <FixText numberOfLines={1} style={{ width: 92, fontSize: 12.5, color: C.text }}>Claude {w.k}</FixText>
+              <View key={w.k} style={{ flexDirection: 'row', alignItems: 'center', gap: 7, height: 24 }}>
+                <FixText numberOfLines={1} style={{ width: 104, fontSize: 14, color: C.text }}>Claude {w.k}</FixText>
                 <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: '#2c2c30' }}>
                   <View style={{ width: `${Math.min(100, Math.max(0, w.pt))}%`, height: 6, borderRadius: 3, backgroundColor: cu ? GY : muc(w.pt, 60, 85) }} />
                 </View>
-                <FixText style={{ width: 36, textAlign: 'right', fontSize: 12.5, fontWeight: '700', color: cu ? GY : C.text, fontVariant: ['tabular-nums'] }}>{w.pt}%</FixText>
-                <FixText numberOfLines={1} style={{ width: 96, textAlign: 'right', fontSize: 11, color: cu ? AM : GY }}>{cu ? `số cũ · ${ngayGio(d.at)}` : `đặt lại ${ngayGio(w.reset)}`}</FixText>
+                <FixText style={{ width: 42, textAlign: 'right', fontSize: 14, fontWeight: '700', color: cu ? GY : C.text, fontVariant: ['tabular-nums'] }}>{w.pt}%</FixText>
+                <FixText numberOfLines={1} style={{ width: 108, textAlign: 'right', fontSize: 12.5, color: cu ? AM : GY }}>{cu ? `số cũ · ${ngayGio(d.at)}` : `đặt lại ${ngayGio(w.reset)}`}</FixText>
               </View>
             );
           })}
-          <FixText numberOfLines={1} style={{ fontSize: 10.5, color: GY, textAlign: 'right' }}>lấy số lúc {ngayGio(d.at)}</FixText>
+          <FixText numberOfLines={1} style={{ fontSize: 12, color: GY, textAlign: 'right' }}>lấy số lúc {ngayGio(d.at)}</FixText>
         </View>
       )}
       {duoi}
