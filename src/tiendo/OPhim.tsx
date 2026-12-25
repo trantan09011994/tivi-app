@@ -10,6 +10,7 @@ import { Press, tap } from '../ui';
 import { type Film } from './api';
 
 import { AM, Text } from './fs';
+import { CHU_NUT, Ico, NUT, type TenIco } from './ico';
 
 type Cmd = (c: Record<string, unknown>, done: string) => Promise<void>;
 const two = (n: number) => String(n).padStart(2, '0');
@@ -136,7 +137,7 @@ export function OPhim({ n, f, pick, cmd, nameOf, moBuoc, onBuoc }: { n?: Nhom; f
         </View>
       )}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <View style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: C.line, overflow: 'hidden' }}>
+        <View style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: C.line, overflow: 'hidden' }}>
           <View style={{ width: `${(ok / all) * 100}%`, height: '100%', backgroundColor: C.accent }} />
         </View>
         <Text style={{ fontSize: 12.5, color: C.grey, fontVariant: ['tabular-nums'] }}>{`${ok}/${all}`}</Text>
@@ -190,7 +191,7 @@ function ChuChay({ t, col }: { t: string; col: string }) {
     a.start();
     return () => a.stop();
   }, [tran, tw, cw, x]);
-  const st = { fontSize: 12.5, fontWeight: '700' as const, color: col };
+  const st = { ...CHU_NUT, color: col }; // 4.9.4: một cỡ chữ cho mọi nút
   return (
     <View style={{ alignSelf: 'stretch', overflow: 'hidden', alignItems: tran ? 'flex-start' : 'center' }} onLayout={(e) => setCw(e.nativeEvent.layout.width)}>
       {/* đo bề rộng thật của chữ (ẩn) */}
@@ -231,19 +232,19 @@ function Nut({ f, cmd }: { f: Film; cmd: Cmd }) {
   };
   const daNhac = !!f.nhac && f.nhac.bam > f.nhac.toi;
   // Bấm: nút lún + rung, quay vòng tới khi PC nhận. Đang bật: nền vàng đặc, chữ đen.
-  const B = (k: string, t: string, done: string, on: boolean) => (
+  const B = (k: string, t: string, done: string, on: boolean, ico: TenIco) => (
     <Pressable key={k} accessibilityRole="button" accessibilityLabel={t} accessibilityState={{ selected: on, busy: wait === k }} onPress={() => go(k, done)}
-      style={({ pressed }) => [{ flex: 1, minHeight: 38, borderRadius: 12, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: on ? AM : C.line, backgroundColor: on ? AM : 'rgba(255,255,255,0.05)' },
-        pressed && { transform: [{ scale: 0.93 }], backgroundColor: on ? '#d9a93a' : 'rgba(255,255,255,0.16)' }, !!wait && wait !== k && { opacity: 0.5 }]}>
-      {wait === k ? <ActivityIndicator size="small" color={on ? '#000' : AM} /> : <ChuChay t={t} col={on ? '#000' : C.text} />}
+      style={({ pressed }) => [NUT, { flex: 1, borderColor: on ? AM : C.line, backgroundColor: on ? AM : 'rgba(255,255,255,0.05)' },
+        pressed && { transform: [{ scale: 0.95 }], backgroundColor: on ? '#d9a93a' : 'rgba(255,255,255,0.16)' }, !!wait && wait !== k && { opacity: 0.5 }]}>
+      {wait === k ? <ActivityIndicator size="small" color={on ? '#000' : AM} /> : <><Ico k={ico} col={on ? '#000' : C.text} s={15} /><View style={{ flexShrink: 1 }}><ChuChay t={t} col={on ? '#000' : C.text} /></View></>}
     </Pressable>
   );
   return (
     <View style={{ gap: 4 }}>
       <View style={{ flexDirection: 'row', gap: 6 }}>
-        {d.dung ? B('chay', '▶ Chạy tiếp', 'Đã gửi lệnh chạy tiếp.', true) : B('dung', '⏸ Dừng', 'Đã gửi lệnh tạm dừng.', false)}
-        {d.uu ? B('thoi_uu', '⇧ Làm trước', 'Đã thôi làm trước.', true) : B('uu', '⇧ Làm trước', 'Phim này lên đầu hàng luân phiên.', false)}
-        {d.sat ? B('thoi_sat', '▣ Ra widget', 'Widget thôi theo phim này.', true) : B('sat', '▣ Ra widget', 'Widget sẽ theo phim này.', false)}
+        {d.dung ? B('chay', 'Chạy tiếp', 'Đã gửi lệnh chạy tiếp.', true, 'chay') : B('dung', 'Dừng', 'Đã gửi lệnh tạm dừng.', false, 'dung')}
+        {d.uu ? B('thoi_uu', 'Làm trước', 'Đã thôi làm trước.', true, 'len') : B('uu', 'Làm trước', 'Phim này lên đầu hàng luân phiên.', false, 'len')}
+        {d.sat ? B('thoi_sat', 'Ra widget', 'Widget thôi theo phim này.', true, 'widget') : B('sat', 'Ra widget', 'Widget sẽ theo phim này.', false, 'widget')}
       </View>
       {/* 4.9.4 anh: bỏ hẳn dòng "Nhắc Claude làm ngay" (PC tự nhắc theo luân phiên), ô gọn lại */}
       {!!wait && wait !== 'nhac' && <Text style={{ fontSize: 12.5, color: AM }}>Đang gửi lệnh cho PC…</Text>}

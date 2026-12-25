@@ -8,9 +8,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEvent } from 'expo';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type ScrollViewInstance, ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, PanResponder, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import { Ico } from './ico';
 import { MA_LOI, type NhomLoi } from './maloi';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppActive } from '../apps/active';
@@ -105,14 +106,17 @@ const NHO: Record<string, DS> = {};
 export function useDoan(film: string, conn: Conn) {
   const [d, setD] = useState<DS | null>(NHO[film] ?? null);
   const hien = useAppActive();
+  const cu = useRef('');
   const lay = useCallback(async () => {
     if (!conn.pc) return;
     try {
       const r = await fetch(`${conn.pc.url}/doan?film=${film}&${q(conn)}`, { headers: { 'X-Key': conn.pc.key } });
       if (r.ok) {
-        const j = (await r.json()) as DS;
+        const txt = await r.text();
+        const j = JSON.parse(txt) as DS;
         NHO[film] = j;
-        setD(j);
+        // 4.9.4 (mượt): 5 giây hỏi một lần nhưng chỉ vẽ lại khi PC có gì mới (trước mỗi lần hỏi là vẽ lại cả dải ô và màn xem)
+        if (cu.current !== txt) (cu.current = txt, setD(j));
         if (await dongBo(film, conn, j)) setTimeout(() => void lay(), 300);
       }
     } catch {}
@@ -186,7 +190,7 @@ export function DoanHang({ film, conn, w }: { film: string; conn: Conn; w: numbe
         <Text style={{ flex: 1, fontSize: 12.5, color: C.grey }} numberOfLines={1}>{`đẹp ${xong.filter((x) => x.ban !== 'nhap').length} · nháp ${xong.filter((x) => x.ban === 'nhap').length} / ${ds.length} · xem được ${giay(xem)} / ${giay(d.dur ?? 0)}`}</Text>
         {!!xong.length && (
           <Press label="Phát nối các đoạn đã xong" onPress={() => (tap(), setMo(xong[0].i))}>
-            <Text style={{ fontSize: 13.5, fontWeight: '800', color: AM }}>▶ Phát nối</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Ico k="chay" col={AM} s={13} /><Text style={{ fontSize: 13.5, fontWeight: '800', color: AM }}>Phát nối</Text></View>
           </Press>
         )}
       </View>
@@ -269,7 +273,8 @@ function XemDoan({ film, conn, ds, dau, close, cho, moiSua, gopy }: { film: stri
     for (const x of [ds[j - 1], ds[j + 1]]) if (x && x.k > 0) Image.prefetch(anhDau(x)).catch(() => {});
   }, [i]);
   const { isPlaying } = useEvent(player, 'playingChange', { isPlaying: player.playing });
-  const { currentTime } = useEvent(player, 'timeUpdate', { currentTime: 0, currentLiveTimestamp: null, currentOffsetFromLive: null, bufferedPosition: 0 });
+  // 4.9.4 anh "khoanh lỗi chưa mượt": trước đây giờ phát (10 lần/giây) nằm ở đây nên cả màn (dải ô, ảnh, nút) vẽ lại 10 lần/giây
+  // lúc video chạy. Giờ chỉ 3 chỗ nhỏ cần giờ (chữ giờ, thanh, vạch dọc trên ô) tự nghe giờ phát.
   const ke = xong.find((x) => x.i > i && x.st === 'xong');
   useEffect(() => {
     const s = player.addListener('playToEnd', () => ke && !khoanh && setI(ke.i));
@@ -280,6 +285,10 @@ function XemDoan({ film, conn, ds, dau, close, cho, moiSua, gopy }: { film: stri
   }, [ke?.i]);
   useEffect(() => () => player.pause(), [player]);
   // chạm ký hiệu lỗi dưới ô: về đúng khung lỗi (đổi đoạn thì chờ video sẵn sàng rồi mới tua)
+  // hàm cho dải ô giữ nguyên qua các lần vẽ (dải ô chỉ vẽ lại khi đoạn, lỗi hay đoạn đang xem đổi)
+  const chon = useCallback((j: number) => setI(j), []);
+  const veKRef = useRef<(j: number, k: number) => void>(() => {});
+  const veK = useCallback((j: number, k: number) => veKRef.current(j, k), []);
   const veKhung = (j: number, k: number) => {
     tap();
     tuaToi.current = { i: j, k };
@@ -288,6 +297,7 @@ function XemDoan({ film, conn, ds, dau, close, cho, moiSua, gopy }: { film: stri
     player.currentTime = (k + 0.5) / FPS;
     tuaToi.current = null;
   };
+  veKRef.current = veKhung;
   useEffect(() => {
     const t = tuaToi.current;
     if (status !== 'readyToPlay' || !t || t.i !== i) return;
@@ -326,27 +336,27 @@ function XemDoan({ film, conn, ds, dau, close, cho, moiSua, gopy }: { film: stri
     player.pause();
     setKhoanh({ k: Math.max(0, Math.min(d.k - 1, Math.round(player.currentTime * FPS))), x, y });
   };
-  const nutTron = { width: 38, height: 38, borderRadius: 19, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: 'rgba(255,255,255,0.1)' };
+  const nutTron = { width: 40, height: 40, borderRadius: 20, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: 'rgba(255,255,255,0.1)' };
   return (
     <Modal visible animationType="fade" presentationStyle="fullScreen" onRequestClose={close} supportedOrientations={['portrait']}>
       <View style={{ flex: 1, backgroundColor: '#000', paddingTop: insets.top }}>
         <View style={{ height: 48, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 8 }}>
           <Press label={khoanh ? 'Bỏ khoanh' : 'Đóng'} onPress={() => (tap(), khoanh ? setKhoanh(null) : close())} style={nutTron}>
-            <Text style={{ color: '#fff', fontSize: 17, fontWeight: '800' }}>{khoanh ? '‹' : '✕'}</Text>
+            <Ico k={khoanh ? 'quay' : 'dong'} col="#fff" s={18} />
           </Press>
           <Text numberOfLines={1} style={{ flex: 1, textAlign: 'center', color: '#fff', fontWeight: '700', fontSize: 14.5, fontVariant: ['tabular-nums'] }}>
-            {khoanh ? `Đoạn ${d.i + 1}${d.ban === 'nhap' ? ' nháp' : ''} · khung ${khoanh.k + 1}` : `Đoạn ${d.i + 1} / ${ds.length} · ${d.ban === 'nhap' ? 'Nháp' : 'Bản đẹp'} · ${giay(currentTime)} / ${giay(dai)}`}
+            {khoanh ? `Đoạn ${d.i + 1}${d.ban === 'nhap' ? ' nháp' : ''} · khung ${khoanh.k + 1}` : <>{`Đoạn ${d.i + 1} / ${ds.length} · ${d.ban === 'nhap' ? 'Nháp' : 'Bản đẹp'} · `}<GioChu player={player} />{` / ${giay(dai)}`}</>}
           </Text>
           {khoanh ? (
             <View style={{ flexDirection: 'row', gap: 4 }}>
-              {[['◀', -1], ['▶', 1]].map(([t, st]) => (
-                <Press key={t as string} label={st === -1 ? 'Lùi một khung' : 'Tới một khung'} onPress={() => { tap(); const k = Math.max(0, Math.min(d.k - 1, khoanh.k + (st as number))); player.currentTime = (k + 0.5) / FPS; setKhoanh({ ...khoanh, k }); }}
-                  style={[nutTron, { width: 40, borderRadius: 12 }]}>
-                  <Text style={{ color: '#fff', fontSize: 15 }}>{t as string}</Text>
+              {([['lui', -1], ['chay', 1]] as const).map(([t, st]) => (
+                <Press key={t} label={st === -1 ? 'Lùi một khung' : 'Tới một khung'} onPress={() => { tap(); const k = Math.max(0, Math.min(d.k - 1, khoanh.k + st)); player.currentTime = (k + 0.5) / FPS; setKhoanh({ ...khoanh, k }); }}
+                  style={nutTron}>
+                  <Ico k={t} col="#fff" s={16} />
                 </Press>
               ))}
             </View>
-          ) : <View style={{ width: 38 }} />}
+          ) : <View style={{ width: 40 }} />}
         </View>
         <View style={{ flex: 1 }} onLayout={(e) => setHop({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
           <VideoView player={player} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} contentFit="contain" nativeControls={false} allowsPictureInPicture={false} />
@@ -368,23 +378,58 @@ function XemDoan({ film, conn, ds, dau, close, cho, moiSua, gopy }: { film: stri
           <BangLoi film={film} conn={conn} d={d} v={khoanh} xong={(da) => { setKhoanh(null); if (da) setBao('Đã lưu · chạm hình để khoanh tiếp'); }} />
         ) : (
           <View style={{ paddingTop: 8, paddingBottom: insets.bottom + 6, gap: 9 }}>
-            <View style={{ height: 3, marginHorizontal: 14, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.22)' }}>
-              <View style={{ width: `${Math.min(100, (currentTime / dai) * 100)}%`, height: '100%', borderRadius: 2, backgroundColor: '#fff' }} />
-            </View>
+            <ThanhGio player={player} dai={dai} />
             <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, gap: 4 }}>
-              {[
-                ['⏮', 'Đoạn trước', () => { const t = [...xong].reverse().find((x) => x.i < i); if (t) setI(t.i); }],
-                [isPlaying ? '⏸' : '▶', 'Phát hay dừng', () => (player.playing ? player.pause() : player.play())],
-                ['⏭', 'Đoạn sau', () => { const t = xong.find((x) => x.i > i); if (t) setI(t.i); }],
-              ].map(([t, l, f]) => (
-                <Press key={l as string} label={l as string} onPress={() => (tap(), (f as () => void)())} style={{ width: 50, height: 42, alignItems: 'center', justifyContent: 'center' }}>
-                  <Text style={{ color: '#fff', fontSize: 24 }}>{t as string}</Text>
+              {([
+                ['truoc', 'Đoạn trước', () => { const t = [...xong].reverse().find((x) => x.i < i); if (t) setI(t.i); }],
+                [isPlaying ? 'dung' : 'chay', 'Phát hay dừng', () => (player.playing ? player.pause() : player.play())],
+                ['sau', 'Đoạn sau', () => { const t = xong.find((x) => x.i > i); if (t) setI(t.i); }],
+              ] as const).map(([t, l, f]) => (
+                <Press key={l} label={l} onPress={() => (tap(), f())} style={{ width: 48, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' }}>
+                  <Ico k={t} col="#fff" s={20} />
                 </Press>
               ))}
               <View style={{ flex: 1, alignItems: 'flex-end' }}>
                 {luu.length > 0 ? <NutGui film={film} conn={conn} gon /> : <Text style={{ color: C.grey, fontSize: 13 }}>Chạm vào hình để khoanh lỗi</Text>}
               </View>
             </View>
+            <DaiO sv={sv} ds={ds} i={i} cho={cho} moiSua={moiSua} loiDoan={loiDoan} conn={conn} film={film} player={player} dai={dai} chon={chon} veKhung={veK} />
+          </View>
+        )}
+      </View>
+    </Modal>
+  );
+}
+
+
+/** Giờ phát, thanh giờ, vạch dọc: tự nghe giờ phát (vẽ lại riêng, không kéo cả màn). */
+type Pl = ReturnType<typeof useVideoPlayer>;
+const T0 = { currentTime: 0, currentLiveTimestamp: null, currentOffsetFromLive: null, bufferedPosition: 0 };
+function GioChu({ player }: { player: Pl }) {
+  const { currentTime } = useEvent(player, 'timeUpdate', T0);
+  return <>{giay(currentTime)}</>;
+}
+function ThanhGio({ player, dai }: { player: Pl; dai: number }) {
+  const { currentTime } = useEvent(player, 'timeUpdate', T0);
+  return (
+    <View style={{ height: 4, marginHorizontal: 14, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.22)' }}>
+      <View style={{ width: `${Math.min(100, (currentTime / dai) * 100)}%`, height: '100%', borderRadius: 2, backgroundColor: '#fff' }} />
+    </View>
+  );
+}
+function DauDoc({ player, dai }: { player: Pl; dai: number }) {
+  const { currentTime } = useEvent(player, 'timeUpdate', T0);
+  return <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, width: 2, backgroundColor: '#fff', left: `${Math.min(100, (currentTime / dai) * 100)}%` }} />;
+}
+
+/** Dải ô đoạn dưới màn xem: memo, chỉ vẽ lại khi dữ liệu đổi. */
+const DaiO = memo(function DaiO({ sv, ds, i, cho, moiSua, loiDoan, conn, film, player, dai, chon, veKhung }: {
+  sv: React.RefObject<ScrollViewInstance | null>; ds: Doan[]; i: number; cho: Set<number>; moiSua: Set<number>;
+  loiDoan: Record<number, { cho: number[]; gui: number[]; xong: number[] }>; conn: Conn; film: string; player: Pl; dai: number;
+  chon: (j: number) => void; veKhung: (j: number, k: number) => void;
+}) {
+  const rong = (x: Doan) => Math.max(46, Math.round((x.t1 - x.t0) * 13));
+  return (
             <ScrollView ref={sv} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 4, paddingHorizontal: 10 }}>
               {ds.map((x) => {
                 const m = mau(x, cho, moiSua);
@@ -394,7 +439,7 @@ function XemDoan({ film, conn, ds, dau, close, cho, moiSua, gopy }: { film: stri
                 const dangXem = x.i === i;
                 return (
                   <View key={x.i} style={{ width: w, gap: 4 }}>
-                  <Press label={`Đoạn ${x.i + 1}`} onPress={() => x.k > 0 && (tap(), setI(x.i))}
+                  <Press label={`Đoạn ${x.i + 1}`} onPress={() => x.k > 0 && (tap(), chon(x.i))}
                     style={{ width: w, height: 70, borderRadius: 9, overflow: 'hidden', borderWidth: dangXem ? 2.5 : 2, borderColor: dangXem ? '#fff' : m, borderStyle: x.ban === 'nhap' && !dangXem ? 'dashed' : 'solid', backgroundColor: '#161618', flexDirection: 'row' }}>
                     {Array.from({ length: n }, (_, j) => {
                       // khung cố định theo tổng số khung của đoạn: đoạn đang render không đổi ảnh đã có mỗi lần làm mới (khỏi giật)
@@ -412,7 +457,7 @@ function XemDoan({ film, conn, ds, dau, close, cho, moiSua, gopy }: { film: stri
                         {x.st === 'dang' ? `${x.k}/${x.n}` : x.st === 'xong' ? `${(x.t1 - x.t0).toFixed(1)}s` : x.st === 'loi' ? 'lỗi' : ''}
                       </Text>
                     </View>
-                    {dangXem && <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, width: 2, backgroundColor: '#fff', left: `${Math.min(100, (currentTime / dai) * 100)}%` }} />}
+                    {dangXem && <DauDoc player={player} dai={dai} />}
                     {/* tam giác ở mép dưới: chỗ từng lỗi trong đoạn */}
                     {L && x.k > 0 && ([[L.cho, DO], [L.gui, AM], [L.xong, DUONG]] as const).flatMap(([ks, c]) => ks.map((k, j) => (
                       <View key={`${c}${j}`} pointerEvents="none" style={{ position: 'absolute', bottom: 0, left: Math.min(w - 9, Math.max(0, (k / Math.max(1, x.n || x.k)) * w - 5)), width: 0, height: 0, borderLeftWidth: 5, borderRightWidth: 5, borderBottomWidth: 8, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: c }} />
@@ -429,31 +474,29 @@ function XemDoan({ film, conn, ds, dau, close, cho, moiSua, gopy }: { film: stri
                 );
               })}
             </ScrollView>
-          </View>
-        )}
-      </View>
-    </Modal>
   );
-}
+});
 
 /** Vòng đỏ hiện ngay chỗ chạm: kéo vòng để dời, kéo chấm ở mép phải dưới để to nhỏ. */
 function VongKhoanh({ hinh, v, doi }: { hinh: { w: number; h: number; x: number; y: number }; v: { x: number; y: number; r?: number }; doi: (x: number, y: number, r: number) => void }) {
-  const r = v.r ?? 0.12;
-  const ref = useRef({ hinh, v: { ...v, r } });
-  ref.current = { hinh, v: { ...v, r } };
+  // 4.9.4 (mượt): lúc kéo chỉ vòng tự vẽ lại (trước mỗi lần nhích ngón là cả màn xem + bảng lỗi vẽ lại); thả tay mới báo lên trên.
+  const [p, setP] = useState({ x: v.x, y: v.y, r: v.r ?? 0.12 });
+  useEffect(() => setP({ x: v.x, y: v.y, r: v.r ?? 0.12 }), [v.x, v.y, v.r]);
+  const ref = useRef({ hinh, p, doi });
+  ref.current = { hinh, p, doi };
   const goc = useRef({ x: 0, y: 0, r: 0 });
+  const moi = useRef({ x: 0, y: 0, r: 0 });
   const kep = (a: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, a));
-  const keo = useMemo(() => PanResponder.create({
+  const tao = (tinh: (g: { dx: number; dy: number }, h: { w: number; h: number }) => { x: number; y: number; r: number }) => PanResponder.create({
     onStartShouldSetPanResponder: () => true,
-    onPanResponderGrant: () => { const o = ref.current.v; goc.current = { x: o.x, y: o.y, r: o.r }; },
-    onPanResponderMove: (_e, g) => { const { hinh: h } = ref.current; doi(kep(goc.current.x + g.dx / h.w, 0, 1), kep(goc.current.y + g.dy / h.h, 0, 1), goc.current.r); },
-  }), []);
-  const coDan = useMemo(() => PanResponder.create({
-    onStartShouldSetPanResponder: () => true,
-    onPanResponderGrant: () => { const o = ref.current.v; goc.current = { x: o.x, y: o.y, r: o.r }; },
-    onPanResponderMove: (_e, g) => { const { hinh: h } = ref.current; doi(goc.current.x, goc.current.y, kep(goc.current.r + (g.dx + g.dy) / 2 / 1.414 / h.w, 0.04, 0.45)); },
-  }), []);
-  const R = r * hinh.w, cx = hinh.x + v.x * hinh.w, cy = hinh.y + v.y * hinh.h;
+    onPanResponderGrant: () => { goc.current = { ...ref.current.p }; moi.current = { ...ref.current.p }; },
+    onPanResponderMove: (_e, g) => { moi.current = tinh(g, ref.current.hinh); setP(moi.current); },
+    onPanResponderRelease: () => { const m = moi.current; ref.current.doi(m.x, m.y, m.r); },
+    onPanResponderTerminate: () => { const m = moi.current; ref.current.doi(m.x, m.y, m.r); },
+  });
+  const keo = useMemo(() => tao((g, h) => ({ x: kep(goc.current.x + g.dx / h.w, 0, 1), y: kep(goc.current.y + g.dy / h.h, 0, 1), r: goc.current.r })), []);
+  const coDan = useMemo(() => tao((g, h) => ({ ...goc.current, r: kep(goc.current.r + (g.dx + g.dy) / 2 / 1.414 / h.w, 0.04, 0.45) })), []);
+  const R = p.r * hinh.w, cx = hinh.x + p.x * hinh.w, cy = hinh.y + p.y * hinh.h;
   const ch = R * 0.707;
   return (
     <>

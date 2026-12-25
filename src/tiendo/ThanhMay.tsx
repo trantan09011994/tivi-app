@@ -127,8 +127,8 @@ export function ThanhMay({ pc, tuoi, mat, hien, duoi }: { pc: Pc; tuoi: number; 
             return (
               <View key={w.k} style={{ flexDirection: 'row', alignItems: 'center', gap: 7, height: 24, opacity: cu ? 0.5 : 1 }}>
                 <FixText numberOfLines={1} style={{ width: 104, fontSize: 14, color: C.text }}>Claude {w.k}</FixText>
-                <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: '#2c2c30' }}>
-                  <View style={{ width: `${Math.min(100, Math.max(0, w.pt))}%`, height: 6, borderRadius: 3, backgroundColor: cu ? GY : muc(w.pt, 60, 85) }} />
+                <View style={{ flex: 1, height: 9, borderRadius: 4.5, backgroundColor: '#2c2c30' }}>
+                  <View style={{ width: `${Math.min(100, Math.max(0, w.pt))}%`, height: 9, borderRadius: 4.5, backgroundColor: cu ? GY : muc(w.pt, 60, 85) }} />
                 </View>
                 {/* 4.9.4 anh: bỏ chữ "số cũ / đặt lại", vạch dài ra, % sát lề phải; số cũ chỉ mờ */}
                 <FixText style={{ width: 46, textAlign: 'right', fontSize: 14, fontWeight: '700', color: cu ? GY : C.text, fontVariant: ['tabular-nums'] }}>{w.pt}%</FixText>

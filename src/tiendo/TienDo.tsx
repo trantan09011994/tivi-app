@@ -20,6 +20,7 @@ import { guiWidget } from './widget';
 import { Md } from './md';
 import { Settings } from './CaiDat';
 import { ChatClaude } from './ChatClaude';
+import { CHU_NUT, Ico, NUT } from './ico';
 import { DangChay, DieuKhien, NhacLam } from './DangChay';
 import { TuMoPhim } from './GoiY';
 import { BangCanh } from './BangCanh';
@@ -577,19 +578,20 @@ function OCung({ free, total, tat, cmd }: { free: number; total?: number; tat?: 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Press label={mucO === 'ok' ? 'Nhắc dọn ổ' : 'Ổ sắp đầy, nhắc dọn ổ'} onPress={() => (tap(), setGui(true), cmd({ type: 'don' }, 'Đã nhắc phiên làm phim dọn ổ.').catch(() => setGui(false)))}
           style={[ct2.nut, { borderColor: mucO === 'ok' ? C.line : mau }]}>
-          <FixText numberOfLines={1} style={{ fontSize: 14, fontWeight: '700', color: mucO === 'ok' ? C.text : mau }}>{gui ? '✓ Đã nhắc' : 'Nhắc dọn'}</FixText>
+          <FixText numberOfLines={1} style={{ ...CHU_NUT, color: mucO === 'ok' ? C.text : mau }}>{gui ? '✓ Đã nhắc' : 'Nhắc dọn'}</FixText>
         </Press>
         <View style={{ flex: 1.15, alignItems: 'center', gap: 3, marginTop: -6 }}>{/* 4.9.4 anh: cụm Ổ đĩa nâng lên, cân giữa với 2 nút */}
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 5 }}>
             <FixText numberOfLines={1} style={{ fontSize: 13.5, color: C.grey }}>Ổ đĩa</FixText>
             <FixText numberOfLines={1} style={{ fontSize: 14.5, fontWeight: '700', color: mau, fontVariant: ['tabular-nums'] }}>{`${pct}%`}</FixText>
           </View>
-          <View style={{ width: '90%', height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}>
+          <View style={{ width: '90%', height: 7, borderRadius: 3.5, backgroundColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}>
             <View style={{ width: `${pct}%`, height: '100%', backgroundColor: mau }} />
           </View>
         </View>
         <Press label={bat ? 'Hủy tắt máy khi xong' : 'Tắt máy khi render xong'} onPress={bamTat} style={nut(bat, mauTat)}>
-          <FixText numberOfLines={1} style={{ fontSize: 14, fontWeight: '700', color: bat ? '#000' : C.text, fontVariant: ['tabular-nums'] }}>
+          <Ico k="tat" col={bat ? '#000' : C.text} s={17} />
+          <FixText numberOfLines={1} style={{ ...CHU_NUT, color: bat ? '#000' : C.text, fontVariant: ['tabular-nums'] }}>
             {demNguoc ? `Tắt sau ${Math.floor(con! / 60)}:${two(con! % 60)}` : 'Tắt khi xong'}
           </FixText>
         </Press>
@@ -606,7 +608,7 @@ function OCung({ free, total, tat, cmd }: { free: number; total?: number; tat?: 
   );
 }
 const ct2 = StyleSheet.create({
-  nut: { flex: 1, height: 36, borderRadius: 18, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6, backgroundColor: 'rgba(255,255,255,0.05)' },
+  nut: { ...NUT, flex: 1, borderColor: C.line, backgroundColor: 'rgba(255,255,255,0.05)' }, // 4.9.4: cùng kiểu nút thẻ phim
 });
 
 /** Nút tròn trên đầu (về Tivi, Cài đặt): cùng cỡ 38, icon 22 (4.8.1 anh: nhỏ lại xíu). */
@@ -669,7 +671,7 @@ function FilmCard({ n, chon, f, w, conn, st, open, play, cmd, font, onLuong, sec
             const ok = !!videoSource(conn, v);
             return (
               <Press key={v.p} label={`Xem ${v.name}`} onPress={() => ok && play(v)} style={[s.vrow, G.pill]}>
-                <View style={[s.play, { backgroundColor: ok ? C.accent : C.line }]}><Text style={{ fontSize: 16, color: '#000' }}>▶</Text></View>
+                <View style={[s.play, { backgroundColor: ok ? C.accent : C.line }]}><Ico k="chay" col="#000" s={15} /></View>
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: C.text, fontSize: 15, fontWeight: '600' }} numberOfLines={1}>{v.name}</Text>
                   <Text style={s.meta}>{`${ago(v.at)} · ${conn.pc ? `bản gốc ${mb(v.size)}` : v.f ? 'bản 720p qua GitHub' : 'đang nén bản 720p'}`}</Text>
@@ -796,7 +798,7 @@ function SuaLai({ f, play }: { f: Film; play: (v: Video) => void }) {
       {!!x.n && <Text style={s.meta}>{`${x.n} ảnh, nháp mới sau bản xong`}</Text>}
       {ban && (
         <Press label={`Xem bản xong trước ${ban.name}`} onPress={() => (tap(), play(ban))} style={[s.vrow, G.pill]}>
-          <View style={[s.play, { backgroundColor: C.accent }]}><Text style={{ fontSize: 16, color: '#000' }}>▶</Text></View>
+          <View style={[s.play, { backgroundColor: C.accent }]}><Ico k="chay" col="#000" s={15} /></View>
           <View style={{ flex: 1 }}>
             <Text style={{ color: C.text, fontSize: 15, fontWeight: '600' }} numberOfLines={1}>Bản xong trước</Text>
             <Text style={s.meta} numberOfLines={1}>{`${ban.name} · ${clock(x.banAt)}`}</Text>
@@ -1190,7 +1192,7 @@ function GateBox({ f, g, w, conn, open, cmd, play }: { f: Film; g: Gate; w: numb
         const ok = !!videoSource(conn, v);
         return (
           <Press key={v.p} label={`Xem ${v.name}`} onPress={() => ok && play(v)} style={[s.vrow, G.pill]}>
-            <View style={[s.play, { backgroundColor: ok ? C.accent : C.line }]}><Text style={{ fontSize: 16, color: '#000' }}>▶</Text></View>
+            <View style={[s.play, { backgroundColor: ok ? C.accent : C.line }]}><Ico k="chay" col="#000" s={15} /></View>
             <View style={{ flex: 1 }}>
               <Text style={{ color: C.text, fontSize: 15, fontWeight: '600' }} numberOfLines={1}>{v.name}</Text>
               <Text style={s.meta}>{ok ? `Bấm xem bản nháp · ${conn.pc ? mb(v.size) : 'bản 720p'}` : 'Đang nén bản 720p, chờ chút'}</Text>

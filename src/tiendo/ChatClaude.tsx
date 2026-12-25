@@ -54,10 +54,26 @@ const CHI_CHU = `(function(){
     if (m.getAttribute('content') !== c) m.setAttribute('content', c);
   }
   khoaZoom(); document.addEventListener('DOMContentLoaded', khoaZoom); setTimeout(khoaZoom, 1500); setInterval(khoaZoom, 3000);
+  // 4.9.4 anh: "lâu lâu tự phóng to ra". Trang thay thẻ viewport giữa 2 lần kiểm (3 giây) mà đúng lúc chạm ô nhập là iPhone phóng.
+  // Giờ: trang đổi thẻ là đặt lại ngay; ô nhập luôn chữ >= 16px (iPhone chỉ tự phóng khi chữ ô nhập dưới 16px);
+  // chặn chụm hai ngón, chạm đúp; lỡ đã phóng (tỷ lệ > 1) thì đưa về 1 liền.
+  try { new MutationObserver(khoaZoom).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['content'] }); } catch (e) {}
+  var khoa = document.createElement('style'); khoa.id = 'xt-khoa';
+  khoa.textContent = 'html,body{touch-action:pan-x pan-y!important}textarea,input,select,[contenteditable=true],[contenteditable=""],.ProseMirror{font-size:max(16px,1em)!important}';
+  var veMot = function(){
+    var vv = window.visualViewport; if (!vv || vv.scale <= 1.01) return;
+    var m = document.querySelector('meta[name=viewport]'); if (!m) return;
+    m.setAttribute('content', 'width=device-width, initial-scale=1.01, maximum-scale=1.01, user-scalable=no, viewport-fit=cover');
+    setTimeout(khoaZoom, 30);
+  };
+  window.__xtVeMot = veMot;
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', veMot);
+  document.addEventListener('gesturestart', function(e){ e.preventDefault(); }, { passive: false });
+  document.addEventListener('focusin', function(){ khoaZoom(); setTimeout(veMot, 350); }, true);
   var co = document.createElement('style'); co.id = 'xt-co';
   window.__xtCoSet = function(n){ window.__xtCo = n; co.textContent = 'html{font-size:' + n + '%!important;-webkit-text-size-adjust:100%!important}'; };
   window.__xtCoSet(window.__xtCo || 100);
-  function gan(){ var h = document.head || document.documentElement; if (!co.isConnected) h.appendChild(co); if (!mau.isConnected) h.appendChild(mau); }
+  function gan(){ var h = document.head || document.documentElement; if (!co.isConnected) h.appendChild(co); if (!mau.isConnected) h.appendChild(mau); if (!khoa.isConnected) h.appendChild(khoa); }
   gan(); document.addEventListener('DOMContentLoaded', gan); setTimeout(gan, 1500);
   // 4.7.9 anh: ô nhập do app tự vẽ (mượt như app gốc), nội dung chat vẫn là trang claude.ai.
   // App chỉ đưa chữ/ảnh anh gõ vào ô chat của trang rồi bấm nút Gửi của trang, như anh tự bấm. Không đọc gì gửi đi đâu khác.
@@ -249,11 +265,11 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
     // 4.9.3 anh: thêm/bỏ ảnh lúc bàn phím mở thì ô chat tụt sau bàn phím (4.9.2 vá theo thời điểm không đủ). Cách mới: lúc phím mở,
     // khung trang thu lên đúng mép trên bàn phím (paddingBottom = chiều cao phím), trang claude.ai tự xếp ô chat sát đáy khung
     // như màn hình thấp; không còn để iOS cuộn cả trang lên. Trang giữ window ở mép trên (CHI_CHU: cuộn window là đưa về 0).
-    const d = Keyboard.addListener('keyboardDidShow', () => web.current?.injectJavaScript('window.scrollTo(0,0);true;'));
+    const d = Keyboard.addListener('keyboardDidShow', () => web.current?.injectJavaScript('window.scrollTo(0,0);window.__xtVeMot&&window.__xtVeMot();true;'));
     // 4.8.4 anh: thanh trên của trang bị cắt nửa, lẹm dưới vùng giờ. Lúc phím mở, iPhone cuộn cả trang web lên cho thấy ô nhập,
     // phím đóng thì không cuộn về. Phím đóng xong là đưa trang về đúng mép trên (trang claude.ai chỉ cuộn trong khung chat).
     const b = Keyboard.addListener('keyboardWillHide', () => ((kbRef.current = 0), setKb(0)));
-    const c = Keyboard.addListener('keyboardDidHide', () => setTimeout(() => { if (!kbRef.current) web.current?.injectJavaScript('window.scrollTo(0,0);true;'); }, 400));
+    const c = Keyboard.addListener('keyboardDidHide', () => setTimeout(() => { if (!kbRef.current) web.current?.injectJavaScript('window.scrollTo(0,0);window.__xtVeMot&&window.__xtVeMot();true;'); }, 400));
     return () => (a.remove(), b.remove(), c.remove(), d.remove());
   }, []);
   // 4.8.4 anh: đang gõ ở trang Claude mà vuốt về Tiến độ phim thì bàn phím dính theo qua trang đầu. Rời trang Claude
