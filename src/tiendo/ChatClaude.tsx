@@ -307,8 +307,7 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
     if (r.canceled || !r.assets?.length) {
       // đóng thư viện Ảnh mà không chọn: lần bấm đính kèm kế (trong 30 giây) mở menu iPhone để chọn tệp khác hay chụp ảnh
       web.current?.injectJavaScript('window.__xtTepCu=Date.now()+30000;true;');
-      setGoiY('Muốn chọn tệp khác hay chụp ảnh: bấm đính kèm lần nữa.');
-      setTimeout(() => setGoiY(''), 4000);
+      // 4.9.4 anh: bỏ dòng nhắc "Muốn chọn tệp khác..." (đè lên ô nhập). Tệp khác: nhấn giữ nút +.
       return;
     }
     const ds: { ten: string; loai: string; b64: string }[] = [];

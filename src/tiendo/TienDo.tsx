@@ -579,12 +579,12 @@ function OCung({ free, total, tat, cmd }: { free: number; total?: number; tat?: 
           style={[ct2.nut, { borderColor: mucO === 'ok' ? C.line : mau }]}>
           <FixText numberOfLines={1} style={{ fontSize: 14, fontWeight: '700', color: mucO === 'ok' ? C.text : mau }}>{gui ? '✓ Đã nhắc' : 'Nhắc dọn'}</FixText>
         </Press>
-        <View style={{ flex: 1.15, alignItems: 'center', gap: 4 }}>
+        <View style={{ flex: 1.15, alignItems: 'center', gap: 3, marginTop: -6 }}>{/* 4.9.4 anh: cụm Ổ đĩa nâng lên, cân giữa với 2 nút */}
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 5 }}>
             <FixText numberOfLines={1} style={{ fontSize: 13.5, color: C.grey }}>Ổ đĩa</FixText>
             <FixText numberOfLines={1} style={{ fontSize: 14.5, fontWeight: '700', color: mau, fontVariant: ['tabular-nums'] }}>{`${pct}%`}</FixText>
           </View>
-          <View style={{ width: '90%', height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}>
+          <View style={{ width: '90%', height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}>
             <View style={{ width: `${pct}%`, height: '100%', backgroundColor: mau }} />
           </View>
         </View>
