@@ -11,12 +11,16 @@ final class ThuTests: XCTestCase {
     // vị trí nút GỬI so với bàn phím
     let kb = app.keyboards.firstMatch
     let kbTop = kb.exists ? kb.frame.minY : -1
-    let gui = app.webViews.staticTexts["GỬI"].firstMatch
+    let gui = app.webViews.staticTexts["SEND"].firstMatch
     let g = gui.exists ? gui.frame.maxY : -1
     let line = "\(ten)\tkbTop=\(kbTop)\tguiDay=\(g)\tche=\(kbTop > 0 && g > kbTop)\n"
     let f = "\(dir)/ketqua.txt"
     if let h = FileHandle(forWritingAtPath: f) { h.seekToEndOfFile(); h.write(line.data(using: .utf8)!); h.closeFile() }
     else { try? line.write(toFile: f, atomically: true, encoding: .utf8) }
+  }
+  func bam(_ app: XCUIApplication, _ t: String) {
+    let b = app.webViews.buttons[t].firstMatch
+    if b.waitForExistence(timeout: 3) { b.tap() } else { chup(app, "khong_thay_\(t)") }
   }
   func chay(_ mode: String) {
     let app = XCUIApplication()
@@ -28,18 +32,20 @@ final class ThuTests: XCTestCase {
     XCTAssertTrue(ta.waitForExistence(timeout: 10))
     ta.tap(); sleep(2)
     chup(app, "\(mode)_1_phim_mo")
-    app.webViews.buttons["+1 ảnh"].tap(); chup(app, "\(mode)_2_them1anh")
-    app.webViews.buttons["+3 ảnh"].tap(); chup(app, "\(mode)_3_them3anh")
-    app.webViews.buttons["nhiều dòng"].tap(); chup(app, "\(mode)_4_nhieudong")
-    app.webViews.buttons["bỏ ảnh"].tap(); chup(app, "\(mode)_5_boanh")
+    if app.keyboards.count == 0 { ta.tap(); sleep(2); chup(app, "\(mode)_1b_phim_mo_lan2") }
+    bam(app, "ADD1"); chup(app, "\(mode)_2_them1anh")
+    bam(app, "ADD3"); chup(app, "\(mode)_3_them3anh")
+    bam(app, "LINES"); chup(app, "\(mode)_4_nhieudong")
+    bam(app, "CLEAR"); chup(app, "\(mode)_5_boanh")
     // như chọn ảnh từ thư viện: phím đóng, thêm ảnh, chạm ô nhập lại
-    app.webViews.staticTexts["Tin nhắn 30 — nội dung mẫu để khung chat có thể cuộn."].firstMatch.tap(); sleep(1)
-    if app.keyboards.count > 0 { app.swipeDown() }
-    sleep(1); chup(app, "\(mode)_6_phim_dong")
-    app.webViews.buttons["+3 ảnh"].tap(); sleep(1)
-    ta.tap(); sleep(2); chup(app, "\(mode)_7_moanh_molai")
+    let xong = app.toolbars.buttons["Done"]
+    if xong.exists { xong.tap() } else { app.webViews.staticTexts["Message 30 sample text so the chat can scroll."].firstMatch.tap() }
+    sleep(2); chup(app, "\(mode)_6_phim_dong")
+    bam(app, "ADD3"); sleep(1)
+    ta.tap(); sleep(2); chup(app, "\(mode)_7_themanh_molai")
+    bam(app, "CLEAR"); chup(app, "\(mode)_8_boanh_lan2")
     app.terminate()
   }
-  func test1Moi() { chay("moi") }
-  func test2Cu() { chay("cu") }
+  func test1Cu() { chay("cu") }
+  func test2Moi() { chay("moi") }
 }

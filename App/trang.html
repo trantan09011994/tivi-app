@@ -1,4 +1,4 @@
-<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <style>
 html,body{margin:0;height:100%;background:#000;color:#eee;font:16px -apple-system}
 #app{height:100dvh;display:flex;flex-direction:column}
@@ -13,13 +13,13 @@ textarea{width:100%;box-sizing:border-box;background:transparent;color:#fff;bord
 #cmd{display:flex;gap:6px;padding:0 8px}
 #cmd button{flex:1;font-size:13px;padding:8px 2px}
 </style></head><body><div id="app">
-<div id="cmd"><button id="t1" onclick="them(1)">+1 ảnh</button><button id="t3" onclick="them(3)">+3 ảnh</button><button id="bo" onclick="bo()">bỏ ảnh</button><button id="ml" onclick="dong()">nhiều dòng</button></div>
+<div id="cmd"><button id="t1" onclick="them(1)">ADD1</button><button id="t3" onclick="them(3)">ADD3</button><button id="bo" onclick="bo()">CLEAR</button><button id="ml" onclick="dong()">LINES</button></div>
 <div id="tin"></div>
 <div id="o"><div id="anh"></div><textarea id="ta" rows="1" placeholder="Hỏi Claude..."></textarea>
-<div id="nut"><span>＋ ⚙</span><span>Opus 5.5 <b id="gui">GỬI</b></span></div></div>
+<div id="nut"><span>＋ ⚙</span><span>Opus 5.5 <b id="gui">SEND</b></span></div></div>
 </div>
 <script>
-var tin=document.getElementById('tin');for(var i=1;i<=30;i++){var p=document.createElement('p');p.textContent='Tin nhắn '+i+' — nội dung mẫu để khung chat có thể cuộn.';tin.appendChild(p)}
+var tin=document.getElementById('tin');for(var i=1;i<=30;i++){var p=document.createElement('p');p.textContent='Message '+i+' sample text so the chat can scroll.';tin.appendChild(p)}
 tin.scrollTop=1e6;
 var ta=document.getElementById('ta');
 function co(){ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight,200)+'px'}
