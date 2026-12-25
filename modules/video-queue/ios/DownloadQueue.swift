@@ -4,6 +4,7 @@ import ImageIO
 import Photos
 import UIKit
 import UserNotifications
+import VideoToolbox
 
 struct QueueItem: Codable {
   var id: String
@@ -27,6 +28,11 @@ struct QueueItem: Codable {
   var photos: [String]?
   var written: Int64
   var total: Int64
+  /// Phần tiếng tải riêng (YouTube).
+  var audioWritten: Int64?
+  var audioTotal: Int64?
+  /// Đo từ file đã tải.
+  var sound: Bool?
   var createdAt: Double
   var doneAt: Double?
 }
@@ -226,10 +232,15 @@ final class DownloadQueue: NSObject, URLSessionDownloadDelegate {
     _ session: URLSession, downloadTask: URLSessionDownloadTask,
     didWriteData bytesWritten: Int64, totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64
   ) {
-    guard let (id, kind) = parts(downloadTask), kind == "video",
+    guard let (id, kind) = parts(downloadTask), kind == "video" || kind == "audio",
       let index = items.firstIndex(where: { $0.id == id }) else { return }
-    items[index].written = totalBytesWritten
-    items[index].total = max(0, totalBytesExpectedToWrite)
+    if kind == "audio" {
+      items[index].audioWritten = totalBytesWritten
+      items[index].audioTotal = max(0, totalBytesExpectedToWrite)
+    } else {
+      items[index].written = totalBytesWritten
+      items[index].total = max(0, totalBytesExpectedToWrite)
+    }
     if Date().timeIntervalSince(lastEmit) > 0.25 { emit() }
   }
 
@@ -315,7 +326,15 @@ final class DownloadQueue: NSObject, URLSessionDownloadDelegate {
     if let track = asset.tracks(withMediaType: .video).first {
       let size = track.naturalSize
       let side = max(min(size.width, size.height), max(size.width, size.height) * 9 / 16)
-      if side > 0 { update(id, quiet: true) { $0.quality = Self.label(Int(side.rounded())) } }
+      let sound = !asset.tracks(withMediaType: .audio).isEmpty || item.audioUrl != nil
+      update(id, quiet: true) {
+        if side > 0 { $0.quality = Self.label(Int(side.rounded())) }
+        $0.sound = sound
+      }
+      if let codec = Self.unplayable(track) {
+        if useFallback(id) { return }
+        return fail(id, "iPhone không phát được bản này (\(codec)). Hãy chọn bản MP4 1080p (H.264).")
+      }
     } else if !asset.tracks(withMediaType: .audio).isEmpty {
       return fail(id, "File này chỉ có tiếng. Hãy bấm tải bản có hình trước.")
     }
@@ -414,18 +433,8 @@ final class DownloadQueue: NSObject, URLSessionDownloadDelegate {
           let left = self.items.filter { $0.state == "loading" || $0.state == "saving" }.count
           let what = type == .photo ? "\(files.count) ảnh" : "video"
           self.notify("Đã lưu \(what) vào Ảnh", Self.short(title) + (left > 0 ? "\nCòn \(left) mục đang tải." : ""))
-        } else if (error as NSError?)?.code == 3302, let item = self.item(id),
-          let fallbacks = item.fallbacks, let next = fallbacks.first {
-          self.cleanFiles(id)
-          self.update(id) {
-            $0.state = "loading"
-            $0.url = next
-            $0.fallbacks = Array(fallbacks.dropFirst())
-            $0.note = "iPhone không lưu được định dạng của bản \(item.quality ?? "cao nhất")"
-            $0.written = 0
-            $0.total = 0
-          }
-          self.download(next, id: id, kind: "video", userAgent: item.userAgent, referer: item.referer)
+        } else if (error as NSError?)?.code == 3302, self.useFallback(id) {
+          // đang tải bản khác
         } else if (error as NSError?)?.code == 3302 {
           self.fail(id, "iPhone không lưu được định dạng của file này. Hãy chọn bản MP4 1080p.")
         } else {
@@ -439,6 +448,38 @@ final class DownloadQueue: NSObject, URLSessionDownloadDelegate {
         finished()
       }
     }
+  }
+
+  /// Tên định dạng khi iPhone này không phát được, nil khi phát tốt. Kiểm tra trước khi lưu vào Ảnh.
+  private static func unplayable(_ track: AVAssetTrack) -> String? {
+    for entry in track.formatDescriptions {
+      let format = entry as! CMFormatDescription
+      switch CMFormatDescriptionGetMediaSubType(format) {
+      case kCMVideoCodecType_H264, kCMVideoCodecType_HEVC: continue
+      case kCMVideoCodecType_VP9: return "VP9"
+      case kCMVideoCodecType_AV1:
+        if !VTIsHardwareDecodeSupported(kCMVideoCodecType_AV1) { return "AV1" }
+      default:
+        if !track.isDecodable { return "định dạng lạ" }
+      }
+    }
+    return nil
+  }
+
+  /// Đổi sang bản khác của cùng video. Trả false khi không còn bản nào.
+  private func useFallback(_ id: String) -> Bool {
+    guard let item = item(id), let fallbacks = item.fallbacks, let next = fallbacks.first else { return false }
+    cleanFiles(id)
+    update(id) {
+      $0.state = "loading"
+      $0.url = next
+      $0.fallbacks = Array(fallbacks.dropFirst())
+      $0.note = "iPhone không phát được bản \(item.quality ?? "cao nhất"), đã đổi bản khác"
+      $0.written = 0
+      $0.total = 0
+    }
+    download(next, id: id, kind: "video", userAgent: item.userAgent, referer: item.referer)
+    return true
   }
 
   /// Giữ app thức tới khi việc ghép hoặc lưu xong. Gọi closure trả về đúng một lần.

@@ -107,6 +107,9 @@ function vtvgo(id: string): Promise<string[]> {
 }
 // Chạm thẻ phim / mở trang phim: xin sẵn link và danh sách mức hình (vài KB), không tải hình.
 export const warmVod = (id: string) => void vtvgo(`vod:${id}`).catch(() => {});
+// 4.9: kênh mà gói VTV GO PLUS có 1080p (máy chủ tự ghi trong danh sách mức hình, kể cả khi chưa đăng nhập).
+// Đo 25/12/2026: VTV1-10, VTV5 Tây Nam Bộ, VTV5 Tây Nguyên đều có; luồng miễn phí của cả 12 kênh chỉ 720p.
+const plan1080 = new Set<string>();
 async function vtvgo0(id: string): Promise<string[]> {
   const body = JSON.stringify({ ...what(id), platform: 'webPC', appVersion: '20261210', deviceId: await deviceId() });
   // Đã liên kết tài khoản VTVgo (gói VTV GO PLUS): gửi kèm phiên của người xem để máy chủ cấp thêm luồng 1080p.
@@ -120,6 +123,7 @@ async function vtvgo0(id: string): Promise<string[]> {
     return ask({ 'content-type': 'application/json' });
   });
   const modes: any[] = JSON.parse(r.text).data?.sourceModes ?? [];
+  if (modes.some((m) => m.isVip && (m.profiles ?? []).some((p: any) => p.height >= 1080))) plan1080.add(id);
   // Chỉ lấy luồng không DRM. Luồng của gói (isVip) chỉ có khi tài khoản đã mua gói; có thì đứng trước.
   const pick = (vip: boolean) =>
     modes
@@ -297,6 +301,11 @@ export function chosen(s: Source): { url: string; q: string } {
   return v && !v.split ? { url: v.url, q: `${v.h}p` } : s;
 }
 
+// Mức hình của một nguồn theo Cài đặt hiện tại (0: không rõ).
+export const height = (s: Source) => parseInt(chosen(s).q, 10) || 0;
+// 4.9: đã liên kết tài khoản, kênh có 1080p mà lần xin link này chỉ được 720p (máy chủ gói chậm, phiên vừa hết hạn).
+// Trước đây kết quả thiếu này được nhớ 45 phút nên kênh kẹt ở 720p; giờ chỉ nhớ 1 phút.
+const thin = (ch: Channel, s: Source[]) => !!ch.vtvgo && plan1080.has(ch.vtvgo) && !s.some((x) => x.kind === 'hls' && (x.v?.[0]?.h ?? parseInt(x.q, 10)) >= 1080);
 const cache = new Map<string, { at: number; p: Promise<Source[]> }>();
 export const forget = (id: string) => void cache.delete(id);
 export const forgetAll = () => cache.clear();
@@ -307,7 +316,11 @@ export function getSources(ch: Channel, fresh = false) {
   const p = build(ch);
   cache.set(ch.id, { at: Date.now(), p });
   // Có luồng mà lần này không lấy được link thì không nhớ lại kết quả.
-  p.then((s) => hasStream(ch) && s.length === 1 && cache.get(ch.id)?.p === p && cache.delete(ch.id)).catch(() => {});
+  p.then(async (s) => {
+    if (cache.get(ch.id)?.p !== p) return;
+    if (hasStream(ch) && s.length === 1) return void cache.delete(ch.id);
+    if (thin(ch, s) && (await vtvgoToken()) && cache.get(ch.id)?.p === p) cache.set(ch.id, { at: Date.now() - 44 * 60e3, p });
+  }).catch(() => {});
   return p;
 }
 

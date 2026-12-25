@@ -1,25 +1,28 @@
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
-import { useKeepAwake } from 'expo-keep-awake';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import * as MediaLibrary from 'expo-media-library/legacy';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
-import { ActionSheetIOS, AppState, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { ActionSheetIOS, Alert, AppState, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from './T';
 import { WebView } from 'react-native-webview';
+import { useAppActive } from '../apps/active';
 import { EdgeHold } from '../edgehold';
 import { File } from 'expo-file-system';
 import { onSend, onShared, sendDir, takeSend, takeShared } from './inbox';
 import Svg, { Path as SvgPath, Rect as SvgRect } from 'react-native-svg';
 
 import { AGENT, readPost, type Post } from './caption';
-import { pageScript, pickScript, type Option, type PageMessage } from './inject';
-import { heightLabel, useLan, ytFile, ytInfo, ytStart, ytStatus, type LanState, type YtInfo, type YtStatus } from './lan';
-import { findLink, platformOf, type Platform } from './platforms';
+import { channelOf, channelScript, channelUrl, PAGES, scanScript, videoUrl, type ChanInfo, type ChanMessage, type ChanVideo } from './channel';
+import { readDirect } from './direct';
+import { pageScript, pickScript, type Gate, type Option, type PageMessage } from './inject';
+import { heightLabel, mbText, useLan, ytFile, ytInfo, ytStart, ytStatus, type LanState, type YtInfo, type YtStatus } from './lan';
+import { findLink, platformOf, ytThumb, type Platform } from './platforms';
 import { isActive, partOf, readItems, statusOf, VideoQueue, type QueueItem } from './queue';
-import type { Row } from './QueueList';
+import { Button, type Row } from './QueueList';
 import { Screen, type ScreenProps } from './Screen';
 import type { Phase } from './Stage';
 
@@ -28,14 +31,18 @@ const POST_TIMEOUT = 6_000;
 const START_TIMEOUT = 4_000;
 /** Phần của thanh tiến trình dành cho lúc tìm link, còn lại là lúc tải file. */
 const FIND = 0.25;
+/** loader.to phải chuẩn bị video trước, phần này dài hơn lúc tải file về. */
+const PREP = 0.6;
+const GATE = { tap: 'Sẵn sàng để tải', busy: 'Đang chuẩn bị', ready: 'Chuẩn bị xong', fail: 'Trang chưa chuẩn bị được' };
 const CUT_OFF = 'Bị ngắt giữa chừng.';
-const started = Date.now();
 /** Tên dùng khi trang tải không cho biết caption của bài đăng. */
 const plainName = (platform: string) => {
   const d = new Date();
   const two = (n: number) => String(n).padStart(2, '0');
   return `Video ${platform} ${two(d.getDate())}-${two(d.getMonth() + 1)}-${d.getFullYear()} ${two(d.getHours())}.${two(d.getMinutes())}.${two(d.getSeconds())}`;
 };
+const started = Date.now();
+const IDLE = 'Copy link video rồi mở app,\nhoặc bấm Chia sẻ rồi chọn Tải Video.';
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 /** Một link đang chờ tìm file video. Hàng chờ tải file nằm ở phần native. */
@@ -54,8 +61,25 @@ type Job = {
   count: number;
   /** Đã có hình, đang chờ file tiếng cho mục này. */
   audioFor?: string;
+  /** Tên kênh TikTok khi video nằm trong một lượt tải cả kênh. */
+  batch?: string;
 };
-type Note = { text: string; link?: string; done?: boolean; idle?: boolean };
+
+/** Link kênh TikTok đang mở: đọc thông tin, chờ chọn, rồi quét danh sách. */
+type Chan = {
+  id: string;
+  user: string;
+  phase: 'load' | 'choose' | 'scan' | 'error';
+  info?: ChanInfo;
+  want?: keyof typeof PAGES;
+  got: ChanVideo[];
+  error?: string;
+};
+/** Mỗi video của kênh mất khoảng chừng này giây để tìm file và tải về (đo trên máy tính, chưa đo trên iPhone). */
+const PER_VIDEO = 5;
+const minutes = (s: number) => (s < 90 ? `${Math.max(1, Math.round(s))} giây` : s < 5400 ? `${Math.round(s / 60)} phút` : `${(s / 3600).toFixed(1).replace('.', ',')} giờ`);
+const ROWS_SHOWN = 30;
+type Note = { text: string; link?: string; done?: boolean; bad?: boolean };
 
 /** Link YouTube nhờ app PC tải bằng yt-dlp. */
 type PcJob = {
@@ -70,12 +94,33 @@ type PcJob = {
 };
 
 
+const mb = (n: number) => (n / 1048576).toFixed(1);
+
+/** Dòng bên phải số phần trăm: đã tải bao nhiêu, hoặc đang làm bước nào. */
 const progressOf = (i: QueueItem) => {
-  const text = statusOf(i);
-  const what = i.photos ? 'Đang tải ảnh' : 'Đang tải video';
-  if (i.written === 0) return what;
-  return text.startsWith('Đang') ? text : `${what}  ${text}`;
+  if (i.state === 'saving' || i.audioUrl) return statusOf(i);
+  if (i.photos) return i.written ? statusOf(i) : 'Đang tải ảnh';
+  if (i.written === 0) return 'Đang bắt đầu tải';
+  return i.total > 0 ? `${mb(i.written)} / ${mbText(i.total)}` : mbText(i.written);
 };
+
+/** Tốc độ và thời gian còn lại, tính từ các lần native báo về. */
+type Pace = { key: string; bytes: number; at: number; rate: number };
+const bytesOf = (i: QueueItem) => (i.audioUrl ? (i.audioWritten ?? 0) : i.written);
+function paceText(i: QueueItem, rate = 0): string | undefined {
+  if (i.state !== 'loading' || i.photos || rate <= 0) return undefined;
+  const speed = `${(rate / 1048576).toFixed(1)} MB/s`;
+  const total = i.audioUrl ? (i.audioTotal ?? 0) : i.total;
+  if (total <= 0) return speed;
+  const left = Math.max(1, Math.ceil((total - bytesOf(i)) / rate));
+  return `${speed} · còn ${left < 60 ? `${left} giây` : `${Math.ceil(left / 60)} phút`}`;
+}
+
+/** Các nhãn chỉ ghi điều đã đo được từ file. */
+const soundOf = (i: QueueItem) => (i.photos || i.sound === undefined || i.sound === null ? '' : i.sound ? 'Có tiếng' : 'Không có tiếng');
+const tagsOf = (i: QueueItem) => [soundOf(i)].filter(Boolean);
+const sizeOf = (i: QueueItem) => (i.photos || !i.written ? '' : mbText(i.written + (i.audioWritten ?? 0)));
+const savedText = (i: QueueItem) => i.note ?? ([soundOf(i).toLowerCase(), sizeOf(i)].filter(Boolean).join(' · ') || 'đã lưu');
 
 let serial = 0;
 const newId = () => `${Date.now().toString(36)}${(serial++).toString(36)}`;
@@ -92,21 +137,31 @@ function untilActive(): Promise<void> {
   });
 }
 
+// 4.9: cập nhật lên bản 1.9 của app riêng. Màn này được giữ sống khi về Tivi (hàng chờ tìm file chạy tiếp); lúc ẩn thì không đọc
+// bộ nhớ tạm, không ăn mừng, không thu app, không giữ kết nối PC (trừ khi đang chuyển file).
 // 4.4: app Tải Video 1.7 gộp vào Xem Tivi, giữ nguyên tính năng và giao diện. Mở từ ngăn ứng dụng, từ menu giữ biểu tượng
 // Xem Tivi trên màn hình chính, hoặc bằng link xemtivi://taivideo?url=... (Phím tắt "Tải Video" trong bảng Chia sẻ).
 // Về Tivi: vuốt mép trái giữ 1 giây như Trình duyệt.
 export function TaiVideo({ onBack }: { onBack: () => void }) {
-  useKeepAwake();
   const [items, setItems] = useState<QueueItem[]>(readItems);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [step, setStep] = useState({ p: 0, text: 'Đang tải video' });
   const [options, setOptions] = useState<Option[]>();
   const [showPage, setShowPage] = useState(false);
+  const [chan, setChan] = useState<Chan | null>(null);
+  const chanWeb = useRef<WebView<object>>(null);
+  const chans = useRef(new Set<string>());
+  /** Nút của loader.to đang ở bước nào. Trống khi trang chưa mở xong. */
+  const [gate, setGate] = useState<Gate>();
   const [note, setNote] = useState<Note | null>(null);
   const [broken, setBroken] = useState<(Job & { error: string })[]>([]); // link không tìm được video
   const [party, setParty] = useState<QueueItem | null>(null); // video vừa lưu xong, đang ăn mừng
   const [pc, setPc] = useState<PcJob[]>([]);
-  const lan = useLan();
+  const pace = useRef<Pace | null>(null);
+  const on = useAppActive();
+  const onRef = useRef(on);
+  onRef.current = on;
+  const lan = useLan(on);
   const lanRef = useRef<LanState>(lan);
   lanRef.current = lan;
 
@@ -134,7 +189,7 @@ export function TaiVideo({ onBack }: { onBack: () => void }) {
 
   // ---- Nhận link ----
 
-  const enqueue = useCallback((link: string, platform: Platform, index = 0, audioFor?: string, noPc = false) => {
+  const enqueue = useCallback((link: string, platform: Platform, index = 0, audioFor?: string, noPc = false, extra?: Partial<Job>) => {
     setNote(null);
     setBroken((old) => old.filter((b) => b.link !== link));
     // Có app PC đang mở: nhờ PC tải YouTube bằng yt-dlp, chọn được độ phân giải và tiếng.
@@ -146,19 +201,20 @@ export function TaiVideo({ onBack }: { onBack: () => void }) {
     setJobs((old) =>
       !audioFor && old.some((j) => j.link === link)
         ? old
-        : [...old, { id: newId(), link, platform, index, count: 0, audioFor }],
+        : [...old, { id: newId(), link, platform, index, count: 0, audioFor, thumb: platform.id === 'youtube' ? ytThumb(link) : undefined, ...extra }],
     );
   }, []);
 
-  const intake = useCallback(async (shared?: string) => {
+  /** pasted: người dùng bấm nút Dán, đọc bộ nhớ tạm ngay. */
+  const intake = useCallback(async (shared?: string, pasted = false) => {
     if (shared !== undefined) sharedAt.current = Date.now();
     try {
       const permission = await MediaLibrary.requestPermissionsAsync(true);
       if (!permission.granted) {
-        return setNote({ text: 'App chưa được phép lưu vào Ảnh.\nBật trong Cài đặt > Xem Tivi > Ảnh, rồi mở lại app.' });
+        return setNote({ text: 'App chưa được phép lưu vào Ảnh.\nBật trong Cài đặt > Xem Tivi > Ảnh, rồi mở lại app.', bad: true });
       }
       await untilActive();
-      if (shared === undefined) {
+      if (shared === undefined && !pasted) {
         // Chỉ khi quay lại app: chờ xem có link gửi từ menu Chia sẻ không.
         if (warm.current) await wait(400);
         if (Date.now() - sharedAt.current < 5000) return;
@@ -171,13 +227,22 @@ export function TaiVideo({ onBack }: { onBack: () => void }) {
         if (!busy) {
           setNote(
             shared === undefined
-              ? { text: 'Copy link video rồi mở app,\nhoặc bấm Chia sẻ rồi chọn phím tắt Tải Video.', idle: true }
-              : { text: 'Nội dung vừa chia sẻ không có link video nào app hỗ trợ.' },
+              ? { text: pasted ? 'Chưa thấy link video nào vừa copy. Copy link rồi bấm Dán.' : IDLE, bad: pasted }
+              : { text: 'Nội dung vừa chia sẻ không có link video nào app hỗ trợ.', bad: true },
           );
         }
         return;
       }
       const { link, platform } = found;
+      const user = platform.id === 'tiktok' ? channelOf(link) : null;
+      if (user) {
+        // Link kênh: hiện các lựa chọn. Mở lại app với cùng link trong bộ nhớ tạm thì không hỏi lại.
+        if (!pasted && shared === undefined && chans.current.has(user)) return;
+        chans.current.add(user);
+        setNote(null);
+        setChan((old) => (old?.user === user ? old : { id: newId(), user, phase: 'load', got: [] }));
+        return;
+      }
       if (shared !== undefined) cameFrom.current = platform;
       if (now.jobs.some((j) => j.link === link) || state.current.pc.some((j) => j.link === link)) return;
       const same = now.items.filter((i) => i.link === link);
@@ -196,7 +261,7 @@ export function TaiVideo({ onBack }: { onBack: () => void }) {
       same.forEach((i) => VideoQueue?.remove(i.id));
       enqueue(link, platform);
     } catch (e) {
-      setNote({ text: e instanceof Error ? e.message : String(e) });
+      setNote({ text: e instanceof Error ? e.message : String(e), bad: true });
     }
   }, [enqueue]);
 
@@ -217,7 +282,7 @@ export function TaiVideo({ onBack }: { onBack: () => void }) {
         left = false;
         warm.current = true;
         VideoQueue?.retrySaves();
-        intake(); // có thể người dùng vừa copy link khác
+        if (onRef.current) intake(); // có thể người dùng vừa copy link khác
       }
     });
     return () => {
@@ -227,12 +292,24 @@ export function TaiVideo({ onBack }: { onBack: () => void }) {
     };
   }, [intake]);
 
+  // Từ Tivi hay app khác trong ngăn quay lại màn này: xem có link mới copy không, như lúc mở lại app riêng.
+  const seen = useRef(on);
+  useEffect(() => {
+    if (on && !seen.current) {
+      warm.current = true;
+      activeSince.current = Date.now();
+      intake();
+    }
+    seen.current = on;
+  }, [on, intake]);
+
   // ---- Tìm file video trong trang tải, từng link một ----
 
   useEffect(() => {
     setStep({ p: 0.05, text: 'Đang tải video' });
     setOptions(undefined);
     setShowPage(false);
+    setGate(undefined);
   }, [job?.id, job?.index]);
 
   const resolving = jobs.length > 0 || pc.length > 0;
@@ -390,7 +467,7 @@ export function TaiVideo({ onBack }: { onBack: () => void }) {
   }, []);
 
   const onFile = useCallback(
-    (from: Job, m: Extract<PageMessage, { t: 'url' }>) => {
+    (from: Job, m: Extract<PageMessage, { t: 'url' }>, post?: { title?: string; thumb?: string; referer: string }) => {
       const at = state.current.jobs[0];
       if (!at || at.id !== from.id) return;
       if (at.audioFor) {
@@ -403,12 +480,12 @@ export function TaiVideo({ onBack }: { onBack: () => void }) {
         link: at.link,
         platform: at.platform.id,
         source: at.index,
-        title: at.title?.trim() || plainName(at.platform.name),
-        thumb: at.thumb,
+        title: at.title?.trim() || post?.title || plainName(at.platform.name),
+        thumb: at.thumb ?? post?.thumb,
         quality: m.quality,
         url: m.url,
         userAgent: m.ua,
-        referer: at.platform.sources[at.index].url,
+        referer: post?.referer ?? at.platform.sources[at.index].url,
         fallbacks: m.fallbacks,
         state: 'loading',
         written: 0,
@@ -433,6 +510,27 @@ export function TaiVideo({ onBack }: { onBack: () => void }) {
     [addItem, closeJob],
   );
 
+  // Trang đọc thẳng được: không mở trang tải nào, chỉ một hai giây là có file.
+  useEffect(() => {
+    if (!job || source?.kind !== 'direct') return;
+    let live = true;
+    setStep({ p: 0.4, text: 'Đang tìm video' });
+    readDirect(job.platform.id, job.link)
+      .then((d) => {
+        if (!live) return;
+        const [best, ...rest] = d.files;
+        onFile(job, { t: 'url', url: best.url, ua: d.ua, quality: best.side ? heightLabel(best.side) : undefined, fallbacks: rest.map((f) => f.url) }, d);
+      })
+      .catch((e: unknown) => {
+        const text = e instanceof Error ? e.message : String(e);
+        if (live) nextSource(job, /network request failed/i.test(text) ? 'Không mở được trang này. Kiểm tra mạng rồi thử lại.' : text);
+      });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [job?.id, job?.index]);
+
   const onMessage = useCallback(
     (from: Job, raw: string) => {
       const at = state.current.jobs[0];
@@ -452,7 +550,10 @@ export function TaiVideo({ onBack }: { onBack: () => void }) {
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
         }
       } else if (m.t === 'url') onFile(from, m);
-      else if (m.t === 'error') nextSource(from, m.text);
+      else if (m.t === 'gate') {
+        setGate(m);
+        if (m.title) setJobs((old) => old.map((j) => (j.id === at.id && j.title !== m.title ? { ...j, title: m.title } : j)));
+      } else if (m.t === 'error') nextSource(from, m.text);
       else if (m.t === 'human') {
         agent.current = m.ua;
         // Trang cần người dùng xác minh: dùng trang dự phòng, hết trang thì hiện ra để họ tự bấm.
@@ -513,13 +614,20 @@ export function TaiVideo({ onBack }: { onBack: () => void }) {
     }
   }, [items, retry, addSound]);
 
+  // Rung nhẹ khi trang nhận lần bấm đầu, rung rõ khi tới lượt bấm thứ hai.
+  useEffect(() => {
+    if (gate?.state === 'busy') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    if (gate?.state === 'ready') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    if (gate?.state === 'fail') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+  }, [gate?.state]);
+
   // Video vừa lưu xong trong lúc đang mở app: ăn mừng một chút.
   const finished = useRef(new Set(items.filter((i) => i.state === 'done').map((i) => i.id)));
   useEffect(() => {
     for (const item of items) {
       if (item.state !== 'done' || finished.current.has(item.id)) continue;
       finished.current.add(item.id);
-      if ((item.doneAt ?? 0) < activeSince.current) continue;
+      if (!onRef.current || (item.doneAt ?? 0) < activeSince.current) continue;
       // Còn video khác thì màn hình chuyển thẳng sang video đó, chỉ ăn mừng video cuối.
       if (state.current.jobs.length || state.current.pc.length || items.some(isActive)) continue;
       setParty(item);
@@ -536,6 +644,7 @@ export function TaiVideo({ onBack }: { onBack: () => void }) {
       await asked.current;
       await untilActive();
       if (!live) return;
+      if (!onRef.current) return setParty(null);
       // Người dùng đã rời app rồi quay lại: để họ xem danh sách, đừng tắt app.
       if ((party.doneAt ?? 0) < activeSince.current) return setParty(null);
       const now = state.current;
@@ -563,7 +672,7 @@ export function TaiVideo({ onBack }: { onBack: () => void }) {
       await asked.current; // lần đầu iOS hỏi quyền thông báo
       await untilActive();
       const from = cameFrom.current;
-      if (!live || !from) return;
+      if (!live || !from || !onRef.current) return;
       cameFrom.current = null;
       sent.current.clear();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
@@ -630,20 +739,155 @@ export function TaiVideo({ onBack }: { onBack: () => void }) {
     );
   }, []);
 
+  // ---- Kênh TikTok ----
+
+  const chanRef = useRef(chan);
+  chanRef.current = chan;
+  /** Quét xong: chọn video theo lựa chọn rồi xếp vào hàng chờ, từng video một như dán link. */
+  const startBatch = useCallback(
+    (c: Chan, all: ChanVideo[]) => {
+      const platform = platformOf('tiktok')!;
+      const saved = new Set(readItems().filter((i) => i.state === 'done').map((i) => i.link.match(/\/(?:video|photo)\/(\d+)/)?.[1]));
+      const fresh = all.filter((v) => !saved.has(v.id));
+      const list =
+        c.want === 'top'
+          ? [...fresh].sort((a, b) => b.views - a.views).slice(0, 10)
+          : [...fresh].sort((a, b) => b.t - a.t).slice(0, c.want === 'new' ? 10 : undefined);
+      setChan(null);
+      if (!list.length) return setNote({ text: 'Các video này đã lưu vào Ảnh rồi.' });
+      for (const v of list) {
+        enqueue(videoUrl(c.user, v), platform, 0, undefined, true, { title: v.title.trim() || undefined, thumb: v.cover, batch: c.user });
+      }
+    },
+    [enqueue],
+  );
+  const onChan = useCallback(
+    (id: string, raw: string) => {
+      const c = chanRef.current;
+      if (!c || c.id !== id) return;
+      const m = JSON.parse(raw) as ChanMessage;
+      if (m.t === 'info') {
+        setChan({ ...c, phase: 'choose', info: m.info });
+        Haptics.selectionAsync().catch(() => {});
+      } else if (m.t === 'error') setChan({ ...c, phase: 'error', error: m.text });
+      else if (m.t === 'page') {
+        const got = [...c.got, ...m.items];
+        const next = { ...c, got };
+        chanRef.current = next;
+        if (!m.done) return setChan(next);
+        // Hỏng giữa chừng mà đã có video: vẫn tải phần đã quét được.
+        if (!got.length) return setChan({ ...c, phase: 'error', error: m.error ?? 'Không đọc được video nào của kênh.' });
+        startBatch(next, got);
+      }
+    },
+    [startBatch],
+  );
+  const choose = useCallback((want: keyof typeof PAGES) => {
+    const c = chanRef.current;
+    if (!c?.info) return;
+    const go = () => {
+      setChan({ ...c, phase: 'scan', want, got: [] });
+      chanWeb.current?.injectJavaScript(scanScript(PAGES[want]));
+    };
+    const n = c.info.count;
+    if (want !== 'all' || n <= 50) return go();
+    Alert.alert(
+      `Tải hết ${n.toLocaleString('vi-VN')} video?`,
+      `Mất khoảng ${minutes(n * PER_VIDEO)} và cần chỗ trống khoảng ${((n * 7) / 1024).toFixed(1).replace('.', ',')} GB. Phải giữ app mở trong lúc tìm file từng video.`,
+      [{ text: 'Thôi', style: 'cancel' }, { text: 'Tải hết', onPress: go }],
+    );
+  }, []);
+  // Trang kênh im lặng quá lâu thì báo lỗi, để người dùng thử lại.
+  const chanStep = chan && `${chan.id}|${chan.phase}|${chan.got.length}`;
+  useEffect(() => {
+    if (!chan || chan.phase === 'choose' || chan.phase === 'error') return;
+    const timer = setTimeout(() => {
+      const c = chanRef.current;
+      if (!c) return;
+      if (c.phase === 'scan' && c.got.length) startBatch(c, c.got);
+      else setChan({ ...c, phase: 'error', error: 'TikTok không phản hồi. Thử lại sau ít phút.' });
+    }, 30_000);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chanStep, startBatch]);
+  const batchLeft = jobs.filter((j) => j.batch).length;
+  const batchName = jobs.find((j) => j.batch)?.batch;
+  const dropBatch = useCallback(() => setJobs((old) => old.filter((j) => !j.batch || j === state.current.jobs[0])), []);
+
   // ---- Vẽ ----
 
   // Màn hình chính theo một video cho tới khi xong, video khác nằm ở hàng chờ bên dưới.
   const focus = items.find(isActive);
   const lastBroken = broken[broken.length - 1];
   const troubled = items.filter((i) => i.state === 'failed' || i.state === 'unsaved' || i.state === 'needAudio');
+  // Tốc độ được làm mượt để con số không nhảy loạn.
+  if (focus?.state === 'loading') {
+    const key = focus.audioUrl ? `${focus.id}|audio` : focus.id;
+    const bytes = bytesOf(focus);
+    const was = pace.current;
+    const now = Date.now();
+    if (!was || was.key !== key || bytes < was.bytes) pace.current = { key, bytes, at: now, rate: 0 };
+    else if (bytes > was.bytes && now - was.at > 400) {
+      const rate = ((bytes - was.bytes) * 1000) / (now - was.at);
+      pace.current = { key, bytes, at: now, rate: was.rate ? was.rate * 0.7 + rate * 0.3 : rate };
+    }
+  }
+  // loader.to: app vẽ ảnh và tiến độ, trang chỉ góp hai nút. Trang đổi khác, không gắn được nút thì hiện cả trang.
+  const loader = source?.prefix === 'loader';
+  const inline = loader && !(showPage && !gate);
   const view: Pick<ScreenProps, 'stage' | 'options' | 'buttons' | 'hint'> = (() => {
     if (party) {
       return {
         stage: {
-          id: party.id, p: 1, phase: 'done' as Phase, text: statusOf(party), platform: platformOf(party.platform),
-          title: party.title, thumb: party.thumb, quality: party.quality,
+          id: party.id, p: 1, phase: 'done' as Phase, text: 'Đã lưu vào Ảnh', sub: party.note ?? sizeOf(party), platform: platformOf(party.platform),
+          title: party.title, thumb: party.thumb, quality: party.quality, tags: tagsOf(party),
         },
         buttons: [],
+      };
+    }
+    if (chan) {
+      const info = chan.info;
+      const scanned = chan.got.length;
+      const total = chan.want === 'new' ? Math.min(info?.count ?? 0, 10) : (info?.count ?? 0);
+      return {
+        stage: {
+          id: chan.id,
+          p: chan.phase === 'scan' ? Math.min(0.95, 0.04 + (scanned / Math.max(1, total)) * 0.9) : chan.phase === 'load' ? 0.04 : 0,
+          phase: chan.phase === 'error' ? 'failed' : chan.phase === 'choose' ? 'choose' : 'prepare',
+          text:
+            chan.phase === 'error'
+              ? chan.error!
+              : chan.phase === 'choose'
+                ? 'Bạn muốn tải video nào?'
+                : chan.phase === 'load'
+                  ? 'Đang mở kênh'
+                  : `Đã quét ${scanned.toLocaleString('vi-VN')} video`,
+          sub: chan.phase === 'scan' && chan.want !== 'new' ? `trên ${total.toLocaleString('vi-VN')} · giữ app mở` : undefined,
+          platform: platformOf('tiktok'), title: info ? `${info.name} · @${chan.user}` : `@${chan.user}`, thumb: info?.avatar,
+          quality: info ? `${info.count.toLocaleString('vi-VN')} video` : undefined, tags: ['Kênh'],
+        },
+        buttons: chan.phase === 'error'
+          ? [
+              { label: 'Thử lại', run: () => setChan({ id: newId(), user: chan.user, phase: 'load', got: [] }) },
+              { label: 'Bỏ qua', run: () => setChan(null) },
+            ]
+          : [],
+        hint: chan.phase === 'choose' ? 'Chỉ tải được video công khai' : undefined,
+      };
+    }
+    if (job && inline) {
+      const at = gate?.state;
+      return {
+        stage: {
+          id: job.audioFor ?? job.id,
+          p: gate ? (gate.p / 100) * PREP : 0,
+          phase: at === 'busy' ? 'prepare' : 'wait',
+          text: gate?.text ?? (at ? GATE[at] : 'Đang mở'),
+          sub: at === 'tap' ? 'Bấm Tải video để bắt đầu' : at === 'busy' ? 'Giữ app mở nhé' : at === 'ready' ? 'Bấm Lưu vào iPhone' : at === 'fail' ? 'Bấm Thử lại' : undefined,
+          platform: job.platform, title: job.title, thumb: job.thumb, quality: 'Tối đa 1080p',
+        },
+        buttons: [],
+        hint: 'Tải qua loader.to',
       };
     }
     if (pcJob && !focus) {
@@ -670,30 +914,39 @@ export function TaiVideo({ onBack }: { onBack: () => void }) {
           id: job.audioFor ?? job.id,
           p: step.p * FIND,
           phase: options ? 'choose' : 'prepare',
-          text: options ? 'Video này không có bản 1080p.\nBạn muốn tải bản nào?' : 'Đang tải video',
+          text: options ? 'Video này không có bản 1080p.\nBạn muốn tải bản nào?' : step.text === 'Đang tải video' ? 'Đang tìm video' : step.text,
           platform: job.platform, title: job.title, thumb: job.thumb,
         },
         options,
         buttons: [],
-        hint: cameFrom.current && !options ? `Nhận link xong sẽ quay lại ${cameFrom.current.name}.` : undefined,
+        hint: batchLeft > 1 ? `Kênh @${batchName}: còn ${batchLeft} video` : cameFrom.current && !options ? `Nhận link xong sẽ quay lại ${cameFrom.current.name}.` : undefined,
       };
     }
     if (focus) {
       return {
         stage: {
           id: focus.id,
-          p: focus.state === 'saving' ? 0.97 : FIND + partOf(focus) * (0.95 - FIND),
-          phase: 'download', text: progressOf(focus), platform: platformOf(focus.platform),
-          title: focus.title, thumb: focus.thumb, quality: focus.quality,
+          p:
+            focus.state === 'saving'
+              ? 0.97
+              : focus.audioUrl
+                ? 0.86 + 0.1 * (focus.audioTotal ? (focus.audioWritten ?? 0) / focus.audioTotal : 0)
+                : focus.platform === 'youtube'
+                  ? PREP + partOf(focus) * (0.85 - PREP)
+                  : FIND + partOf(focus) * (0.95 - FIND),
+          phase: 'download', text: progressOf(focus), sub: paceText(focus, pace.current?.rate), platform: platformOf(focus.platform),
+          title: focus.title, thumb: focus.thumb,
+          // loader.to không báo trước: độ phân giải thật đo từ file khi tải xong.
+          quality: focus.quality ?? (focus.platform === 'youtube' && !focus.photos ? 'Tối đa 1080p' : undefined), tags: tagsOf(focus),
         },
         buttons: [],
-        hint: 'Bạn có thể thoát app, video vẫn tải tiếp.',
+        hint: batchLeft ? `Kênh @${batchName}: còn ${batchLeft} video, giữ app mở` : 'Thoát app vẫn tải tiếp',
       };
     }
     if (lastBroken) {
       return {
         stage: {
-          id: lastBroken.id, p: 0, phase: 'failed', text: `Chưa tải được video.\n${lastBroken.error}`,
+          id: lastBroken.id, p: 0, phase: 'failed', text: lastBroken.error,
           platform: lastBroken.platform, title: lastBroken.title, thumb: lastBroken.thumb,
         },
         buttons: [{ label: 'Thử lại', run: () => enqueue(lastBroken.link, lastBroken.platform) }],
@@ -704,8 +957,8 @@ export function TaiVideo({ onBack }: { onBack: () => void }) {
       const platform = platformOf(item?.platform);
       return {
         stage: {
-          id: `done-${item?.id}`, p: 1, phase: 'done', text: note.text, platform,
-          title: item?.title, thumb: item?.thumb, quality: item?.quality,
+          id: `done-${item?.id}`, p: 1, phase: 'done', text: 'Đã lưu rồi', sub: item && sizeOf(item), platform,
+          title: item?.title, thumb: item?.thumb, quality: item?.quality, tags: item && tagsOf(item),
         },
         buttons: [
           { label: 'Mở Ảnh', run: () => void Linking.openURL('photos-redirect://').catch(() => {}) },
@@ -713,29 +966,43 @@ export function TaiVideo({ onBack }: { onBack: () => void }) {
         ],
       };
     }
-    if (note?.idle && !troubled.length) {
-      return { stage: { id: 'idle', p: 0, phase: 'idle', text: note.text }, buttons: [] };
-    }
+    const paste = [{ label: 'Dán link', run: () => void intake(undefined, true) }];
     if (note || troubled.length) {
       return {
-        stage: { id: 'note', p: 0, phase: 'failed', text: note?.text ?? 'Có video chưa xong, xem bên dưới.' },
-        buttons: note ? [{ label: 'Đọc lại link', run: () => { setNote(null); intake(); } }] : [],
+        stage: { id: 'note', p: 0, phase: !note || note.bad ? 'failed' : 'idle', text: note?.text ?? 'Có video chưa xong, xem bên dưới.' },
+        buttons: paste,
       };
     }
-    return { stage: { id: 'start', p: 0, phase: 'prepare', text: step.text }, buttons: [] };
+    // Vừa mở app, đang đọc link: cùng hình với lúc chờ để màn hình không chớp.
+    return { stage: { id: 'note', p: 0, phase: 'idle', text: IDLE }, buttons: paste };
   })();
 
-  const busy = resolving || !!focus;
   const pcRows: Row[] = pc.filter((j) => j.id !== view.stage.id).map((j) => ({
     id: j.id, platform: 'youtube', title: j.info?.title ?? j.link, thumb: j.info?.thumb,
     status: j.status?.stage ?? 'Chờ máy tính tải', p: j.status?.p ?? 0, onRemove: () => dropPc(j.id),
   }));
-  const rows: Row[] = [
+  const busy = resolving || !!focus;
+  // Chỉ giữ màn hình sáng khi đang tìm file, tải hay chuyển file (bản riêng giữ sáng suốt lúc mở).
+  const awake = busy || chan?.phase === 'load' || chan?.phase === 'scan' || (!!lan.transfer && !lan.transfer.finished);
+  useEffect(() => {
+    if (!awake) return;
+    activateKeepAwakeAsync('taivideo').catch(() => {});
+    return () => void deactivateKeepAwake('taivideo').catch(() => {});
+  }, [awake]);
+  const waitingJobs = jobs.filter((j) => (j.audioFor ?? j.id) !== view.stage.id);
+  const waitingRows: Row[] = [
     ...pcRows,
-    ...jobs.filter((j) => (j.audioFor ?? j.id) !== view.stage.id).map((j) => ({
+    ...waitingJobs.slice(0, ROWS_SHOWN).map((j) => ({
       id: j.id, platform: j.platform.id, title: j.title ?? j.link, thumb: j.thumb,
       status: 'Đang chờ tải', p: j === job ? step.p * FIND : 0, onRemove: () => closeJob(j.id),
     })),
+    // Kênh nhiều video: chỉ vẽ vài chục dòng đầu, phần còn lại gộp một dòng.
+    ...(waitingJobs.length > ROWS_SHOWN
+      ? [{
+          id: 'more', platform: 'tiktok', title: `Còn ${(waitingJobs.length - ROWS_SHOWN).toLocaleString('vi-VN')} video nữa`,
+          status: `Khoảng ${minutes(waitingJobs.length * PER_VIDEO)}`, action: { label: 'Hủy hết', run: dropBatch },
+        }]
+      : []),
     ...items
       .filter((i) => i.state !== 'done' && i.id !== view.stage.id)
       .map((i): Row => ({
@@ -758,58 +1025,129 @@ export function TaiVideo({ onBack }: { onBack: () => void }) {
         action: { label: 'Thử lại', run: () => enqueue(b.link, b.platform) },
         onRemove: () => setBroken((old) => old.filter((o) => o.id !== b.id)),
       })),
-    // Lúc bận chỉ hiện video xong trong lần mở này; lúc rảnh hiện cả các video gần đây.
-    ...items
-      .filter((i) => i.state === 'done' && i.id !== view.stage.id && `done-${i.id}` !== view.stage.id)
-      .filter((i) => !busy || (i.doneAt ?? 0) > started)
-      .reverse()
-      .map((i): Row => ({
-        id: i.id, platform: i.platform, title: i.title, thumb: i.thumb, quality: i.quality,
-        status: statusOf(i), tone: 'good', onRemove: () => VideoQueue?.remove(i.id),
-      })),
   ];
+  const savedRows: Row[] = items
+    .filter((i) => i.state === 'done' && i.id !== view.stage.id && `done-${i.id}` !== view.stage.id)
+    // Lúc bận chỉ hiện video xong trong lần mở này; lúc rảnh hiện cả các video gần đây.
+    .filter((i) => !busy || (i.doneAt ?? 0) > started)
+    .reverse()
+    .map((i): Row => ({
+        id: i.id, platform: i.platform, title: i.title, thumb: i.thumb, quality: i.quality,
+        status: savedText(i), tone: 'good',
+        action: { label: 'Xem', run: () => void Linking.openURL('photos-redirect://').catch(() => {}) },
+        onRemove: () => VideoQueue?.remove(i.id),
+      }));
 
-  const pageOpen = showPage && !!job;
+  const pageOpen = showPage && !!job && !inline;
   const open = !!job && (job.ready || job.platform.id !== 'tiktok');
   const script = useMemo(() => (job && source ? pageScript(source, job.link) : ''), [job?.link, source]);
+
+  const page = open && job && source && source.kind !== 'direct' && (
+    <WebView
+      ref={web}
+      key={`${job.id}-${job.index}`}
+      style={[styles.page, inline && styles.clear]}
+      containerStyle={inline && styles.clear}
+      scrollEnabled={!inline}
+      textInteractionEnabled={!inline}
+      allowsLinkPreview={!inline}
+      source={{ uri: source.url }}
+      injectedJavaScriptBeforeContentLoaded={script}
+      onMessage={(e) => onMessage(job, e.nativeEvent.data)}
+      onFileDownload={(e) => {
+        // Trang tự bấm có thể mở thẳng file thay vì dùng nút tải.
+        if (source.kind === 'manual') onFile(job, { t: 'url', url: e.nativeEvent.downloadUrl, ua: agent.current });
+      }}
+      onError={(e) => nextSource(job, e.nativeEvent.description)}
+      setSupportMultipleWindows={false}
+      allowsBackForwardNavigationGestures={!inline}
+    />
+  );
+  // Cùng một chỗ cho cả ba bước: mở trang, hai nút của trang, đang tải. Màn hình không nhảy.
+  const chanPage = chan && (
+    <View style={styles.ghost} pointerEvents="none">
+      <WebView
+        ref={chanWeb}
+        key={chan.id}
+        source={{ uri: channelUrl(chan.user) }}
+        userAgent={AGENT}
+        injectedJavaScript={channelScript(chan.user)}
+        onMessage={(e) => onChan(chan.id, e.nativeEvent.data)}
+        onError={() => setChan((c) => c && c.id === chan.id ? { ...c, phase: 'error', error: 'Không mở được TikTok. Kiểm tra mạng rồi thử lại.' } : c)}
+        mediaPlaybackRequiresUserAction
+        setSupportMultipleWindows={false}
+      />
+    </View>
+  );
+  const count = chan?.info?.count ?? 0;
+  const slot =
+    chan?.phase === 'choose' ? (
+      <View style={styles.choices}>
+        <Button strong label="10 video mới nhất" onPress={() => choose('new')} />
+        <Button label="10 video nhiều view nhất" onPress={() => choose('top')} />
+        <Button label={`Tải hết ${count.toLocaleString('vi-VN')} video`} onPress={() => choose('all')} />
+        <Pressable accessibilityRole="button" onPress={() => setChan(null)} style={({ pressed }) => [styles.later, pressed && styles.pressed]}>
+          <Text style={styles.laterText}>Bỏ qua</Text>
+        </Pressable>
+      </View>
+    ) : chan?.phase === 'scan' || chan?.phase === 'load' ? (
+      <View style={styles.slot}>
+        <View style={styles.tap}>
+          <Text style={[styles.pill, styles.pillText]}>{chan.phase === 'load' ? 'Đang mở kênh…' : 'Đang quét kênh…'}</Text>
+        </View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Dừng" onPress={() => setChan(null)} style={({ pressed }) => [styles.skip, pressed && styles.pressed]}>
+          <Text style={styles.skipText}>✕</Text>
+        </Pressable>
+      </View>
+    ) : chan ? undefined
+    : job && inline ? (
+      <View style={styles.slot}>
+        <View style={styles.tap}>
+          {!gate && <Text style={[styles.pill, styles.pillText]}>Đang mở…</Text>}
+          <View style={[StyleSheet.absoluteFill, !gate && styles.hidden]} pointerEvents={gate ? 'auto' : 'none'}>{page}</View>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Bỏ qua video này"
+          onPress={() => closeJob(job.id)}
+          style={({ pressed }) => [styles.skip, pressed && styles.pressed]}
+        >
+          <Text style={styles.skipText}>✕</Text>
+        </Pressable>
+      </View>
+    ) : focus?.platform === 'youtube' && view.stage.id === focus.id ? (
+      <View style={styles.slot}>
+        <View style={styles.tap}>
+          <Text style={[styles.pill, styles.pillText]}>{focus.state === 'saving' ? 'Đang lưu vào Ảnh…' : 'Đang tải về iPhone…'}</Text>
+        </View>
+      </View>
+    ) : undefined;
 
   return (
     <View style={styles.screen}>
       <StatusBar style={pageOpen ? 'dark' : 'light'} />
-      {open && job && source && (
+      {chanPage}
+      {page && !inline && (
         <View style={StyleSheet.absoluteFill} pointerEvents={pageOpen ? 'auto' : 'none'}>
           <View style={styles.top}>
             <Text style={styles.notice}>
               {job.audioFor
                 ? 'Video này chỉ có hình. Bấm tải thêm file âm thanh (M4A hoặc MP3), app sẽ tự ghép vào.'
-                : job.platform.id === 'youtube'
-                  ? 'Trang này cần bạn tự xác minh. Link đã dán sẵn: bấm tải, rồi chọn bản MP4 cao nhất.'
+                : loader
+                  ? 'Trang tải vừa đổi giao diện. Link đã dán sẵn nếu trang cho phép: bạn bấm tải ngay tại đây.'
                   : 'Trang này cần bạn tự xác minh. Link đã dán sẵn: bấm tải, rồi chọn chất lượng video.'}
             </Text>
             <Pressable accessibilityRole="button" style={styles.close} onPress={() => nextSource(job, 'Bạn đã đóng trang tải.')}>
               <Text style={styles.closeText}>Đóng</Text>
             </Pressable>
           </View>
-          <WebView
-            ref={web}
-            key={`${job.id}-${job.index}`}
-            style={styles.page}
-            source={{ uri: source.url }}
-            injectedJavaScriptBeforeContentLoaded={script}
-            onMessage={(e) => onMessage(job, e.nativeEvent.data)}
-            onFileDownload={(e) => {
-              // Trang tự bấm có thể mở thẳng file thay vì dùng nút tải.
-              if (source.kind === 'manual') onFile(job, { t: 'url', url: e.nativeEvent.downloadUrl, ua: agent.current });
-            }}
-            onError={(e) => nextSource(job, e.nativeEvent.description)}
-            setSupportMultipleWindows={false}
-            allowsBackForwardNavigationGestures={false}
-          />
+          {page}
         </View>
       )}
       {!pageOpen && (
         <Screen
           {...view}
+          slot={slot}
           onPick={(i) => {
             if (pcJob?.info && pcStep === 'choose') return patchPc(pcJob.id, { height: pcJob.info.heights[i] });
             setOptions(undefined);
@@ -822,7 +1160,7 @@ export function TaiVideo({ onBack }: { onBack: () => void }) {
             onName: (n) => VideoQueue?.lanSetName(n),
           }}
           rowsTitle={busy ? 'Hàng chờ' : 'Gần đây'}
-          rows={rows}
+          rows={[...waitingRows, ...savedRows]}
         />
       )}
       <EdgeHold top={0} bottom={0} icon={<TvIcon />} onDone={onBack} />
@@ -833,6 +1171,25 @@ export function TaiVideo({ onBack }: { onBack: () => void }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#000' },
   page: { flex: 1 },
+  clear: { backgroundColor: 'transparent' },
+  hidden: { opacity: 0 },
+  ghost: { position: 'absolute', left: 0, top: 0, width: 2, height: 2, opacity: 0 },
+  choices: { width: 310, alignSelf: 'center', gap: 10, marginTop: 16 },
+  later: { height: 40, alignItems: 'center', justifyContent: 'center' },
+  laterText: { color: '#FFFFFFC8', fontSize: 15, fontWeight: '600' },
+  slot: { flexDirection: 'row', alignSelf: 'center', width: 310, height: 54, gap: 10, marginTop: 18 },
+  tap: { flex: 1 },
+  pill: {
+    height: 54, lineHeight: 52, borderRadius: 27, overflow: 'hidden', textAlign: 'center',
+    backgroundColor: '#FFFFFF2B', borderWidth: 1, borderColor: '#FFFFFF55',
+  },
+  pillText: { color: '#FFFFFF', fontSize: 18, fontWeight: '700' },
+  skip: {
+    width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: '#FFFFFF2B', borderWidth: 1, borderColor: '#FFFFFF55',
+  },
+  skipText: { color: '#FFFFFF', fontSize: 18, fontWeight: '700' },
+  pressed: { opacity: 0.6 },
   top: { flexDirection: 'row', alignItems: 'center', paddingTop: 58, paddingBottom: 8, paddingLeft: 20 },
   notice: { flex: 1, color: '#14171C', fontSize: 15, lineHeight: 21 },
   close: { minHeight: 44, paddingHorizontal: 18, justifyContent: 'center' },

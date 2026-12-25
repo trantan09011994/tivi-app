@@ -29,23 +29,28 @@ const read = (): LanState => {
   }
 };
 
+/** `on`: màn Tải Video đang hiện. Ẩn đi thì tắt, trừ khi đang chuyển file dở. */
 /** Bật phần gửi nhận file khi app đang mở, tắt khi app xuống nền (iOS không cho nhận ở nền). */
-export function useLan(): LanState {
+export function useLan(on: boolean): LanState {
   const [state, setState] = useState<LanState>(read);
+  const want = on || (!!state.transfer && !state.transfer.finished);
   useEffect(() => {
     const sub = VideoQueue?.addListener('onLan', (e) => setState(JSON.parse(e.json)));
+    return () => sub?.remove();
+  }, []);
+  useEffect(() => {
+    if (!want) return;
     if (AppState.currentState === 'active') VideoQueue?.lanStart();
     const app = AppState.addEventListener('change', (s) => {
       if (s === 'active') VideoQueue?.lanStart();
       if (s === 'background') VideoQueue?.lanStop();
     });
     return () => {
-      sub?.remove();
       app.remove();
       // Trong Xem Tivi: rời màn Tải Video thì tắt luôn phần gửi nhận file.
       VideoQueue?.lanStop();
     };
-  }, []);
+  }, [want]);
   return state;
 }
 

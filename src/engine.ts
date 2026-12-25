@@ -2,7 +2,7 @@ import { useVideoPlayer, VideoPlayer } from 'expo-video';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, AppState, Easing } from 'react-native';
 import type { WebView } from 'react-native-webview';
-import { chosen, getSources, isWeak, noteStall, Source } from './api';
+import { chosen, getSources, height, isWeak, noteStall, Source } from './api';
 import { prefs } from './prefs';
 import { byId, Channel, hasStream, is360, isReplay } from './channels';
 import { heal } from './fix';
@@ -26,6 +26,8 @@ export class AdClock {
   get = () => this.now;
 }
 const PAGE_WAIT = 15e3;
+// 4.9: bao lâu thì thử lên lại nguồn nét hơn (xem climb).
+const UP = [90e3, 240e3, 720e3];
 // Kênh TV360 vừa không mở được (đòi đăng nhập): 10 phút tới vào thẳng VTVgo, khỏi chờ lại. Đổi nguồn trong Cài đặt thì thử lại ngay.
 const no360: Record<string, number> = {};
 export const retry360 = () => Object.keys(no360).forEach((k) => delete no360[k]);
@@ -85,7 +87,7 @@ export function useEngine(first: string, idle = false) {
   const soundT = useRef<ReturnType<typeof setTimeout> | undefined>(undefined); // hẹn bật/tắt tiếng trang đài giữa lúc mờ chéo
   const lastTune = useRef(0);
   const wantSound = useRef(() => {}); // 4.7.5: khung đang im mà người xem bật tiếng ngay trong nút gốc YouTube
-  const r = useRef({ ch, front: 0, idx: 0, muted: false, web: 0, shown: false, pages: [] as Page[], key: 0, on: {} as Record<number, (ok: boolean) => void>, full: {} as Record<number, boolean>, phase: (idle ? 'off' : 'loading') as Phase, quiet: idle, cap: 0, move: Date.now(), last: -1, revived: 0, good: {} as Record<string, { i: number; at: number }>, bad: {} as Record<string, number>, host: '', halt: 0, kick: 0, gone: false, back: 0, auto: '', hints: 0, weak: false }).current;
+  const r = useRef({ ch, front: 0, idx: 0, muted: false, web: 0, shown: false, pages: [] as Page[], key: 0, on: {} as Record<number, (ok: boolean) => void>, full: {} as Record<number, boolean>, phase: (idle ? 'off' : 'loading') as Phase, quiet: idle, cap: 0, move: Date.now(), last: -1, revived: 0, good: {} as Record<string, { i: number; at: number }>, bad: {} as Record<string, number>, host: '', halt: 0, kick: 0, gone: false, back: 0, auto: '', hints: 0, weak: false, src: null as Source | null, upAt: 0, upN: 0 }).current;
   const phaseTo = (p: Phase) => setPhase((r.phase = p));
   const mute = () => r.muted || r.quiet;
 
@@ -284,7 +286,7 @@ export function useEngine(first: string, idle = false) {
     });
   }, []);
 
-  const tune = useCallback(async (next: Channel, opt: { pick?: number; skip?: number; fresh?: boolean; page?: boolean; healed?: boolean; stream?: boolean } = {}): Promise<void> => {
+  const tune = useCallback(async (next: Channel, opt: { pick?: number; skip?: number; fresh?: boolean; page?: boolean; healed?: boolean; stream?: boolean; hand?: boolean } = {}): Promise<void> => {
     const tk = ++token.current;
     r.weak = !prefs().view && isWeak();
     const asleep = r.phase === 'off';
@@ -310,7 +312,11 @@ export function useEngine(first: string, idle = false) {
     setSources(list);
     const n = list.length - 1; // nguồn cuối luôn là trang đài
     const good = r.good[next.id];
-    const from = opt.pick ?? (opt.skip != null ? opt.skip + 1 : good && Date.now() - good.at < 30 * 60e3 ? good.i : 0);
+    // 4.9: nhớ nguồn chạy tốt lần trước, nhưng nguồn đó kém nét hơn nguồn tốt nhất thì chỉ nhớ 2 phút (trước là 30 phút:
+    // luồng 1080p khựng một lần là kênh ở lại 720p rất lâu, kể cả khi đổi kênh rồi quay lại).
+    const top = Math.max(0, ...list.slice(0, n).map(height));
+    const low = (i: number) => !!list[i] && list[i].kind === 'hls' && height(list[i]) < top;
+    const from = opt.pick ?? (opt.skip != null ? opt.skip + 1 : good && Date.now() - good.at < (low(good.i) ? 2 : 30) * 60e3 ? good.i : 0);
     const order: number[] = [];
     // Kênh ưu tiên trang đài (THVL1 1080p, người xem chọn 16/12/2026): mở trang trước, trang lỗi thì về luồng thẳng.
     const pageFirst = (!!next.pageFirst || (is360(list[n].url) && Date.now() - (no360[next.id] ?? 0) > 600e3)) && n > 0 && opt.pick == null && opt.skip == null && !opt.page && !opt.stream;
@@ -318,7 +324,7 @@ export function useEngine(first: string, idle = false) {
     else {
       for (let k = 0; k < n; k++) order.push((from + k) % n);
       // Nguồn vừa đứng hình trong 10 phút qua thì để sau cùng, khỏi nhảy qua nhảy lại giữa hai nguồn hỏng.
-      const bad = (i: number) => +(opt.pick !== i && Date.now() - (r.bad[next.id + list[i].host] ?? 0) < 600e3);
+      const bad = (i: number) => +(opt.pick !== i && Date.now() - (r.bad[next.id + list[i].host] ?? 0) < (next.group !== 'DP' && height(list[i]) === top && list.slice(0, n).some((_, k) => low(k)) ? 120e3 : 600e3));
       order.sort((x, y) => bad(x) - bad(y));
       order.push(n);
     }
@@ -355,6 +361,9 @@ export function useEngine(first: string, idle = false) {
       if (slot < 0) continue;
       r.good[next.id] = { i, at: Date.now() };
       r.host = s.host;
+      if (changed || asleep) r.upN = 0;
+      r.src = s;
+      r.upAt = opt.hand ? Infinity : Date.now() + UP[Math.min(r.upN, UP.length - 1)]; // người xem tự chọn nguồn thì để yên
       r.idx = i;
       setIdx(i);
       show(slot, tk);
@@ -401,8 +410,45 @@ export function useEngine(first: string, idle = false) {
     const list = (await getSources(r.ch, true).catch(() => [] as Source[])).filter((s) => s.kind === 'hls');
     if (tk !== token.current || AppState.currentState === 'active' || !list.length) return;
     const i = r.revived++ % list.length;
+    r.src = list[i];
+    r.upAt = Date.now() + UP[0];
     await p.replaceAsync({ uri: chosen(list[i]).url, contentType: 'hls' }).catch(() => {});
     if (tk === token.current) p.play();
+  }, []);
+
+  // 4.9: đang xem mượt ở mức thấp hơn 1080p mà kênh có nguồn nét hơn: nạp ngầm nguồn đó ở trình phát ẩn, có hình rồi mới
+  // mờ chéo sang; không lên được thì giữ nguyên kênh đang xem, lần sau chờ lâu hơn (1,5 phút, 4 phút, rồi 12 phút).
+  // Chỉ khi app đang mở, không phải khung im, và người xem để mức hình Tự động.
+  const climb = useCallback(async () => {
+    const tk = token.current;
+    r.upN++;
+    r.upAt = Date.now() + UP[Math.min(r.upN, UP.length - 1)];
+    const ch = r.ch;
+    const list = await getSources(ch, true).catch((): Source[] => []);
+    const now = r.weak || !r.src ? 0 : height(r.src);
+    let i = -1;
+    list.forEach((s, k) => s.kind === 'hls' && height(s) > (i < 0 ? now : height(list[i])) && (i = k));
+    const free = () => tk === token.current && r.phase === 'ok' && !r.web && !r.quiet && AppState.currentState === 'active' && !fading.current;
+    if (i < 0 || !free()) return;
+    const slot = await probe(chosen(list[i]).url, tk, 8000);
+    if (slot < 0 || !free()) {
+      // Nhả trình phát ẩn, khỏi tải hai luồng cùng lúc.
+      if (tk === token.current && !r.web) {
+        const p = players.current[1 - r.front];
+        p.pause();
+        p.replaceAsync(null).catch(() => {});
+      }
+      return;
+    }
+    setSources(list);
+    setHealth({ [i]: true });
+    r.good[ch.id] = { i, at: Date.now() };
+    r.host = list[i].host;
+    r.src = list[i];
+    r.weak = false;
+    r.idx = i;
+    setIdx(i);
+    show(slot, tk);
   }, []);
 
   // Canh đứng hình.
@@ -445,6 +491,7 @@ export function useEngine(first: string, idle = false) {
       if (now !== r.last) {
         r.last = now;
         r.move = Date.now();
+        if (Date.now() > r.upAt && !r.quiet && (prefs().view || 1080) >= 1080 && !isWeak() && r.ch.group !== 'DP' && !isReplay(r.ch) && r.src && (r.weak || height(r.src) < 1080)) void climb();
         return;
       }
       // Đã hạ mức vì mạng yếu, hết 10 phút: lên lại 1080p ngay trên nguồn đang xem.

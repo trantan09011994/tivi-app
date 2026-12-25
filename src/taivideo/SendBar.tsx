@@ -13,7 +13,7 @@ export type SendBarProps = {
   onName: (name: string) => void;
 };
 
-export const BAR_HEIGHT = 72;
+export const BAR_HEIGHT = 58;
 
 function Logo({ busy }: { busy: boolean }) {
   const spin = useRef(new Animated.Value(0)).current;
@@ -28,7 +28,7 @@ function Logo({ busy }: { busy: boolean }) {
     <Animated.View style={[styles.logo, { transform: [{ scale }] }]}>
       <LinearGradient colors={['#2FE6D0', '#3A7BFF']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
       <View style={styles.logoMark}>
-        <Svg width={24} height={24} viewBox="0 0 24 24">
+        <Svg width={20} height={20} viewBox="0 0 24 24">
           <Path d="M4 8h14l-4-4M20 16H6l4 4" stroke="#FFFFFF" strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
         </Svg>
       </View>
@@ -171,7 +171,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     paddingLeft: 12,
     paddingRight: 10,
-    borderRadius: 22,
+    borderRadius: 29,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
@@ -179,11 +179,11 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: '#FFFFFF33',
   },
-  logo: { width: 44, height: 44, borderRadius: 15, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  logo: { width: 36, height: 36, borderRadius: 12, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   logoMark: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   body: { flex: 1, justifyContent: 'center', gap: 3 },
-  title: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
-  text: { color: '#FFFFFFA8', fontSize: 12.5 },
+  title: { color: '#FFFFFF', fontSize: 14.5, fontWeight: '700' },
+  text: { color: '#FFFFFF99', fontSize: 12 },
   good: { color: '#7CF2B4' },
   bad: { color: '#FF9B8F' },
   track: { height: 4, borderRadius: 2, backgroundColor: '#FFFFFF26', overflow: 'hidden', marginVertical: 2 },

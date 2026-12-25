@@ -35,8 +35,7 @@ function autoSweep() {
     } catch {}
   }, 1500);
 }
-import { filmLink } from './src/tiendo/api';
-import { isSendUrl, sharedOf } from './src/taivideo/inbox';
+import { isSendUrl, pushSend, pushShared, sendDir, sharedOf } from './src/taivideo/inbox';
 import { followDevice, pin, turn } from './src/turn';
 import { Icon, Press, Text } from './src/ui';
 import { G, useGlass } from './src/glass';
@@ -173,12 +172,12 @@ function Root() {
     }, 4000);
   }, []);
   // 4.4: giữ biểu tượng Xem Tivi trên màn hình chính hiện menu các app gộp bên trong; chọn là mở thẳng app đó
-  // (cả khi Xem Tivi đang tắt hẳn). 4.6.4: Tải Video đã tách thành app riêng nên bỏ khỏi đây; link cũ
-  // xemtivi://taivideo?url=... (Phím tắt trong bảng Chia sẻ) chuyển sang app đó.
+  // (cả khi Xem Tivi đang tắt hẳn). 4.9: Tải Video 1.9 về lại trong Xem Tivi. Link
+  // xemtivi://taivideo?url=... (mục Tải Video trong bảng Chia sẻ, hoặc Phím tắt) mở Tải Video với link điền sẵn và tải luôn.
   const appsNow = useRef(apps);
   appsNow.current = apps;
   // 4.4.9: mỗi lần chọn từ menu đều đếm thêm 1, để ngăn ứng dụng chuyển đúng app kể cả khi `apps` không đổi
-  // (vd. đang ở Claude, đi sang Trình duyệt bên trong, rồi chọn lại Claude từ menu).
+  // (vd. đang ở Tải Video, về ngăn mở Trình duyệt, rồi chọn lại Tải Video từ menu).
   const [appsN, setAppsN] = useState(0);
   const openApp = useCallback((id: string) => {
     setAppsN((n) => n + 1);
@@ -188,19 +187,20 @@ function Root() {
   useEffect(() => {
     void QuickActions.setItems([
       // 4.4.8: chỉ còn các mục anh dùng nhiều nhất
-      // 4.7.6: Claude đứng trước Trình duyệt
-      { id: 'tiendo', title: 'Claude', subtitle: 'Xem trước, duyệt phim', icon: 'symbol:sparkle' },
       { id: 'web', title: 'Trình duyệt', subtitle: 'Không quảng cáo', icon: 'symbol:safari' },
+      { id: 'taivideo', title: 'Tải Video', subtitle: 'Dán link là tải', icon: 'symbol:arrow.down.circle' },
     ]).catch(() => {});
-    // "Claude" mở thẳng cuộc chat gần nhất (như app Claude)
-    const go = (a?: QuickActions.Action | null) => a?.id && a.id !== 'taivideo' && openApp(a.id);
+    // lối tắt 'tiendo' của bản cũ có thể còn trong menu tới khi app mở lần đầu
+    const go = (a?: QuickActions.Action | null) => a?.id && a.id !== 'tiendo' && openApp(a.id);
     go(QuickActions.initial);
     const qa = QuickActions.addListener(go);
+    sendDir();
     const url = (u?: string | null) => {
-      if (filmLink(u)) return void openApp('tiendo');
-      const t = isSendUrl(u) ? '' : sharedOf(u);
+      if (isSendUrl(u)) return void (pushSend(), openApp('taivideo'));
+      const t = sharedOf(u);
       if (t === null) return;
-      void Linking.openURL(t ? `taivideo://share?text=${encodeURIComponent(t)}` : 'taivideo://').catch(() => Alert.alert('Tải Video', 'Tải Video giờ là app riêng. Máy này chưa cài app đó.'));
+      pushShared(t);
+      openApp('taivideo');
     };
     void Linking.getInitialURL().then(url).catch(() => {});
     const ls = Linking.addEventListener('url', ({ url: u }) => url(u));

@@ -9,7 +9,7 @@ import { BidaBai } from '../bida/BidaBai';
 import { Browser } from '../browser/Browser';
 import { LichViet } from '../lich/LichViet';
 import { News } from '../news/News';
-import { TienDo } from '../tiendo/TienDo';
+import { TaiVideo } from '../taivideo/TaiVideo';
 import { Press, Text } from '../ui';
 import { C, EdgeBack, TiviBack } from './kit';
 
@@ -62,26 +62,17 @@ export const APPS: AppDef[] = [
     Screen: LichViet,
   },
   {
-    id: 'tiendo',
-    name: 'Claude',
-    sub: 'Xem trước, duyệt phim',
-    colors: ['#d97757', '#8a3f22'],
-    // hình sao nhiều tia, tia dài ngắn so le
+    id: 'taivideo',
+    name: 'Tải Video',
+    sub: 'Dán link là tải',
+    colors: ['#e8382c', '#8f140c'],
     icon: () => (
       <Svg width={40} height={40} viewBox="0 0 40 40">
-        <Path
-          d={Array.from({ length: 12 }, (_, i) => {
-            const a = (i / 12) * Math.PI * 2 + 0.2;
-            const r = i % 2 ? 11 : 14.5;
-            return `M${(20 + Math.cos(a) * 3).toFixed(1)} ${(20 + Math.sin(a) * 3).toFixed(1)}L${(20 + Math.cos(a) * r).toFixed(1)} ${(20 + Math.sin(a) * r).toFixed(1)}`;
-          }).join('')}
-          stroke="#fff"
-          strokeWidth={3.4}
-          strokeLinecap="round"
-        />
+        <Path d="M20 8v17M12.5 18.5L20 26l7.5-7.5" stroke="#fff" strokeWidth={3.6} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        <Path d="M10 31h20" stroke="#fff" strokeWidth={3.6} strokeLinecap="round" />
       </Svg>
     ),
-    Screen: TienDo,
+    Screen: TaiVideo,
   },
   {
     id: 'web',
@@ -105,8 +96,8 @@ export const APPS: AppDef[] = [
 // 4.5: "thoát ra vào lại y nguyên": Trình duyệt và Bida 3D (nạp lại tốn nhất) được GIỮ SỐNG khi về Tivi hay đổi app:
 // không gỡ, chỉ đẩy ra ngoài màn + báo `useAppActive()` = false để chúng tạm dừng (video trang, vòng vẽ của Bida).
 // Các app nhẹ còn lại vẫn mở mới mỗi lần như trước. Chỉ giữ tối đa 2 app này để không tốn RAM.
-// 4.7.6: giữ sống cả Claude (Tiến độ phim + trang chat claude.ai), mở lại là hiện liền, không nạp lại trang chat.
-const KEEP = ['web', 'tiendo']; // 4.7.1: bỏ Bida 3D khỏi ngăn (người dùng 2026-12-23), mã ở E:\5 Github\app\bida-3d vẫn giữ
+// 4.9: Claude + Tiến độ phim tách thành app riêng. Tải Video giữ sống để hàng chờ tìm file (tải cả kênh) chạy tiếp khi về Tivi.
+const KEEP = ['web', 'taivideo']; // 4.7.1: bỏ Bida 3D khỏi ngăn (người dùng 2026-12-23), mã ở E:\5 Github\app\bida-3d vẫn giữ
 
 export function Apps({ onBack, start, shown = true, startN = 0 }: { onBack: () => void; start?: string; shown?: boolean; startN?: number }) {
   const insets = useSafeAreaInsets();
@@ -177,11 +168,15 @@ export function Apps({ onBack, start, shown = true, startN = 0 }: { onBack: () =
       {APPS.filter((a) => alive.includes(a.id)).map((a) => {
         const on = shown && a.id === app;
         return (
-          <Animated.View key={a.id} pointerEvents={on ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, { zIndex: on ? 60 : 1, backgroundColor: C.bg }, on ? slide : off]}>
-            <Active.Provider value={on}>
-              <a.Screen onBack={back} />
-            </Active.Provider>
-          </Animated.View>
+          // 4.9: phần trượt luôn gắn với `v`, ẩn/hiện do khung ngoài. Trước đây đổi qua lại hai kiểu dịch chuyển trên cùng một
+          // khung: chuyển thẳng giữa hai app giữ sống (menu ở biểu tượng) có thể kẹt ngoài màn, chỉ thấy Tivi.
+          <View key={a.id} pointerEvents={on ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, { zIndex: on ? 60 : 1 }, !on && off]}>
+            <Animated.View style={[{ flex: 1, backgroundColor: C.bg }, slide]}>
+              <Active.Provider value={on}>
+                <a.Screen onBack={back} />
+              </Active.Provider>
+            </Animated.View>
+          </View>
         );
       })}
       {cur && !KEEP.includes(cur.id) && shown && (

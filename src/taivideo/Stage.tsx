@@ -1,31 +1,37 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { Text } from './T';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 
 import type { Platform } from './platforms';
+import { useAppActive } from '../apps/active';
+import { Text } from './T';
 
-export type Phase = 'idle' | 'prepare' | 'choose' | 'download' | 'done' | 'failed';
+/** wait: thanh tiến độ đứng yên, chờ người dùng bấm. */
+export type Phase = 'idle' | 'wait' | 'prepare' | 'choose' | 'download' | 'done' | 'failed';
 export type StageProps = {
   /** Đổi id nghĩa là đang xem video khác: thanh tiến trình bắt đầu lại. */
   id: string;
   p: number;
   text: string;
+  /** Dòng phụ: tốc độ, thời gian còn lại. */
+  sub?: string;
   phase: Phase;
   platform?: Platform;
   title?: string;
   thumb?: string;
   quality?: string;
+  /** Nhãn nhỏ cạnh tên trang, chỉ ghi điều đã đo được từ file. */
+  tags?: string[];
 };
 
-const BAR = 290;
-const TRACK = 14;
+const BAR = 310;
+const TRACK = 12;
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const BASE = {
-  colors: ['#E8473C', '#D6261B', '#7A0F0A'] as [string, string, string],
-  glow: ['#FFB37A', '#FF5A4E'] as [string, string],
-  accent: '#FF5A4E',
+  colors: ['#2B3242', '#171B24', '#0A0C11'] as [string, string, string],
+  glow: ['#2FE6D0', '#4C7DFF'] as [string, string],
+  accent: '#2FE6D0',
 };
 
 function useStill() {
@@ -33,7 +39,8 @@ function useStill() {
   useEffect(() => {
     AccessibilityInfo.isReduceMotionEnabled().then(setStill).catch(() => {});
   }, []);
-  return still;
+  const on = useAppActive(); // về Tivi thì sóng nền đứng, khỏi tốn pin
+  return still || !on;
 }
 
 /** Giá trị chạy lặp 0 → 1, dùng cho mọi chuyển động nền. */
@@ -71,32 +78,19 @@ export function Backdrop({ platform }: { platform?: Platform }) {
     );
   }, [fade, look]);
 
-  const blob = (color: string, size: number, left: number, top: number) => (
-    <View
-      style={{
-        position: 'absolute',
-        left,
-        top,
-        width: size,
-        height: size,
-      }}
-    >
-      {/* nhiều vòng mờ chồng nhau thành một quầng sáng mềm */}
-      {Array.from({ length: 14 }, (_, i) => (
-        <View
-          key={i}
-          style={{
-            position: 'absolute',
-            left: (size * i) / 30,
-            top: (size * i) / 30,
-            width: size * (1 - i / 15),
-            height: size * (1 - i / 15),
-            borderRadius: size,
-            backgroundColor: color,
-            opacity: 0.032,
-          }}
-        />
-      ))}
+  /** Quầng sáng mềm, chuyển màu liền mạch không có vân. */
+  const blob = (name: string, color: string, size: number, left: number, top: number) => (
+    <View style={{ position: 'absolute', left, top, width: size, height: size }}>
+      <Svg width={size} height={size}>
+        <Defs>
+          <RadialGradient id={name} cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor={color} stopOpacity={0.36} />
+            <Stop offset="0.5" stopColor={color} stopOpacity={0.15} />
+            <Stop offset="1" stopColor={color} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Circle cx={size / 2} cy={size / 2} r={size / 2} fill={`url(#${name})`} />
+      </Svg>
     </View>
   );
 
@@ -105,17 +99,13 @@ export function Backdrop({ platform }: { platform?: Platform }) {
       style={[StyleSheet.absoluteFill, { overflow: 'hidden', backgroundColor: '#000' }]}
       pointerEvents="none"
     >
-      {/* 4.4 (trong Xem Tivi): nền đen OLED, màu nền tảng chỉ còn là quầng sáng mờ phía trên như kính iOS 26. */}
-      <View style={[StyleSheet.absoluteFill, { opacity: 0.42 }]}>
-        <LinearGradient colors={under.colors} end={{ x: 0.9, y: 1 }} style={StyleSheet.absoluteFill} />
-        <Animated.View style={[StyleSheet.absoluteFill, { opacity: fade }]}>
-          <LinearGradient colors={look.colors} end={{ x: 0.9, y: 1 }} style={StyleSheet.absoluteFill} />
-        </Animated.View>
-      </View>
-      <LinearGradient colors={['#00000000', '#000000B0', '#000000']} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />
-      {blob(look.glow[0], 420, -170, -90)}
-      {blob(look.glow[1], 480, width - 270, height * 0.32)}
-      {blob(look.glow[0], 360, -120, height - 260)}
+      <LinearGradient colors={under.colors} end={{ x: 0.9, y: 1 }} style={StyleSheet.absoluteFill} />
+      <Animated.View style={[StyleSheet.absoluteFill, { opacity: fade }]}>
+        <LinearGradient colors={look.colors} end={{ x: 0.9, y: 1 }} style={StyleSheet.absoluteFill} />
+      </Animated.View>
+      {blob('glowA', look.glow[0], 420, -170, -90)}
+      {blob('glowB', look.glow[1], 480, width - 270, height * 0.32)}
+      {blob('glowC', look.glow[0], 360, -120, height - 260)}
       {/* giữ chữ trắng luôn đọc rõ trên ảnh sáng */}
       <LinearGradient colors={['#00000022', '#00000030', '#00000088']} style={StyleSheet.absoluteFill} />
     </View>
@@ -185,25 +175,25 @@ function wavePath(w: number, h: number, high: number) {
 }
 
 /** Thẻ video đứng yên, nước dâng theo tiến độ. */
-export function Stage({ id, p, text, phase, platform, title, thumb, quality }: StageProps) {
+export function Stage({ id, p, text, sub: more, phase, platform, title, thumb, quality, tags = [] }: StageProps) {
   const { height } = useWindowDimensions();
   const still = useStill();
   const look = platform ?? BASE;
   const big = height >= 740;
-  const W = big ? 178 : 138;
-  const H = big ? 236 : 178;
+  const W = big ? 126 : 108;
+  const H = big ? 168 : 142;
 
   const [shown, setShown] = useState(0);
   const [broken, setBroken] = useState<string>(); // ảnh bìa không tải được
   const fill = useRef(new Animated.Value(0)).current;
   const done = useRef(new Animated.Value(0)).current;
   const shock = useRef(new Animated.Value(0)).current;
-  const badge = useRef(new Animated.Value(0)).current;
   const photo = useRef(new Animated.Value(0)).current;
   const at = useRef({ id, p: 0 });
 
-  const busy = !still && phase !== 'done' && phase !== 'failed' && phase !== 'idle';
+  const busy = !still && phase !== 'done' && phase !== 'failed' && phase !== 'idle' && phase !== 'wait';
   const shine = useLoop(1500, busy);
+  const drop = useLoop(1300, busy);
   const waveA = useLoop(2600, !still);
   const waveB = useLoop(3900, !still);
 
@@ -240,11 +230,6 @@ export function Stage({ id, p, text, phase, platform, title, thumb, quality }: S
     }).start();
   }, [done, shock, phase, id]);
 
-  useEffect(() => {
-    badge.setValue(0);
-    if (quality) Animated.spring(badge, { toValue: 1, friction: 5, tension: 120, useNativeDriver: true }).start();
-  }, [badge, quality]);
-
   const picture = thumb && broken !== thumb ? thumb : undefined;
   const level = fill.interpolate({ inputRange: [0, 1], outputRange: [H + 4, -22] });
   const wave = (v: Animated.Value, color: string, high: number, back: boolean) => (
@@ -267,7 +252,7 @@ export function Stage({ id, p, text, phase, platform, title, thumb, quality }: S
 
   return (
     <View style={styles.stage}>
-      <View style={{ width: BAR, height: H + (big ? 74 : 40), alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: BAR, height: H + (big ? 44 : 28), alignItems: 'center', justifyContent: 'center' }}>
         {phase === 'done' && !still && (
           <Animated.View
             style={[
@@ -318,7 +303,12 @@ export function Stage({ id, p, text, phase, platform, title, thumb, quality }: S
                 style={[
                   styles.arrow,
                   {
-                    opacity: done.interpolate({ inputRange: [0, 0.4], outputRange: [1, 0], extrapolate: 'clamp' }),
+                    opacity: Animated.multiply(
+                      done.interpolate({ inputRange: [0, 0.4], outputRange: [1, 0], extrapolate: 'clamp' }),
+                      busy ? drop.interpolate({ inputRange: [0, 0.2, 0.7, 1], outputRange: [0, 1, 1, 0] }) : 1,
+                    ),
+                    // Mũi tên rơi xuống liên tục khi đang tải, đứng yên khi rảnh.
+                    transform: [{ translateY: drop.interpolate({ inputRange: [0, 1], outputRange: busy ? [-26, 26] : [0, 0] }) }, { scale: 0.72 }],
                   },
                 ]}
               >
@@ -333,14 +323,12 @@ export function Stage({ id, p, text, phase, platform, title, thumb, quality }: S
           </View>
         </Animated.View>
 
-        {quality && (
-          <Animated.View style={[styles.badge, { right: (BAR - W) / 2 - 12, top: big ? 26 : 10, transform: [{ scale: badge }] }]}>
-            <Text style={styles.badgeText}>{quality}</Text>
-          </Animated.View>
-        )}
         {phase === 'done' && !still && <Confetti key={id} />}
       </View>
 
+      {/* Chưa có link thì không chừa chỗ cho nhãn và tên video. */}
+      {platform || (phase !== 'idle' && phase !== 'failed') ? (
+        <>
       <View style={styles.tags}>
         {platform && (
           <View style={styles.chip}>
@@ -348,17 +336,38 @@ export function Stage({ id, p, text, phase, platform, title, thumb, quality }: S
             <Text style={styles.chipText}>{platform.name}</Text>
           </View>
         )}
+        {platform && quality && (
+          <View style={[styles.chip, styles.gold]}>
+            <Text style={[styles.chipText, styles.goldText]}>{quality}</Text>
+          </View>
+        )}
+        {tags.map((t) => (
+          <View key={t} style={styles.chip}>
+            <Text style={styles.chipText}>{t}</Text>
+          </View>
+        ))}
       </View>
       <Text style={styles.title} numberOfLines={1}>
         {title ?? ' '}
       </Text>
+        </>
+      ) : (
+        <View style={styles.gap} />
+      )}
 
       {phase !== 'failed' && phase !== 'choose' && phase !== 'idle' && (
         <>
-          <Text style={styles.percent}>
-            {shown}
-            <Text style={styles.sign}>%</Text>
-          </Text>
+          <View style={styles.line}>
+            <Text style={styles.percent}>
+              {shown}
+              <Text style={styles.sign}>%</Text>
+            </Text>
+            <View style={styles.side}>
+              <Text style={styles.now} numberOfLines={1}>{text}</Text>
+              {/* luôn giữ chỗ để màn hình không nhảy khi tốc độ hiện ra */}
+              <Text style={styles.more} numberOfLines={1}>{more || ' '}</Text>
+            </View>
+          </View>
           <View
             accessibilityRole="progressbar"
             accessibilityLabel={text}
@@ -401,7 +410,9 @@ export function Stage({ id, p, text, phase, platform, title, thumb, quality }: S
           </View>
         </>
       )}
-      <Text style={[styles.text, phase === 'failed' && styles.error]}>{text}</Text>
+      {(phase === 'failed' || phase === 'choose' || phase === 'idle') && (
+        <Text style={[styles.text, phase === 'failed' && styles.error]}>{text}</Text>
+      )}
     </View>
   );
 }
@@ -409,16 +420,16 @@ export function Stage({ id, p, text, phase, platform, title, thumb, quality }: S
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   stage: { alignItems: 'center', paddingHorizontal: 24 },
-  ring: { position: 'absolute', borderRadius: 34, borderWidth: 2, borderColor: '#FFFFFF' },
+  ring: { position: 'absolute', borderRadius: 24, borderWidth: 2, borderColor: '#FFFFFF' },
   card: {
-    borderRadius: 28,
+    borderRadius: 22,
     shadowOpacity: 0.75,
     shadowRadius: 34,
     shadowOffset: { width: 0, height: 14 },
   },
   clip: {
     flex: 1,
-    borderRadius: 28,
+    borderRadius: 22,
     overflow: 'hidden',
     borderWidth: 1.5,
     borderColor: '#FFFFFF66',
@@ -444,25 +455,26 @@ const styles = StyleSheet.create({
     borderRightColor: 'transparent',
     borderTopColor: '#FFFFFF',
   },
-  cross: { position: 'absolute', color: '#FFFFFF', fontSize: 92, fontWeight: '800' },
+  cross: { position: 'absolute', color: '#FFFFFF', fontSize: 64, fontWeight: '800' },
   check: {
     position: 'absolute',
-    width: 104,
-    height: 104,
-    borderRadius: 52,
+    width: 74,
+    height: 74,
+    borderRadius: 37,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
   },
   tick: {
-    width: 27,
-    height: 50,
-    marginTop: -11,
-    borderRightWidth: 10,
-    borderBottomWidth: 10,
+    width: 19,
+    height: 35,
+    marginTop: -8,
+    borderRightWidth: 7,
+    borderBottomWidth: 7,
     borderColor: '#18A957',
     transform: [{ rotate: '45deg' }],
   },
+  gap: { height: 14 },
   tags: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 30 },
   chip: {
     flexDirection: 'row',
@@ -475,11 +487,12 @@ const styles = StyleSheet.create({
   },
   dot: { width: 9, height: 9, borderRadius: 5, borderWidth: 1, borderColor: '#FFFFFFAA' },
   chipText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
-  badge: { position: 'absolute', backgroundColor: '#FFD166', borderRadius: 15, height: 30, paddingHorizontal: 12, justifyContent: 'center' },
-  badgeText: { color: '#3A1505', fontSize: 15, fontWeight: '800' },
   title: { color: '#FFFFFFE0', fontSize: 15, lineHeight: 20, minHeight: 20, marginTop: 8, maxWidth: BAR },
-  percent: { color: '#FFFFFF', fontSize: 64, lineHeight: 72, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  sign: { fontSize: 30, fontWeight: '700' },
+  line: { width: BAR, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: 6, marginBottom: 8 },
+  side: { flex: 1, alignItems: 'flex-end', paddingBottom: 3, marginLeft: 12 },
+  now: { color: '#FFFFFF', fontSize: 15, lineHeight: 20, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  percent: { color: '#FFFFFF', fontSize: 46, lineHeight: 52, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  sign: { fontSize: 22, fontWeight: '700' },
   track: { width: BAR, height: TRACK, borderRadius: TRACK / 2, backgroundColor: '#FFFFFF2E', overflow: 'hidden' },
   bar: { width: BAR, height: TRACK, borderRadius: TRACK / 2, overflow: 'hidden' },
   shine: { width: 90, height: TRACK },
@@ -491,5 +504,8 @@ const styles = StyleSheet.create({
     marginTop: 10,
     fontVariant: ['tabular-nums'],
   },
+  more: { color: '#FFFFFFC8', fontSize: 13, lineHeight: 18, fontVariant: ['tabular-nums'] },
+  gold: { backgroundColor: '#FFD166' },
+  goldText: { color: '#3A1505' },
   error: { fontSize: 17, lineHeight: 25, fontWeight: '600' },
 });

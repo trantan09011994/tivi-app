@@ -57,27 +57,17 @@ jobs:
           test -s "$APP/main.jsbundle"
           # Widget lịch phải nằm trong app.
           test -f "$APP/PlugIns/LichViet.appex/LichViet"
-          # 4.8.3: widget Tiến độ phim đọc số app lưu trong nhóm chia sẻ (App Group). Bản build không ký thì không mang
-          # quyền nào, AltStore ký lại theo quyền có sẵn trong file. Nên ký tạm (ad-hoc) kèm quyền nhóm để AltStore thấy
-          # và đăng ký nhóm (AltStore đổi tên nhóm theo mã đội, ghi vào ALTAppGroups).
-          cat > grp.plist <<'PL'
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0"><dict>
-            <key>com.apple.security.application-groups</key><array><string>group.com.trantan.xemtivi</string></array>
-          </dict></plist>
-          PL
-          sed -i '' 's/^          //' grp.plist
-          plutil -lint grp.plist
-          find "$APP/Frameworks" -maxdepth 1 \( -name '*.framework' -o -name '*.dylib' \) -exec codesign -f -s - {} \; 2>/dev/null || true
-          codesign -f -s - --entitlements grp.plist "$APP/PlugIns/LichViet.appex"
-          codesign -f -s - --entitlements grp.plist "$APP"
-          codesign -d --entitlements - "$APP" 2>/dev/null | grep -q group.com.trantan.xemtivi
-          codesign -d --entitlements - "$APP/PlugIns/LichViet.appex" 2>/dev/null | grep -q group.com.trantan.xemtivi
+          # Mục "Tải Video" trong bảng Chia sẻ (4.9).
+          test -f "$APP/PlugIns/TaiVideoShare.appex/TaiVideoShare"
+          plutil -p "$APP/PlugIns/TaiVideoShare.appex/Info.plist" | grep -E 'CFBundleIdentifier|CFBundleShortVersionString|CFBundleVersion|PrincipalClass'
+          # 4.9: Tiến độ phim đã tách ra app riêng, không còn cần nhóm chia sẻ (App Group) nên thôi ký tạm.
           mkdir Payload
           cp -R "$APP" Payload/
           zip -qry XemTivi.ipa Payload
-          ls -lh XemTivi.ipa
+          # Bản dự phòng khi Apple ID miễn phí hết chỗ App ID: bỏ mục Chia sẻ, còn lại y hệt.
+          rm -rf Payload/XemTivi.app/PlugIns/TaiVideoShare.appex
+          zip -qry XemTivi-khong-chia-se.ipa Payload
+          ls -lh *.ipa
       - uses: actions/upload-artifact@v7
         with:
           name: XemTivi-ipa
@@ -90,7 +80,7 @@ jobs:
           STATUS: ${{ job.status }}
         run: |
           mkdir out
-          cp XemTivi.ipa out/ 2>/dev/null || true
+          cp XemTivi*.ipa out/ 2>/dev/null || true
           tail -3000 build.log > out/build.log 2>/dev/null || true
           echo "$STATUS $GITHUB_SHA" > out/status.txt
           cd out

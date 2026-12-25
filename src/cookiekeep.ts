@@ -6,8 +6,7 @@ import { AppState, Platform } from 'react-native';
 // (không ghi hạn) mỗi khi iOS tắt hẳn app, nên phiên gia hạn của vtvgo.vn và danh sách tài khoản Google mất theo.
 // Cách sửa: lúc app vào nền, chép cookie của đúng 2 trang này vào Keychain của iPhone; lúc mở app, cookie nào bị mất
 // thì đặt lại vào kho WebView (cookie phiên được giữ 30 ngày). Chỉ nằm trên máy, không gửi đi đâu, không chạm mật khẩu/OTP.
-// 4.7.1: thêm claude.ai cho thẻ Chat của Tiến độ phim (anh dặn: đăng nhập rồi không tự thoát)
-const SITES = ['https://vtvgo.vn', 'https://accounts.google.com', 'https://claude.ai'];
+const SITES = ['https://vtvgo.vn', 'https://accounts.google.com'];
 const KEY = (u: string) => `ck.${u.replace(/^https:\/\//, '').replace(/[^a-z0-9]/gi, '_')}`;
 const PART = 1800;
 // Nạp mô-đun cookie lúc cần, bọc try: nếu bản dựng thiếu mô-đun gốc thì chỉ bỏ qua tính năng, không làm app thoát.

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from './T';
 
@@ -6,8 +7,8 @@ import { Button, Chooser, QueueList, type Row } from './QueueList';
 import { SendBar, type SendBarProps } from './SendBar';
 import { Backdrop, Stage, type StageProps } from './Stage';
 
-/** 1.2.0 hiện là v1.2, 1.2.1 giữ nguyên. */
-const VERSION = 'v1.7';
+/** Bản Tải Video riêng mà mã này lấy từ đó (tai-video f07c559). */
+const VERSION = 'v1.9';
 
 export type ScreenProps = {
   stage: StageProps;
@@ -15,13 +16,15 @@ export type ScreenProps = {
   onPick: (index: number) => void;
   buttons: { label: string; run: () => void }[];
   hint?: string;
+  /** Nút nằm trong trang tải, đặt đúng chỗ nút của app. */
+  slot?: ReactNode;
   rowsTitle: string;
   rows: Row[];
   bar: SendBarProps;
 };
 
 /** Toàn bộ phần nhìn thấy của app, không chứa logic tải. */
-export function Screen({ stage, options, onPick, buttons, hint, rowsTitle, rows, bar }: ScreenProps) {
+export function Screen({ stage, options, onPick, buttons, hint, slot, rowsTitle, rows, bar }: ScreenProps) {
   const { height } = useWindowDimensions();
   return (
     <View style={StyleSheet.absoluteFill}>
@@ -31,6 +34,7 @@ export function Screen({ stage, options, onPick, buttons, hint, rowsTitle, rows,
         <View style={{ height: height >= 740 ? 6 : 0 }} />
         <Stage {...stage} />
         {options && <Chooser options={options} onPick={onPick} />}
+        {slot}
         {buttons.length > 0 && (
           <View style={styles.buttons}>
             {buttons.map((b, i) => (

@@ -2,7 +2,7 @@
   "expo": {
     "name": "XemTivi",
     "slug": "xem-tivi",
-    "version": "4.8.4",
+    "version": "4.9.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -13,8 +13,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.trantan.xemtivi",
-      "entitlements": { "com.apple.security.application-groups": ["group.com.trantan.xemtivi"] },
-      "buildNumber": "77",
+      "buildNumber": "78",
       "infoPlist": {
         "CFBundleDisplayName": "Xem Tivi",
         "ITSAppUsesNonExemptEncryption": false,
@@ -23,9 +22,9 @@
           "NSAllowsArbitraryLoads": true,
           "NSAllowsLocalNetworking": true
         },
-        "NSPhotoLibraryUsageDescription": "Chọn ảnh, video để gửi trong trang chat Claude và các trang web.",
-        "NSCameraUsageDescription": "Chụp ảnh để gửi trong trang chat Claude.",
-        "NSMicrophoneUsageDescription": "Quay video có tiếng để gửi trong trang chat Claude.",
+        "NSPhotoLibraryUsageDescription": "Chọn ảnh, video để gửi sang máy tính và trong các trang web.",
+        "NSCameraUsageDescription": "Chụp ảnh để gửi trong các trang web.",
+        "NSMicrophoneUsageDescription": "Quay video có tiếng để gửi trong các trang web.",
         "NSLocalNetworkUsageDescription": "Xem Tivi (Tải Video) tìm app Tải Video PC trong cùng Wi-Fi để gửi và nhận file.",
         "UIFileSharingEnabled": true,
         "LSSupportsOpeningDocumentsInPlace": true

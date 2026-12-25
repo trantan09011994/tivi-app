@@ -21,6 +21,11 @@ export type QueueItem = {
   photos?: string[];
   written: number;
   total: number;
+  /** Phần tiếng tải riêng (YouTube). */
+  audioWritten?: number;
+  audioTotal?: number;
+  /** Đo từ file đã tải: có tiếng hay không. */
+  sound?: boolean;
   createdAt: number;
   doneAt?: number;
 };
@@ -62,7 +67,7 @@ export function statusOf(i: QueueItem): string {
   if (i.photos && i.state === 'loading') return `${i.written} / ${i.total} ảnh`;
   switch (i.state) {
     case 'loading':
-      if (i.audioUrl && i.total > 0 && i.written >= i.total) return 'Đang tải âm thanh';
+      if (i.audioUrl) return i.audioWritten ? `Đang tải tiếng  ${mb(i.audioWritten)}${i.audioTotal ? ` / ${mb(i.audioTotal)}` : ''} MB` : 'Đang tải tiếng';
       return i.written === 0 ? 'Đang chờ tải' : `${mb(i.written)}${i.total > 0 ? ` / ${mb(i.total)}` : ''} MB`;
     case 'saving':
       return i.audioUrl ? 'Đang ghép tiếng và lưu' : 'Đang lưu vào Ảnh';

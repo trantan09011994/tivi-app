@@ -159,6 +159,5 @@ struct LichViet: Widget {
 struct LichBundle: WidgetBundle {
   var body: some Widget {
     LichViet()
-    TiendoWidget()
   }
 }

@@ -372,7 +372,7 @@ export function Sheet({ open, close, e, cur, wide, bottom }: SheetProps) {
           const h = e.health[i];
           const pick = () => {
             close();
-            if (!on) e.tune(e.ch, { pick: i, page: s.kind === 'web' });
+            if (!on) e.tune(e.ch, { pick: i, page: s.kind === 'web', hand: true });
           };
           return (
             <Press key={i} onPress={pick} style={[st.src, on && (glass ? G.sel : { backgroundColor: '#1c1d1f' })]}>
