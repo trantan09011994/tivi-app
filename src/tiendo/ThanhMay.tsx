@@ -4,6 +4,7 @@
 // - Chạm ô CPU hiện RAM, chạm ô VGA hiện VRAM: bong bóng nổi trên ô (không đổi chiều cao thẻ), 3 giây tự tắt hoặc chạm lại.
 // - Mức dùng Claude 5 giờ / 7 ngày: số thật do phiên Claude ghi (tác vụ nhac-phim-dung → ghi_dung.py), kèm giờ lấy số;
 //   quá giờ đặt lại mà chưa có số mới thì ghi "số cũ". Không dùng mã đăng nhập.
+// 4.9.2: PC chỉ ghi "đang dựng" khi card/CPU bận thật (Blender mở sẵn không tính), giữ 30 giây giữa hai khung.
 // Nhịp cập nhật giữ như cũ (PC 3 giây khi app mở, app lấy 2 giây).
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, View } from 'react-native';
@@ -15,29 +16,37 @@ import type { Status } from './api';
 const GR = '#41d67c', AM = '#f0b84a', RD = '#ff5b4f', GY = '#8e8e93';
 type Pc = Status['pc'] & { may?: { tt: 'lam' | 'ranh' | 'nong'; tu?: number; phim?: string[] }; dung?: { at: number; w: { k: string; pt: number; reset: number }[] } };
 
-function Vong({ mau, chay, hien }: { mau: string; chay: boolean; hien: boolean }) {
-  const r = useRef(new Animated.Value(0)).current;
+// 4.9.2 anh: "xoay chóng mặt quá, làm kiểu chậm như đang hiệu ứng sạc". Vòng không xoay nữa: cung đầy dần từ 0 tới mức đang chạy
+// trong 2,4 giây, sáng lên, rồi mờ đi và đầy lại (như pin đang sạc). Rảnh thì đứng yên, hiện mức thật và dấu dừng.
+const AC = Animated.createAnimatedComponent(Circle);
+const R = 11, CV = 2 * Math.PI * R;
+function Vong({ mau, chay, hien, pt }: { mau: string; chay: boolean; hien: boolean; pt: number }) {
+  const v = useRef(new Animated.Value(1)).current;
   useEffect(() => {
-    if (!chay || !hien) { r.stopAnimation(); return; }
-    r.setValue(0);
-    const a = Animated.loop(Animated.timing(r, { toValue: 1, duration: 1100, easing: Easing.linear, useNativeDriver: true }));
+    if (!chay || !hien) { v.stopAnimation(); v.setValue(1); return; }
+    v.setValue(0);
+    const a = Animated.loop(Animated.sequence([
+      Animated.timing(v, { toValue: 1, duration: 2400, easing: Easing.inOut(Easing.cubic), useNativeDriver: false }),
+      Animated.delay(700),
+      Animated.timing(v, { toValue: 1.25, duration: 500, easing: Easing.out(Easing.quad), useNativeDriver: false }),
+    ]));
     a.start();
     return () => a.stop();
-  }, [chay, hien, r]);
-  const rot = r.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
+  }, [chay, hien, v]);
+  const muc = Math.max(0.08, Math.min(1, pt / 100));
+  const off = v.interpolate({ inputRange: [0, 1, 1.25], outputRange: [CV, CV * (1 - muc), CV * (1 - muc)] });
+  const op = v.interpolate({ inputRange: [0, 0.15, 1, 1.25], outputRange: [0.35, 0.75, 1, 0.2] });
   return (
     <View style={{ width: 28, height: 28 }}>
-      <Svg width={28} height={28} style={{ position: 'absolute' }}>
-        <Circle cx={14} cy={14} r={11} stroke="#2c2c30" strokeWidth={3.5} fill="none" />
-        {!chay && <><Rect x={9.6} y={9} width={3} height={10} rx={1} fill={mau} /><Rect x={15.4} y={9} width={3} height={10} rx={1} fill={mau} /></>}
+      <Svg width={28} height={28} style={{ transform: [{ rotate: '-90deg' }] }}>
+        <Circle cx={14} cy={14} r={R} stroke="#2c2c30" strokeWidth={3.5} fill="none" />
+        <AC cx={14} cy={14} r={R} stroke={mau} strokeWidth={3.5} fill="none" strokeLinecap="round" strokeDasharray={`${CV} ${CV}`}
+          strokeDashoffset={chay ? off : CV * (1 - muc)} strokeOpacity={chay ? op : 0.55} />
       </Svg>
-      {chay && (
-        <Animated.View style={{ position: 'absolute', width: 28, height: 28, transform: [{ rotate: rot }] }}>
-          <Svg width={28} height={28}>
-            <Circle cx={14} cy={14} r={11} stroke={mau} strokeWidth={3.5} fill="none" strokeLinecap="round" strokeDasharray="22 70" />
-            <Circle cx={14} cy={14} r={11} stroke={mau} strokeOpacity={0.35} strokeWidth={3.5} fill="none" strokeDasharray="12 70" strokeDashoffset={-22} />
-          </Svg>
-        </Animated.View>
+      {!chay && (
+        <Svg width={28} height={28} style={{ position: 'absolute' }}>
+          <Rect x={10.2} y={10} width={2.6} height={8} rx={1} fill={mau} /><Rect x={15.2} y={10} width={2.6} height={8} rx={1} fill={mau} />
+        </Svg>
       )}
     </View>
   );
@@ -68,15 +77,17 @@ export function ThanhMay({ pc, tuoi, mat, hien, duoi }: { pc: Pc; tuoi: number; 
   const tt = mat ? 'mat' : may?.tt ?? ((pc.blender ?? 0) > 0 || (pc.gpu?.use ?? 0) >= 15 || (pc.cpu ?? 0) >= 35 ? 'lam' : 'ranh');
   const chay = tt === 'lam' || tt === 'nong';
   const cham_ = tt === 'mat' ? RD : tt === 'nong' ? AM : tt === 'lam' ? GR : GY;
-  const cau = tt === 'mat' ? 'Mất kết nối PC' : tt === 'nong' ? 'VGA nóng, đang giảm tải' : tt === 'lam' ? 'Máy đang dựng phim' : may?.tu ? `Máy đang rảnh ${truoc(now - may.tu)}` : 'Máy đang rảnh';
+  const cau = tt === 'mat' ? 'Mất kết nối PC' : tt === 'nong' ? 'VGA nóng, đang giảm tải' : tt === 'lam' ? ((pc.blender ?? 0) > 0 ? 'Máy đang dựng phim' : 'Máy đang chạy việc') : may?.tu ? `Máy đang rảnh ${truoc(now - may.tu)}` : 'Máy đang rảnh';
   const phu = tt === 'mat' ? `Số của ${truoc(tuoi)} trước, kéo xuống để nối lại`
-    : `${tt === 'nong' ? 'Chờ card nguội rồi chạy tiếp' : may?.phim?.length ? may.phim.join(', ') : tt === 'lam' ? `${pc.blender ?? 0} Blender đang chạy` : 'Không có phim nào chạy'} · cập nhật ${truoc(tuoi)} trước`;
+    : `${tt === 'nong' ? 'Chờ card nguội rồi chạy tiếp' : may?.phim?.length ? may.phim.join(', ') : tt === 'lam' ? `${pc.blender ?? 0} Blender đang chạy` : 'Không có phim nào đang render'} · cập nhật ${truoc(tuoi)} trước`;
   const g = pc.gpu;
   const mo = tt === 'mat';
+  // 4.9.2 anh: "cpu chạy mạnh thì màu khác từ xanh vàng đỏ, mấy kia luôn": cả 3 ô đổi màu theo mức chạy (xanh nhẹ, vàng khá cao, đỏ cao).
+  const lvCpu = pc.cpu ?? 0, lvVga = g?.use ?? 0;
   const o = [
-    { k: 'cpu' as const, ten: 'CPU', so: pc.cpu != null && !mo ? `${pc.cpu}%` : '–', mau: chay && pc.cpu != null ? (tt === 'nong' ? GY : muc(pc.cpu, 60, 85)) : GY, phu: '', bong: pc.ram ? `RAM ${pc.ram[0]} / ${pc.ram[1]}G` : 'RAM –' },
-    { k: 'vga' as const, ten: 'VGA', so: g && !mo ? `${g.use}%` : '–', mau: chay && g ? (tt === 'nong' ? AM : muc(g.use, 70, 90)) : GY, phu: g && !mo ? `${g.temp}°C` : '', bong: g ? `VRAM ${(g.mem / 1024).toFixed(1)} / ${Math.round(g.memTotal / 1024)}G` : 'VRAM –' },
-    { k: null, ten: 'Blender', so: mo ? '–' : `${pc.blender ?? 0}`, mau: chay ? (tt === 'nong' ? AM : GR) : GY, phu: mo ? '' : tt === 'nong' ? 'chờ' : (pc.blender ?? 0) > 0 ? 'render' : 'dừng', bong: '' },
+    { k: 'cpu' as const, ten: 'CPU', so: pc.cpu != null && !mo ? `${pc.cpu}%` : '–', pt: lvCpu, mau: mo || pc.cpu == null ? GY : muc(lvCpu, 50, 80), phu: pc.ram && !mo ? `RAM ${pc.ram[0]}G` : ' ', bong: pc.ram ? `RAM ${pc.ram[0]} / ${pc.ram[1]}G` : 'RAM –' },
+    { k: 'vga' as const, ten: 'VGA', so: g && !mo ? `${g.use}%` : '–', pt: lvVga, mau: mo || !g ? GY : tt === 'nong' ? RD : muc(lvVga, 50, 80), phu: g && !mo ? `${g.temp}°C` : ' ', bong: g ? `VRAM ${(g.mem / 1024).toFixed(1)} / ${Math.round(g.memTotal / 1024)}G` : 'VRAM –' },
+    { k: null, ten: 'Blender', so: mo ? '–' : `${pc.blender ?? 0}`, pt: chay ? Math.max(lvVga, lvCpu) : 0, mau: mo || !chay ? GY : tt === 'nong' ? RD : muc(Math.max(lvVga, lvCpu), 50, 80), phu: mo ? ' ' : tt === 'nong' ? 'chờ nguội' : chay ? 'đang dựng' : 'nghỉ', bong: '' },
   ];
   const d = pc.dung;
   return (
@@ -91,12 +102,12 @@ export function ThanhMay({ pc, tuoi, mat, hien, duoi }: { pc: Pc; tuoi: number; 
       <View style={{ flexDirection: 'row', gap: 6, zIndex: 2 }}>
         {o.map((x) => (
           <Pressable key={x.ten} disabled={!x.k} onPress={() => x.k && cham(x.k)} style={{ flex: 1, opacity: mo ? 0.45 : 1 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 12, paddingVertical: 6, paddingHorizontal: 9, minHeight: 56 }}>
-              <Vong mau={x.mau} chay={chay && !mo} hien={hien} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 12, paddingVertical: 6, paddingHorizontal: 9, height: 60 }}>
+              <Vong mau={x.mau} chay={chay && !mo} hien={hien} pt={x.pt} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <FixText numberOfLines={1} style={{ fontSize: 11.5, color: GY }}>{x.ten}</FixText>
                 <FixText numberOfLines={1} style={{ fontSize: 16.5, fontWeight: '800', color: x.mau === GY ? C.text : x.mau, fontVariant: ['tabular-nums'] }}>{x.so}</FixText>
-                {!!x.phu && <FixText numberOfLines={1} style={{ fontSize: 10.5, color: GY }}>{x.phu}</FixText>}
+                <FixText numberOfLines={1} style={{ fontSize: 10.5, color: GY }}>{x.phu}</FixText>
               </View>
             </View>
             {bong === x.k && !!x.k && (

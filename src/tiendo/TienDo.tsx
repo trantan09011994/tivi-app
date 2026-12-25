@@ -29,7 +29,7 @@ import { DanhSachLoi, DoanHang, useLoi } from './DoanPhim';
 import { rungKhiCoViec } from './rung';
 import { BatPcNut } from './BatPc';
 import { ThanhMay } from './ThanhMay';
-import { BaO, MenuPhim, nhom, type Nhom, OPhim, tenNgan } from './OPhim';
+import { MenuPhim, nhom, type Nhom, OPhim, tenNgan } from './OPhim';
 import { keepMac } from './wolkey';
 import { coTrong, datTai, taiLuu } from './luuanh';
 
@@ -358,7 +358,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
                 mat={conn?.pc ? Date.now() - lastOk.current > 15_000 : !online}
                 duoi={st.pc.diskFreeGB != null ? <OCung free={st.pc.diskFreeGB} total={st.pc.diskTotalGB} cmd={cmd} /> : null} />
             </View>
-            {nhoms.length > 0 && <BaO ds={nhoms} cur={f?.id} pick={(id) => (setXemId(null), setFilmId(id))} cat={(ids) => ids.forEach(cat)} ten={nameFilm} />}
+            {/* 4.9.2 anh: "bỏ 3 ô phim dưới mỗi lần coi 1 phim đang làm thôi": đổi phim ở tên phim trên cùng (▾) */}
             {f && xemCat && (
               <View style={{ flexDirection: 'row', gap: 10 }}>
                 {films.length > 0 && (
