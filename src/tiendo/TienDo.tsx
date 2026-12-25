@@ -12,7 +12,7 @@ import { C, TiviBack } from '../apps/kit';
 import { G } from '../glass';
 import { Press, tap, thud, Text as FixText } from '../ui';
 import { AM, basePx, getPc, Scale, scaled, Text, useScale } from './fs';
-import { CACHE, FONT, vidKind, vidKey, getPrefs, setPrefs, usePrefs, type Conn, DEF_REPO, type Film, type Gate, getRepo, getToken, loadStatus, onFilmLink, takeFilm, type Msg, type Pic, picSource, screenSource, send, setRepo, setToken, type Status, type Video, videoSource } from './api';
+import { CACHE, FONT, vidKind, vidKey, getPrefs, setPrefs, usePrefs, type Conn, DEF_REPO, type Film, type Gate, getRepo, getToken, loadStatus, onFilmLink, takeChat, takeFilm, type Msg, type Pic, picSource, screenSource, send, setRepo, setToken, type Status, type Video, videoSource } from './api';
 import * as Network from 'expo-network';
 
 import { KbView } from './kb';
@@ -298,7 +298,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   const xemCat = !!f && isCat(f);
   // 4.5.7: mở từ thông báo thì sang đúng phim đó
   useEffect(() => {
-    const go = () => { const x = takeFilm(); if (x) (setXemId(x), setFilmId(x), setSec('buoc')); };
+    const go = () => { const x = takeFilm(); if (x) (setXemId(x), setFilmId(x), setSec('buoc')); if (takeChat()) (setChatOn(true), setChat(true)); };
     go();
     return onFilmLink(go);
   }, []);
@@ -356,7 +356,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
               {/* Bản sau 4.8.4 anh: thanh máy kiểu mẫu v4 cách A (ThanhMay.tsx). Bỏ 2 hàng 6 số cũ. */}
               <ThanhMay pc={st.pc} hien={hien} tuoi={conn?.pc ? (Date.now() - lastOk.current) / 1000 : Date.now() / 1000 - st.at}
                 mat={conn?.pc ? Date.now() - lastOk.current > 15_000 : !online}
-                duoi={st.pc.diskFreeGB != null ? <OCung free={st.pc.diskFreeGB} total={st.pc.diskTotalGB} cmd={cmd} /> : null} />
+                duoi={st.pc.diskFreeGB != null ? <OCung free={st.pc.diskFreeGB} total={st.pc.diskTotalGB} tat={st.pc.tat} cmd={cmd} /> : null} />
             </View>
             {/* 4.9.2 anh: "bỏ 3 ô phim dưới mỗi lần coi 1 phim đang làm thôi": đổi phim ở tên phim trên cùng (▾) */}
             {f && xemCat && (
@@ -552,35 +552,62 @@ function muc(v: number, vang: number, doo: number) {
 }
 
 // 4.8.2 anh: ổ cứng gọn thành 1 hàng 3 ô như GPU/Nhiệt/VRAM: "Ổ đĩa 91%" | vạch | Nhắc dọn.
-function OCung({ free, total, cmd }: { free: number; total?: number; cmd: (c: Record<string, unknown>, done: string) => Promise<void> }) {
+// 4.9.3 anh: "2 nút 2 bên cân đối", nút phải "Tắt máy khi xong", bấm đổi màu, bấm lại là hủy.
+// PC tắt khi render xong, CPU nghỉ, rồi đủ 10 phút không có việc (10 phút đó là đếm ngược hiện trên nút).
+function OCung({ free, total, tat, cmd }: { free: number; total?: number; tat?: Status['pc']['tat']; cmd: (c: Record<string, unknown>, done: string) => Promise<void> }) {
   const [gui, setGui] = useState(false);
+  const [moi, setMoi] = useState<{ bat: boolean; at: number } | null>(null); // bấm rồi, chờ PC báo lại
   const used = total ? Math.max(0, Math.min(1, 1 - free / total)) : 0;
   const pct = Math.round(used * 100);
   const mucO = pct >= 90 || free < 40 ? 'do' : pct >= 80 || free < 80 ? 'vang' : 'ok';
   const mau = mucO === 'do' ? C.red : mucO === 'vang' ? AM : C.accent;
+  const bat = moi && Date.now() - moi.at < 15000 ? moi.bat : !!tat?.bat;
+  const con = bat && tat?.bat && tat.con != null ? tat.con : null;
+  const demNguoc = con != null;
+  const mauTat = demNguoc ? C.red : AM;
+  const nut = (on: boolean, col: string) => [ct2.nut, on && { backgroundColor: col, borderColor: col }];
+  const bamTat = () => {
+    tap();
+    const b = !bat;
+    setMoi({ bat: b, at: Date.now() });
+    cmd({ type: 'tat_khi_xong', bat: b }, b ? 'PC sẽ tắt khi render xong 10 phút.' : 'Đã hủy tắt máy.').catch(() => setMoi(null));
+  };
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 5 }}>
-        <FixText numberOfLines={1} style={{ fontSize: 13.5, color: C.grey }}>Ổ đĩa</FixText>
-        <FixText numberOfLines={1} style={{ fontSize: 14.5, fontWeight: '700', color: mau, fontVariant: ['tabular-nums'] }}>{`${pct}%`}</FixText>
-      </View>
-      <View style={{ flex: 1, alignItems: 'center' }}>
-        <View style={{ width: '80%', height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}>
-          <View style={{ width: `${pct}%`, height: '100%', backgroundColor: mau }} />
+    <View style={{ gap: 5 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Press label={mucO === 'ok' ? 'Nhắc dọn ổ' : 'Ổ sắp đầy, nhắc dọn ổ'} onPress={() => (tap(), setGui(true), cmd({ type: 'don' }, 'Đã nhắc phiên làm phim dọn ổ.').catch(() => setGui(false)))}
+          style={[ct2.nut, { borderColor: mucO === 'ok' ? C.line : mau }]}>
+          <FixText numberOfLines={1} style={{ fontSize: 14, fontWeight: '700', color: mucO === 'ok' ? C.text : mau }}>{gui ? '✓ Đã nhắc' : 'Nhắc dọn'}</FixText>
+        </Press>
+        <View style={{ flex: 1.15, alignItems: 'center', gap: 4 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 5 }}>
+            <FixText numberOfLines={1} style={{ fontSize: 13.5, color: C.grey }}>Ổ đĩa</FixText>
+            <FixText numberOfLines={1} style={{ fontSize: 14.5, fontWeight: '700', color: mau, fontVariant: ['tabular-nums'] }}>{`${pct}%`}</FixText>
+          </View>
+          <View style={{ width: '90%', height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}>
+            <View style={{ width: `${pct}%`, height: '100%', backgroundColor: mau }} />
+          </View>
         </View>
+        <Press label={bat ? 'Hủy tắt máy khi xong' : 'Tắt máy khi render xong'} onPress={bamTat} style={nut(bat, mauTat)}>
+          <FixText numberOfLines={1} style={{ fontSize: 14, fontWeight: '700', color: bat ? '#000' : C.text, fontVariant: ['tabular-nums'] }}>
+            {demNguoc ? `Tắt sau ${Math.floor(con! / 60)}:${two(con! % 60)}` : 'Tắt khi xong'}
+          </FixText>
+        </Press>
       </View>
-      <View style={{ flex: 1, alignItems: 'center' }}>
-        {mucO !== 'ok' ? (
-          <Press label={mucO === 'do' ? 'Ổ sắp đầy, nhắc dọn ổ' : 'Ổ đầy dần, nhắc dọn ổ'} onPress={() => (tap(), setGui(true), cmd({ type: 'don' }, 'Đã nhắc phiên làm phim dọn ổ.').catch(() => setGui(false)))} style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
-            <FixText numberOfLines={1} style={{ fontSize: 14.5, fontWeight: '700', color: mau }}>{gui ? '✓ Đã nhắc' : 'Nhắc dọn ›'}</FixText>
-          </Press>
-        ) : (
-          <FixText numberOfLines={1} style={{ fontSize: 13.5, color: C.grey }}>{`trống ${Math.round(free)}G`}</FixText>
-        )}
-      </View>
+      {bat && (
+        <FixText numberOfLines={1} style={{ fontSize: 12.5, color: mauTat, textAlign: 'right' }}>
+          {demNguoc ? 'Hết việc, máy tắt khi hết giờ · bấm nút để hủy' : tat?.bat && tat.ly ? `Chờ xong: ${tat.ly}` : 'Tắt khi render xong và máy nghỉ đủ 10 phút'}
+        </FixText>
+      )}
+      {!bat && !!tat?.da_tat && Date.now() / 1000 - tat.da_tat < 3600 && (
+        <FixText numberOfLines={1} style={{ fontSize: 12.5, color: C.grey, textAlign: 'right' }}>PC đã tắt · phải về mở máy, chưa bật từ xa được</FixText>
+      )}
     </View>
   );
 }
+const ct2 = StyleSheet.create({
+  nut: { flex: 1, height: 36, borderRadius: 18, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6, backgroundColor: 'rgba(255,255,255,0.05)' },
+});
 
 /** Nút tròn trên đầu (về Tivi, Cài đặt): cùng cỡ 38, icon 22 (4.8.1 anh: nhỏ lại xíu). */
 function NutTron({ label, onPress, d, dots }: { label: string; onPress: () => void; d: string; dots?: [number, number][] }) {

@@ -70,7 +70,7 @@ export type Status = {
   v: number;
   at: number;
   local?: boolean;
-  pc: { gpu?: { name: string; use: number; mem: number; memTotal: number; temp: number }; blender?: number; ffmpeg?: number; diskFreeGB?: number; diskTotalGB?: number; cpu?: number; ram?: [number, number]; url?: string | null; key?: string; zip?: string | null; wol?: { mac: string } };
+  pc: { gpu?: { name: string; use: number; mem: number; memTotal: number; temp: number }; blender?: number; ffmpeg?: number; diskFreeGB?: number; diskTotalGB?: number; cpu?: number; ram?: [number, number]; url?: string | null; key?: string; zip?: string | null; wol?: { mac: string }; tat?: { bat: boolean; con?: number | null; ly?: string; da_tat?: number } };
   screen?: string;
   screenAt: number;
   live: boolean;
@@ -91,14 +91,18 @@ const REPO = 'tiendo:repo';
 // bấm vào thông báo: xemtivi://tiendo?film=<mã phim> mở đúng phim đó
 let wantFilm = '';
 const wantSubs = new Set<() => void>();
+// 4.9.3 anh (Phím tắt): xemtivi://claude mở thẳng trang chat Claude
+let wantChat = false;
 export function filmLink(u?: string | null) {
-  const m = u?.match(/^xemtivi:\/\/tiendo\/?(?:\?film=([a-z0-9_-]{1,40}))?$/i);
+  const m = u?.match(/^xemtivi:\/\/(tiendo|claude)\/?(?:\?film=([a-z0-9_-]{1,40}))?$/i);
   if (!m) return false;
-  wantFilm = m[1] ?? '';
+  wantFilm = m[2] ?? '';
+  wantChat = m[1].toLowerCase() === 'claude';
   wantSubs.forEach((f) => f());
   return true;
 }
 export const takeFilm = () => { const f = wantFilm; wantFilm = ''; return f; };
+export const takeChat = () => { const c = wantChat; wantChat = false; return c; };
 export const onFilmLink = (f: () => void) => (wantSubs.add(f), () => void wantSubs.delete(f));
 
 export const DEF_REPO = 'trantan09011994/phim-tiendo';

@@ -188,9 +188,10 @@ function Root() {
   useEffect(() => {
     void QuickActions.setItems([
       // 4.4.8: chỉ còn các mục anh dùng nhiều nhất. 4.9: Tải Video, rồi Trình duyệt (người dùng 25/12/2026). 4.9.1: Claude về lại, đứng sau.
+      // 4.9.3 anh: "Cauld nằm dưới trước": mục đầu nằm sát biểu tượng nhất (menu hiện phía trên icon thì là mục dưới cùng).
+      { id: 'tiendo', title: 'Claude', subtitle: 'Xem trước, duyệt phim', icon: 'symbol:sparkle' },
       { id: 'taivideo', title: 'Tải Video', subtitle: 'Dán link là tải', icon: 'symbol:arrow.down.circle' },
       { id: 'web', title: 'Trình duyệt', subtitle: 'Không quảng cáo', icon: 'symbol:safari' },
-      { id: 'tiendo', title: 'Claude', subtitle: 'Xem trước, duyệt phim', icon: 'symbol:sparkle' },
     ]).catch(() => {});
     // "Claude" mở thẳng cuộc chat gần nhất (như app Claude)
     const go = (a?: QuickActions.Action | null) => a?.id && openApp(a.id);
@@ -199,10 +200,12 @@ function Root() {
     sendDir();
     const url = (u?: string | null) => {
       if (filmLink(u)) return void openApp('tiendo');
+      // 4.9.3 (Phím tắt "Mở URL"): xemtivi://web mở Trình duyệt
+      if (u && /^xemtivi:\/\/web\/?$/i.test(u)) return void openApp('web');
       if (isSendUrl(u)) return void (pushSend(), openApp('taivideo'));
       const t = sharedOf(u);
       if (t === null) return;
-      pushShared(t);
+      if (t) pushShared(t); // 4.9.3: xemtivi://taivideo trống (Phím tắt) chỉ mở Tải Video
       openApp('taivideo');
     };
     void Linking.getInitialURL().then(url).catch(() => {});
