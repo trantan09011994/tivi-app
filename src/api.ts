@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Channel, CHANNELS, hasEpg, hasStream, is360, oneLevel, tv360Url } from './channels';
 import { beside, prefs, ready } from './prefs';
-import { goiNow, type Goi, loadPair, setGoi, vtvgoToken } from './vtvgo';
+import { callFresh, goiNow, type Goi, loadPair, setGoi, vtvgoToken } from './vtvgo';
 
 const API = 'https://api.vtvdigital.org';
 export type Source = { kind: 'hls' | 'web'; url: string; q: string; host: string; v?: Variant[] };
@@ -121,10 +121,9 @@ const links = (modes: Mode[], vip: boolean) =>
     .flatMap((s: any) => (s.sources ?? []).map((x: any) => x.url as string));
 const hasPlan1080 = (modes: Mode[]) => modes.some((m) => m.isVip && (m.profiles ?? []).some((p: any) => p.height >= 1080));
 // 4.9.2: phiên đăng nhập gắn với mã máy của trang vtvgo.vn trong app, nên có phiên thì gửi đúng mã máy đó (như trang vẫn làm).
-// Không được cấp luồng của gói thì thử lại một lần bằng mã riêng của app (cách cũ), cách nào được thì dùng tiếp.
+// Không được cấp luồng của gói thì lúc kiểm tra gói (chạy sau, kênh đã phát) thử thêm mã riêng của app (cách cũ), được thì dùng tiếp.
 let ownId = false;
-let idAt = 0;
-async function modesOf(id: string, token: string): Promise<Mode[]> {
+async function modesOf(id: string, token: string, both = false): Promise<Mode[]> {
   const own = await deviceId();
   const site = token ? (await loadPair().catch(() => null))?.d || own : own;
   const ask = async (t: string, d: string) =>
@@ -140,12 +139,14 @@ async function modesOf(id: string, token: string): Promise<Mode[]> {
     if (!/HTTP 40[13]/.test(String(e))) throw e;
     return ask('', own);
   });
-  if (site === own || !hasPlan1080(m) || links(m, true).length || Date.now() - idAt < 30 * 60e3) return m;
-  idAt = Date.now();
+  if (!both || site === own || !hasPlan1080(m) || links(m, true).length) return m;
   const o = ownId ? site : own;
   const m2: Mode[] = await ask(token, o).catch(() => []);
   if (!links(m2, true).length) return m;
+  // cách kia được: các kênh xin lại link theo cách đó
   ownId = o === own;
+  cache.clear();
+  setTimeout(callFresh, 300);
   return m2;
 }
 async function vtvgo0(id: string): Promise<string[]> {
@@ -181,13 +182,14 @@ async function plan0(): Promise<Goi> {
   if (!token) return { k: 'tu-choi' };
   const g = await (async (): Promise<Goi> => {
     try {
-      const vip = links(await modesOf('2', token), true);
+      const vip = links(await modesOf('2', token, true), true);
       if (vip.length) {
         const m = await Promise.all(vip.slice(0, 2).map((u) => master(u).then((x) => x.v[0].h, (e) => (/drm/.test(String(e)) ? -1 : 0))));
         return { k: m.some((h) => h >= 1080) ? 'co' : m.every((h) => !h) ? 'loi' : 'khoa' };
       }
       const j = JSON.parse((await req(`${API}/payment/v21.0/payment-purchase/purchased-plans?platform=webPC`, { headers: { authorization: `Bearer ${token}` } })).text);
       const r = j.result ?? j.data ?? {};
+      if (!Array.isArray(r.active) && !Array.isArray(r.expired)) return { k: 'loi' }; // trả lời lạ thì không kết luận
       const a = r.active?.[0] ?? r.expired?.[0];
       return { k: 'khong', ten: a?.planName || '', han: a?.expiredAt ? han(a.expiredAt) : '', con: !!r.active?.length };
     } catch (e) {

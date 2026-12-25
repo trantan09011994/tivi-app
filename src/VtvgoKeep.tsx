@@ -31,20 +31,27 @@ export function VtvgoKeep({ onAcct }: { onAcct: () => void }) {
   const [tell, setTell] = useState(false);
   const tried = useRef(0);
   const heard = useRef(false);
+  const fails = useRef(0);
   useEffect(() => {
     if (!vg.token || vg.exp < Date.now() + 60e3) return;
     const t = setTimeout(() => void checkPlan(), 6000);
     return () => clearTimeout(t);
   }, [vg.token, vg.exp]);
   useEffect(() => {
-    if (goi.k !== 'tu-choi' || !vg.token) return setTell(goi.k === 'khong' || goi.k === 'khoa');
-    if (Date.now() - tried.current > 30 * 60e3) {
+    if (!['tu-choi', 'khong', 'khoa'].includes(goi.k) || !vg.token) return setTell(false);
+    if (goi.k === 'tu-choi' && Date.now() - tried.current > 30 * 60e3) {
       tried.current = Date.now();
       void keepCookies().then(loadPair).then((p) => (setPair(p), setOn(true)));
     }
-    const t = setTimeout(() => goiNow().k === 'tu-choi' && setTell(true), 40e3);
-    return () => clearTimeout(t);
-  }, [goi, vg.token]);
+    // 40 giây sau hỏi lại lần nữa, máy chủ vẫn trả lời y như vậy mới báo: lỗi tạm hay mất mạng (kết quả 'loi') thì im.
+    const k = goi.k;
+    let live = true;
+    const t = setTimeout(() => {
+      const again = vtvgoNow() ? checkPlan() : Promise.resolve(goiNow());
+      void again.then((g) => live && g.k === k && setTell(true));
+    }, 40e3);
+    return () => ((live = false), clearTimeout(t));
+  }, [goi.k, vg.token]);
   useEffect(() => {
     if (!tell || page || AppState.currentState !== 'active') return;
     // mỗi lý do báo nhiều nhất một lần một ngày
@@ -81,8 +88,10 @@ export function VtvgoKeep({ onAcct }: { onAcct: () => void }) {
     heard.current = false;
     const t = setTimeout(() => {
       setOn(false);
-      // trang đã chạy (có mạng) suốt 60 giây mà phiên hết hạn vẫn không gia hạn được: phải đăng nhập lại
-      if (heard.current && !vtvgoNow()) setGoi({ k: 'tu-choi' });
+      // trang đã chạy (có mạng) mà phiên hết hạn vẫn không gia hạn được 2 lượt liền (cách nhau 10 phút): phải đăng nhập lại.
+      // Một lượt thì chưa kết luận, có thể máy chủ VTVgo lỗi tạm. App không xóa phiên trong mọi trường hợp này.
+      if (vtvgoNow()) fails.current = 0;
+      else if (heard.current && ++fails.current >= 2) setGoi({ k: 'tu-choi' });
     }, 60e3);
     return () => clearTimeout(t);
   }, [on]);

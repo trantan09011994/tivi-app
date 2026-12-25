@@ -69,6 +69,7 @@ export const vtvgoNow = () => !!now.token && now.exp > Date.now();
 // 4.6.6: có phiên mới (vừa đăng nhập, hoặc phiên 24 giờ vừa được gia hạn ngầm): báo cho khung đang phát xin lại luồng.
 const fresh = new Set<() => void>();
 export const onFresh = (f: () => void) => (fresh.add(f), () => void fresh.delete(f));
+export const callFresh = () => fresh.forEach((f) => f());
 export function saveVtvgo(token: string) {
   token = token.trim();
   if (!token || token === now.token) return false;
