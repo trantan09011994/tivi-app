@@ -2,6 +2,7 @@ import Security
 import ExpoModulesCore
 import UIKit
 import UserNotifications
+import WidgetKit
 
 public final class VideoQueueModule: Module {
   private var grace: UIBackgroundTaskIdentifier = .invalid
@@ -27,6 +28,15 @@ public final class VideoQueueModule: Module {
     OnDestroy {
       DownloadQueue.shared.setListener(nil)
       LanShare.shared.setListener(nil)
+    }
+
+    // ---- Widget Tiến độ phim (2026-12-24): lưu số PC tóm tắt + địa chỉ PC vào nhóm chia sẻ, báo widget vẽ lại ----
+    Function("widgetSave") { (json: String, url: String, key: String) in
+      let g = (Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") as? [String])?.first ?? "group.com.trantan.xemtivi"
+      guard let d = UserDefaults(suiteName: g) else { return }
+      if !json.isEmpty { d.set(json, forKey: "td.widget") }
+      if !url.isEmpty { d.set(url, forKey: "td.url"); d.set(key, forKey: "td.key") }
+      WidgetCenter.shared.reloadTimelines(ofKind: "TiendoPhim")
     }
 
     // ---- Gửi nhận file với app PC ----

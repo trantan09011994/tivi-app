@@ -10,6 +10,7 @@ import { Browser } from '../browser/Browser';
 import { LichViet } from '../lich/LichViet';
 import { News } from '../news/News';
 import { TaiVideo } from '../taivideo/TaiVideo';
+import { TienDo } from '../tiendo/TienDo';
 import { Press, Text } from '../ui';
 import { C, EdgeBack, TiviBack } from './kit';
 
@@ -75,6 +76,28 @@ export const APPS: AppDef[] = [
     Screen: TaiVideo,
   },
   {
+    id: 'tiendo',
+    name: 'Claude',
+    sub: 'Xem trước, duyệt phim',
+    colors: ['#d97757', '#8a3f22'],
+    // hình sao nhiều tia, tia dài ngắn so le
+    icon: () => (
+      <Svg width={40} height={40} viewBox="0 0 40 40">
+        <Path
+          d={Array.from({ length: 12 }, (_, i) => {
+            const a = (i / 12) * Math.PI * 2 + 0.2;
+            const r = i % 2 ? 11 : 14.5;
+            return `M${(20 + Math.cos(a) * 3).toFixed(1)} ${(20 + Math.sin(a) * 3).toFixed(1)}L${(20 + Math.cos(a) * r).toFixed(1)} ${(20 + Math.sin(a) * r).toFixed(1)}`;
+          }).join('')}
+          stroke="#fff"
+          strokeWidth={3.4}
+          strokeLinecap="round"
+        />
+      </Svg>
+    ),
+    Screen: TienDo,
+  },
+  {
     id: 'web',
     name: 'Trình duyệt',
     sub: 'Không quảng cáo',
@@ -95,9 +118,10 @@ export const APPS: AppDef[] = [
 // về Tivi thì trượt ra bên phải, cùng 300 ms cho hai chiều, thấy màn Tivi phía sau.
 // 4.5: "thoát ra vào lại y nguyên": Trình duyệt và Bida 3D (nạp lại tốn nhất) được GIỮ SỐNG khi về Tivi hay đổi app:
 // không gỡ, chỉ đẩy ra ngoài màn + báo `useAppActive()` = false để chúng tạm dừng (video trang, vòng vẽ của Bida).
-// Các app nhẹ còn lại vẫn mở mới mỗi lần như trước. Chỉ giữ tối đa 2 app này để không tốn RAM.
-// 4.9: Claude + Tiến độ phim tách thành app riêng. Tải Video giữ sống để hàng chờ tìm file (tải cả kênh) chạy tiếp khi về Tivi.
-const KEEP = ['web', 'taivideo']; // 4.7.1: bỏ Bida 3D khỏi ngăn (người dùng 2026-12-23), mã ở E:\5 Github\app\bida-3d vẫn giữ
+// Các app nhẹ còn lại vẫn mở mới mỗi lần như trước. Chỉ giữ các app trong KEEP để không tốn RAM.
+// 4.7.6: giữ sống cả Claude (Tiến độ phim + trang chat claude.ai), mở lại là hiện liền, không nạp lại trang chat.
+// 4.9: Tải Video giữ sống để hàng chờ tìm file (tải cả kênh) chạy tiếp khi về Tivi; ẩn đi thì nó gần như không làm gì.
+const KEEP = ['web', 'tiendo', 'taivideo']; // 4.7.1: bỏ Bida 3D khỏi ngăn (người dùng 2026-12-23), mã ở E:\5 Github\app\bida-3d vẫn giữ
 
 export function Apps({ onBack, start, shown = true, startN = 0 }: { onBack: () => void; start?: string; shown?: boolean; startN?: number }) {
   const insets = useSafeAreaInsets();

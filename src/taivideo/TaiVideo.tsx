@@ -42,7 +42,7 @@ const plainName = (platform: string) => {
   return `Video ${platform} ${two(d.getDate())}-${two(d.getMonth() + 1)}-${d.getFullYear()} ${two(d.getHours())}.${two(d.getMinutes())}.${two(d.getSeconds())}`;
 };
 const started = Date.now();
-const IDLE = 'Copy link video rồi mở app,\nhoặc bấm Chia sẻ rồi chọn Tải Video.';
+const IDLE = 'Copy link video rồi mở Tải Video,\nhoặc bấm nút Dán link.';
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 /** Một link đang chờ tìm file video. Hàng chờ tải file nằm ở phần native. */

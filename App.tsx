@@ -35,6 +35,7 @@ function autoSweep() {
     } catch {}
   }, 1500);
 }
+import { filmLink } from './src/tiendo/api';
 import { isSendUrl, pushSend, pushShared, sendDir, sharedOf } from './src/taivideo/inbox';
 import { followDevice, pin, turn } from './src/turn';
 import { Icon, Press, Text } from './src/ui';
@@ -186,16 +187,18 @@ function Root() {
   }, []);
   useEffect(() => {
     void QuickActions.setItems([
-      // 4.4.8: chỉ còn các mục anh dùng nhiều nhất. 4.9: Tải Video đứng đầu, rồi tới Trình duyệt (người dùng 25/12/2026)
+      // 4.4.8: chỉ còn các mục anh dùng nhiều nhất. 4.9: Tải Video, rồi Trình duyệt (người dùng 25/12/2026). 4.9.1: Claude về lại, đứng sau.
       { id: 'taivideo', title: 'Tải Video', subtitle: 'Dán link là tải', icon: 'symbol:arrow.down.circle' },
       { id: 'web', title: 'Trình duyệt', subtitle: 'Không quảng cáo', icon: 'symbol:safari' },
+      { id: 'tiendo', title: 'Claude', subtitle: 'Xem trước, duyệt phim', icon: 'symbol:sparkle' },
     ]).catch(() => {});
-    // lối tắt 'tiendo' của bản cũ có thể còn trong menu tới khi app mở lần đầu
-    const go = (a?: QuickActions.Action | null) => a?.id && a.id !== 'tiendo' && openApp(a.id);
+    // "Claude" mở thẳng cuộc chat gần nhất (như app Claude)
+    const go = (a?: QuickActions.Action | null) => a?.id && openApp(a.id);
     go(QuickActions.initial);
     const qa = QuickActions.addListener(go);
     sendDir();
     const url = (u?: string | null) => {
+      if (filmLink(u)) return void openApp('tiendo');
       if (isSendUrl(u)) return void (pushSend(), openApp('taivideo'));
       const t = sharedOf(u);
       if (t === null) return;
