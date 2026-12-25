@@ -30,6 +30,7 @@ import { rungKhiCoViec } from './rung';
 import { BatPcNut } from './BatPc';
 import { BaO, MenuPhim, nhom, type Nhom, OPhim, tenNgan } from './OPhim';
 import { keepMac } from './wolkey';
+import { coTrong, taiLuu } from './luuanh';
 
 // Ngăn "Tiến độ phim": xem PC đang dựng phim tới đâu (10 bước, ảnh, video, log, màn hình PC), duyệt cổng A/B/C
 // và nhắn tin kèm ảnh cho phiên dựng phim, từ xa.
@@ -134,20 +135,18 @@ export function TienDo({ onBack }: { onBack: () => void }) {
     if (saving.current) return setSent('Đang tải một video khác, chờ chút rồi bấm lại.');
     saving.current = true;
     setSent(`Đang tải ${v.name}…`);
-    const dest = `${FS.cacheDirectory}${v.name.replace(/[^\w.-]+/g, '_')}`;
     try {
       if (!(await Photos.requestPermissionsAsync(true)).granted) return setSent('Chưa cho app lưu vào Ảnh.');
       const src = videoSource({ repo, token: token ?? '', pc: null }, v);
       if (!src) return;
-      const r = await FS.createDownloadResumable(src.uri, dest, { headers: src.headers }).downloadAsync();
-      if (r?.status === 200) {
-        await Photos.saveToLibraryAsync(r.uri);
-        setSent(`Đã lưu ${v.name} vào Ảnh.`);
-      } else setSent(`Chưa tải được ${v.name}${r ? ` (mã ${r.status})` : ''}, bấm lại để thử.`);
+      const r = await taiLuu(src.uri, v.name, src.headers);
+      if (r === 'luu' || r === 'co') {
+        setSent(r === 'co' ? `${v.name} đã có trong Ảnh rồi, không lưu thêm.` : `Đã lưu ${v.name} vào Ảnh.`);
+        if (!coTrong(getPrefs().savedVids, v)) setPrefs({ savedVids: [...getPrefs().savedVids, v.name].slice(-200) });
+      } else setSent(`Chưa tải được ${v.name} (mã ${r}), bấm lại để thử.`);
     } catch {
       setSent(`Mất mạng giữa chừng, chưa tải xong ${v.name}. Bấm lại để thử.`);
     } finally {
-      FS.deleteAsync(dest, { idempotent: true }).catch(() => {});
       saving.current = false;
     }
   };
@@ -156,7 +155,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
     const p = getPrefs();
     if (saving.current) return;
     const from = p.autoFrom ?? (setPrefs({ autoFrom: Date.now() / 1000 - 12 * 3600 }), Date.now() / 1000 - 12 * 3600);
-    const v = st.films.flatMap((f) => f.videos ?? []).find((x) => !p.savedVids.includes(`${x.p}|${x.at}`) &&
+    const v = st.films.flatMap((f) => f.videos ?? []).find((x) => !coTrong(p.savedVids, x) &&
       ((p.autoSave && !!c.pc) || (vidKind(x) === 'xong' && x.at > from && (!!c.pc || !!x.drive))));
     if (!v) return;
     saving.current = true;
@@ -164,14 +163,11 @@ export function TienDo({ onBack }: { onBack: () => void }) {
       if (!(await Photos.requestPermissionsAsync(true)).granted) return;
       const src = videoSource({ ...c, light: false }, v);
       if (!src) return;
-      const dest = `${FS.cacheDirectory}${v.name.replace(/[^\w.-]+/g, '_')}`;
-      const r = await FS.createDownloadResumable(src.uri, dest, { headers: src.headers }).downloadAsync();
-      if (r?.status === 200) {
-        await Photos.saveToLibraryAsync(r.uri);
-        setSent(`Đã tự lưu ${v.name} vào Ảnh.`);
-        setPrefs({ savedVids: [...getPrefs().savedVids, `${v.p}|${v.at}`].slice(-200) });
-      } else if (r) setSent(`Chưa tải được ${v.name} (mã ${r.status}), sẽ thử lại.`);
-      FS.deleteAsync(dest, { idempotent: true }).catch(() => {});
+      const r = await taiLuu(src.uri, v.name, src.headers);
+      if (r === 'luu' || r === 'co') {
+        if (r === 'luu') setSent(`Đã tự lưu ${v.name} vào Ảnh.`);
+        setPrefs({ savedVids: [...getPrefs().savedVids, v.name].slice(-200) });
+      } else setSent(`Chưa tải được ${v.name} (mã ${r}), sẽ thử lại.`);
     } catch {
     } finally {
       saving.current = false;
@@ -228,10 +224,11 @@ export function TienDo({ onBack }: { onBack: () => void }) {
     const p = getPrefs();
     const all = s.films.flatMap((x) => (x.videos ?? []).map((v) => ({ film: x.id, v, kind: vidKind(v) }))).filter((x): x is { film: string; v: Video; kind: 'xong' | 'nhap' } => !!x.kind);
     if (!p.seenVids) return void setPrefs({ seenVids: all.map((x) => vidKey(x.v)) });
-    const fresh = all.filter((x) => !p.seenVids!.includes(vidKey(x.v)));
+    // 4.8.4: một video (cùng tên file) chỉ báo một lần, dù nằm ở nhiều chỗ hay giờ sửa file đổi
+    const fresh = all.filter((x, i) => !coTrong(p.seenVids, x.v) && all.findIndex((y) => y.v.name === x.v.name) === i);
     if (!fresh.length) return;
     setPrefs({ seenVids: [...p.seenVids, ...fresh.map((x) => vidKey(x.v))].slice(-300) });
-    setBao((b) => [...fresh, ...b].slice(0, 4));
+    setBao((b) => [...fresh, ...b.filter((y) => !fresh.some((x) => x.v.name === y.v.name))].slice(0, 8));
     thud();
   };
 
@@ -330,22 +327,31 @@ export function TienDo({ onBack }: { onBack: () => void }) {
         ) : (
           <>
             {/* 4.8.1: phim khác chờ duyệt đã hiện ngay trên ô của nó (3 ô dưới thanh CPU), bỏ dải nhắc riêng */}
-            {bao.map((b) => {
-              const x = all.find((y) => y.id === b.film);
-              return (
-                <View key={vidKey(b.v)} style={[s.strip, G.pill, { borderColor: C.accent, borderWidth: 1 }]}>
-                  <Press label={`Xem ${b.v.name}`} onPress={() => (tap(), setFilmId(b.film), setSec('anh'), setVid(b.v), setBao((l) => l.filter((y) => y !== b)))} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <Text style={{ fontSize: 18 }}>{b.kind === 'xong' ? '🎬' : '✏️'}</Text>
-                    <Text style={{ flex: 1, fontSize: 14, fontWeight: '700', color: C.accent }} numberOfLines={2}>
-                      {b.kind === 'xong' ? `${x ? nameFilm(x) : b.film}: phim đã xong${getPrefs().savedVids.includes(vidKey(b.v)) ? ', đã tải vào Ảnh' : ', đang tự tải về'}` : `${x ? nameFilm(x) : b.film}: có bản nháp đã sửa`}
-                    </Text>
+            {/* 4.8.4 anh: thông báo xanh không chiếm nửa trang nữa: cả vùng gói trong 2 dòng, mỗi dòng 1 hàng chữ.
+                Có 3, 4 thông báo thì dòng 2 gộp lại "+N phim nữa", bấm vào mở phim kế tiếp. */}
+            {bao.length > 0 && (() => {
+              const ten = (b: (typeof bao)[number]) => { const x = all.find((y) => y.id === b.film); return x ? nameFilm(x) : b.film; };
+              const chu = (b: (typeof bao)[number]) => b.kind === 'xong' ? `${ten(b)} · xong${coTrong(getPrefs().savedVids, b.v) ? ', đã lưu Ảnh' : ', đang tải'}` : `${ten(b)} · có nháp đã sửa`;
+              const mo = (b: (typeof bao)[number]) => (tap(), setFilmId(b.film), setSec('anh'), setVid(b.v), setBao((l) => l.filter((y) => y !== b)));
+              const dong = (b: (typeof bao)[number], t: string, k: string, dong: () => void) => (
+                <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 26 }}>
+                  <Press label={`Xem ${b.v.name}`} onPress={() => mo(b)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Text style={{ fontSize: 14 }}>{b.kind === 'xong' ? '🎬' : '✏️'}</Text>
+                    <Text style={{ flex: 1, fontSize: 14, fontWeight: '700', color: C.accent }} numberOfLines={1}>{t}</Text>
                   </Press>
-                  <Press label="Đóng thông báo" onPress={() => (tap(), setBao((l) => l.filter((y) => y !== b)))} style={{ paddingHorizontal: 6 }}>
-                    <Text style={{ fontSize: 16, color: C.grey }}>✕</Text>
+                  <Press label="Đóng thông báo" onPress={() => (tap(), dong())} style={{ paddingHorizontal: 4 }}>
+                    <Text style={{ fontSize: 14, color: C.grey }}>✕</Text>
                   </Press>
                 </View>
               );
-            })}
+              return (
+                <View style={[s.strip, G.pill, { borderColor: C.accent, borderWidth: 1, flexDirection: 'column', alignItems: 'stretch', gap: 2, paddingVertical: 6 }]}>
+                  {dong(bao[0], chu(bao[0]), 'a', () => setBao((l) => l.slice(1)))}
+                  {bao.length === 2 && dong(bao[1], chu(bao[1]), 'b', () => setBao((l) => l.slice(0, 1)))}
+                  {bao.length > 2 && dong(bao[1], `+${bao.length - 1} phim nữa: ${bao.slice(1).map(ten).join(', ')}`, 'b', () => setBao((l) => l.slice(0, 1)))}
+                </View>
+              );
+            })()}
             <BatPcNut online={!!online} />
             <View style={[s.strip, G.pill, { flexDirection: 'column', alignItems: 'stretch', gap: 5 }]}>
               {/* 4.7.8 anh: hàng cũ dính chữ, tràn khung. Giờ 2 hàng x 3 ô bằng nhau: tên nhỏ màu xám, số đậm cùng bề rộng; cỡ chữ cố định
@@ -431,7 +437,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
         token={token ?? ''}
         conn={conn}
         hw={st?.pc ? [st.pc.gpu && `GPU ${st.pc.gpu.use}% ${st.pc.gpu.temp}°C`, st.pc.gpu && `VRAM ${Math.round(st.pc.gpu.mem / 1024)}/${Math.round(st.pc.gpu.memTotal / 1024)}G`, st.pc.cpu != null && `CPU ${st.pc.cpu}%`, st.pc.ram && `RAM ${st.pc.ram[0]}/${st.pc.ram[1]}G`, st.pc.blender ? `${st.pc.blender} Blender` : '', st.pc.diskFreeGB != null && `ổ ${Math.round(st.pc.diskFreeGB)}G`].filter(Boolean).join(' · ') : ''}
-        videos={(st?.films ?? []).flatMap((f) => f.videos ?? []).map((v) => `${v.p}|${v.at}`)}
+        videos={(st?.films ?? []).flatMap((f) => f.videos ?? []).map((v) => v.name)}
         close={() => setSetup(false)}
         status={st}
         tuDuyet={!!st?.tuDuyet && <TuDuyet v={st.tuDuyet} cmd={cmd} />}
@@ -1400,13 +1406,11 @@ function VideoInner({ v, conn, close }: { v: Video; conn: Conn; close: () => voi
       setSave('Đang tải về…');
       const ok = (await Photos.requestPermissionsAsync(true)).granted;
       if (!ok) return setSave('Chưa cho phép lưu vào Ảnh.');
-      const dest = `${FS.cacheDirectory}${Date.now().toString(36)}-${v.name.replace(/[^\w.-]+/g, '_')}`;
-      const dl = FS.createDownloadResumable(src.uri, dest, { headers: src.headers }, (p) => p.totalBytesExpectedToWrite > 0 && setSave(`Đang tải về ${Math.round((p.totalBytesWritten / p.totalBytesExpectedToWrite) * 100)}%`));
-      const r = await dl.downloadAsync();
-      if (!r) throw new Error('tải hỏng');
-      await Photos.saveToLibraryAsync(r.uri);
-      await FS.deleteAsync(r.uri, { idempotent: true }).catch(() => {});
-      setSave(`Đã lưu vào Ảnh (${src.orig ? 'bản gốc' : 'bản 720p'}).`);
+      // 4.8.4: lưu đúng tên gốc, đã có trong Ảnh thì không lưu thêm bản nữa
+      const r = await taiLuu(src.uri, v.name, src.headers, (pt) => setSave(`Đang tải về ${pt}%`));
+      if (typeof r === 'number') throw new Error(`mã ${r}`);
+      if (!coTrong(getPrefs().savedVids, v)) setPrefs({ savedVids: [...getPrefs().savedVids, v.name].slice(-200) });
+      setSave(r === 'co' ? 'Video này đã có trong Ảnh rồi.' : `Đã lưu vào Ảnh (${src.orig ? 'bản gốc' : 'bản 720p'}).`);
     } catch (e) {
       setSave(`Lưu không được: ${String((e as Error).message || e)}`);
     }

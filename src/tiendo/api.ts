@@ -336,7 +336,7 @@ AsyncStorage.getItem(PREFS)
 export const getPrefs = () => prefs;
 // 4.7.1: loại video để báo ở đầu app: phim xong (_share.mp4) hay bản nháp đã sửa (tên có "nhap")
 export const vidKind = (v: Video): 'xong' | 'nhap' | null => (/_share\.mp4$/i.test(v.name) ? 'xong' : /nhap/i.test(v.name) ? 'nhap' : null);
-export const vidKey = (v: Video) => `${v.p}|${v.at}`;
+export const vidKey = (v: Video) => v.name; // 4.8.4: nhớ video theo tên file (trước: đường dẫn|giờ sửa file, đổi giờ là lưu lần nữa)
 export function setPrefs(p: Partial<Prefs>) {
   prefs = { ...prefs, ...p };
   subs.forEach((f) => f(prefs));

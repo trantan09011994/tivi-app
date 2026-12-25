@@ -123,7 +123,7 @@ export function Settings({ shown, repo, token, conn, videos, hw, close, save, st
           <View style={[s.card, G.card, { paddingVertical: 2 }]}>
             <Line t="Video" v={{ goc: 'Luôn file gốc', nhe4g: 'Bản nhẹ khi 4G', nhe: 'Luôn bản nhẹ' }[p.video]} first open={mo === 'vd'} onPress={() => xo('vd')} />
             {mo === 'vd' && <View style={{ paddingBottom: 12 }}><Seg<Prefs['video']> items={[['goc', 'Luôn file gốc'], ['nhe4g', 'Nhẹ khi 4G'], ['nhe', 'Luôn bản nhẹ']]} value={p.video} pick={(v) => setPrefs({ video: v })} /></View>}
-            <Row t="Tự lưu video mới vào Ảnh">
+            <Row t="Tự lưu cả video nháp vào Ảnh">{/* 4.8.4: phim xong (_share) luôn tự lưu theo lệnh 4.7.1; công tắc này chỉ thêm các video khác */}
               <Switch value={p.autoSave} onValueChange={(v) => setPrefs(v ? { autoSave: true, savedVids: [...new Set([...p.savedVids, ...videos])] } : { autoSave: false })} trackColor={{ true: C.accent }} />
             </Row>
             <Line t="Tải lại trang Claude" onPress={() => (taiLaiChat.forEach((f) => f()), Alert.alert('Đã tải lại trang Claude'))} />
