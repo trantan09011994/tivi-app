@@ -10,6 +10,8 @@ import { buzz } from './rung';
 import { BatPcBang } from './BatPc';
 import { ChatClaude, taiLaiChat } from './ChatClaude';
 import { s } from './TienDo';
+import { useTai } from './luuanh';
+const AMB = '#f0b84a';
 
 // Cài đặt Tiến độ phim (4.4.7): 8 mục anh chọn.
 // 1 mô hình + dự án mở sẵn · 2 kiểm tra kết nối · 3 tự lưu video · 4 file gốc / bản nhẹ khi 4G
@@ -66,6 +68,7 @@ export function Settings({ shown, repo, token, conn, videos, hw, close, save, st
 }) {
   const [ds, setDs] = useState<DriveFile[] | null>(null); // 4.7.2: phim trên Google Drive
   const p = usePrefs();
+  const tai = useTai();
   const [t, setT] = useState('');
   const [dn, setDn] = useState(false); // 4.7.1: trang đăng nhập Claude cho thẻ Chat
   const [bp, setBp] = useState(false); // 4.7.4: Bật PC từ xa, ghép iPhone 6s lúc PC đang bật
@@ -170,9 +173,18 @@ export function Settings({ shown, repo, token, conn, videos, hw, close, save, st
                       <Text style={s.meta}>{`${Math.round(f.size / 2 ** 20)} MB · lên Drive ${ago(f.at)}`}</Text>
                     </View>
                   </Press>
-                  <Press label={`Tải ${f.name} về Ảnh`} onPress={() => (tap(), onSave?.(v))} style={[st.mini, G.pill]}>
-                    <Text style={{ color: C.text, fontSize: 13, fontWeight: '700' }}>Tải về</Text>
-                  </Press>
+                  {/* 4.8.4 anh: bấm Tải về phải có phản hồi, thấy tiến độ ngay trên dòng */}
+                  {(() => {
+                    const t = tai[f.name];
+                    const chu = !t ? 'Tải về' : t.st === 'tai' ? (t.pt ? `${t.pt}%` : 'Đang nối…') : t.st === 'xong' ? '✓ Đã lưu' : t.st === 'co' ? '✓ Đã có' : 'Thử lại';
+                    const mau = t?.st === 'tai' ? AMB : t?.st === 'xong' || t?.st === 'co' ? C.accent : t?.st === 'loi' ? C.red : C.text;
+                    return (
+                      <Press label={`Tải ${f.name} về Ảnh`} onPress={() => t?.st !== 'tai' && (tap(), onSave?.(v))} style={[st.mini, G.pill, { minWidth: 92, alignItems: 'center', overflow: 'hidden' }, t?.st === 'tai' && { borderColor: AMB, borderWidth: 1 }]}>
+                        {t?.st === 'tai' && <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${t.pt}%`, backgroundColor: 'rgba(240,184,74,0.25)' }} />}
+                        <Text style={{ color: mau, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{chu}</Text>
+                      </Press>
+                    );
+                  })()}
                 </View>
               );
             })}

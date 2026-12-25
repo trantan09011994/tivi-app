@@ -30,7 +30,7 @@ import { rungKhiCoViec } from './rung';
 import { BatPcNut } from './BatPc';
 import { BaO, MenuPhim, nhom, type Nhom, OPhim, tenNgan } from './OPhim';
 import { keepMac } from './wolkey';
-import { coTrong, taiLuu } from './luuanh';
+import { coTrong, datTai, taiLuu } from './luuanh';
 
 // Ngăn "Tiến độ phim": xem PC đang dựng phim tới đâu (10 bước, ảnh, video, log, màn hình PC), duyệt cổng A/B/C
 // và nhắn tin kèm ảnh cho phiên dựng phim, từ xa.
@@ -142,19 +142,23 @@ export function TienDo({ onBack }: { onBack: () => void }) {
     return f ? nameFilm(f) : v.name.replace(/_share\.mp4$/i, '');
   };
   const saveVid = async (v: Video) => {
-    if (saving.current) return setSent('Đang tải một video khác, chờ chút rồi bấm lại.');
+    if (saving.current) return (datTai(v.name, { st: 'loi', pt: 0 }), setSent('Đang tải một video khác, chờ chút rồi bấm lại'));
     saving.current = true;
+    datTai(v.name, { st: 'tai', pt: 0 });
     setSent(`Đang tải ${tenV(v)}…`);
     try {
-      if (!(await Photos.requestPermissionsAsync(true)).granted) return setSent('Chưa cho app lưu vào Ảnh.');
+      if (!(await Photos.requestPermissionsAsync(true)).granted) return (datTai(v.name, { st: 'loi', pt: 0 }), setSent('Chưa cho app lưu vào Ảnh.'));
       const src = videoSource({ repo, token: token ?? '', pc: null }, v);
-      if (!src) return;
-      const r = await taiLuu(src.uri, v.name, src.headers);
+      if (!src) return datTai(v.name, { st: 'loi', pt: 0 });
+      let lan = 0;
+      const r = await taiLuu(src.uri, v.name, src.headers, (pt) => { if (pt !== lan) (lan = pt, datTai(v.name, { st: 'tai', pt })); });
       if (r === 'luu' || r === 'co') {
+        datTai(v.name, { st: r === 'co' ? 'co' : 'xong', pt: 100 });
         setSent(r === 'co' ? `${tenV(v)} đã có trong Ảnh` : `Đã lưu Ảnh: ${tenV(v)}`);
         if (!coTrong(getPrefs().savedVids, v)) setPrefs({ savedVids: [...getPrefs().savedVids, v.name].slice(-200) });
-      } else setSent(`Chưa tải được ${tenV(v)} (mã ${r}), bấm lại`);
+      } else (datTai(v.name, { st: 'loi', pt: 0 }), setSent(`Chưa tải được ${tenV(v)} (mã ${r}), bấm lại`));
     } catch {
+      datTai(v.name, { st: 'loi', pt: 0 });
       setSent(`Mất mạng, chưa tải xong ${tenV(v)}. Bấm lại`);
     } finally {
       saving.current = false;

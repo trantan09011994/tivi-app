@@ -3,7 +3,27 @@
 // và lưu đúng tên gốc (trước thêm mã giờ vào đầu tên).
 import * as FS from 'expo-file-system/legacy';
 import * as Photos from 'expo-media-library/legacy';
+import { useEffect, useState } from 'react';
 import type { Video } from './api';
+
+// 4.8.4 anh: bấm "Tải về" phải có phản hồi và tiến độ ngay trên dòng đó. Trạng thái tải theo tên file, mọi màn cùng đọc.
+export type Tai = { st: 'tai' | 'xong' | 'co' | 'loi'; pt: number };
+const TAI: Record<string, Tai> = {};
+const nghe = new Set<() => void>();
+export function datTai(ten: string, t: Tai | null) {
+  if (t) TAI[ten] = t;
+  else delete TAI[ten];
+  nghe.forEach((f) => f());
+}
+export function useTai() {
+  const [, setN] = useState(0);
+  useEffect(() => {
+    const f = () => setN((x) => x + 1);
+    nghe.add(f);
+    return () => void nghe.delete(f);
+  }, []);
+  return TAI;
+}
 
 // danh sách đã lưu / đã báo: khóa mới là tên file, khóa cũ "đường dẫn|giờ" vẫn được tính
 export const coTrong = (ds: string[] | undefined, v: Video) => !!ds && (ds.includes(v.name) || ds.some((k) => k.startsWith(`${v.p}|`)));
