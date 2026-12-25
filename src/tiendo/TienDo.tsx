@@ -327,31 +327,15 @@ export function TienDo({ onBack }: { onBack: () => void }) {
         ) : (
           <>
             {/* 4.8.1: phim khác chờ duyệt đã hiện ngay trên ô của nó (3 ô dưới thanh CPU), bỏ dải nhắc riêng */}
-            {/* 4.8.4 anh: thông báo xanh không chiếm nửa trang nữa: cả vùng gói trong 2 dòng, mỗi dòng 1 hàng chữ.
-                Có 3, 4 thông báo thì dòng 2 gộp lại "+N phim nữa", bấm vào mở phim kế tiếp. */}
-            {bao.length > 0 && (() => {
-              const ten = (b: (typeof bao)[number]) => { const x = all.find((y) => y.id === b.film); return x ? nameFilm(x) : b.film; };
-              const chu = (b: (typeof bao)[number]) => b.kind === 'xong' ? `${ten(b)} · xong${coTrong(getPrefs().savedVids, b.v) ? ', đã lưu Ảnh' : ', đang tải'}` : `${ten(b)} · có nháp đã sửa`;
-              const mo = (b: (typeof bao)[number]) => (tap(), setFilmId(b.film), setSec('anh'), setVid(b.v), setBao((l) => l.filter((y) => y !== b)));
-              const dong = (b: (typeof bao)[number], t: string, k: string, dong: () => void) => (
-                <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 26 }}>
-                  <Press label={`Xem ${b.v.name}`} onPress={() => mo(b)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Text style={{ fontSize: 14 }}>{b.kind === 'xong' ? '🎬' : '✏️'}</Text>
-                    <Text style={{ flex: 1, fontSize: 14, fontWeight: '700', color: C.accent }} numberOfLines={1}>{t}</Text>
-                  </Press>
-                  <Press label="Đóng thông báo" onPress={() => (tap(), dong())} style={{ paddingHorizontal: 4 }}>
-                    <Text style={{ fontSize: 14, color: C.grey }}>✕</Text>
-                  </Press>
-                </View>
-              );
-              return (
-                <View style={[s.strip, G.pill, { borderColor: C.accent, borderWidth: 1, flexDirection: 'column', alignItems: 'stretch', gap: 2, paddingVertical: 6 }]}>
-                  {dong(bao[0], chu(bao[0]), 'a', () => setBao((l) => l.slice(1)))}
-                  {bao.length === 2 && dong(bao[1], chu(bao[1]), 'b', () => setBao((l) => l.slice(0, 1)))}
-                  {bao.length > 2 && dong(bao[1], `+${bao.length - 1} phim nữa: ${bao.slice(1).map(ten).join(', ')}`, 'b', () => setBao((l) => l.slice(0, 1)))}
-                </View>
-              );
-            })()}
+            {/* 4.8.4 anh: thông báo xanh chỉ 1 dòng. Nhiều thông báo thì lần lượt trượt lên thay nhau trong dòng đó ("1/3"). */}
+            {bao.length > 0 && (
+              <BaoChay
+                ds={bao.map((b) => { const x = all.find((y) => y.id === b.film); const t = x ? nameFilm(x) : b.film;
+                  return { k: vidKey(b.v), icon: b.kind === 'xong' ? '🎬' : '✏️', chu: b.kind === 'xong' ? `${t} · xong${coTrong(getPrefs().savedVids, b.v) ? ', đã lưu Ảnh' : ', đang tải'}` : `${t} · có nháp đã sửa` }; })}
+                mo={(n) => { const b = bao[n]; if (!b) return; tap(); setFilmId(b.film); setSec('anh'); setVid(b.v); setBao((l) => l.filter((y) => y !== b)); }}
+                dong={() => (tap(), setBao([]))}
+              />
+            )}
             <BatPcNut online={!!online} />
             <View style={[s.strip, G.pill, { flexDirection: 'column', alignItems: 'stretch', gap: 5 }]}>
               {/* 4.7.8 anh: hàng cũ dính chữ, tràn khung. Giờ 2 hàng x 3 ô bằng nhau: tên nhỏ màu xám, số đậm cùng bề rộng; cỡ chữ cố định
@@ -1491,3 +1475,37 @@ export const s = StyleSheet.create({
   galTop: { position: 'absolute', left: 14, right: 14, flexDirection: 'row', alignItems: 'center' },
   galInfo: { flex: 1, marginRight: 90, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 9 },
 });
+
+// 4.8.4 anh: "1 dòng thông báo thôi. Nhiều thông báo thì làm mỗi dòng chạy lên xuống."
+function BaoChay({ ds, mo, dong }: { ds: { k: string; icon: string; chu: string }[]; mo: (n: number) => void; dong: () => void }) {
+  const [n, setN] = useState(0);
+  const y = useRef(new Animated.Value(0)).current;
+  const i = ds.length ? n % ds.length : 0;
+  useEffect(() => {
+    if (ds.length < 2) return;
+    const t = setInterval(() => {
+      Animated.timing(y, { toValue: -24, duration: 260, useNativeDriver: true }).start(() => {
+        setN((x) => x + 1);
+        y.setValue(24);
+        Animated.timing(y, { toValue: 0, duration: 260, useNativeDriver: true }).start();
+      });
+    }, 3500);
+    return () => clearInterval(t);
+  }, [ds.length]);
+  const b = ds[i];
+  if (!b) return null;
+  return (
+    <View style={[s.strip, G.pill, { borderColor: C.accent, borderWidth: 1, height: 42, paddingVertical: 0, gap: 8 }]}>
+      <Press label={`Xem ${b.chu}`} onPress={() => mo(i)} style={{ flex: 1, height: 24, overflow: 'hidden' }}>
+        <Animated.View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 24, transform: [{ translateY: y }] }}>
+          <Text style={{ fontSize: 14 }}>{b.icon}</Text>
+          <Text style={{ flex: 1, fontSize: 14, fontWeight: '700', color: C.accent }} numberOfLines={1}>{b.chu}</Text>
+        </Animated.View>
+      </Press>
+      {ds.length > 1 && <Text style={{ fontSize: 12, fontWeight: '700', color: C.grey, fontVariant: ['tabular-nums'] }}>{`${i + 1}/${ds.length}`}</Text>}
+      <Press label="Đóng thông báo" onPress={dong} style={{ paddingHorizontal: 4 }}>
+        <Text style={{ fontSize: 14, color: C.grey }}>✕</Text>
+      </Press>
+    </View>
+  );
+}

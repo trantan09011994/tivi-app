@@ -1,7 +1,7 @@
 // 4.8.4 anh: "Như app pc đoạn 1 2 3 4 để tôi thấy trước để tiện sửa cảnh, hông đợi tới xong mới sửa".
 // Màu đã chốt + nháp: viền nét đứt, nhãn NHÁP tím nhạt. Đoạn = câu thoại, chia y như app Tiny Life Studio trên PC (tiendo/doan.py dùng chính hàm của app đó).
 // - Hàng ô đoạn trên trang chính, đúng thứ tự 1 2 3..., chỉ khác màu: xanh xong, vàng đang render, xám chưa,
-//   xanh dương mới sửa, đỏ có lỗi chờ sửa. Mở trang tự cuộn tới đoạn đang render.
+//   xanh dương mới sửa, đỏ có lỗi chờ sửa. Dải luôn bắt đầu từ đoạn 1.
 // - Chạm ô: xem to toàn màn (video 720 px H.264, PC chỉ ghép khi bấm). Hết đoạn tự sang đoạn xong kế; PC ghép sẵn đoạn kế.
 // - "Khoanh lỗi": dừng đúng khung, tải khung nét gốc, chạm để khoanh, gõ lỗi, Lưu. Lỗi lưu trên máy (đóng app vẫn còn),
 //   gửi một lần cho phiên Claude của phim (PC lưu ảnh khung có vòng đỏ, chỉ render lại đoạn sai).
@@ -9,7 +9,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEvent } from 'expo';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { type ScrollViewInstance, ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, PanResponder, ScrollView, TextInput, View } from 'react-native';
+import { type ScrollViewInstance, ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, PanResponder, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+import { MA_LOI, type NhomLoi } from './maloi';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppActive } from '../apps/active';
 import { C } from '../apps/kit';
@@ -22,7 +24,7 @@ export type Doan = { i: number; text: string; t0: number; t1: number; f0: number
 type GopyLoi = { so: number; doan: number; khung_phim: number; loi: string; st: 'gui' | 'cho' | 'dang' | 'xong'; ban?: 'dep' | 'nhap'; pham?: 'ca' | 'doan'; ap?: number[] };
 type Gopy = { lan: string; gui_luc: number; cho: boolean; loi: GopyLoi[] };
 type DS = { luu?: Loi[]; xoa?: string[]; co: boolean; tls?: string; run?: string; dur?: number; doan?: Doan[]; gopy?: Gopy[] };
-export type Loi = { id: string; doan: number; ban?: 'dep' | 'nhap'; pham?: 'ca' | 'doan'; k: number; x: number; y: number; r: number; text: string; at: number };
+export type Loi = { id: string; doan: number; ban?: 'dep' | 'nhap'; pham?: 'ca' | 'doan'; k: number; x: number; y: number; r: number; text: string; at: number; ma?: string };
 
 const XANH = '#41d67c';
 const DUONG = '#5ab0ff';
@@ -300,94 +302,161 @@ function XemDoan({ film, conn, ds, dau, close }: { film: string; conn: Conn; ds:
   );
 }
 
-/** Màn khoanh lỗi: khung nét gốc, ◀ ▶ từng khung, chạm để khoanh, kéo để dời, − + đổi cỡ, gõ lỗi, Lưu. Dưới là lỗi chưa gửi + Gửi. */
+/** Màn khoanh lỗi (4.8.4, mẫu v4 anh duyệt): 1) hình đầy màn, khoanh chỗ lỗi bằng 1 ngón (vẽ vòng quanh chỗ sai), nhấc tay thì
+ *  2) bảng thấp 1 tay trượt lên, hình dời lên cho vòng khoanh nằm trên bảng: 8 ô nhóm lỗi (4 x 2), chạm ô thì hiện các lỗi chi tiết
+ *  (mỗi lỗi một mã trong bảng dùng chung tiendo\ma_loi.json, PC mở ra luật sửa riêng), ✎ mở ô gõ, Cả phim / Đoạn này, Lưu. */
 function KhoanhLoi({ film, conn, d, k0, xong }: { film: string; conn: Conn; d: Doan; k0: number; xong: () => void }) {
   const insets = useSafeAreaInsets();
+  const { width: SW, height: SH } = useWindowDimensions();
   const [k, setK] = useState(Math.max(0, k0));
   const [vong, setVong] = useState<{ x: number; y: number; r: number } | null>(null);
+  const [net, setNet] = useState<{ x: number; y: number }[]>([]);
+  const [buoc, setBuoc] = useState<'ve' | 'chon'>('ve');
+  const [nhom, setNhom] = useState<NhomLoi | null>(null);
+  const [chi, setChi] = useState<string | null>(null);
   const [chu, setChu] = useState('');
-  // 4.8.4 anh: thấy lỗi ở một đoạn (vd sai màu) thì các đoạn có cùng lỗi sửa luôn. Mặc định tìm cả phim.
+  const [go, setGo] = useState(false);
+  // 4.8.4 anh: thấy lỗi ở một đoạn thì các đoạn có cùng lỗi sửa luôn. Mặc định theo nhóm lỗi (màu, nháy, xuyên: cả phim).
   const [pham, setPham] = useState<'ca' | 'doan'>('ca');
-  const [khung_, setKhung] = useState({ w: 1, h: 1 });
   const luu = useLoi(film);
-  const box = useRef({ w: 1, h: 1 });
+  // ảnh khung 9:16 theo bề ngang màn
+  const IW = SW;
+  const H = (SW * 16) / 9;
+  const box = useRef({ w: IW, h: H });
+  box.current = { w: IW, h: H };
+  const diem = useRef<{ x: number; y: number }[]>([]);
   const pan = useMemo(() => PanResponder.create({
     onStartShouldSetPanResponder: () => true,
     onMoveShouldSetPanResponder: () => true,
-    onPanResponderGrant: (e) => setVong((v) => ({ x: e.nativeEvent.locationX / box.current.w, y: e.nativeEvent.locationY / box.current.h, r: v?.r ?? 0.1 })),
-    onPanResponderMove: (e) => setVong((v) => v && { ...v, x: Math.min(1, Math.max(0, e.nativeEvent.locationX / box.current.w)), y: Math.min(1, Math.max(0, e.nativeEvent.locationY / box.current.h)) }),
+    onPanResponderGrant: (e) => {
+      diem.current = [{ x: e.nativeEvent.locationX, y: e.nativeEvent.locationY }];
+      setNet(diem.current);
+      setVong(null);
+    },
+    onPanResponderMove: (e) => {
+      diem.current = [...diem.current, { x: e.nativeEvent.locationX, y: e.nativeEvent.locationY }];
+      setNet(diem.current);
+    },
+    onPanResponderRelease: () => {
+      // vòng ôm quanh nét vẽ (chạm một cái thì vòng cỡ vừa ở chỗ chạm)
+      const p = diem.current;
+      if (!p.length) return;
+      const xs = p.map((a) => a.x), ys = p.map((a) => a.y);
+      const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+      const r = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) / 2;
+      const { w, h } = box.current;
+      setVong({ x: Math.min(1, Math.max(0, cx / w)), y: Math.min(1, Math.max(0, cy / h)), r: Math.min(0.45, Math.max(0.05, r / w)) });
+      setNet([]);
+      tap();
+      setBuoc('chon');
+    },
   }), []);
-  const luuLoi = async () => {
-    if (!chu.trim()) return Alert.alert('Gõ lỗi gì trước đã');
+  const BANG = 300 + insets.bottom + (go ? 56 : 0);
+  // bước 2: hình dời lên để vòng khoanh nằm giữa phần còn thấy trên bảng
+  const top0 = Math.max(insets.top + 50, (SH - H) / 2);
+  const dich = buoc === 'chon' && vong ? Math.min(0, Math.max(SH - BANG - H - top0, (SH - BANG) / 2 + 20 - (top0 + vong.y * H))) : 0;
+  const chon = (g: NhomLoi) => {
     tap();
-    await lamLoi(film, conn, { t: 'luu', loi: { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, doan: d.i, ban: d.ban, pham, k, x: vong?.x ?? 0, y: vong?.y ?? 0, r: vong?.r ?? 0, text: chu.trim(), at: Date.now() } });
+    setNhom(g);
+    setChi(null);
+    setPham(g.pham);
+    if (!g.chi.length) setGo(true);
+  };
+  const luuLoi = async () => {
+    const ten = nhom ? (chi ? nhom.chi.find((c) => c.ma === chi)?.ten : '') : '';
+    if (!nhom && !chu.trim()) return Alert.alert('Chọn một ô lỗi trước đã');
+    if (nhom?.ma === 'KHAC' && !chu.trim()) return (setGo(true), Alert.alert('Gõ vài chữ lỗi gì'));
+    tap();
+    const text = [nhom && nhom.ma !== 'KHAC' ? `${nhom.ten}${ten ? `: ${ten}` : ''}` : '', chu.trim()].filter(Boolean).join('. ');
+    await lamLoi(film, conn, { t: 'luu', loi: { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, doan: d.i, ban: d.ban, pham, k, x: vong?.x ?? 0, y: vong?.y ?? 0, r: vong?.r ?? 0, text, ma: chi ?? nhom?.ma, at: Date.now() } });
     xong();
   };
-  // ảnh khung 9:16 vừa khung nhìn
-  const W = khung_.w;
-  const H = Math.min(khung_.h, (W * 16) / 9);
-  const IW = (H * 9) / 16;
-  box.current = { w: IW, h: H };
+  const nut = { borderRadius: 14, borderWidth: 1.5, borderColor: '#3a3a3e', backgroundColor: 'rgba(255,255,255,0.07)', alignItems: 'center' as const, justifyContent: 'center' as const };
+  const bat = { borderColor: AM, backgroundColor: 'rgba(240,184,74,0.22)' };
   return (
-    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, paddingTop: insets.top }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 6 }}>
-        <Press label="Xem tiếp" onPress={xong}><Text style={{ color: '#fff', fontWeight: '700', fontSize: 15 }}>‹ Xem tiếp</Text></Press>
-        <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14, fontVariant: ['tabular-nums'] }}>{`Đoạn ${d.i + 1}${d.ban === 'nhap' ? ' nháp' : ''} · khung ${k + 1}/${d.k}`}</Text>
-        <View style={{ flexDirection: 'row', gap: 6 }}>
-          {[['◀', -1], ['▶', 1]].map(([t, s]) => (
-            <Press key={t as string} label={s === -1 ? 'Lùi một khung' : 'Tới một khung'} onPress={() => (tap(), setK((x) => Math.max(0, Math.min(d.k - 1, x + (s as number)))))}
-              style={{ width: 38, height: 32, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' }}>
-              <Text style={{ color: '#fff', fontSize: 15 }}>{t as string}</Text>
-            </Press>
-          ))}
-        </View>
-      </View>
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }} onLayout={(e) => setKhung({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
-        <View style={{ width: IW, height: H }} {...pan.panHandlers}>
-          <Image source={{ uri: khung(conn, film, d, k, 1080) }} style={{ width: IW, height: H }} resizeMode="cover" />
-          {vong && vong.r > 0 && (
-            <View pointerEvents="none" style={{ position: 'absolute', left: vong.x * IW - vong.r * IW, top: vong.y * H - vong.r * IW, width: 2 * vong.r * IW, height: 2 * vong.r * IW, borderRadius: vong.r * IW, borderWidth: 3, borderColor: '#ff3b30' }} />
-          )}
-          {!vong && (
-            <View pointerEvents="none" style={{ position: 'absolute', left: 10, right: 10, bottom: 10, backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: 9, padding: 6 }}>
-              <Text style={{ color: '#fff', fontSize: 12.5, textAlign: 'center' }}>Chạm lên hình để khoanh chỗ sai, kéo để dời</Text>
-            </View>
-          )}
-        </View>
-      </View>
-      <View style={{ backgroundColor: '#141416', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 12, paddingBottom: insets.bottom + 8, gap: 9 }}>
-        {vong && (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Text style={{ color: C.grey, fontSize: 12.5, flex: 1 }}>Cỡ vòng</Text>
-            {[['−', 0.8], ['+', 1.25]].map(([t, h]) => (
-              <Press key={t as string} label={t === '+' ? 'Vòng to hơn' : 'Vòng nhỏ hơn'} onPress={() => setVong((v) => v && { ...v, r: Math.min(0.45, Math.max(0.03, v.r * (h as number))) })}
-                style={{ width: 40, height: 30, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' }}>
-                <Text style={{ color: '#fff', fontSize: 18, fontWeight: '700' }}>{t as string}</Text>
-              </Press>
-            ))}
-            <Press label="Bỏ vòng" onPress={() => setVong(null)} style={{ paddingHorizontal: 8 }}><Text style={{ color: C.grey, fontSize: 12.5 }}>Bỏ vòng</Text></Press>
-          </View>
+    <View style={{ flex: 1, backgroundColor: '#000' }}>
+      <View style={{ position: 'absolute', left: 0, top: top0, width: IW, height: H, transform: [{ translateY: dich }] }} {...(buoc === 've' ? pan.panHandlers : {})}>
+        <Image source={{ uri: khung(conn, film, d, k, 1080) }} style={{ width: IW, height: H }} resizeMode="cover" />
+        {net.length > 1 && (
+          <Svg pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0 }} width={IW} height={H}>
+            <Path d={`M${net.map((a) => `${a.x} ${a.y}`).join(' L')}`} stroke="#ff3b30" strokeWidth={4} strokeDasharray="8 6" fill="none" strokeLinecap="round" />
+          </Svg>
         )}
-        <TextInput value={chu} onChangeText={setChu} placeholder="Lỗi gì? Ví dụ: chồn chui xuyên qua cỏ" placeholderTextColor="#777" multiline
-          style={{ color: '#fff', fontSize: 16, minHeight: 44, maxHeight: 110, borderWidth: 1, borderColor: '#3a3a3e', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 9, backgroundColor: '#0b0b0c' }} />
-        <View style={{ flexDirection: 'row', borderRadius: 11, padding: 3, backgroundColor: 'rgba(255,255,255,0.07)' }}>
-          {([['ca', 'Tìm cả phim, sửa các đoạn cùng lỗi'], ['doan', 'Chỉ đoạn này']] as const).map(([v, t]) => (
-            <Press key={v} label={t} onPress={() => (tap(), setPham(v))} style={{ flex: 1, paddingVertical: 7, borderRadius: 9, alignItems: 'center', backgroundColor: pham === v ? 'rgba(255,255,255,0.18)' : 'transparent' }}>
-              <Text style={{ fontSize: 12.5, fontWeight: '700', color: pham === v ? '#fff' : C.grey }} numberOfLines={1}>{t}</Text>
+        {vong && (
+          <View pointerEvents="none" style={{ position: 'absolute', left: vong.x * IW - vong.r * IW, top: vong.y * H - vong.r * IW, width: 2 * vong.r * IW, height: 2 * vong.r * IW, borderRadius: vong.r * IW, borderWidth: 3, borderColor: '#ff3b30' }} />
+        )}
+      </View>
+      <View style={{ position: 'absolute', left: 12, right: 12, top: insets.top + 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+        <Press label={buoc === 've' ? 'Xem tiếp' : 'Khoanh lại'} onPress={() => (tap(), buoc === 've' ? xong() : (setBuoc('ve'), setVong(null)))} style={{ height: 38, paddingHorizontal: 12, borderRadius: 19, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center' }}>
+          <Text style={{ color: '#fff', fontWeight: '700', fontSize: 15 }}>{buoc === 've' ? '‹ Xem tiếp' : '‹ Khoanh lại'}</Text>
+        </Press>
+        <View style={{ flexShrink: 1, height: 38, paddingHorizontal: 11, borderRadius: 19, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center' }}>
+          <Text numberOfLines={1} style={{ color: '#fff', fontWeight: '700', fontSize: 14, fontVariant: ['tabular-nums'] }}>{`Đoạn ${d.i + 1}${d.ban === 'nhap' ? ' nháp' : ''} · khung ${k + 1} · ${giay(k / FPS)}.${Math.floor(((k % FPS) / FPS) * 10)}`}</Text>
+        </View>
+        <View style={{ flexDirection: 'row', gap: 4 }}>
+          {[['◀', -1], ['▶', 1]].map(([t, st]) => (
+            <Press key={t as string} label={st === -1 ? 'Lùi một khung' : 'Tới một khung'} onPress={() => (tap(), setK((x) => Math.max(0, Math.min(d.k - 1, x + (st as number)))))}
+              style={{ width: 40, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.6)' }}>
+              <Text style={{ color: '#fff', fontSize: 16 }}>{t as string}</Text>
             </Press>
           ))}
         </View>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Press label="Huỷ" onPress={xong} style={{ flex: 1, height: 44, borderRadius: 12, borderWidth: 1, borderColor: '#2a2a2e', alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: '#fff', fontWeight: '800', fontSize: 15 }}>Huỷ</Text>
-          </Press>
-          <Press label="Lưu lỗi" onPress={luuLoi} style={{ flex: 1, height: 44, borderRadius: 12, backgroundColor: AM, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: '#000', fontWeight: '800', fontSize: 15 }}>Lưu lỗi</Text>
-          </Press>
-        </View>
-        {luu.length > 0 && <NutGui film={film} conn={conn} />}
       </View>
-    </KeyboardAvoidingView>
+      {buoc === 've' ? (
+        <View style={{ position: 'absolute', left: 12, right: 12, bottom: insets.bottom + 10, gap: 8 }}>
+          <View style={{ borderRadius: 18, backgroundColor: 'rgba(14,14,16,0.9)', borderWidth: 1, borderColor: '#2a2a2e', padding: 12, gap: 10 }}>
+            <Text style={{ color: '#fff', fontSize: 16, textAlign: 'center' }}><Text style={{ color: AM, fontWeight: '800' }}>Khoanh chỗ lỗi</Text> · nhấc tay là hiện bảng</Text>
+            <Press label="Lỗi cả khung, bỏ qua khoanh" onPress={() => (tap(), setVong(null), setBuoc('chon'))} style={[nut, { height: 48 }]}>
+              <Text style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>Lỗi cả khung · bỏ qua khoanh ›</Text>
+            </Press>
+          </View>
+          {luu.length > 0 && <NutGui film={film} conn={conn} />}
+        </View>
+      ) : (
+        <KeyboardAvoidingView behavior="padding" style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
+          <View style={{ backgroundColor: 'rgba(14,14,16,0.97)', borderTopLeftRadius: 24, borderTopRightRadius: 24, borderTopWidth: 1, borderColor: '#2a2a2e', padding: 12, paddingBottom: insets.bottom + 10, gap: 9 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
+              {MA_LOI.map((g) => (
+                <Press key={g.ma} label={g.ten} onPress={() => chon(g)} style={[nut, { width: (SW - 24 - 21) / 4, height: 66, gap: 2 }, nhom?.ma === g.ma && bat]}>
+                  <Text style={{ fontSize: 23, lineHeight: 27 }}>{g.icon}</Text>
+                  <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 14.5, fontWeight: '800', color: nhom?.ma === g.ma ? AM : '#fff' }}>{g.ten}</Text>
+                </Press>
+              ))}
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 7 }} style={{ height: 42, flexGrow: 0 }}>
+              {!nhom ? (
+                <View style={{ height: 42, justifyContent: 'center' }}><Text style={{ color: C.grey, fontSize: 15 }}>Chạm 1 ô ở trên để chọn lỗi chi tiết</Text></View>
+              ) : nhom.chi.length ? nhom.chi.map((c) => (
+                <Press key={c.ma} label={c.ten} onPress={() => (tap(), setChi((x) => (x === c.ma ? null : c.ma)))} style={[nut, { height: 42, paddingHorizontal: 14, borderRadius: 21 }, chi === c.ma && bat]}>
+                  <Text style={{ fontSize: 15.5, fontWeight: '700', color: chi === c.ma ? AM : '#fff' }}>{c.ten}</Text>
+                </Press>
+              )) : (
+                <View style={{ height: 42, justifyContent: 'center' }}><Text style={{ color: C.grey, fontSize: 15 }}>Gõ lỗi gì ở ô dưới</Text></View>
+              )}
+            </ScrollView>
+            {go && (
+              <TextInput value={chu} onChangeText={setChu} autoFocus placeholder={nhom?.ma === 'KHAC' ? 'Lỗi gì? (bắt buộc)' : 'Ghi thêm nếu cần'} placeholderTextColor="#777"
+                style={{ color: '#fff', fontSize: 16, height: 47, borderWidth: 1.5, borderColor: '#3a3a3e', borderRadius: 12, paddingHorizontal: 12, backgroundColor: '#0b0b0c' }} />
+            )}
+            <View style={{ flexDirection: 'row', gap: 7, height: 54 }}>
+              <Press label="Ghi thêm" onPress={() => (tap(), setGo((x) => !x))} style={[nut, { width: 54 }, (go || !!chu) && bat]}>
+                <Text style={{ fontSize: 21, color: '#fff' }}>✎</Text>
+              </Press>
+              <View style={{ flex: 1, flexDirection: 'row', borderRadius: 14, padding: 3, backgroundColor: 'rgba(255,255,255,0.07)' }}>
+                {([['ca', 'Cả phim'], ['doan', 'Đoạn này']] as const).map(([v, t]) => (
+                  <Press key={v} label={v === 'ca' ? 'Tìm cả phim, sửa các đoạn cùng lỗi' : 'Chỉ đoạn này'} onPress={() => (tap(), setPham(v))} style={{ flex: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: pham === v ? 'rgba(240,184,74,0.22)' : 'transparent' }}>
+                    <Text style={{ fontSize: 16, fontWeight: '700', color: pham === v ? AM : C.grey }}>{t}</Text>
+                  </Press>
+                ))}
+              </View>
+              <Press label="Lưu lỗi" onPress={luuLoi} style={{ width: 96, borderRadius: 14, backgroundColor: AM, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: '#000', fontWeight: '800', fontSize: 18 }}>Lưu</Text>
+              </Press>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      )}
+    </View>
   );
 }
 
@@ -403,7 +472,7 @@ function NutGui({ film, conn }: { film: string; conn: Conn }) {
       // gửi thẳng PC (không xếp hàng GitHub): PC trả chua_phien khi phim chưa có phiên Claude ghi cứng, lúc đó không gửi đại
       if (!conn.pc) throw new Error('Lỗi chỉ gửi khi app nối thẳng PC. Lỗi vẫn còn trên máy, thử lại sau.');
       const rq = await fetch(`${conn.pc.url}/lenh`, { method: 'POST', headers: { 'X-Key': conn.pc.key, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'gopy', film, ids: luu.map((x) => x.id), items: luu.map((x) => ({ doan: x.doan, ban: x.ban ?? 'dep', pham: x.pham ?? 'ca', khung: x.k, x: x.x, y: x.y, r: x.r, text: x.text })) }) });
+        body: JSON.stringify({ type: 'gopy', film, ids: luu.map((x) => x.id), items: luu.map((x) => ({ doan: x.doan, ban: x.ban ?? 'dep', pham: x.pham ?? 'ca', khung: x.k, x: x.x, y: x.y, r: x.r, text: x.text, ma: x.ma })) }) });
       const j = await rq.json().catch(() => ({}));
       if (j.chua_phien) {
         Alert.alert('Chưa gửi', 'Chưa biết phiên Claude của phim này nên chưa gửi, để khỏi tới nhầm phiên. Lỗi vẫn lưu, gửi lại sau.');
