@@ -231,3 +231,19 @@ export const READ_SESSION = `(function () {
   setInterval(send, 2000);
 })();
 true;`;
+
+// Trang đăng nhập VTVgo có sẵn mục "Đăng nhập nhanh" (mã 6 số, nhập ở app VTVgo chính hãng đang đăng nhập) nhưng giấu đi khi khung hẹp
+// như điện thoại cầm dọc (đo 25/12/2026). Mở mục đó ra: vào đúng tài khoản đang có gói mà không cần nhớ mật khẩu hay kiểu đăng nhập.
+export const QUICK = `(function () {
+  if (!/(^|\\.)vtvgo\\.vn$/.test(location.hostname) || window.__xtNhanh) return;
+  window.__xtNhanh = true;
+  setInterval(function () {
+    if (location.pathname.indexOf('/login') !== 0) return;
+    var e = document.querySelector('img[src*="qr-device-icon"]');
+    while (e && e !== document.body && getComputedStyle(e).display !== 'none') e = e.parentElement;
+    if (!e || e === document.body) return;
+    e.style.setProperty('display', 'flex', 'important');
+    if (e.parentElement) e.parentElement.style.setProperty('flex-direction', 'column', 'important');
+  }, 700);
+})();
+true;`;

@@ -12,7 +12,7 @@ import { Icon, Logo, Press, Text } from './ui';
 import { WebView } from 'react-native-webview';
 import { checkPlan, forgetAll } from './api';
 import { goiText } from './VtvgoKeep';
-import { clearVtvgo, isTemp, loadPair, onSession, type Pair, READ_SESSION, restoreScript, useGoi, useVtvgo, vtvgoLog, vtvgoPage, WIPE } from './vtvgo';
+import { clearVtvgo, isTemp, loadPair, onSession, type Pair, QUICK, READ_SESSION, restoreScript, useGoi, useVtvgo, vtvgoLog, vtvgoPage, WIPE } from './vtvgo';
 import { backupCookies, keepCookies } from './cookiekeep';
 import { G, useGlass } from './glass';
 import { AcctSheet, type AcctSite } from './AcctWeb';
@@ -467,13 +467,13 @@ function Account({ close, bottom }: { close: () => void; bottom: number }) {
       <View style={{ paddingHorizontal: 16, paddingBottom: 10, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: 14, fontWeight: '700', color: ok && (goi === 'co' || !goi) ? '#41d67c' : ok ? '#ffb340' : GREY }}>{!ok ? 'Chưa liên kết' : goi === 'co' ? `Đã liên kết · VTV 1080p tới ${until}` : goi === 'khong' || goi === 'khoa' ? 'Đã liên kết · chưa có 1080p' : goi === 'tu-choi' ? 'VTVgo không nhận phiên này' : goi === 'loi' ? 'Đã liên kết · chưa kiểm tra được gói' : 'Đã liên kết · đang kiểm tra gói…'}</Text>
-          <Note>{ok && (goi === 'khong' || goi === 'khoa') ? goiText(g) : ok && goi === 'tu-choi' ? 'Bỏ liên kết rồi đăng nhập lại ở trang dưới.' : ok ? 'Phiên tự gia hạn khi bạn mở app. Hết hạn thì mở lại trang này.' : 'Đăng nhập tài khoản có gói VTV GO PLUS ở trang dưới. App tự liên kết khi bạn đăng nhập xong.'}</Note>
+          <Note>{ok && (goi === 'khong' || goi === 'khoa') ? goiText(g) : ok && goi === 'tu-choi' ? 'Bỏ liên kết rồi đăng nhập lại ở trang dưới.' : ok ? 'Phiên tự gia hạn khi bạn mở app. Hết hạn thì mở lại trang này.' : 'Đăng nhập tài khoản có gói VTV GO PLUS ở trang dưới. App tự liên kết khi bạn đăng nhập xong. Không nhớ tài khoản: kéo xuống mục Đăng nhập nhanh, nhập mã đó vào app VTVgo, mục Đăng nhập cho thiết bị khác.'}</Note>
           {!!nk[0] && <Note>{`Gần nhất ${new Date(nk[0].at).getHours()}:${String(new Date(nk[0].at).getMinutes()).padStart(2, '0')} ${new Date(nk[0].at).getDate()}/${new Date(nk[0].at).getMonth() + 1}: ${nk[0].t}`}</Note>}
         </View>
         {!!vg.token && <Press label="Bỏ liên kết VTVgo" onPress={unlink} style={[st.btn, glass && G.pill]}><Text style={st.btnT}>Bỏ liên kết</Text></Press>}
       </View>
       <View style={{ flex: 1, paddingBottom: bottom }}>
-        {pair !== undefined && <WebView key={wiped} source={{ uri: 'https://vtvgo.vn/' }} injectedJavaScriptBeforeContentLoaded={wiped ? WIPE : restoreScript(pair)} injectedJavaScript={READ_SESSION} onMessage={onMessage} style={{ flex: 1, backgroundColor: '#000' }} />}
+        {pair !== undefined && <WebView key={wiped} source={{ uri: 'https://vtvgo.vn/' }} injectedJavaScriptBeforeContentLoaded={wiped ? WIPE : restoreScript(pair)} injectedJavaScript={QUICK + READ_SESSION} onMessage={onMessage} style={{ flex: 1, backgroundColor: '#000' }} />}
       </View>
     </View>
   );
