@@ -559,7 +559,7 @@ function Root() {
           <Schedule epg={epg} load={loadDay} active={e.ch} now={now} bottom={insets.bottom} show={!big && !gear && tab === 2} onRec={recRow} onReplay={replayRow} />
         </Pages>
         <Settings open={gear} close={gearOff} W={P} bottom={insets.bottom} onView={onView} onVtv={onVtv} toAcct={toAcct} />
-        <VtvgoKeep />
+        <VtvgoKeep onAcct={acctOn} />
       </View>
       {!!note && (
         <View pointerEvents="none" style={{ position: 'absolute', zIndex: 30, top: (wide ? 0 : insets.top) + 12, left: 0, right: 0, alignItems: 'center' }}>

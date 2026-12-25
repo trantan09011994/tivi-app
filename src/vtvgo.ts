@@ -27,7 +27,24 @@ function expOf(token: string) {
   return Date.now() + 12 * 3600e3;
 }
 
+// 4.9.2: gói của tài khoản đang liên kết, hỏi thẳng máy chủ (api.ts, checkPlan). Đo 25/12/2026: gửi phiên đã bị VTVgo từ chối thì
+// máy chủ vẫn trả 200 kèm luồng miễn phí 720p, không báo lỗi gì. Trước đây app chỉ xem giờ hết hạn ghi trong phiên nên vẫn ghi
+// "Đã liên kết · VTV 1080p" trong khi kênh là 720p.
+// 'co' có 1080p; 'khoa' được cấp mà app không mở được; 'khong' không có gói; 'tu-choi' phải đăng nhập lại; 'loi' lỗi mạng.
+export type Goi = { k: '' | 'co' | 'khoa' | 'khong' | 'tu-choi' | 'loi'; ten?: string; han?: string; con?: boolean };
+let goi: Goi = { k: '' };
+const goiSubs = new Set<(g: Goi) => void>();
+export const goiNow = () => goi;
+export const setGoi = (g: Goi) => ((goi = g), goiSubs.forEach((f) => f(g)));
+export const onGoi = (f: (g: Goi) => void) => (goiSubs.add(f), () => void goiSubs.delete(f));
+export function useGoi() {
+  const [g, set] = useState(goi);
+  useEffect(() => (set(goi), onGoi(set)), []);
+  return g;
+}
+
 function emit(s: State) {
+  if (s.token !== now.token) setGoi({ k: '' });
   now = s;
   subs.forEach((f) => f(s));
 }
@@ -55,7 +72,7 @@ export const onFresh = (f: () => void) => (fresh.add(f), () => void fresh.delete
 export function saveVtvgo(token: string) {
   token = token.trim();
   if (!token || token === now.token) return false;
-  const can = !vtvgoNow() || pageOpen; // phiên cũ còn hạn mà chỉ gia hạn ngầm thì để yên, kênh đang xem đã đúng luồng
+  const can = !vtvgoNow() || pageOpen || goi.k === 'tu-choi'; // phiên cũ còn hạn mà chỉ gia hạn ngầm thì để yên, kênh đang xem đã đúng luồng
   emit({ token, exp: expOf(token) });
   SecureStore.setItemAsync(KEY, token).catch(() => {});
   if (can) setTimeout(() => fresh.forEach((f) => f()), 300); // sau khi nơi gọi đã xóa link cũ (forgetAll)
@@ -144,7 +161,7 @@ export function onSession(data: string) {
     const m = JSON.parse(data) as { vtvgo?: string; r?: string; d?: string; s?: string; het?: boolean; lai?: boolean };
     if (m.lai) void note('Trang bị mất phiên lưu, app đã đặt lại');
     // trang đang có phiên rồi tự xóa: VTVgo từ chối hoặc bạn bấm đăng xuất, giữ bản cũ cũng không dùng được nữa
-    if (m.het) return void savePair(null), void note('VTVgo đã kết thúc phiên đăng nhập'), false;
+    if (m.het) return void savePair(null), setGoi({ k: 'tu-choi' }), void note('VTVgo đã kết thúc phiên đăng nhập'), false;
     if (typeof m.vtvgo !== 'string' || !m.vtvgo) return false;
     if (m.r) void savePair({ t: m.vtvgo, r: m.r, d: m.d || '', s: m.s || '' });
     const moi = saveVtvgo(m.vtvgo);

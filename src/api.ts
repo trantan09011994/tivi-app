@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Channel, CHANNELS, hasEpg, hasStream, is360, oneLevel, tv360Url } from './channels';
 import { beside, prefs, ready } from './prefs';
-import { vtvgoToken } from './vtvgo';
+import { goiNow, type Goi, loadPair, setGoi, vtvgoToken } from './vtvgo';
 
 const API = 'https://api.vtvdigital.org';
 export type Source = { kind: 'hls' | 'web'; url: string; q: string; host: string; v?: Variant[] };
@@ -110,45 +110,93 @@ export const warmVod = (id: string) => void vtvgo(`vod:${id}`).catch(() => {});
 // 4.9: kênh mà gói VTV GO PLUS có 1080p (máy chủ tự ghi trong danh sách mức hình, kể cả khi chưa đăng nhập).
 // Đo 25/12/2026: VTV1-10, VTV5 Tây Nam Bộ, VTV5 Tây Nguyên đều có; luồng miễn phí của cả 12 kênh chỉ 720p.
 const plan1080 = new Set<string>();
+type Mode = any;
+// Chỉ lấy luồng không DRM. Luồng của gói (isVip) chỉ có khi tài khoản đã mua gói; có thì đứng trước.
+const links = (modes: Mode[], vip: boolean) =>
+  modes
+    .filter((m) => !!m.isVip === vip)
+    // Video theo yêu cầu không có multiSource: chính mục đó là nguồn.
+    .flatMap((m) => m.multiSource ?? (m.sources ? [m] : []))
+    .filter((s: any) => (s.drmTypeID ?? s.drmInfo?.drmType ?? 'none') === 'none' && s.manifestType === 'hls')
+    .flatMap((s: any) => (s.sources ?? []).map((x: any) => x.url as string));
+const hasPlan1080 = (modes: Mode[]) => modes.some((m) => m.isVip && (m.profiles ?? []).some((p: any) => p.height >= 1080));
+// 4.9.2: phiên đăng nhập gắn với mã máy của trang vtvgo.vn trong app, nên có phiên thì gửi đúng mã máy đó (như trang vẫn làm).
+// Không được cấp luồng của gói thì thử lại một lần bằng mã riêng của app (cách cũ), cách nào được thì dùng tiếp.
+let ownId = false;
+let idAt = 0;
+async function modesOf(id: string, token: string): Promise<Mode[]> {
+  const own = await deviceId();
+  const site = token ? (await loadPair().catch(() => null))?.d || own : own;
+  const ask = async (t: string, d: string) =>
+    JSON.parse((await req(`${API}/live-channel/v21.0/playback/source`, {
+      method: 'POST',
+      headers: t ? { 'content-type': 'application/json', authorization: `Bearer ${t}` } : { 'content-type': 'application/json' },
+      body: JSON.stringify({ ...what(id), platform: 'webPC', appVersion: '20261210', deviceId: d }),
+    })).text).data?.sourceModes ?? [];
+  if (!token) return ask('', own);
+  const d = ownId ? own : site;
+  // 4.6.6: máy chủ không nhận phiên (hết hạn, bị đăng xuất) thì xin luồng miễn phí, kênh vẫn xem được.
+  const m: Mode[] = await ask(token, d).catch((e) => {
+    if (!/HTTP 40[13]/.test(String(e))) throw e;
+    return ask('', own);
+  });
+  if (site === own || !hasPlan1080(m) || links(m, true).length || Date.now() - idAt < 30 * 60e3) return m;
+  idAt = Date.now();
+  const o = ownId ? site : own;
+  const m2: Mode[] = await ask(token, o).catch(() => []);
+  if (!links(m2, true).length) return m;
+  ownId = o === own;
+  return m2;
+}
 async function vtvgo0(id: string): Promise<string[]> {
-  const body = JSON.stringify({ ...what(id), platform: 'webPC', appVersion: '20261210', deviceId: await deviceId() });
   // Đã liên kết tài khoản VTVgo (gói VTV GO PLUS): gửi kèm phiên của người xem để máy chủ cấp thêm luồng 1080p.
   const token = await vtvgoToken();
-  const headers: Record<string, string> = { 'content-type': 'application/json' };
-  if (token) headers.authorization = `Bearer ${token}`;
-  // 4.6.6: máy chủ không nhận phiên (hết hạn, bị đăng xuất) thì xin luồng miễn phí, kênh vẫn xem được.
-  const ask = (h: Record<string, string>) => req(`${API}/live-channel/v21.0/playback/source`, { method: 'POST', headers: h, body });
-  const r = await ask(headers).catch((e) => {
-    if (!token || !/HTTP 40[13]/.test(String(e))) throw e;
-    return ask({ 'content-type': 'application/json' });
-  });
-  const modes: any[] = JSON.parse(r.text).data?.sourceModes ?? [];
-  if (modes.some((m) => m.isVip && (m.profiles ?? []).some((p: any) => p.height >= 1080))) plan1080.add(id);
-  // Chỉ lấy luồng không DRM. Luồng của gói (isVip) chỉ có khi tài khoản đã mua gói; có thì đứng trước.
-  const pick = (vip: boolean) =>
-    modes
-      .filter((m) => !!m.isVip === vip)
-      // Video theo yêu cầu không có multiSource: chính mục đó là nguồn.
-      .flatMap((m) => m.multiSource ?? (m.sources ? [m] : []))
-      .filter((s: any) => (s.drmTypeID ?? s.drmInfo?.drmType ?? 'none') === 'none' && s.manifestType === 'hls')
-      .flatMap((s: any) => (s.sources ?? []).map((x: any) => x.url as string));
+  const modes = await modesOf(id, token);
+  const vip = links(modes, true);
+  if (hasPlan1080(modes)) {
+    plan1080.add(id);
+    // Có phiên mà không được luồng của gói: hỏi rõ vì sao, để báo cho người xem (không chờ, kênh vẫn phát 720p ngay).
+    if (token && !vip.length) void checkPlan(true);
+  }
   // Giữ một chỗ cho luồng miễn phí (trong 3 nguồn đầu): có kênh luồng miễn phí lại nét hơn (ANTV).
-  return token ? [...pick(true).slice(0, 2), ...pick(false)] : pick(false);
+  return token ? [...vip.slice(0, 2), ...links(modes, false)] : links(modes, false);
 }
 
 // 4.6.6: tài khoản đang liên kết có mở được luồng 1080p của gói không, hỏi thẳng máy chủ bằng kênh VTV2.
-// 'co' có 1080p; 'khong' máy chủ nhận phiên nhưng không cấp luồng của gói; 'tu-choi' máy chủ không nhận phiên; 'loi' lỗi mạng.
-export async function checkPlan(): Promise<'co' | 'khong' | 'tu-choi' | 'loi'> {
+// 4.9.2: không được cấp thì hỏi tiếp danh sách gói đã mua: máy chủ trả 401 là phiên bị từ chối, còn không thì biết tên và hạn gói.
+let checking: Promise<Goi> | null = null;
+let checkedAt = 0;
+export function checkPlan(light = false): Promise<Goi> {
+  if (checking) return checking;
+  if (light && Date.now() - checkedAt < 10 * 60e3) return Promise.resolve(goiNow());
+  checkedAt = Date.now();
+  return (checking = plan0().finally(() => (checking = null)));
+}
+const han = (t: unknown) => {
+  const d = new Date(typeof t === 'number' || /^\d+$/.test(String(t)) ? (+(t as string) < 1e12 ? +(t as string) * 1000 : +(t as string)) : String(t ?? ''));
+  return Number.isNaN(d.getTime()) ? String(t ?? '') : `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
+};
+async function plan0(): Promise<Goi> {
   const token = await vtvgoToken();
-  if (!token) return 'tu-choi';
-  try {
-    const body = JSON.stringify({ channelId: '2', platform: 'webPC', appVersion: '20261210', deviceId: await deviceId() });
-    const r = await req(`${API}/live-channel/v21.0/playback/source`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body });
-    const vip = ((JSON.parse(r.text).data?.sourceModes ?? []) as any[]).filter((m) => m.isVip);
-    return vip.some((m) => (m.multiSource ?? []).some((s: any) => (s.sources ?? []).length)) ? 'co' : 'khong';
-  } catch (e) {
-    return /HTTP 40[13]/.test(String(e)) ? 'tu-choi' : 'loi';
-  }
+  if (!token) return { k: 'tu-choi' };
+  const g = await (async (): Promise<Goi> => {
+    try {
+      const vip = links(await modesOf('2', token), true);
+      if (vip.length) {
+        const m = await Promise.all(vip.slice(0, 2).map((u) => master(u).then((x) => x.v[0].h, (e) => (/drm/.test(String(e)) ? -1 : 0))));
+        return { k: m.some((h) => h >= 1080) ? 'co' : m.every((h) => !h) ? 'loi' : 'khoa' };
+      }
+      const j = JSON.parse((await req(`${API}/payment/v21.0/payment-purchase/purchased-plans?platform=webPC`, { headers: { authorization: `Bearer ${token}` } })).text);
+      const r = j.result ?? j.data ?? {};
+      const a = r.active?.[0] ?? r.expired?.[0];
+      return { k: 'khong', ten: a?.planName || '', han: a?.expiredAt ? han(a.expiredAt) : '', con: !!r.active?.length };
+    } catch (e) {
+      return { k: /HTTP 401/.test(String(e)) ? 'tu-choi' : 'loi' };
+    }
+  })();
+  // trong lúc hỏi mà đã có phiên khác thì kết quả này bỏ
+  if ((await vtvgoToken()) === token) setGoi(g);
+  return g;
 }
 
 // Video VTVgo+ có luồng không khóa bản quyền không (2.7). Lỗi mạng thì cứ cho thử phát.
