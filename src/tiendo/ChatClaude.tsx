@@ -201,13 +201,20 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
   const [dangGui, setDangGui] = useState(false);
   const [loi, setLoi] = useState('');
   const [kb, setKb] = useState(0);
+  const kbRef = useRef(0);
   useEffect(() => {
-    const a = Keyboard.addListener('keyboardWillShow', (e) => setKb(e.endCoordinates.height));
+    const a = Keyboard.addListener('keyboardWillShow', (e) => ((kbRef.current = e.endCoordinates.height), setKb(e.endCoordinates.height)));
+    // 4.9.2 anh: chọn ảnh xong bàn phím mở lại mà ô chat nằm khuất sau bàn phím. Lúc hộp chọn ảnh mở, bàn phím đóng và lệnh
+    // "đưa trang về mép trên" chạy trễ, đè lên lúc bàn phím đã mở lại. Giờ: chỉ đưa về mép trên khi bàn phím vẫn đóng thật,
+    // và mỗi lần bàn phím mở xong thì báo trang tính lại khung nhìn và đẩy ô đang gõ lên trên bàn phím.
+    const d = Keyboard.addListener('keyboardDidShow', () => setTimeout(() => web.current?.injectJavaScript(
+      '(function(){try{window.dispatchEvent(new Event("resize"));if(window.visualViewport)window.visualViewport.dispatchEvent(new Event("resize"));' +
+      'var a=document.activeElement;if(a&&a!==document.body&&a.scrollIntoView)a.scrollIntoView({block:"nearest"});}catch(e){}})();true;'), 60));
     // 4.8.4 anh: thanh trên của trang bị cắt nửa, lẹm dưới vùng giờ. Lúc phím mở, iPhone cuộn cả trang web lên cho thấy ô nhập,
     // phím đóng thì không cuộn về. Phím đóng xong là đưa trang về đúng mép trên (trang claude.ai chỉ cuộn trong khung chat).
-    const b = Keyboard.addListener('keyboardWillHide', () => setKb(0));
-    const c = Keyboard.addListener('keyboardDidHide', () => web.current?.injectJavaScript('window.scrollTo(0,0);true;'));
-    return () => (a.remove(), b.remove(), c.remove());
+    const b = Keyboard.addListener('keyboardWillHide', () => ((kbRef.current = 0), setKb(0)));
+    const c = Keyboard.addListener('keyboardDidHide', () => setTimeout(() => { if (!kbRef.current) web.current?.injectJavaScript('window.scrollTo(0,0);true;'); }, 400));
+    return () => (a.remove(), b.remove(), c.remove(), d.remove());
   }, []);
   // 4.8.4 anh: đang gõ ở trang Claude mà vuốt về Tiến độ phim thì bàn phím dính theo qua trang đầu. Rời trang Claude
   // (vuốt về, về Tivi, mở app khác) là đóng bàn phím ngay; chỉ bỏ con trỏ khỏi ô nhập nên chữ đang gõ dở vẫn còn.

@@ -151,6 +151,7 @@ export function DoanHang({ film, conn, w }: { film: string; conn: Conn; w: numbe
   const { d } = useDoan(film, conn);
   const luu = useLoi(film);
   const [mo, setMo] = useState<number | null>(null);
+  useEffect(() => setMo(null), [film]); // đổi phim ở ▾: không mở nhầm đoạn của phim trước
   const sv = useRef<ScrollViewInstance>(null);
   const daCuon = useRef('');
   const ds = d?.doan ?? [];
@@ -241,11 +242,32 @@ function XemDoan({ film, conn, ds, dau, close, cho, moiSua, gopy }: { film: stri
   const luu = useLoi(film);
   const [khoanh, setKhoanh] = useState<{ k: number; x: number; y: number } | null>(null);
   const [bao, setBao] = useState('');
-  const player = useVideoPlayer(d ? { uri: mp4(conn, film, d) } : null, (p) => {
+  const tuaToi = useRef<{ i: number; k: number } | null>(null);
+  // 4.9.2 anh "kéo qua lại các đoạn mượt": địa chỉ video giữ cố định theo đoạn (trước đoạn đang render đổi số khung mỗi
+  // 5 giây là nạp lại video giữa chừng); một trình phát dùng suốt, đổi đoạn bằng replace (không tạo lại), có ảnh khung đầu
+  // của đoạn mới che lên tới khi video có hình (khỏi nháy đen).
+  const nguon = useMemo(() => (d ? mp4(conn, film, d) : null), [film, d?.i, d?.ban, d?.st === 'xong' ? d?.v : 0]);
+  const player = useVideoPlayer(nguon ? { uri: nguon } : null, (p) => {
     p.timeUpdateEventInterval = 0.1;
     p.play();
   });
   const { status } = useEvent(player, 'statusChange', { status: player.status });
+  const [coHinh, setCoHinh] = useState(false);
+  const daDoi = useRef(false);
+  useEffect(() => { setCoHinh(false); daDoi.current = true; }, [nguon]);
+  useEffect(() => {
+    if (status !== 'readyToPlay' || !daDoi.current) return;
+    daDoi.current = false;
+    if (!tuaToi.current && !khoanh) player.play();
+    const t = setTimeout(() => setCoHinh(true), 180);
+    return () => clearTimeout(t);
+  }, [status, nguon]);
+  // ảnh khung đầu của đoạn kề nạp sẵn (che chỗ đổi đoạn)
+  const anhDau = (x: Doan) => khung(conn, film, x, 0, 360);
+  useEffect(() => {
+    const j = ds.findIndex((x) => x.i === i);
+    for (const x of [ds[j - 1], ds[j + 1]]) if (x && x.k > 0) Image.prefetch(anhDau(x)).catch(() => {});
+  }, [i]);
   const { isPlaying } = useEvent(player, 'playingChange', { isPlaying: player.playing });
   const { currentTime } = useEvent(player, 'timeUpdate', { currentTime: 0, currentLiveTimestamp: null, currentOffsetFromLive: null, bufferedPosition: 0 });
   const ke = xong.find((x) => x.i > i && x.st === 'xong');
@@ -258,7 +280,6 @@ function XemDoan({ film, conn, ds, dau, close, cho, moiSua, gopy }: { film: stri
   }, [ke?.i]);
   useEffect(() => () => player.pause(), [player]);
   // chạm ký hiệu lỗi dưới ô: về đúng khung lỗi (đổi đoạn thì chờ video sẵn sàng rồi mới tua)
-  const tuaToi = useRef<{ i: number; k: number } | null>(null);
   const veKhung = (j: number, k: number) => {
     tap();
     tuaToi.current = { i: j, k };
@@ -329,6 +350,7 @@ function XemDoan({ film, conn, ds, dau, close, cho, moiSua, gopy }: { film: stri
         </View>
         <View style={{ flex: 1 }} onLayout={(e) => setHop({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
           <VideoView player={player} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} contentFit="contain" nativeControls={false} allowsPictureInPicture={false} />
+          {!coHinh && d.k > 0 && <Image source={{ uri: anhDau(d) }} resizeMode="contain" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />}
           {status === 'loading' && <ActivityIndicator style={{ position: 'absolute', alignSelf: 'center', top: '45%' }} color="#fff" />}
           {status === 'error' && <Text style={{ position: 'absolute', top: '45%', alignSelf: 'center', color: C.grey }}>PC chưa ghép được đoạn này. Thử lại sau.</Text>}
           {khoanh ? (
@@ -374,9 +396,14 @@ function XemDoan({ film, conn, ds, dau, close, cho, moiSua, gopy }: { film: stri
                   <View key={x.i} style={{ width: w, gap: 4 }}>
                   <Press label={`Đoạn ${x.i + 1}`} onPress={() => x.k > 0 && (tap(), setI(x.i))}
                     style={{ width: w, height: 70, borderRadius: 9, overflow: 'hidden', borderWidth: dangXem ? 2.5 : 2, borderColor: dangXem ? '#fff' : m, borderStyle: x.ban === 'nhap' && !dangXem ? 'dashed' : 'solid', backgroundColor: '#161618', flexDirection: 'row' }}>
-                    {Array.from({ length: n }, (_, j) => (
-                      <Image key={j} source={{ uri: khung(conn, film, x, Math.min(x.k - 1, Math.floor(((j + 0.5) / n) * x.k)), 120) }} style={{ flex: 1, height: '100%', opacity: x.st === 'xong' ? 1 : 0.5 }} resizeMode="cover" />
-                    ))}
+                    {Array.from({ length: n }, (_, j) => {
+                      // khung cố định theo tổng số khung của đoạn: đoạn đang render không đổi ảnh đã có mỗi lần làm mới (khỏi giật)
+                      const tong = x.st === 'xong' ? x.k : Math.max(x.k, x.n);
+                      const kk = Math.floor(((j + 0.5) / n) * tong);
+                      return kk < x.k
+                        ? <Image key={j} source={{ uri: khung(conn, film, { ...x, v: x.st === 'xong' ? x.v : 0, k: tong }, kk, 120) }} style={{ flex: 1, height: '100%', opacity: x.st === 'xong' ? 1 : 0.55 }} resizeMode="cover" />
+                        : <View key={j} style={{ flex: 1 }} />;
+                    })}
                     <View style={{ position: 'absolute', left: 3, top: 3, backgroundColor: 'rgba(0,0,0,0.7)', borderRadius: 5, paddingHorizontal: 4 }}>
                       <Text style={{ fontSize: 11, fontWeight: '800', color: x.k > 0 ? '#fff' : C.dim }}>{x.i + 1}</Text>
                     </View>
