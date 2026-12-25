@@ -117,10 +117,10 @@ export function Settings({ shown, repo, token, conn, videos, hw, close, save, st
 
           <Head t="MỞ APP" />
           <View style={[s.card, G.card, { paddingVertical: 2 }]}>
-            <Line t="Mở app vào" v={(p.moVao ?? 'claude') === 'claude' ? 'Claude' : 'Tiến độ phim'} first open={mo === 'mv'} onPress={() => xo('mv')} />
-            {mo === 'mv' && <View style={{ paddingBottom: 12 }}><Seg<'claude' | 'phim'> items={[['claude', 'Claude'], ['phim', 'Tiến độ phim']]} value={p.moVao ?? 'claude'} pick={(v) => setPrefs({ moVao: v })} /></View>}
+            <Line t="Mở app vào" v={p.moVao === 'claude' ? 'Claude' : 'Tiến độ phim'} first open={mo === 'mv'} onPress={() => xo('mv')} />
+            {mo === 'mv' && <View style={{ paddingBottom: 12 }}><Seg<'claude' | 'phim'> items={[['phim', 'Tiến độ phim'], ['claude', 'Claude']]} value={p.moVao ?? 'phim'} pick={(v) => setPrefs({ moVao: v })} /></View>}
           </View>
-          <Hint t="Bấm widget hay link phim thì luôn vào Tiến độ phim. Vuốt phải ở trang Claude là về Tiến độ phim." />
+          <Hint t="Bấm widget hay link phim thì luôn vào Tiến độ phim. Vuốt trái từ mép phải là qua trang Claude." />
 
           <Head t="THÔNG BÁO" />
           <View style={[s.card, G.card, { paddingVertical: 2 }]}>

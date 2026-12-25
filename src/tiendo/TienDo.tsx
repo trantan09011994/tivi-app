@@ -98,10 +98,10 @@ export function TienDo({ onBack }: { onBack?: () => void } = {}) {
   useEffect(() => {
     // 4.8.1 anh: vào app Claude là nạp trang chat liền (ngầm), kéo qua là có chữ. Đang xem tivi thì app này chưa mở nên không nạp gì.
     const t = setTimeout(() => setChatOn(true), 0);
-    // Tiến độ phim 1.0 (anh: "Icon Claude tên Claude bấm là vô"): mở app là vào thẳng trang Claude, trừ khi Cài đặt chọn
-    // Tiến độ phim hoặc app được mở từ widget / link phim. Đợi một nhịp để link mở app (nếu có) kịp đọc.
+    // Tiến độ phim 1.0 (anh: "Icon Claude tên Claude bấm là vô"): mở app vào Tiến độ phim (anh chốt 13:43: "Vô là tiến độ kéo qua mới Claude"); Cài đặt chọn Claude thì vào thẳng trang Claude, trừ khi
+    // app được mở từ widget / link phim. Đợi một nhịp để link mở app (nếu có) kịp đọc.
     let huy = false;
-    void prefsReady.then(() => setTimeout(() => { if (!huy && (getPrefs().moVao ?? 'claude') === 'claude' && !moTuLink()) (chatX.setValue(0), setChat(true)); }, 60));
+    void prefsReady.then(() => setTimeout(() => { if (!huy && getPrefs().moVao === 'claude' && !moTuLink()) (chatX.setValue(0), setChat(true)); }, 60));
     return () => ((huy = true), clearTimeout(t));
   }, []);
   const [token, setTok] = useState<string | null | undefined>(undefined);

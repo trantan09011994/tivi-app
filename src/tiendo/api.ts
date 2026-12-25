@@ -355,7 +355,7 @@ export type Prefs = {
   tab: 'phim' | 'chat'; // thẻ đang mở (nhớ lần trước; menu giữ biểu tượng "Claude" mở thẳng thẻ chat)
   seenVids?: string[]; // 4.7.1: video đã báo ở đầu app (phim xong, bản nháp sửa)
   autoFrom?: number; // 4.7.1: phim xong từ lúc này trở đi thì tự tải về Ảnh
-  moVao?: 'claude' | 'phim'; // Tiến độ phim 1.0 (app tên Claude): mở app vào trang Claude (mặc định) hay Tiến độ phim
+  moVao?: 'claude' | 'phim'; // Tiến độ phim 1.0 (app tên Claude): mở app vào Tiến độ phim (mặc định) hay trang Claude
 };
 const PREFS = 'tiendo:prefs';
 export const DEF_PREFS: Prefs = { model: '', proj: '', lastProj: '', font: 'vua', video: 'goc', autoSave: false, rung: true, savedVids: [], cat: [], screen: 'live', tab: 'chat' };
