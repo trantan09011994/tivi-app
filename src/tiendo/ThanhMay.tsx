@@ -130,8 +130,8 @@ export function ThanhMay({ pc, tuoi, mat, hien, duoi }: { pc: Pc; tuoi: number; 
                 <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: '#2c2c30' }}>
                   <View style={{ width: `${Math.min(100, Math.max(0, w.pt))}%`, height: 6, borderRadius: 3, backgroundColor: cu ? GY : muc(w.pt, 60, 85) }} />
                 </View>
-                <FixText style={{ width: 42, textAlign: 'right', fontSize: 14, fontWeight: '700', color: cu ? GY : C.text, fontVariant: ['tabular-nums'] }}>{w.pt}%</FixText>
-                <FixText numberOfLines={1} style={{ width: 108, textAlign: 'right', fontSize: 12.5, color: cu ? AM : GY }}>{cu ? `số cũ · ${ngayGio(d.at)}` : `đặt lại ${ngayGio(w.reset)}`}</FixText>
+                {/* 4.9.4 anh: bỏ chữ "số cũ / đặt lại", vạch dài ra, % sát lề phải; số cũ chỉ mờ */}
+                <FixText style={{ width: 46, textAlign: 'right', fontSize: 14, fontWeight: '700', color: cu ? GY : C.text, fontVariant: ['tabular-nums'] }}>{w.pt}%</FixText>
               </View>
             );
           })}
