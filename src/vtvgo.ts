@@ -80,11 +80,38 @@ export function saveVtvgo(token: string) {
   return true;
 }
 
-export function clearVtvgo() {
+// Bỏ liên kết. Trước đây chỉ xóa bản app giữ, còn trang vtvgo.vn trong app vẫn đăng nhập và cứ 2 giây lại báo phiên về, nên vài giây
+// sau app tự liên kết lại đúng tài khoản cũ, không đổi tài khoản được. Giờ xóa luôn phiên trong trang (xem WIPE), trong lúc xóa
+// thì không nhận tin của trang cũ. Trang Tài khoản phải gỡ WebView trước khi gọi, xong mới mở lại.
+let wiping = false;
+export async function clearVtvgo() {
+  wiping = true;
   emit({ token: '', exp: 0 });
-  void savePair(null);
-  void forgetCookies();
-  SecureStore.deleteItemAsync(KEY).catch(() => {});
+  await Promise.all([savePair(null), forgetCookies(), SecureStore.deleteItemAsync(KEY).catch(() => {}), new Promise((r) => setTimeout(r, 600))]);
+  wiping = false;
+}
+// Chạy trước mã của trang, một lần cho mỗi lần Bỏ liên kết. Giữ mã máy để VTVgo không tính thêm một thiết bị.
+export const WIPE = `(function () {
+  if (!/(^|\\.)vtvgo\\.vn$/.test(location.hostname)) return;
+  try {
+    if (sessionStorage.getItem('xt.xoa')) return;
+    sessionStorage.setItem('xt.xoa', '1');
+    localStorage.removeItem('vtvgo.auth2.refresh');
+    ['vtvgo.auth2.token', 'vtvgo.auth2.dataStore'].forEach(function (k) {
+      document.cookie = k + '=; path=/; max-age=0';
+      document.cookie = k + '=; path=/; max-age=0; domain=.vtvgo.vn';
+    });
+  } catch (e) {}
+})();
+true;`;
+// Tài khoản tạm VTVgo tạo lúc mua gói (tempUserType 2): bỏ liên kết là có thể mất đường vào gói đã mua.
+export function isTemp() {
+  try {
+    const u = JSON.parse(pair?.s || '{}').userInfo ?? {};
+    return u.tempUserType === 2 || u.isTempUser === 2;
+  } catch {
+    return false;
+  }
 }
 
 export function useVtvgo() {
@@ -158,11 +185,19 @@ true;`;
 
 /** Tin từ READ_SESSION. Trả về true khi có phiên mới. */
 export function onSession(data: string) {
+  if (wiping) return false;
   try {
     const m = JSON.parse(data) as { vtvgo?: string; r?: string; d?: string; s?: string; het?: boolean; lai?: boolean };
     if (m.lai) void note('Trang bị mất phiên lưu, app đã đặt lại');
     // trang đang có phiên rồi tự xóa: VTVgo từ chối hoặc bạn bấm đăng xuất, giữ bản cũ cũng không dùng được nữa
-    if (m.het) return void savePair(null), setGoi({ k: 'tu-choi' }), void note('VTVgo đã kết thúc phiên đăng nhập'), false;
+    if (m.het) {
+      void savePair(null);
+      void note('VTVgo đã kết thúc phiên đăng nhập');
+      // đang mở trang Tài khoản (thường là bạn vừa bấm Đăng xuất): bỏ luôn phiên cũ để app ghi đúng là chưa liên kết
+      if (pageOpen) (emit({ token: '', exp: 0 }), SecureStore.deleteItemAsync(KEY).catch(() => {}));
+      else setGoi({ k: 'tu-choi' });
+      return false;
+    }
     if (typeof m.vtvgo !== 'string' || !m.vtvgo) return false;
     if (m.r) void savePair({ t: m.vtvgo, r: m.r, d: m.d || '', s: m.s || '' });
     const moi = saveVtvgo(m.vtvgo);

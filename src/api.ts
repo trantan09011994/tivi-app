@@ -182,11 +182,14 @@ async function plan0(): Promise<Goi> {
   if (!token) return { k: 'tu-choi' };
   const g = await (async (): Promise<Goi> => {
     try {
-      const vip = links(await modesOf('2', token, true), true);
+      const modes = await modesOf('2', token, true);
+      const vip = links(modes, true);
       if (vip.length) {
         const m = await Promise.all(vip.slice(0, 2).map((u) => master(u).then((x) => x.v[0].h, (e) => (/drm/.test(String(e)) ? -1 : 0))));
         return { k: m.some((h) => h >= 1080) ? 'co' : m.every((h) => !h) ? 'loi' : 'khoa' };
       }
+      // Có cấp luồng của gói nhưng toàn loại app không phát (khóa bản quyền, không phải HLS): đừng báo nhầm là không có gói.
+      if (modes.some((m) => m.isVip && (m.multiSource ?? []).some((x: any) => (x.sources ?? []).length))) return { k: 'khoa' };
       const j = JSON.parse((await req(`${API}/payment/v21.0/payment-purchase/purchased-plans?platform=webPC`, { headers: { authorization: `Bearer ${token}` } })).text);
       const r = j.result ?? j.data ?? {};
       if (!Array.isArray(r.active) && !Array.isArray(r.expired)) return { k: 'loi' }; // trả lời lạ thì không kết luận

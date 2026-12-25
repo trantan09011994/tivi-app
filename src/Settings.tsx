@@ -12,7 +12,7 @@ import { Icon, Logo, Press, Text } from './ui';
 import { WebView } from 'react-native-webview';
 import { checkPlan, forgetAll } from './api';
 import { goiText } from './VtvgoKeep';
-import { clearVtvgo, loadPair, onSession, type Pair, READ_SESSION, restoreScript, useGoi, useVtvgo, vtvgoLog, vtvgoPage } from './vtvgo';
+import { clearVtvgo, isTemp, loadPair, onSession, type Pair, READ_SESSION, restoreScript, useGoi, useVtvgo, vtvgoLog, vtvgoPage, WIPE } from './vtvgo';
 import { backupCookies, keepCookies } from './cookiekeep';
 import { G, useGlass } from './glass';
 import { AcctSheet, type AcctSite } from './AcctWeb';
@@ -448,10 +448,18 @@ function Account({ close, bottom }: { close: () => void; bottom: number }) {
   const onMessage = (e: { nativeEvent: { data: string } }) => {
     if (onSession(e.nativeEvent.data)) (forgetAll(), void backupCookies());
   };
+  const [wiped, setWiped] = useState(0);
+  const drop = async () => {
+    setPair(undefined); // gỡ trang đang đăng nhập trước, kẻo nó báo lại phiên cũ
+    await clearVtvgo();
+    forgetAll();
+    setWiped((n) => n + 1);
+    setPair(null);
+  };
   const unlink = () =>
-    Alert.alert('Bỏ liên kết VTVgo?', 'Các kênh VTV về lại 720p miễn phí. Tài khoản VTVgo của bạn không bị đổi gì.', [
+    Alert.alert('Bỏ liên kết VTVgo?', isTemp() ? 'Đây là tài khoản tạm VTVgo tạo lúc mua gói. Bỏ liên kết có thể mất đường vào gói. Nên đăng nhập tài khoản của bạn ngay ở trang dưới để VTVgo chuyển gói sang.' : 'Các kênh VTV về lại 720p miễn phí, trang dưới cũng đăng xuất để bạn chọn tài khoản khác. Tài khoản VTVgo của bạn không bị đổi gì.', [
       { text: 'Huỷ', style: 'cancel' },
-      { text: 'Bỏ liên kết', style: 'destructive', onPress: () => (clearVtvgo(), forgetAll()) },
+      { text: 'Bỏ liên kết', style: 'destructive', onPress: () => void drop() },
     ]);
   return (
     <View style={{ flex: 1 }}>
@@ -465,7 +473,7 @@ function Account({ close, bottom }: { close: () => void; bottom: number }) {
         {!!vg.token && <Press label="Bỏ liên kết VTVgo" onPress={unlink} style={[st.btn, glass && G.pill]}><Text style={st.btnT}>Bỏ liên kết</Text></Press>}
       </View>
       <View style={{ flex: 1, paddingBottom: bottom }}>
-        {pair !== undefined && <WebView source={{ uri: 'https://vtvgo.vn/' }} injectedJavaScriptBeforeContentLoaded={restoreScript(pair)} injectedJavaScript={READ_SESSION} onMessage={onMessage} style={{ flex: 1, backgroundColor: '#000' }} />}
+        {pair !== undefined && <WebView key={wiped} source={{ uri: 'https://vtvgo.vn/' }} injectedJavaScriptBeforeContentLoaded={wiped ? WIPE : restoreScript(pair)} injectedJavaScript={READ_SESSION} onMessage={onMessage} style={{ flex: 1, backgroundColor: '#000' }} />}
       </View>
     </View>
   );
