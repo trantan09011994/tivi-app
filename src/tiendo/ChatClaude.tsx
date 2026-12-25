@@ -287,7 +287,7 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
     if (m.t === 'gui') {
       setDangGui(false);
       if (m.ok) (setChu(''), setAnh([]));
-      else setLoi(m.loi === 'anh' ? 'Trang chưa nhận ảnh. Thử lại, hoặc dùng ô nhập của trang (nút Aa).' : 'Không gửi được. Chữ vẫn còn, thử lại hoặc dùng ô nhập của trang (nút Aa).');
+      else setLoi(m.loi === 'anh' ? 'Trang chưa nhận ảnh. Thử lại, hoặc gõ thẳng vào ô nhập của trang.' : 'Không gửi được. Chữ vẫn còn, thử lại hoặc gõ thẳng vào ô nhập của trang.');
     }
   };
   // đổi cỡ chữ trong Cài đặt, hay mở lại trang chat: áp ngay cỡ chữ mới, khỏi nạp lại trang

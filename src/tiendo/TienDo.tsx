@@ -28,6 +28,7 @@ import { KhungHinh } from './KhungHinh';
 import { DanhSachLoi, DoanHang, useLoi } from './DoanPhim';
 import { rungKhiCoViec } from './rung';
 import { BatPcNut } from './BatPc';
+import { ThanhMay } from './ThanhMay';
 import { BaO, MenuPhim, nhom, type Nhom, OPhim, tenNgan } from './OPhim';
 import { keepMac } from './wolkey';
 import { coTrong, datTai, taiLuu } from './luuanh';
@@ -352,24 +353,10 @@ export function TienDo({ onBack }: { onBack: () => void }) {
             )}
             <BatPcNut online={!!online} />
             <View style={[s.strip, G.pill, { flexDirection: 'column', alignItems: 'stretch', gap: 5 }]}>
-              {/* 4.7.8 anh: hàng cũ dính chữ, tràn khung. Giờ 2 hàng x 3 ô bằng nhau: tên nhỏ màu xám, số đậm cùng bề rộng; cỡ chữ cố định
-                  (không theo cỡ chữ hệ thống) nên số đổi mà chữ không to nhỏ, không nhảy. */}
-              {/* 4.8.2 anh: số có màu: xanh là mát / chạy nhẹ, vàng là khá cao, đỏ là chạy cao. */}
-              {([
-                [['GPU', st.pc.gpu ? `${st.pc.gpu.use}%` : '–', st.pc.gpu ? muc(st.pc.gpu.use, 70, 90) : ''], ['Nhiệt', st.pc.gpu ? `${st.pc.gpu.temp}°C` : '–', st.pc.gpu ? muc(st.pc.gpu.temp, 70, 80) : ''], ['VRAM', st.pc.gpu ? `${(st.pc.gpu.mem / 1024).toFixed(1)}/${Math.round(st.pc.gpu.memTotal / 1024)}G` : '–', st.pc.gpu ? muc(st.pc.gpu.mem / st.pc.gpu.memTotal * 100, 75, 90) : '']],
-                [['CPU', st.pc.cpu != null ? `${st.pc.cpu}%` : '–', st.pc.cpu != null ? muc(st.pc.cpu, 60, 85) : ''], ['RAM', st.pc.ram ? `${st.pc.ram[0]}/${st.pc.ram[1]}G` : '–', st.pc.ram ? muc(st.pc.ram[0] / st.pc.ram[1] * 100, 75, 90) : ''], ['Blender', `${st.pc.blender ?? 0}`, '']],
-              ] as [string, string, string][][]).map((row, i) => (
-                <View key={i} style={{ flexDirection: 'row' }}>
-                  {row.map(([k, v, m]) => (
-                    // 4.8.1 anh: 3 cột bằng nhau, mỗi mục nằm giữa cột (trước lệch trái)
-                    <View key={k} style={{ flex: 1, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 5 }}>
-                      <FixText numberOfLines={1} style={{ fontSize: 12, color: C.grey }}>{k}</FixText>
-                      <FixText numberOfLines={1} style={{ fontSize: 13, fontWeight: '700', color: m || C.text, fontVariant: ['tabular-nums'] }}>{v}</FixText>
-                    </View>
-                  ))}
-                </View>
-              ))}
-              {st.pc.diskFreeGB != null && <OCung free={st.pc.diskFreeGB} total={st.pc.diskTotalGB} cmd={cmd} />}
+              {/* Bản sau 4.8.4 anh: thanh máy kiểu mẫu v4 cách A (ThanhMay.tsx). Bỏ 2 hàng 6 số cũ. */}
+              <ThanhMay pc={st.pc} hien={hien} tuoi={conn?.pc ? (Date.now() - lastOk.current) / 1000 : Date.now() / 1000 - st.at}
+                mat={conn?.pc ? Date.now() - lastOk.current > 15_000 : !online}
+                duoi={st.pc.diskFreeGB != null ? <OCung free={st.pc.diskFreeGB} total={st.pc.diskTotalGB} cmd={cmd} /> : null} />
             </View>
             {nhoms.length > 0 && <BaO ds={nhoms} cur={f?.id} pick={(id) => (setXemId(null), setFilmId(id))} cat={(ids) => ids.forEach(cat)} ten={nameFilm} />}
             {f && xemCat && (
