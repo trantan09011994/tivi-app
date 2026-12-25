@@ -1,0 +1,45 @@
+{
+  "expo": {
+    "name": "TienDoPhim",
+    "slug": "tien-do-phim",
+    "version": "1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#000000",
+    "platforms": ["ios"],
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.trantan.tiendophim",
+      "entitlements": { "com.apple.security.application-groups": ["group.com.trantan.tiendophim"] },
+      "buildNumber": "1",
+      "infoPlist": {
+        "CFBundleDisplayName": "Tiến độ phim",
+        "ITSAppUsesNonExemptEncryption": false,
+        "UIRequiresFullScreen": true,
+        "NSAppTransportSecurity": { "NSAllowsArbitraryLoads": true, "NSAllowsLocalNetworking": true },
+        "NSPhotoLibraryUsageDescription": "Chọn ảnh, video để gửi trong trang chat Claude và lưu phim vào Ảnh.",
+        "NSCameraUsageDescription": "Chụp ảnh để gửi trong trang chat Claude.",
+        "NSMicrophoneUsageDescription": "Quay video có tiếng để gửi trong trang chat Claude.",
+        "NSLocalNetworkUsageDescription": "Tiến độ phim nối thẳng với máy tính trong cùng Wi-Fi để xem phim đang làm."
+      }
+    },
+    "plugins": [
+      ["expo-splash-screen", { "backgroundColor": "#000000", "image": "./assets/splash-icon.png", "imageWidth": 160 }],
+      "expo-video",
+      ["expo-media-library", {
+        "photosPermission": "Tiến độ phim cần quyền này để chọn ảnh gửi Claude và lưu phim đã xong vào Ảnh.",
+        "savePhotosPermission": "Tiến độ phim cần quyền này để lưu phim đã xong vào Thư viện ảnh.",
+        "isAccessMediaLocationEnabled": false
+      }],
+      "@bacons/apple-targets",
+      "expo-secure-store",
+      ["expo-image-picker", {
+        "photosPermission": "Tiến độ phim cần quyền này để chọn ảnh gửi Claude.",
+        "cameraPermission": false,
+        "microphonePermission": false
+      }]
+    ],
+    "scheme": "tiendophim"
+  }
+}

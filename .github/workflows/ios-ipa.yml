@@ -1,0 +1,103 @@
+# Tiến độ phim: tạo file .ipa chưa ký để cài bằng AltStore / SideStore.
+# Nằm ở nhánh riêng tien-do-phim của kho tivi-app (kho công khai: GitHub Actions không tính phút).
+name: iOS IPA
+
+on:
+  push:
+    branches: [tien-do-phim]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: write # để lưu kết quả vào nhánh ipa
+
+concurrency:
+  group: ios-ipa-tdp
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # Máy Mac arm64 (macos-26, macos-15) liên tục không có chỗ: chạy trên macos-15-intel với Xcode 26 mới nhất có sẵn.
+    # 2026-12-24: lần chạy 4.8.0 đầu tiên đứng chờ máy 15 phút rồi bị hủy (không có máy Mac rảnh); đẩy lại để chạy lại.
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - name: Pick the newest Xcode 26
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app | grep -v -i beta | sort -V | tail -1)
+          echo "Using $X"
+          echo "DEVELOPER_DIR=$X/Contents/Developer" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Swift 6.2 của Xcode 26.3 báo "sending 'slot' risks causing data races" ở expo-modules-jsi;
+      # bọc con trỏ bằng UncheckedSendable, đúng cách thư viện tự khuyên dùng.
+      - name: Patch expo-modules-jsi for Xcode 26.3
+        run: |
+          F=node_modules/expo-modules-jsi/apple/Sources/ExpoModulesJSI/Runtime/Values/JavaScriptObject.swift
+          perl -0pi -e 's/(\n(\s*)try runtime\._withUnsafeGuaranteedRef \{ runtime in)/\n$2let boxedSlot = UncheckedSendable(slot)$1/; s/JavaScriptValue\.Slot\(slot\), runtime\)/JavaScriptValue.Slot(boxedSlot.value), runtime)/' "$F"
+          grep -q 'JavaScriptValue.Slot(boxedSlot.value), runtime)' "$F"
+      - run: sed -i '' "s/'[^']*'/'${GITHUB_SHA:0:7}'/" src/build.ts
+      - name: Generate the native project
+        run: npx expo prebuild --platform ios
+        env:
+          CI: '1'
+      - name: Build (Release, unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/TienDoPhim.xcworkspace -scheme TienDoPhim \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY= build | tee build.log | grep -E '^(===|\*\*)|error:' || { tail -80 build.log; exit 1; }
+      - name: Package the IPA
+        run: |
+          APP=build/Build/Products/Release-iphoneos/TienDoPhim.app
+          test -s "$APP/main.jsbundle"
+          # Widget Tiến độ phim phải nằm trong app.
+          test -f "$APP/PlugIns/TiendoWidget.appex/TiendoWidget"
+          # 4.8.3: widget Tiến độ phim đọc số app lưu trong nhóm chia sẻ (App Group). Bản build không ký thì không mang
+          # quyền nào, AltStore ký lại theo quyền có sẵn trong file. Nên ký tạm (ad-hoc) kèm quyền nhóm để AltStore thấy
+          # và đăng ký nhóm (AltStore đổi tên nhóm theo mã đội, ghi vào ALTAppGroups).
+          cat > grp.plist <<'PL'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>com.apple.security.application-groups</key><array><string>group.com.trantan.tiendophim</string></array>
+          </dict></plist>
+          PL
+          sed -i '' 's/^          //' grp.plist
+          plutil -lint grp.plist
+          find "$APP/Frameworks" -maxdepth 1 \( -name '*.framework' -o -name '*.dylib' \) -exec codesign -f -s - {} \; 2>/dev/null || true
+          codesign -f -s - --entitlements grp.plist "$APP/PlugIns/TiendoWidget.appex"
+          codesign -f -s - --entitlements grp.plist "$APP"
+          codesign -d --entitlements - "$APP" 2>/dev/null | grep -q group.com.trantan.tiendophim
+          codesign -d --entitlements - "$APP/PlugIns/TiendoWidget.appex" 2>/dev/null | grep -q group.com.trantan.tiendophim
+          mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qry TienDoPhim.ipa Payload
+          ls -lh TienDoPhim.ipa
+      - uses: actions/upload-artifact@v7
+        with:
+          name: TienDoPhim-ipa
+          path: TienDoPhim.ipa
+          if-no-files-found: error
+      # Lưu file .ipa (hoặc log khi lỗi) vào nhánh `ipa-tdp` để tải về bằng git (nhánh `ipa` là của Xem Tivi).
+      - name: Publish the result to the ipa branch
+        if: ${{ !cancelled() }}
+        env:
+          STATUS: ${{ job.status }}
+        run: |
+          mkdir out
+          cp TienDoPhim.ipa out/ 2>/dev/null || true
+          tail -3000 build.log > out/build.log 2>/dev/null || true
+          echo "$STATUS $GITHUB_SHA" > out/status.txt
+          cd out
+          git init -q -b ipa-tdp
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add -A
+          git commit -qm "Build $GITHUB_SHA: $STATUS"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ipa-tdp
