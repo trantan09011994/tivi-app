@@ -83,6 +83,7 @@ jobs:
           zip -qry XemTivi.ipa Payload
           # Bản dự phòng khi Apple ID miễn phí hết chỗ App ID: bỏ mục Chia sẻ, còn lại y hệt.
           rm -rf Payload/XemTivi.app/PlugIns/TaiVideoShare.appex
+          codesign -f -s - --entitlements grp.plist Payload/XemTivi.app
           zip -qry XemTivi-khong-chia-se.ipa Payload
           ls -lh *.ipa
       - uses: actions/upload-artifact@v7

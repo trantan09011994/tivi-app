@@ -111,6 +111,45 @@ const CHI_CHU = `(function(){
     e.preventDefault(); e.stopImmediatePropagation();
     tepCho = inp; bao({ t: 'chonanh', nhieu: !!inp.multiple });
   }, true);
+  // 4.9.3 anh: "Bấm cái vô thẳng photo, 2 cái dưới tôi hông xài": chạm nút + của ô chat là mở thẳng thư viện Ảnh (qua ô chọn tệp
+  // ở trên), không hiện bảng 3 mục. Nhấn giữ nút + (0,45 giây) thì ra bảng cũ của trang (tệp khác, lệnh...). Không thấy ô chọn tệp
+  // (trang đổi giao diện) thì cũng để bảng cũ hiện, không làm mất đính kèm.
+  var laCong = function(b){
+    if (!b || b.tagName !== 'BUTTON') return false;
+    var t = ((b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('data-testid') || '')).toLowerCase();
+    if (/send|gửi|stop|model|opus|sonnet|haiku|fable|voice|mic/.test(t)) return false;
+    if (!/plus|attach|add|upload|đính kèm|thêm|tải lên|tệp|file/.test(t)) return false;
+    for (var p = b.parentElement, i = 0; p && i < 7; p = p.parentElement, i++) if (p.querySelector('[contenteditable=true],textarea')) return true;
+    return false;
+  };
+  var cong = null, congT = 0, congGiu = null, congQua = false;
+  var moBang = function(b){
+    congQua = true;
+    try { b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0, pointerType: 'mouse', isPrimary: true })); } catch (e) {}
+    setTimeout(function(){ if (!document.querySelector('[role=menu]')) b.click(); setTimeout(function(){ congQua = false; }, 50); }, 150);
+  };
+  document.addEventListener('pointerdown', function(e){
+    if (congQua) return;
+    var b = e.target && e.target.closest && e.target.closest('button'); if (!laCong(b)) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    cong = b; congT = Date.now(); clearTimeout(congGiu);
+    congGiu = setTimeout(function(){ var x = cong; cong = null; if (x) moBang(x); }, 450);
+  }, true);
+  document.addEventListener('pointerup', function(e){
+    if (congQua || !cong) return;
+    var b = cong; cong = null; clearTimeout(congGiu);
+    e.preventDefault(); e.stopImmediatePropagation();
+    var inp = document.querySelector('input[type=file]');
+    var ac = inp ? (inp.getAttribute('accept') || '').toLowerCase() : '';
+    if (!inp || typeof DataTransfer === 'undefined' || (ac && ac.indexOf('image') < 0 && ac.indexOf('*/*') < 0)) return moBang(b);
+    inp.click(); // ô chọn tệp: bắt ở dưới, mở thư viện Ảnh
+  }, true);
+  document.addEventListener('pointercancel', function(){ cong = null; clearTimeout(congGiu); }, true);
+  document.addEventListener('click', function(e){
+    if (congQua) return;
+    var b = e.target && e.target.closest && e.target.closest('button');
+    if (laCong(b) && Date.now() - congT < 1500) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
   window.__xtAnhVao = function(anh){
     var inp = tepCho && tepCho.isConnected ? tepCho : document.querySelector('input[type=file]'); tepCho = null;
     if (!inp || !anh || !anh.length) return;

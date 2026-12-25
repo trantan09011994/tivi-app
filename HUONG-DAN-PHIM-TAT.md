@@ -1,5 +1,7 @@
 # Phím tắt "Tải Video" cho Xem Tivi 4.4
 
+**Từ bản 4.9:** bảng Chia sẻ đã có sẵn mục **Tải Video** cho link video, không cần tạo phím tắt nữa. Chỉ cần phím tắt nếu muốn gửi ảnh, video từ app Ảnh sang máy tính ngay trong bảng Chia sẻ, hoặc khi cài bản không có mục Chia sẻ.
+
 Tạo một lần trong app **Phím tắt** trên iPhone. Sau đó, khi bấm **Chia sẻ** trong TikTok, Safari hay app Ảnh, bạn sẽ thấy dòng "Tải Video".
 
 Mình không gửi sẵn được file .shortcut. iOS chỉ nhận file đã ký trên máy Mac, nên bạn phải tạo tay theo các bước dưới.
