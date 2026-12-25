@@ -5,7 +5,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import * as FS from 'expo-file-system/legacy';
 import * as Photos from 'expo-media-library/legacy';
-import { ActivityIndicator, Alert, Animated, Image, Keyboard, PanResponder, Platform, ScrollView, Share, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, Image, Keyboard, Linking, PanResponder, Platform, ScrollView, Share, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 
@@ -47,7 +47,9 @@ const CHI_CHU = `(function(){
     + 'html,body,button,input,textarea,select,p,span,div,a,li,h1,h2,h3,h4,h5,h6,td,th,label,blockquote,strong,em{font-family:-apple-system,system-ui,sans-serif!important}'
     + 'pre,code,kbd,samp,pre *,code *{font-family:ui-monospace,Menlo,monospace!important}';
   // chạm ô nhập có chữ nhỏ hơn 16px là iPhone tự phóng trang to lên rồi không thu lại: khóa tỷ lệ 1
+  var dangVe = false;
   function khoaZoom(){
+    if (dangVe) return;
     var m = document.querySelector('meta[name=viewport]');
     if (!m) { m = document.createElement('meta'); m.name = 'viewport'; (document.head || document.documentElement).appendChild(m); }
     var c = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
@@ -57,14 +59,23 @@ const CHI_CHU = `(function(){
   // 4.9.4 anh: "lâu lâu tự phóng to ra". Trang thay thẻ viewport giữa 2 lần kiểm (3 giây) mà đúng lúc chạm ô nhập là iPhone phóng.
   // Giờ: trang đổi thẻ là đặt lại ngay; ô nhập luôn chữ >= 16px (iPhone chỉ tự phóng khi chữ ô nhập dưới 16px);
   // chặn chụm hai ngón, chạm đúp; lỡ đã phóng (tỷ lệ > 1) thì đưa về 1 liền.
-  try { new MutationObserver(khoaZoom).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['content'] }); } catch (e) {}
+  // chỉ theo dõi phần <head> (thẻ viewport nằm đó); theo dõi cả trang thì lúc Claude đang trả lời hàm này chạy liên tục, gây giật
+  var theoHead = null;
+  function soiHead(){
+    var h = document.head; if (!h || h === theoHead) return; theoHead = h;
+    try { new MutationObserver(khoaZoom).observe(h, { childList: true, subtree: true, attributes: true, attributeFilter: ['content'] }); } catch (e) {}
+  }
+  soiHead(); document.addEventListener('DOMContentLoaded', function(){ soiHead(); khoaZoom(); });
+  try { new MutationObserver(soiHead).observe(document.documentElement, { childList: true }); } catch (e) {}
   var khoa = document.createElement('style'); khoa.id = 'xt-khoa';
   khoa.textContent = 'html,body{touch-action:pan-x pan-y!important}textarea,input,select,[contenteditable=true],[contenteditable=""],.ProseMirror{font-size:max(16px,1em)!important}';
   var veMot = function(){
     var vv = window.visualViewport; if (!vv || vv.scale <= 1.01) return;
     var m = document.querySelector('meta[name=viewport]'); if (!m) return;
+    // đặt tạm 1.01 rồi về 1: iPhone mới chịu vẽ lại về tỷ lệ 1 (đặt thẳng 1 khi thẻ đã là 1 thì nó bỏ qua)
+    dangVe = true;
     m.setAttribute('content', 'width=device-width, initial-scale=1.01, maximum-scale=1.01, user-scalable=no, viewport-fit=cover');
-    setTimeout(khoaZoom, 30);
+    setTimeout(function(){ dangVe = false; khoaZoom(); }, 30);
   };
   window.__xtVeMot = veMot;
   if (window.visualViewport) window.visualViewport.addEventListener('resize', veMot);
@@ -381,7 +392,14 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
         // nhớ trang chat / dự án đang mở; trang đăng nhập thì không nhớ
         if (/^https:\/\/claude\.ai\/(project|chat|code)/.test(n.url)) setPrefs({ chatUrl: n.url });
       }}
-      onShouldStartLoadWithRequest={(r) => !/^https?:/.test(r.url) ? false : true}
+      onShouldStartLoadWithRequest={(r) => {
+        if (!/^https?:/.test(r.url)) return false;
+        // 4.9.4 rà lỗi: chạm liên kết ra trang khác trong câu trả lời (github, trang báo...) là cả khung chat bị thay bằng trang đó,
+        // không có nút quay về. Giờ liên kết ngoài claude.ai mở bằng Safari, khung chat đứng yên. Lúc đăng nhập thì để trang tự đi.
+        const ngoai = !login && r.isTopFrame !== false && r.navigationType === 'click' && !/^https:\/\/([a-z0-9-]+\.)*(claude\.ai|anthropic\.com)(\/|$)/i.test(r.url);
+        if (ngoai) { Linking.openURL(r.url).catch(() => {}); return false; }
+        return true;
+      }}
       // 4.8.1 anh: trang Claude luôn sẵn chữ. iOS thiếu bộ nhớ mà gỡ trang thì nạp lại ngầm ngay (đúng cuộc chat gần nhất), không đợi anh vuốt qua mới nạp.
       onContentProcessDidTerminate={() => setKey((k) => k + 1)}
     />
