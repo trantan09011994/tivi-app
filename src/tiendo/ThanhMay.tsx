@@ -122,9 +122,10 @@ export function ThanhMay({ pc, tuoi, mat, hien, duoi }: { pc: Pc; tuoi: number; 
       {d && d.w.length > 0 && (
         <View style={{ borderBottomWidth: 1, borderColor: '#2a2a2e', paddingBottom: 5, gap: 1 }}>
           {d.w.map((w) => {
-            const cu = now > w.reset;
+            // 4.9.3 anh: bỏ dòng "lấy số lúc"; số đã qua giờ đặt lại hay lấy quá 3 giờ thì mờ đi, ghi "số cũ"
+            const cu = now > w.reset || now - d.at > 3 * 3600;
             return (
-              <View key={w.k} style={{ flexDirection: 'row', alignItems: 'center', gap: 7, height: 24 }}>
+              <View key={w.k} style={{ flexDirection: 'row', alignItems: 'center', gap: 7, height: 24, opacity: cu ? 0.5 : 1 }}>
                 <FixText numberOfLines={1} style={{ width: 104, fontSize: 14, color: C.text }}>Claude {w.k}</FixText>
                 <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: '#2c2c30' }}>
                   <View style={{ width: `${Math.min(100, Math.max(0, w.pt))}%`, height: 6, borderRadius: 3, backgroundColor: cu ? GY : muc(w.pt, 60, 85) }} />
@@ -134,7 +135,6 @@ export function ThanhMay({ pc, tuoi, mat, hien, duoi }: { pc: Pc; tuoi: number; 
               </View>
             );
           })}
-          <FixText numberOfLines={1} style={{ fontSize: 12, color: GY, textAlign: 'right' }}>lấy số lúc {ngayGio(d.at)}</FixText>
         </View>
       )}
       {duoi}
