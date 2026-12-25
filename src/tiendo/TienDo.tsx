@@ -108,6 +108,12 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   const [gal, setGal] = useState<{ list: (Pic | string)[]; i: number } | null>(null);
   const [vid, setVid] = useState<Video | null>(null);
   const [sent, setSent] = useState('');
+  // 4.8.4 anh: dòng báo nhỏ (đã lưu, đang tải, lệnh đã gửi...) đi chung vùng thông báo 1 dòng, ghi tên phim thay tên file, 6 giây tự ẩn
+  useEffect(() => {
+    if (!sent || /^Đang tải/.test(sent)) return;
+    const t = setTimeout(() => setSent(''), 6000);
+    return () => clearTimeout(t);
+  }, [sent]);
   const lastLive = useRef(0);
   const lastGh = useRef(0);
   const lastOk = useRef(0); // 4.8.2: lần cuối hỏi thẳng PC được (chấm PC xanh theo cái này, không theo giờ PC ghi file)
@@ -131,21 +137,25 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   // Tự lưu video mới vào Ảnh (Cài đặt). Chỉ khi nối thẳng PC (bản gốc), mỗi video một lần.
   // 4.7.1 anh dặn: phim xong thì luôn tự tải về, kể cả lúc PC tắt (bản gốc trên Google Drive).
   // 4.7.2: tải một video về Ảnh (nút Tải về ở mục Google Drive)
+  const tenV = (v: Video, ss: Status | null | undefined = st) => {
+    const f = ss?.films.find((x) => (x.videos ?? []).some((y) => y.name === v.name));
+    return f ? nameFilm(f) : v.name.replace(/_share\.mp4$/i, '');
+  };
   const saveVid = async (v: Video) => {
     if (saving.current) return setSent('Đang tải một video khác, chờ chút rồi bấm lại.');
     saving.current = true;
-    setSent(`Đang tải ${v.name}…`);
+    setSent(`Đang tải ${tenV(v)}…`);
     try {
       if (!(await Photos.requestPermissionsAsync(true)).granted) return setSent('Chưa cho app lưu vào Ảnh.');
       const src = videoSource({ repo, token: token ?? '', pc: null }, v);
       if (!src) return;
       const r = await taiLuu(src.uri, v.name, src.headers);
       if (r === 'luu' || r === 'co') {
-        setSent(r === 'co' ? `${v.name} đã có trong Ảnh rồi, không lưu thêm.` : `Đã lưu ${v.name} vào Ảnh.`);
+        setSent(r === 'co' ? `${tenV(v)} đã có trong Ảnh` : `Đã lưu Ảnh: ${tenV(v)}`);
         if (!coTrong(getPrefs().savedVids, v)) setPrefs({ savedVids: [...getPrefs().savedVids, v.name].slice(-200) });
-      } else setSent(`Chưa tải được ${v.name} (mã ${r}), bấm lại để thử.`);
+      } else setSent(`Chưa tải được ${tenV(v)} (mã ${r}), bấm lại`);
     } catch {
-      setSent(`Mất mạng giữa chừng, chưa tải xong ${v.name}. Bấm lại để thử.`);
+      setSent(`Mất mạng, chưa tải xong ${tenV(v)}. Bấm lại`);
     } finally {
       saving.current = false;
     }
@@ -165,9 +175,9 @@ export function TienDo({ onBack }: { onBack: () => void }) {
       if (!src) return;
       const r = await taiLuu(src.uri, v.name, src.headers);
       if (r === 'luu' || r === 'co') {
-        if (r === 'luu') setSent(`Đã tự lưu ${v.name} vào Ảnh.`);
+        if (r === 'luu') setSent(`Đã tự lưu Ảnh: ${tenV(v, st)}`);
         setPrefs({ savedVids: [...getPrefs().savedVids, v.name].slice(-200) });
-      } else setSent(`Chưa tải được ${v.name} (mã ${r}), sẽ thử lại.`);
+      } else setSent(`Chưa tải được ${tenV(v, st)}, sẽ thử lại`);
     } catch {
     } finally {
       saving.current = false;
@@ -328,12 +338,12 @@ export function TienDo({ onBack }: { onBack: () => void }) {
           <>
             {/* 4.8.1: phim khác chờ duyệt đã hiện ngay trên ô của nó (3 ô dưới thanh CPU), bỏ dải nhắc riêng */}
             {/* 4.8.4 anh: thông báo xanh chỉ 1 dòng. Nhiều thông báo thì lần lượt trượt lên thay nhau trong dòng đó ("1/3"). */}
-            {bao.length > 0 && (
+            {(bao.length > 0 || !!sent) && (
               <BaoChay
-                ds={bao.map((b) => { const x = all.find((y) => y.id === b.film); const t = x ? nameFilm(x) : b.film;
-                  return { k: vidKey(b.v), icon: b.kind === 'xong' ? '🎬' : '✏️', chu: b.kind === 'xong' ? `${t} · xong${coTrong(getPrefs().savedVids, b.v) ? ', đã lưu Ảnh' : ', đang tải'}` : `${t} · có nháp đã sửa` }; })}
-                mo={(n) => { const b = bao[n]; if (!b) return; tap(); setFilmId(b.film); setSec('anh'); setVid(b.v); setBao((l) => l.filter((y) => y !== b)); }}
-                dong={() => (tap(), setBao([]))}
+                ds={[...(sent ? [{ k: 'sent', icon: '✓', chu: sent }] : []), ...bao.map((b) => { const x = all.find((y) => y.id === b.film); const t = x ? nameFilm(x) : b.film;
+                  return { k: vidKey(b.v), icon: b.kind === 'xong' ? '🎬' : '✏️', chu: b.kind === 'xong' ? `${t} · xong${coTrong(getPrefs().savedVids, b.v) ? ', đã lưu Ảnh' : ', đang tải'}` : `${t} · có nháp đã sửa` }; })]}
+                mo={(n) => { if (sent && n === 0) return setSent(''); const b = bao[sent ? n - 1 : n]; if (!b) return; tap(); setFilmId(b.film); setSec('anh'); setVid(b.v); setBao((l) => l.filter((y) => y !== b)); }}
+                dong={() => (tap(), setBao([]), setSent(''))}
               />
             )}
             <BatPcNut online={!!online} />
@@ -376,7 +386,6 @@ export function TienDo({ onBack }: { onBack: () => void }) {
               </Press>
             )}
             {!!err && <Text style={[s.meta, { color: C.red }]}>{err}</Text>}
-            {!!sent && <Text style={[s.meta, { color: C.accent }]}>{`✓ ${sent}`}</Text>}
             {f ? (
               <FilmCard key={f.id} chon={(id) => (setXemId(null), setFilmId(id))} n={nhoms.find((x) => x.films.some((y) => y.id === f.id))} f={f} w={w} conn={conn} st={st} open={(list, i) => setGal({ list, i })} play={setVid} cmd={cmd} font={px} onLuong={setLuong} sec={sec} setSec={setSec} onPick={setNewFilm} />
             ) : (
@@ -1481,6 +1490,7 @@ function BaoChay({ ds, mo, dong }: { ds: { k: string; icon: string; chu: string 
   const [n, setN] = useState(0);
   const y = useRef(new Animated.Value(0)).current;
   const i = ds.length ? n % ds.length : 0;
+  useEffect(() => setN(0), [ds[0]?.k, ds[0]?.chu]); // tin mới (vừa lưu, vừa gửi) hiện ngay
   useEffect(() => {
     if (ds.length < 2) return;
     const t = setInterval(() => {
