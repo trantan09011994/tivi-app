@@ -367,8 +367,10 @@ function KhoanhLoi({ film, conn, d, k0, xong }: { film: string; conn: Conn; d: D
     if (!nhom && !chu.trim()) return Alert.alert('Chọn một ô lỗi trước đã');
     if (nhom?.ma === 'KHAC' && !chu.trim()) return (setGo(true), Alert.alert('Gõ vài chữ lỗi gì'));
     tap();
-    const text = [nhom && nhom.ma !== 'KHAC' ? `${nhom.ten}${ten ? `: ${ten}` : ''}` : '', chu.trim()].filter(Boolean).join('. ');
-    await lamLoi(film, conn, { t: 'luu', loi: { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, doan: d.i, ban: d.ban, pham, k, x: vong?.x ?? 0, y: vong?.y ?? 0, r: vong?.r ?? 0, text, ma: chi ?? nhom?.ma, at: Date.now() } });
+    // quy ước chung với app PC: "Xuyên · Qua cỏ, cây", có ghi thêm thì ": <lời ghi>"; nhóm Khác thì chỉ lời gõ
+    const dau = nhom && nhom.ma !== 'KHAC' ? `${nhom.ten}${ten ? ` · ${ten}` : ''}` : '';
+    const text = dau && chu.trim() ? `${dau}: ${chu.trim()}` : dau || chu.trim();
+    await lamLoi(film, conn, { t: 'luu', loi: { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, doan: d.i, ban: d.ban, pham, k, x: vong?.x ?? 0, y: vong?.y ?? 0, r: vong?.r ?? 0, text, ma: chi ?? nhom?.ma ?? '', at: Date.now() } });
     xong();
   };
   const nut = { borderRadius: 14, borderWidth: 1.5, borderColor: '#3a3a3e', backgroundColor: 'rgba(255,255,255,0.07)', alignItems: 'center' as const, justifyContent: 'center' as const };
