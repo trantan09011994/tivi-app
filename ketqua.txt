@@ -1,0 +1,8 @@
+c494_1_cham_o_nhap	kbTop=583.0	guiDay=439.0	che=false	GAP lon=0 nay=0 sy=0 mau=0,0,0,0,0,0,0,0,0,0,0,0
+c494_2_them_anh	kbTop=583.0	guiDay=439.0	che=false	GAP lon=0 nay=0 sy=0 mau=0,0,0,0,0,0,0,0,0,0,0,0
+c494_3_phim_dong	kbTop=-1.0	guiDay=808.0	che=false	GAP lon=0 nay=0 sy=0 mau=0,0,0,0,0,0,0,0,0,0,0,0
+c494_4_cham_lai	kbTop=583.0	guiDay=439.0	che=false	GAP lon=369 nay=0 sy=0 mau=0,0,0,0,0,0,0,0,0,0,0,0
+c495_1_cham_o_nhap	kbTop=-1.0	guiDay=808.0	che=false	GAP lon=0 nay=0 sy=0 mau=
+c495_2_them_anh	kbTop=-1.0	guiDay=808.0	che=false	GAP lon=0 nay=0 sy=0 mau=
+c495_3_phim_dong	kbTop=-1.0	guiDay=808.0	che=false	GAP lon=0 nay=0 sy=0 mau=
+c495_4_cham_lai	kbTop=583.0	guiDay=439.0	che=false	GAP lon=0 nay=0 sy=0 mau=0,0,0,0,0,0,0,0,0,0,0,0
