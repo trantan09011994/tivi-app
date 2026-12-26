@@ -26,7 +26,7 @@ final class ThuTests: XCTestCase {
   // ô ảnh thứ i (hàng 0, cột 0..2) theo vị trí: lưới 3 cột ngay dưới thanh Hủy / Thêm
   func cham(_ app: XCUIApplication, _ cot: Int, _ hang: Int = 0) {
     let them = app.buttons["bangAnhHuy"].frame
-    let w = app.frame.width / 3
+    let w = app.frame.width / 4
     let y = them.maxY + 24 + w * (CGFloat(hang) + 0.5)
     app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: w * (CGFloat(cot) + 0.5), dy: y)).tap()
     sleep(1)
