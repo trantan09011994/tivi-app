@@ -34,7 +34,18 @@ const CHI_CHU = `(function(){
   window.__xtChat = true;
   // 4.9.3: trang claude.ai chỉ cuộn trong khung chat; iOS tự cuộn cả window lên khi bàn phím mở làm ô chat lệch khỏi mép phím.
   // Khung WebView đã thu lên trên bàn phím, nên window luôn giữ ở mép trên.
-  if (location.hostname === 'claude.ai') window.addEventListener('scroll', function(){ if (window.scrollY || window.scrollX) window.scrollTo(0,0); }, { passive: true });
+  // 4.9.5 anh: "bấm vô cái nó chạy lên rồi từ từ mới xuống": app thu khung trang lên trên bàn phím, mà trang claude.ai cũng tự né
+  // bàn phím theo visualViewport (đệm thêm đúng chiều cao phím) nên ô nhập bị đẩy hai lần, hở một khoảng đen, rồi trang mới tự sửa.
+  // Giờ trang luôn thấy vùng nhìn bằng đúng khung (khung đã nằm trên phím), chỉ app né bàn phím.
+  try {
+    var VV = window.VisualViewport && window.VisualViewport.prototype;
+    if (VV && (location.hostname === 'claude.ai' || window.__xtThu)) {
+      Object.defineProperty(VV, 'height', { configurable: true, get: function(){ return window.innerHeight; } });
+      Object.defineProperty(VV, 'offsetTop', { configurable: true, get: function(){ return 0; } });
+      Object.defineProperty(VV, 'pageTop', { configurable: true, get: function(){ return 0; } });
+    }
+  } catch (e) {}
+  if (location.hostname === 'claude.ai' || window.__xtThu) window.addEventListener('scroll', function(){ if (window.scrollY || window.scrollX) window.scrollTo(0,0); }, { passive: true });
   var mau = document.createElement('style');
   mau.textContent = ':root,[data-mode=dark],.dark{--bg-000:210 5% 7.5%!important;--bg-100:0 0% 0%!important;--bg-200:210 5% 4%!important;--bg-300:210 5% 9%!important;--bg-400:210 5% 11%!important;--bg-500:210 5% 13%!important}'
     + 'html,body{background:#000!important}'
@@ -52,7 +63,8 @@ const CHI_CHU = `(function(){
     if (dangVe) return;
     var m = document.querySelector('meta[name=viewport]');
     if (!m) { m = document.createElement('meta'); m.name = 'viewport'; (document.head || document.documentElement).appendChild(m); }
-    var c = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
+    var c = window.__xtXem ? 'width=device-width, initial-scale=1, maximum-scale=5, user-scalable=yes, viewport-fit=cover'
+      : 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
     if (m.getAttribute('content') !== c) m.setAttribute('content', c);
   }
   khoaZoom(); document.addEventListener('DOMContentLoaded', khoaZoom); setTimeout(khoaZoom, 1500); setInterval(khoaZoom, 3000);
@@ -68,7 +80,10 @@ const CHI_CHU = `(function(){
   soiHead(); document.addEventListener('DOMContentLoaded', function(){ soiHead(); khoaZoom(); });
   try { new MutationObserver(soiHead).observe(document.documentElement, { childList: true }); } catch (e) {}
   var khoa = document.createElement('style'); khoa.id = 'xt-khoa';
-  khoa.textContent = 'html,body{touch-action:pan-x pan-y!important}textarea,input,select,[contenteditable=true],[contenteditable=""],.ProseMirror{font-size:max(16px,1em)!important}';
+  var KHOA = 'html,body{touch-action:pan-x pan-y!important}textarea,input,select,[contenteditable=true],[contenteditable=""],.ProseMirror{font-size:max(16px,1em)!important}';
+  // 4.9.5 anh: ảnh ngang trong khung xem tệp bị cắt mép phải: ảnh không rộng quá khung
+  var VUA = 'img,video{max-width:100%!important}';
+  khoa.textContent = KHOA + VUA;
   var veMot = function(){
     var vv = window.visualViewport; if (!vv || vv.scale <= 1.01) return;
     var m = document.querySelector('meta[name=viewport]'); if (!m) return;
@@ -79,7 +94,38 @@ const CHI_CHU = `(function(){
   };
   window.__xtVeMot = veMot;
   if (window.visualViewport) window.visualViewport.addEventListener('resize', veMot);
-  document.addEventListener('gesturestart', function(e){ e.preventDefault(); }, { passive: false });
+  document.addEventListener('gesturestart', function(e){ if (!window.__xtXem) e.preventDefault(); }, { passive: false });
+  // 4.9.5 anh: chạm ảnh trong chat mở khung xem tệp của trang ("← Luồng", "2/21", nút tải), không biết cách ra.
+  // App nhận ra khung này: vuốt từ mép trái là đóng khung (bấm nút quay lại của trang, hay lùi trang), về đúng chỗ đang đọc;
+  // trong khung được chụm hai ngón phóng ảnh; đóng khung là trang về cỡ thường và khóa lại.
+  var nutVe = function(){
+    var ds = document.querySelectorAll('a,button');
+    for (var i = 0; i < ds.length; i++) {
+      var e = ds[i], l = (e.getAttribute('aria-label') || '').trim();
+      if (/^(back|go back|quay lại|trở về|trở lại)\b/i.test(l) || /^\s*←/.test(e.textContent || '')) return e;
+    }
+    return null;
+  };
+  var coTai = function(){ return !!document.querySelector('button[aria-label*="ownload" i],a[download],button[aria-label*="Tải" i]'); };
+  var dongXem = function(){
+    return document.querySelector('[role=dialog] button[aria-label*="lose" i],[role=dialog] button[aria-label*="Đóng" i],[aria-modal=true] button[aria-label*="lose" i]');
+  };
+  var laXem = function(){
+    if (document.querySelector('[role=dialog] img,[aria-modal=true] img')) return true;
+    return !!nutVe() && coTai();
+  };
+  window.__xtXem = false;
+  setInterval(function(){
+    var co = laXem(); if (co === window.__xtXem) return;
+    window.__xtXem = co; bao({ t: 'xem', co: co });
+    khoa.textContent = co ? VUA : KHOA + VUA;
+    khoaZoom(); if (!co) setTimeout(veMot, 80);
+  }, 700);
+  window.__xtVe = function(){
+    var x = dongXem(); if (x) return x.click();
+    var b = nutVe(); if (b) return b.click();
+    history.back();
+  };
   document.addEventListener('focusin', function(){ khoaZoom(); setTimeout(veMot, 350); }, true);
   var co = document.createElement('style'); co.id = 'xt-co';
   window.__xtCoSet = function(n){ window.__xtCo = n; co.textContent = 'html{font-size:' + n + '%!important;-webkit-text-size-adjust:100%!important}'; };
@@ -152,9 +198,14 @@ const CHI_CHU = `(function(){
   var laCong = function(b){
     if (!b || b.tagName !== 'BUTTON') return false;
     var t = ((b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('data-testid') || '')).toLowerCase();
-    if (/send|gửi|stop|model|opus|sonnet|haiku|fable|voice|mic/.test(t)) return false;
+    // 4.9.5 anh: "bấm vô hình xong nút X lại là nút thêm ảnh": nút đóng ảnh xem lớn có nhãn kiểu "Close file preview" (có chữ file)
+    // nên bị nhận nhầm là nút +. Giờ loại nút đóng/xóa/xem, nút trong bảng nổi (dialog), và nút phải nằm sát ô nhập (cùng khung soạn tin).
+    if (/send|gửi|stop|model|opus|sonnet|haiku|fable|voice|mic|close|đóng|remove|xóa|xoá|delete|preview|xem|download|tải về|copy|sao chép|dismiss|cancel|hủy|huỷ|back|quay|next|prev/.test(t)) return false;
     if (!/plus|attach|add|upload|đính kèm|thêm|tải lên|tệp|file/.test(t)) return false;
-    for (var p = b.parentElement, i = 0; p && i < 7; p = p.parentElement, i++) if (p.querySelector('[contenteditable=true],textarea')) return true;
+    if (b.closest('[role=dialog],[aria-modal=true],[role=menu]')) return false;
+    for (var p = b.parentElement, i = 0; p && i < 5; p = p.parentElement, i++) {
+      if (p.querySelector('[contenteditable=true],textarea')) return !p.querySelector('[role=dialog],[aria-modal=true]') && p.querySelectorAll('[contenteditable=true],textarea').length <= 2;
+    }
     return false;
   };
   var congT = 0;
@@ -239,7 +290,7 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
   useEffect(() => {
     Animated.spring(x, { toValue: open ? 0 : 1, useNativeDriver: true, damping: 26, stiffness: 260, mass: 0.9, overshootClamping: true }).start();
   }, [open]);
-  const fns = useRef({ close, blur: () => {} });
+  const fns = useRef({ close, blur: () => {}, xem: false, ve: () => {} });
   fns.current.close = close;
   // Vuốt sang phải từ mép trái của trang chat: kéo theo tay, quá 1/4 màn (hay vuốt nhanh) thì về Tiến độ phim.
   const pan = useRef(
@@ -249,8 +300,14 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
       onPanResponderTerminationRequest: () => false,
       // bắt đầu vuốt về là cất bàn phím (cả ô nhập trong web: Keyboard.dismiss chỉ cất ô nhập của app), khỏi kéo theo qua trang đầu
       onPanResponderGrant: () => (Keyboard.dismiss(), fns.current.blur()),
-      onPanResponderMove: (_e, g) => x.setValue(Math.max(0, g.dx) / W),
+      onPanResponderMove: (_e, g) => x.setValue(Math.max(0, g.dx) / W / (fns.current.xem ? 4 : 1)),
       onPanResponderRelease: (_e, g) => {
+        // 4.9.5: đang mở khung xem ảnh, tệp của trang thì vuốt là đóng khung đó (về chỗ đang đọc), không rời trang Claude
+        if (fns.current.xem && (g.dx > W / 5 || g.vx > 0.4)) {
+          tap(); fns.current.ve();
+          Animated.spring(x, { toValue: 0, useNativeDriver: true, damping: 26, stiffness: 260, overshootClamping: true }).start();
+          return;
+        }
         if (g.dx > W / 4 || g.vx > 0.5) tap(), fns.current.close();
         else Animated.spring(x, { toValue: 0, useNativeDriver: true, damping: 26, stiffness: 260, overshootClamping: true }).start();
       },
@@ -283,6 +340,7 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
   // 4.8.4 anh: đang gõ ở trang Claude mà vuốt về Tiến độ phim thì bàn phím dính theo qua trang đầu. Rời trang Claude
   // (vuốt về, về Tivi, mở app khác) là đóng bàn phím ngay; chỉ bỏ con trỏ khỏi ô nhập nên chữ đang gõ dở vẫn còn.
   const hien = useAppActive();
+  fns.current.ve = () => web.current?.injectJavaScript('window.__xtVe&&window.__xtVe();true;');
   fns.current.blur = () => web.current?.injectJavaScript('(function(){var a=document.activeElement;if(a&&a.blur)a.blur();})();true;');
   useEffect(() => {
     if (open && hien) return void web.current?.injectJavaScript('window.scrollTo(0,0);true;');
@@ -327,7 +385,7 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
   // ảnh đưa thẳng vào trang: thu về cạnh dài 2048 px (đủ nét cho Claude đọc, nhẹ máy), JPEG 0.8, tối đa 10 ảnh
   const [goiY, setGoiY] = useState('');
   const chonAnhWeb = async (nhieu: boolean) => {
-    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: nhieu, selectionLimit: nhieu ? 10 : 1, quality: 1, exif: false });
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: nhieu, selectionLimit: nhieu ? 10 : 1, quality: 1, exif: false, presentationStyle: ImagePicker.UIImagePickerPresentationStyle.PAGE_SHEET }); // 4.9.5: nửa màn dưới, vuốt lên là lớn (scripts/patch-native.js)
     if (r.canceled || !r.assets?.length) {
       // 4.9.5 anh: đóng thư viện Ảnh không chọn thì thôi, lần bấm + sau vẫn mở thẳng Ảnh (bỏ lối 30 giây ra bảng iPhone)
       return;
@@ -349,6 +407,7 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
       return;
     }
     if (m.t === 'nhap') (setCoO(!!m.co), setBan(!!m.ban));
+    if (m.t === 'xem') fns.current.xem = !!m.co;
     if (m.t === 'chonanh') void chonAnhWeb(!!(m as { nhieu?: boolean }).nhieu);
     if (m.t === 'chonanh_loi') Alert.alert('Chưa đưa được ảnh vào trang', 'Bấm đính kèm, đóng thư viện Ảnh, rồi bấm đính kèm lần nữa để chọn bằng menu iPhone.');
     if (m.t === 'tep') void luuTep(m as { loi?: string; ten?: string; loai?: string; b64?: string });

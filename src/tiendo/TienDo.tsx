@@ -292,11 +292,16 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   // 4.8.1 anh: luôn chỉ 3 ô phim (VGA trước, rồi phim đang đợi); phim thứ 4 trở đi và phim đã cất vào mục "Phim khác"
   const nhoms = nhom(films);
   const khac = [...nhoms.slice(3).flatMap((x) => x.films), ...xongs];
-  const f = all.find((x) => x.id === filmId && (!isCat(x) || xemId === x.id)) ?? nhoms[0]?.main ?? films[0];
-  // 4.5.2: phim tự chọn lúc mở thì giữ luôn, duyệt xong không bị nhảy sang phim khác
+  // 4.9.5 anh: "bấm vô ra cái khác, nhảy lung tung phim". Trước: phim đang xem mà một lần làm mới PC chưa gửi (bị gộp, quá giờ ẩn...)
+  // là app chọn phim đầu danh sách và ghi đè luôn phim anh chọn. Giờ phim anh chọn giữ theo mã: lỡ một lần làm mới thiếu thì vẫn hiện
+  // bản lần trước, có lại là cập nhật tiếp; chỉ khi chưa chọn phim nào app mới tự chọn.
+  const daThay = useRef<Record<string, Film>>({});
+  for (const x of all) daThay.current[x.id] = x;
+  const chon = filmId ? all.find((x) => x.id === filmId && (!isCat(x) || xemId === x.id)) ?? (prefs.cat.includes(filmId) && xemId !== filmId ? undefined : daThay.current[filmId]) : undefined;
+  const f = chon ?? nhoms[0]?.main ?? films[0];
   useEffect(() => {
-    if (f && f.id !== filmId) setFilmId(f.id);
-  }, [f?.id]);
+    if (f && !filmId) setFilmId(f.id);
+  }, [f?.id, filmId]);
   // 4.5.6: thẻ đang mở (giữ khi đổi phim), và phim vừa ra lệnh làm: PC thêm xong là chuyển sang luôn
   const [sec, setSec] = useState<Sec>('buoc');
   const [newFilm, setNewFilm] = useState<string | null>(null);

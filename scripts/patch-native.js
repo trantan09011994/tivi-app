@@ -296,3 +296,19 @@ patch('react-native-webview', 'RNCWebViewImpl.m', [
  * Enables file input on macos`,
   ],
 ], 'apple');
+
+// 4.9.5 anh: "mở thẳng như này nhưng nó tràn lên trên, hiện nhỏ vừa ở dưới": thư viện Ảnh gọi kiểu pageSheet (nút + chat Claude)
+// mở nửa màn dưới, vuốt lên là lớn. Kiểu khác giữ như cũ.
+patch('expo-image-picker', 'ImagePickerModule.swift', [
+  [
+    '    picker.modalPresentationStyle = context.options.presentationStyle.toPresentationStyle()\n',
+    `    picker.modalPresentationStyle = context.options.presentationStyle.toPresentationStyle()
+    if #available(iOS 15.0, *), picker.modalPresentationStyle == .pageSheet, let sheet = (picker as? UIViewController)?.sheetPresentationController {
+      sheet.detents = [.medium(), .large()]
+      sheet.selectedDetentIdentifier = .medium
+      sheet.prefersGrabberVisible = true
+      sheet.prefersScrollingExpandsWhenScrolledToEdge = false
+    }
+`,
+  ],
+]);
