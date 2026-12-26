@@ -1,0 +1,51 @@
+# Thử bàn phím trang Claude trên máy ảo iPhone (không tạo ipa, không đụng main).
+name: Thu bang anh
+on:
+  push:
+    branches: [thu-bang-anh]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: thu-bang-anh
+  cancel-in-progress: true
+jobs:
+  thu:
+    runs-on: macos-15-intel
+    timeout-minutes: 50
+    steps:
+      - name: Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app | grep -v -i beta | sort -V | tail -1)
+          echo "DEVELOPER_DIR=$X/Contents/Developer" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+      - run: brew install xcodegen && xcodegen generate
+      - name: May ao
+        run: |
+          xcrun simctl list devices available | grep -i iphone | head -20
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next(x['udid'] for k,v in sorted(d.items(),reverse=True) if 'iOS' in k for x in v if 'iPhone 16 Pro' in x['name'] or 'iPhone 17 Pro' in x['name']))")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          python3 - "$UDID" <<'PY'
+          import plistlib,os,sys
+          p=os.path.expanduser('~/Library/Preferences/com.apple.iphonesimulator.plist')
+          d=plistlib.load(open(p,'rb')) if os.path.exists(p) else {}
+          d['ConnectHardwareKeyboard']=False
+          dp=d.setdefault('DevicePreferences',{}).setdefault(sys.argv[1],{})
+          dp['ConnectHardwareKeyboard']=False
+          plistlib.dump(d,open(p,'wb'))
+          PY
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+      - name: Thu
+        run: |
+          mkdir -p /tmp/shots
+          xcodebuild test -project ThuBangAnh.xcodeproj -scheme ThuBangAnh -destination "id=$UDID" SHOT_DIR=/tmp/shots CODE_SIGNING_ALLOWED=NO 2>&1 | tail -60 || true
+          ls -la /tmp/shots; cat /tmp/shots/ketqua.txt || true
+      - name: Luu ket qua
+        if: always()
+        run: |
+          cd /tmp/shots || exit 0
+          git init -q -b ketqua-bang-anh && git add -A
+          git -c user.name=bot -c user.email=bot@localhost commit -qm "ket qua thu ban phim" || exit 0
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ketqua-bang-anh
