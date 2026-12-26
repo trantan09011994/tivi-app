@@ -271,7 +271,10 @@ export const taiLaiChat = new Set<() => void>();
 // Giờ chạy đoạn mã qua new Function trong try: lỗi (kể cả lỗi cú pháp) không làm hỏng trang, báo về app; cỡ chữ và font có
 // phần dự phòng riêng ở ngoài. scripts/kiem-chen.js kiểm cú pháp CHI_CHU mỗi lần npm install / build.
 const DU_PHONG = `(function(){try{var s=document.getElementById('xt-co0')||document.createElement('style');s.id='xt-co0';s.textContent='html{font-size:'+(window.__xtCo||100)+'%!important;-webkit-text-size-adjust:100%!important}html,body,button,input,textarea,p,span,div,a,li{font-family:-apple-system,system-ui,sans-serif!important}';var g=function(){var h=document.head||document.documentElement;if(h&&!s.isConnected)h.appendChild(s)};g();document.addEventListener('DOMContentLoaded',g);}catch(e){}})();`;
-export const CHEN = `try{(new Function(${JSON.stringify(CHI_CHU)}))();}catch(e){try{window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({t:'loiChen',m:String(e&&e.message||e)}));}catch(x){}${DU_PHONG}}true;`;
+// Lúc đầu trang: dự phòng cỡ chữ + font chạy trước (luôn chạy), rồi mã chính qua new Function trong try (claude.ai cho 'unsafe-eval',
+// lỗi cú pháp cũng không làm hỏng phần dự phòng). Lúc trang nạp xong: mã chính chạy thẳng (không cần eval, phòng trang chặn eval);
+// đã chạy lúc đầu thì __xtChat chặn chạy lại.
+export const CHEN_DAU = `${DU_PHONG}try{(new Function(${JSON.stringify(CHI_CHU)}))();}catch(e){try{window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({t:'loiChen',m:String(e&&e.message||e)}));}catch(x){}}true;`;
 const coJs = (n: number) => `window.__xtCo=${n};window.__xtCoSet&&window.__xtCoSet(${n});var _s=document.getElementById('xt-co0');if(_s)_s.textContent=_s.textContent.replace(/font-size:[0-9]+%/,'font-size:${n}%');true;`;
 export const ChatClaude = memo(function ChatClaude({ close, login, open = true, pos }: { close: () => void; login?: boolean; open?: boolean; pos?: Animated.Value }) {
   const insets = useSafeAreaInsets();
@@ -436,8 +439,8 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
       sharedCookiesEnabled
       incognito={false}
       applicationNameForUserAgent={UA}
-      injectedJavaScriptBeforeContentLoaded={`window.__xtCo=${co};window.__xtNhap='${login ? 'web' : nhap}';` + CHEN}
-      injectedJavaScript={`window.__xtCo=${co};window.__xtNhap='${login ? 'web' : nhap}';` + CHEN}
+      injectedJavaScriptBeforeContentLoaded={`window.__xtCo=${co};window.__xtNhap='${login ? 'web' : nhap}';` + CHEN_DAU}
+      injectedJavaScript={`window.__xtCo=${co};window.__xtNhap='${login ? 'web' : nhap}';` + CHI_CHU}
       onMessage={(e) => nhan(e.nativeEvent.data)}
       allowsInlineMediaPlayback
       // 4.7.9 anh: giữ tay trên ảnh trong chat là hiện menu của iOS (Lưu vào Ảnh, Sao chép, Chia sẻ)
