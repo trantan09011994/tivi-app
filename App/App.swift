@@ -40,7 +40,7 @@ class VC: UIViewController {
     let bang = BangAnh(toiDa: n) { [weak self] ds in
       let co = ds.filter { FileManager.default.fileExists(atPath: URL(string: $0)!.path) }
       let kt = ds.compactMap { URL(string: $0).flatMap { UIImage(contentsOfFile: $0.path) } }.map { "\(Int($0.size.width * $0.scale))x\(Int($0.size.height * $0.scale))" }
-      self?.kq.text = "KQ \(ds.count) anh, co file \(co.count), co \(kt.joined(separator: " "))"
+      self?.kq.text = "KQ \(ds.count) anh, co file \(co.count), co \(kt.joined(separator: " ")) loi=\(BangAnh.loiCuoi)"
     }
     present(bang, animated: true)
   }

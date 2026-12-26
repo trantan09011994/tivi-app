@@ -42,6 +42,7 @@ final class ThuTests: XCTestCase {
     app.buttons["MO10"].tap()
     cho(app, "nhieu")
     ghi(app, "1_mo_nua_man")
+    sleep(6)
     cham(app, 0); cham(app, 2)
     ghi(app, "2_chon_2")
     // kéo bảng lên cao hết rồi xuống lại
@@ -56,7 +57,7 @@ final class ThuTests: XCTestCase {
     sleep(2)
     let t = app.buttons["bangAnhThem"]
     if t.exists { t.tap() }
-    sleep(4)
+    _ = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'KQ ' AND NOT label CONTAINS 'dang mo'")).firstMatch.waitForExistence(timeout: 30)
     ghi(app, "5_sau_them")
   }
   func test2Huy() {
@@ -80,7 +81,7 @@ final class ThuTests: XCTestCase {
     cham(app, 1)
     ghi(app, "8_chon_1")
     let t = app.buttons["bangAnhThem"]
-    if t.exists && t.isEnabled { t.tap(); sleep(4); ghi(app, "8b_them_mot"); app.buttons["MO1"].tap(); cho(app, "mot2") }
+    if t.exists && t.isEnabled { t.tap(); _ = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'KQ ' AND NOT label CONTAINS 'dang mo'")).firstMatch.waitForExistence(timeout: 30); ghi(app, "8b_them_mot"); app.buttons["MO1"].tap(); cho(app, "mot2") }
     app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.53)).press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)))
     sleep(2)
     ghi(app, "9_vuot_xuong")
