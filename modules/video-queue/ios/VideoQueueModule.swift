@@ -30,6 +30,16 @@ public final class VideoQueueModule: Module {
       LanShare.shared.setListener(nil)
     }
 
+    // ---- 4.9.7: bảng Ảnh của chat Claude (BangAnh.swift): thanh Hủy / Thêm (n) luôn thấy, mở nửa màn. iOS 16 trả nil để JS dùng bảng cũ.
+    AsyncFunction("chonAnh") { (toiDa: Int, promise: Promise) in
+      DispatchQueue.main.async {
+        guard #available(iOS 17.0, *) else { return promise.resolve(nil) }
+        guard let vc = self.appContext?.utilities?.currentViewController() else { return promise.resolve(nil) }
+        let bang = BangAnh(toiDa: toiDa) { ds in promise.resolve(ds) }
+        vc.present(bang, animated: true)
+      }
+    }
+
     // ---- Widget Tiến độ phim (2026-12-24): lưu số PC tóm tắt + địa chỉ PC vào nhóm chia sẻ, báo widget vẽ lại ----
     Function("widgetSave") { (json: String, url: String, key: String) in
       let g = (Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") as? [String])?.first ?? "group.com.trantan.xemtivi"

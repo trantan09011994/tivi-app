@@ -15,6 +15,9 @@ import { Press, tap } from '../ui';
 import { getPrefs, setPrefs, usePrefs } from './api';
 import { basePx, Text } from './fs';
 import { ua } from '../ua';
+import { requireOptionalNativeModule } from 'expo';
+
+const VQ = requireOptionalNativeModule<{ chonAnh?: (toiDa: number) => Promise<string[] | null> }>('VideoQueue');
 
 // 4.7.1: thẻ Chat = trang chat thật của claude.ai (dự án "3D MỚI Làm Phim"), anh nhắn và nhận đúng trong cuộc chat đó.
 // - Đăng nhập một lần (Cài đặt > Đăng nhập Claude); cookie của claude.ai được chép vào Keychain như VTVgo (cookiekeep.ts)
@@ -398,6 +401,18 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
   // ảnh đưa thẳng vào trang: thu về cạnh dài 2048 px (đủ nét cho Claude đọc, nhẹ máy), JPEG 0.8, tối đa 10 ảnh
   const [goiY, setGoiY] = useState('');
   const chonAnhWeb = async (nhieu: boolean) => {
+    // 4.9.7 anh: "to quá hông có nút gửi được": bảng Ảnh riêng của app (Hủy / Thêm (n) luôn thấy, nửa màn). Máy iOS 16 dùng bảng cũ.
+    const bang = (await VQ?.chonAnh?.(nhieu ? 10 : 1).catch(() => null)) ?? null;
+    if (bang) {
+      const ds: { ten: string; loai: string; b64: string }[] = [];
+      for (const [i, u] of bang.entries()) {
+        const b64 = await FS.readAsStringAsync(u, { encoding: FS.EncodingType.Base64 }).catch(() => ''); // đã là JPEG ≤ 2048 từ BangAnh.swift
+        if (b64) ds.push({ ten: `anh-${i + 1}.jpg`, loai: 'image/jpeg', b64 });
+        void FS.deleteAsync(u, { idempotent: true }).catch(() => {});
+      }
+      if (ds.length) web.current?.injectJavaScript(`window.__xtAnhVao&&window.__xtAnhVao(${JSON.stringify(ds)});true;`);
+      return;
+    }
     const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: nhieu, selectionLimit: nhieu ? 10 : 1, quality: 1, exif: false, presentationStyle: ImagePicker.UIImagePickerPresentationStyle.PAGE_SHEET }); // 4.9.5: nửa màn dưới, vuốt lên là lớn (scripts/patch-native.js)
     if (r.canceled || !r.assets?.length) {
       // 4.9.5 anh: đóng thư viện Ảnh không chọn thì thôi, lần bấm + sau vẫn mở thẳng Ảnh (bỏ lối 30 giây ra bảng iPhone)
