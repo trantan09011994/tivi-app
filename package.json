@@ -42,7 +42,7 @@
   "scripts": {
     "start": "expo start",
     "ios": "expo start --ios",
-    "postinstall": "node scripts/patch-native.js"
+    "postinstall": "node scripts/patch-native.js && node scripts/kiem-chen.js"
   },
   "private": true,
   "expo": {

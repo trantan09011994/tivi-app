@@ -29,7 +29,7 @@ const UA = ua('XTWeb', 'XTPop');
 // 4.7.8 anh: gửi được ảnh (trước chặn chọn tệp nên bấm gửi ảnh báo lỗi), cỡ chữ đổi được thật, bớt giật.
 // - Bỏ hẳn phần chặn đính kèm và MutationObserver quét mọi nút mỗi lần trang đổi (trả lời đang chạy là trang đổi liên tục: gây giật).
 // - Cỡ chữ: claude.ai đo chữ theo rem nên đổi cỡ chữ gốc của <html> (text-size-adjust không ăn trong WKWebView).
-const CHI_CHU = `(function(){
+export const CHI_CHU = `(function(){
   if (window.__xtChat) { window.__xtCoSet && window.__xtCoSet(window.__xtCo || 100); return; }
   window.__xtChat = true;
   // 4.9.3: trang claude.ai chỉ cuộn trong khung chat; iOS tự cuộn cả window lên khi bàn phím mở làm ô chat lệch khỏi mép phím.
@@ -102,7 +102,7 @@ const CHI_CHU = `(function(){
     var ds = document.querySelectorAll('a,button');
     for (var i = 0; i < ds.length; i++) {
       var e = ds[i], l = (e.getAttribute('aria-label') || '').trim();
-      if (/^(back|go back|quay lại|trở về|trở lại)\b/i.test(l) || /^\s*←/.test(e.textContent || '')) return e;
+      if (/^(back|go back|quay lại|trở về|trở lại)\\b/i.test(l) || /^\\s*←/.test(e.textContent || '')) return e;
     }
     return null;
   };
@@ -111,7 +111,9 @@ const CHI_CHU = `(function(){
     return document.querySelector('[role=dialog] button[aria-label*="lose" i],[role=dialog] button[aria-label*="Đóng" i],[aria-modal=true] button[aria-label*="lose" i]');
   };
   var laXem = function(){
-    if (document.querySelector('[role=dialog] img,[aria-modal=true] img')) return true;
+    // 4.9.6: chỉ ảnh lớn trong hộp (ảnh xem to); ảnh nhỏ đính kèm trong khung luồng không tính
+    var im = document.querySelectorAll('[role=dialog] img,[aria-modal=true] img');
+    for (var i = 0; i < im.length; i++) { var r = im[i].getBoundingClientRect(); if (r.width >= innerWidth * 0.5 || r.height >= innerHeight * 0.35) return true; }
     return !!nutVe() && coTai();
   };
   window.__xtXem = false;
@@ -181,7 +183,7 @@ const CHI_CHU = `(function(){
   // ảnh vào đúng ô chọn tệp của khung chat có nút + vừa bấm. Chỉ ô nào không nhận ảnh (chỉ PDF...) mới để bảng iPhone.
   var nhanAnh = function(inp){
     var ac = (inp.getAttribute('accept') || '').toLowerCase();
-    return !ac || /image|\*\/\*|\.(png|jpe?g|gif|webp|heic|heif)\b/.test(ac);
+    return !ac || /image|\\*\\/\\*|\\.(png|jpe?g|gif|webp|heic|heif)\\b/.test(ac);
   };
   var tepGan = function(b){
     for (var p = b, i = 0; p && i < 9; p = p.parentElement, i++) { var x = p.querySelector && p.querySelector('input[type=file]'); if (x) return x; }
@@ -265,7 +267,12 @@ const CHI_CHU = `(function(){
 const CO = [88, 100, 112, 125, 140];
 /** Cài đặt > Tải lại trang Claude (4.8.4: bỏ nút Aa, khung trang không kéo được nên không có kéo xuống để tải lại). */
 export const taiLaiChat = new Set<() => void>();
-const coJs = (n: number) => `window.__xtCo=${n};window.__xtCoSet&&window.__xtCoSet(${n});true;`;
+// 4.9.6: 4.9.5 hỏng cả đoạn mã chèn vì một dấu \\ trong chuỗi mẫu (regex /image|\\*/ lỗi cú pháp): mất cỡ chữ, font, nút +, khóa phóng...
+// Giờ chạy đoạn mã qua new Function trong try: lỗi (kể cả lỗi cú pháp) không làm hỏng trang, báo về app; cỡ chữ và font có
+// phần dự phòng riêng ở ngoài. scripts/kiem-chen.js kiểm cú pháp CHI_CHU mỗi lần npm install / build.
+const DU_PHONG = `(function(){try{var s=document.getElementById('xt-co0')||document.createElement('style');s.id='xt-co0';s.textContent='html{font-size:'+(window.__xtCo||100)+'%!important;-webkit-text-size-adjust:100%!important}html,body,button,input,textarea,p,span,div,a,li{font-family:-apple-system,system-ui,sans-serif!important}';var g=function(){var h=document.head||document.documentElement;if(h&&!s.isConnected)h.appendChild(s)};g();document.addEventListener('DOMContentLoaded',g);}catch(e){}})();`;
+export const CHEN = `try{(new Function(${JSON.stringify(CHI_CHU)}))();}catch(e){try{window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({t:'loiChen',m:String(e&&e.message||e)}));}catch(x){}${DU_PHONG}}true;`;
+const coJs = (n: number) => `window.__xtCo=${n};window.__xtCoSet&&window.__xtCoSet(${n});var _s=document.getElementById('xt-co0');if(_s)_s.textContent=_s.textContent.replace(/font-size:[0-9]+%/,'font-size:${n}%');true;`;
 export const ChatClaude = memo(function ChatClaude({ close, login, open = true, pos }: { close: () => void; login?: boolean; open?: boolean; pos?: Animated.Value }) {
   const insets = useSafeAreaInsets();
   const { width: W } = useWindowDimensions();
@@ -408,6 +415,7 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
     }
     if (m.t === 'nhap') (setCoO(!!m.co), setBan(!!m.ban));
     if (m.t === 'xem') fns.current.xem = !!m.co;
+    if (m.t === 'loiChen') console.warn('ChatClaude: mã chèn lỗi', (m as { m?: string }).m);
     if (m.t === 'chonanh') void chonAnhWeb(!!(m as { nhieu?: boolean }).nhieu);
     if (m.t === 'chonanh_loi') Alert.alert('Chưa đưa được ảnh vào trang', 'Bấm đính kèm, đóng thư viện Ảnh, rồi bấm đính kèm lần nữa để chọn bằng menu iPhone.');
     if (m.t === 'tep') void luuTep(m as { loi?: string; ten?: string; loai?: string; b64?: string });
@@ -428,8 +436,8 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
       sharedCookiesEnabled
       incognito={false}
       applicationNameForUserAgent={UA}
-      injectedJavaScriptBeforeContentLoaded={`window.__xtCo=${co};window.__xtNhap='${login ? 'web' : nhap}';` + CHI_CHU}
-      injectedJavaScript={`window.__xtCo=${co};window.__xtNhap='${login ? 'web' : nhap}';` + CHI_CHU}
+      injectedJavaScriptBeforeContentLoaded={`window.__xtCo=${co};window.__xtNhap='${login ? 'web' : nhap}';` + CHEN}
+      injectedJavaScript={`window.__xtCo=${co};window.__xtNhap='${login ? 'web' : nhap}';` + CHEN}
       onMessage={(e) => nhan(e.nativeEvent.data)}
       allowsInlineMediaPlayback
       // 4.7.9 anh: giữ tay trên ảnh trong chat là hiện menu của iOS (Lưu vào Ảnh, Sao chép, Chia sẻ)
