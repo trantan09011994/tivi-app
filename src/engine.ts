@@ -87,7 +87,7 @@ export function useEngine(first: string, idle = false) {
   const soundT = useRef<ReturnType<typeof setTimeout> | undefined>(undefined); // hẹn bật/tắt tiếng trang đài giữa lúc mờ chéo
   const lastTune = useRef(0);
   const wantSound = useRef(() => {}); // 4.7.5: khung đang im mà người xem bật tiếng ngay trong nút gốc YouTube
-  const r = useRef({ ch, front: 0, idx: 0, muted: false, web: 0, shown: false, pages: [] as Page[], key: 0, on: {} as Record<number, (ok: boolean) => void>, hi: {} as Record<number, (ok: boolean) => void>, full: {} as Record<number, boolean>, phase: (idle ? 'off' : 'loading') as Phase, quiet: idle, cap: 0, move: Date.now(), last: -1, revived: 0, good: {} as Record<string, { i: number; at: number }>, bad: {} as Record<string, number>, host: '', halt: 0, kick: 0, gone: false, back: 0, auto: '', hints: 0, weak: false, src: null as Source | null, upAt: 0, upN: 0 }).current;
+  const r = useRef({ ch, front: 0, idx: 0, muted: false, web: 0, shown: false, pages: [] as Page[], key: 0, on: {} as Record<number, (ok: boolean) => void>, hand: false, hi: {} as Record<number, (ok: boolean) => void>, full: {} as Record<number, boolean>, phase: (idle ? 'off' : 'loading') as Phase, quiet: idle, cap: 0, move: Date.now(), last: -1, revived: 0, good: {} as Record<string, { i: number; at: number }>, bad: {} as Record<string, number>, host: '', halt: 0, kick: 0, gone: false, back: 0, auto: '', hints: 0, weak: false, src: null as Source | null, upAt: 0, upN: 0 }).current;
   const phaseTo = (p: Phase) => setPhase((r.phase = p));
   const mute = () => r.muted || r.quiet;
 
@@ -304,6 +304,7 @@ export function useEngine(first: string, idle = false) {
     // Đổi kênh lúc trang TV360 của kênh trước còn nạp ngầm: bỏ trang đó ngay.
     if (r.pages.some((p) => r.hi[p.key])) keep(r.pages.filter((p) => !r.hi[p.key]));
     r.ch = next;
+    r.hand = !!opt.hand;
     setCh(next);
     setRetryIn(0);
     phaseTo('loading');
@@ -349,6 +350,18 @@ export function useEngine(first: string, idle = false) {
         // Kênh có luồng thẳng thì không tự nhảy sang trang đài; người xem vẫn chọn được trong bảng nguồn.
         // Trước khi báo lỗi: âm thầm cố sửa link (bảng sửa link chung, link gốc, trang của đài), sửa được thì mở lại, hình cũ vẫn giữ.
         if (hasStream(next) && !opt.page && !pageFirst) {
+          // HTV: nguồn của đài hỏng thì sang TV360 (và ngược lại: TV360 hỏng thì vẫn ở luồng của đài, xem lift).
+          const kia = next.group === 'HTV' && !is360(s.url) && Date.now() - (no360[next.id] ?? 0) > 600e3 ? tv360Url(next.id) : '';
+          if (kia) {
+            const ok = await openPage(next, kia, tk);
+            if (tk !== token.current) return;
+            if (ok) {
+              r.idx = i;
+              setIdx(i);
+              return phaseTo('ok');
+            }
+            no360[next.id] = Date.now();
+          }
           if (!opt.healed && (await heal(next))) {
             if (tk !== token.current) return;
             return tune(next, { fresh: true, pick: 0, healed: true });
@@ -421,7 +434,7 @@ export function useEngine(first: string, idle = false) {
   // nạp lại trang ngay nếu đang mở app, còn ở nền thì đợi lúc mở lại app.
   const webGone = useCallback((key: number) => {
     if (key !== r.web || r.on[key]) return webFailed(key);
-    if (AppState.currentState === 'active') tune(r.ch, { page: true, pick: r.idx });
+    if (AppState.currentState === 'active') tune(r.ch, r.ch.group === 'HTV' && !r.hand ? {} : { page: true, pick: r.idx });
     else r.gone = true;
   }, []);
   const webFailed = useCallback((key: number) => {
@@ -501,7 +514,7 @@ export function useEngine(first: string, idle = false) {
         if (t > (Date.now() - r.back < 20e3 ? 4e3 : 9e3)) {
           r.halt = 0;
           setHaltOn(false);
-          tune(r.ch, { page: true, pick: r.idx });
+          tune(r.ch, r.ch.group === 'HTV' && !r.hand ? {} : { page: true, pick: r.idx });
         } else if (Date.now() - r.kick > 2500) {
           r.kick = Date.now();
           js(r.web, 'window.__xtResume&&__xtResume()');
@@ -565,7 +578,7 @@ export function useEngine(first: string, idle = false) {
       if (s === 'active') r.auto = '';
       if (s === 'active' && r.gone) {
         r.gone = false;
-        if (r.web) tune(r.ch, { page: true, pick: r.idx });
+        if (r.web) tune(r.ch, r.ch.group === 'HTV' && !r.hand ? {} : { page: true, pick: r.idx });
       } else if (s === 'active' && r.web) js(r.web, 'window.__xtPip&&__xtPip(false);window.__xtResume&&__xtResume()');
       if (s === 'active') r.back = Date.now();
       if (s === 'background') {
