@@ -12,7 +12,7 @@ import { WebView } from 'react-native-webview';
 import { C } from '../apps/kit';
 import { keepCookies } from '../cookiekeep';
 import { Press, tap } from '../ui';
-import { getPrefs, setPrefs } from './api';
+import { getPrefs, setPrefs, usePrefs } from './api';
 import { basePx, Text } from './fs';
 import { ua } from '../ua';
 
@@ -287,7 +287,10 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
     return () => void taiLaiChat.delete(f);
   }, []);
   // 4.8.0 anh: chữ mặc định to bằng chữ của app (Cài đặt > Cỡ chữ của Tiến độ phim): cỡ chính 16 = 112 % trang claude.ai.
-  const coApp = Math.round(Math.min(170, Math.max(90, basePx(getPrefs()) * 7)));
+  // 4.9.7 anh: "size font chat cauld vẫn chưa chỉnh đồng bộ với cài đặt size trong app": trước đọc getPrefs() một lần lúc vẽ, mà trang
+  // chat giữ nguyên không vẽ lại nên đổi Cỡ chữ trong Cài đặt không tới trang. Giờ theo dõi cài đặt (usePrefs), đổi là áp ngay.
+  const pr = usePrefs();
+  const coApp = Math.round(Math.min(170, Math.max(90, basePx(pr) * 7)));
   // 4.8.4 anh: bỏ nút Aa ("size chữ bằng app trong cài đặt là được rồi"): cỡ chữ trang Claude luôn theo Cài đặt > Cỡ chữ
   const co = coApp;
   const web = useRef<WebView<object>>(null);
