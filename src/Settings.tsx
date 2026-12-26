@@ -258,7 +258,7 @@ function Main({ close, bottom, onSort, onLinks, onAcct, onView, onVtv }: { close
           <Row icon="user" tint={TINT.blue} title="Tài khoản VTVgo" sub={vg.token ? (vg.exp > Date.now() ? (goi.k === 'co' ? 'Đã liên kết · VTV 1080p' : goi.k === 'tu-choi' ? 'Đang 720p: cần đăng nhập lại' : goi.k === 'khong' ? 'Đang 720p: chưa có gói còn hạn' : goi.k === 'khoa' ? 'Đang 720p: chưa mở được luồng của gói' : 'Đã liên kết · chưa kiểm tra được gói') : 'Phiên hết hạn, mở để đăng nhập lại') : 'Gói VTV GO PLUS: VTV lên 1080p'} label="Tài khoản VTVgo" onPress={onAcct} />
           <Row icon="user" tint={TINT.red} title="Tài khoản TV360" sub={p.acct360 ? 'Đã đăng nhập · kênh nguồn TV360 xem luôn' : 'Cho các kênh lấy nguồn TV360, đăng nhập một lần'} label="Tài khoản TV360" onPress={() => setWeb('tv360')} />
           <Row icon="source" tint={TINT.red} title="Nguồn phát VTV" sub={p.vtv === 'tv360' ? 'Kênh bị khóa tự về VTVgo' : 'VTVgo, theo tài khoản của bạn'} right={<Seg label="Nguồn phát VTV" k="vtv" items={[['vtvgo', 'VTVgo'], ['tv360', 'TV360']]} after={() => onVtv('VTV')} />} />
-          <Row icon="source" tint={TINT.red} title="Nguồn phát THVL" sub={p.thvl === 'tv360' ? 'Lỗi thì tự về THVLi' : 'Lỗi thì tự sang TV360'} right={<Seg label="Nguồn phát THVL" k="thvl" items={[['thvli', 'THVLi'], ['tv360', 'TV360']]} after={() => onVtv('THVL')} />} />
+          <Row icon="source" tint={TINT.red} title="Nguồn phát THVL" sub={p.thvl === 'tv360' ? 'Lỗi thì tự về THVLi' : 'Lỗi thì tự sang TV360'} right={<Seg label="Nguồn phát THVL" k="thvl" items={[['thvli', 'THVLi'], ['tv360', 'TV360']]} after={() => (setPrefs({ thvlRieng: {} }), onVtv('THVL'))} />} />
         </Group>
 
         <Group title="Bộ nhớ">

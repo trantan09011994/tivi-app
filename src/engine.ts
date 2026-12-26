@@ -87,7 +87,7 @@ export function useEngine(first: string, idle = false) {
   const soundT = useRef<ReturnType<typeof setTimeout> | undefined>(undefined); // hẹn bật/tắt tiếng trang đài giữa lúc mờ chéo
   const lastTune = useRef(0);
   const wantSound = useRef(() => {}); // 4.7.5: khung đang im mà người xem bật tiếng ngay trong nút gốc YouTube
-  const r = useRef({ ch, front: 0, idx: 0, muted: false, web: 0, shown: false, pages: [] as Page[], key: 0, on: {} as Record<number, (ok: boolean) => void>, full: {} as Record<number, boolean>, phase: (idle ? 'off' : 'loading') as Phase, quiet: idle, cap: 0, move: Date.now(), last: -1, revived: 0, good: {} as Record<string, { i: number; at: number }>, bad: {} as Record<string, number>, host: '', halt: 0, kick: 0, gone: false, back: 0, auto: '', hints: 0, weak: false, src: null as Source | null, upAt: 0, upN: 0 }).current;
+  const r = useRef({ ch, front: 0, idx: 0, muted: false, web: 0, shown: false, pages: [] as Page[], key: 0, on: {} as Record<number, (ok: boolean) => void>, hi: {} as Record<number, (ok: boolean) => void>, full: {} as Record<number, boolean>, phase: (idle ? 'off' : 'loading') as Phase, quiet: idle, cap: 0, move: Date.now(), last: -1, revived: 0, good: {} as Record<string, { i: number; at: number }>, bad: {} as Record<string, number>, host: '', halt: 0, kick: 0, gone: false, back: 0, auto: '', hints: 0, weak: false, src: null as Source | null, upAt: 0, upN: 0 }).current;
   const phaseTo = (p: Phase) => setPhase((r.phase = p));
   const mute = () => r.muted || r.quiet;
 
@@ -171,13 +171,18 @@ export function useEngine(first: string, idle = false) {
   };
 
   // Nạp trang đài phía dưới, kênh cũ vẫn phát bình thường. Trả về true khi hình trong trang đã chạy.
-  const openPage = useCallback(async (next: Channel, url: string, tk: number) => {
+  const openPage = useCallback(async (next: Channel, url: string, tk: number, under = false) => {
     const page: Page = { key: ++r.key, ch: next, url, op: new Animated.Value(0) };
     keep([...r.pages.filter((p) => p.key === r.web), page]);
-    const ok = await Promise.race([new Promise<boolean>((res) => (r.on[page.key] = res)), sleep(is360(url) && (next.group !== 'DP' || hasStream(next) || !is360(next.web)) ? 9000 : next.group === 'DP' ? 2 * PAGE_WAIT : PAGE_WAIT).then(() => !is360(url))]);
+    const ok = await Promise.race([new Promise<boolean>((res) => {
+      r.on[page.key] = res;
+      if (under) r.hi[page.key] = res;
+    }), sleep(under ? 20e3 : is360(url) && (next.group !== 'DP' || hasStream(next) || !is360(next.web)) ? 9000 : next.group === 'DP' ? 2 * PAGE_WAIT : PAGE_WAIT).then(() => !is360(url))]);
     delete r.on[page.key];
+    delete r.hi[page.key];
     if (tk !== token.current) return false;
-    if (!ok) {
+    // Nạp ngầm xong mà app đã ra nền hay mạng đang yếu: thôi, giữ luồng đang chạy.
+    if (!ok || (under && (AppState.currentState !== 'active' || r.phase !== 'ok' || isWeak()))) {
       keep(r.pages.filter((p) => p.key !== page.key));
       return false;
     }
@@ -189,6 +194,7 @@ export function useEngine(first: string, idle = false) {
     setAd(null);
     setHalt(false);
     setCinema(!!r.full[page.key]);
+    if (under) setRes(1080);
     // Trang đài không chỉnh được âm lượng (iPhone chỉ cho bật/tắt): tiếng kênh cũ nhỏ dần, tới giữa chừng mới bật tiếng trang,
     // khỏi hai tiếng chồng nhau lúc đầu (3.1). Trang sang trang thì đổi ngay như cũ.
     clearTimeout(soundT.current);
@@ -215,7 +221,8 @@ export function useEngine(first: string, idle = false) {
   const pageSays = useCallback((key: number, m: string) => {
     if (m === 'cinema' || m === 'page') {
       r.full[key] = m === 'cinema';
-      if (m === 'cinema') r.on[key]?.(true);
+      // Trang nạp ngầm: dựng khung lớn để trang lên 1080p, đủ nét mới cho hiện (tin 'res:' bên dưới).
+      if (m === 'cinema') r.hi[key] ? js(key, 'window.__xtBig&&__xtBig(true)') : r.on[key]?.(true);
       if (key === r.web) {
         setCinema(m === 'cinema');
         js(key, `window.__xtSound&&__xtSound(${!mute()})`);
@@ -235,6 +242,7 @@ export function useEngine(first: string, idle = false) {
       r.muted = !on;
       setMuted(!on);
     } else if (m.startsWith('res:')) {
+      if (Number(m.slice(4)) >= 1080 && r.full[key]) r.hi[key]?.(true);
       if (key === r.web) setRes(Number(m.slice(4)) || 0);
     } else if (m.startsWith('bars:')) {
       if (key === r.web) pageBars.current?.(Number(m.slice(5)));
@@ -293,6 +301,8 @@ export function useEngine(first: string, idle = false) {
     const changed = next.id !== r.ch.id;
     const rapid = Date.now() - lastTune.current < 500;
     lastTune.current = Date.now();
+    // Đổi kênh lúc trang TV360 của kênh trước còn nạp ngầm: bỏ trang đó ngay.
+    if (r.pages.some((p) => r.hi[p.key])) keep(r.pages.filter((p) => !r.hi[p.key]));
     r.ch = next;
     setCh(next);
     setRetryIn(0);
@@ -320,7 +330,9 @@ export function useEngine(first: string, idle = false) {
     const order: number[] = [];
     // Kênh ưu tiên trang đài (THVL1 1080p, người xem chọn 16/12/2026): mở trang trước, trang lỗi thì về luồng thẳng.
     const pageFirst = (!!next.pageFirst || (is360(list[n].url) && Date.now() - (no360[next.id] ?? 0) > 600e3)) && n > 0 && opt.pick == null && opt.skip == null && !opt.page && !opt.stream;
-    if (opt.page || !n || pageFirst) order.push(n);
+    // 4.9.5: kênh TV360 có luồng thẳng: phát luồng đó trước (lên hình nhanh như VTVgo), trang TV360 nạp ngầm, đủ 1080p mới mờ sang.
+    const quick = pageFirst && is360(list[n].url);
+    if (opt.page || !n || (pageFirst && !quick)) order.push(n);
     else {
       for (let k = 0; k < n; k++) order.push((from + k) % n);
       // Nguồn vừa đứng hình trong 10 phút qua thì để sau cùng, khỏi nhảy qua nhảy lại giữa hai nguồn hỏng.
@@ -376,9 +388,27 @@ export function useEngine(first: string, idle = false) {
       setIdx(i);
       show(slot, tk);
       phaseTo('ok');
+      if (quick) void lift(next, list[n].url, n, tk);
       return;
     }
   }, []);
+
+  // Đang xem luồng thẳng 720p, nạp ngầm trang TV360 1080p rồi mờ sang. Chờ 1,2 giây để người đang lướt kênh không phải nạp trang thừa.
+  // Người xem chọn 720p, mạng yếu hay khung im (xem 2 kênh) thì ở lại luồng nhẹ.
+  const lift = async (next: Channel, url: string, n: number, tk: number) => {
+    await sleep(1200);
+    if (tk !== token.current || r.quiet || prefs().view === 720 || isWeak() || AppState.currentState !== 'active') return;
+    r.upAt = Infinity;
+    let ok = await openPage(next, url, tk, true);
+    if (!ok && tk === token.current && AppState.currentState === 'active' && !isWeak()) {
+      no360[next.id] = Date.now();
+      if (next.group === 'THVL') ok = await openPage(next, next.web, tk, true);
+    }
+    if (tk !== token.current) return;
+    if (!ok) return void (r.upAt = Date.now() + UP[0]);
+    r.idx = n;
+    setIdx(n);
+  };
 
   // Trang đài cũng lỗi: báo rõ, 30 giây sau tự thử lại từ đầu.
   const fail = (i: number) => {

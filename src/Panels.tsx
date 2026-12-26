@@ -1,10 +1,10 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { memo, ReactNode, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, ScrollViewInstance, StyleSheet, View } from 'react-native';
-import { chosen, hhmm, Program, vnDay } from './api';
+import { chosen, forget, hhmm, Program, vnDay } from './api';
 import { Area, AREAS, byId, Channel, GROUPS, hasEpg, hasStream, is1080, isFast, isReplay } from './channels';
-import { useEngine } from './engine';
-import { useChannels, usePrefs } from './prefs';
+import { retry360, useEngine } from './engine';
+import { prefs, setPrefs, thvlTu, useChannels, usePrefs } from './prefs';
 import { G, Sheen, useGlass } from './glass';
 import { useVtvgo } from './vtvgo';
 import { useYtTitle } from './yt';
@@ -385,6 +385,27 @@ export function Sheet({ open, close, e, cur, wide, bottom }: SheetProps) {
             </Press>
           );
         })}
+        {/* THVL có hai trang 1080p: hàng này đổi sang trang kia, app nhớ riêng cho kênh này. */}
+        {kind !== 'ghi' && e.ch.group === 'THVL' && !!e.sources.length && (() => {
+          const kia = thvlTu(e.ch.id) === 'tv360' ? 'thvli' : 'tv360';
+          const doi = () => {
+            close();
+            setPrefs({ thvlRieng: { ...prefs().thvlRieng, [e.ch.id]: kia } });
+            forget(e.ch.id);
+            retry360();
+            void e.tune(e.ch);
+          };
+          return (
+            <Press label={`Đổi sang ${kia === 'tv360' ? 'TV360' : 'THVLi'}`} onPress={doi} style={st.src}>
+              <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: '#4a4d52' }} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 15, fontWeight: '700' }}>Đổi sang {kia === 'tv360' ? 'TV360' : 'THVLi'}</Text>
+                <Text style={{ fontSize: 12, color: GREY }} numberOfLines={1}>{kia === 'tv360' ? 'm.tv360.vn' : 'www.thvli.vn'} · nhớ cho kênh này</Text>
+              </View>
+              <Text style={[st.q, { alignSelf: 'center' }]}>1080p</Text>
+            </Press>
+          );
+        })()}
       </Animated.View>
     </View>
   );

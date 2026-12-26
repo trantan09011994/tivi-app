@@ -13,6 +13,7 @@ export type Prefs = {
   end: 'het' | 'dung'; // bấm Ghi là ghi luôn: hết chương trình (kênh chưa có lịch thì đến khi dừng) hay đến khi bấm dừng
   album: string;
   vtv: 'vtvgo' | 'tv360'; // nguồn phát kênh VTV; TV360 không mở được thì tự về VTVgo
+  thvlRieng: Record<string, 'thvli' | 'tv360'>; // chọn riêng từng kênh THVL trong bảng Nguồn; đổi mục chung thì xóa
   thvl: 'thvli' | 'tv360'; // nguồn phát THVL1-5; nguồn đã chọn không mở được thì tự sang nguồn kia
   htv: 'goc' | 'tv360'; // 4.7.1: nguồn phát kênh HTV (4.7.5: không dùng nữa, app tự lấy TV360 cho HTV1-4)
   acctVieon?: boolean; // 4.7.9: Cài đặt > Tài khoản VieON / WeTV / Vimeo (trang tự báo)
@@ -26,7 +27,7 @@ export type Prefs = {
   glass: boolean; // chủ đề iOS 26: kính tối
 };
 // 4.7.5: mọi mục phải có giá trị gốc ở đây; mục thiếu thì lúc mở lại app bị bỏ (trước đây YouTube xem cùng tivi, tài khoản TV360/YouTube bị quên).
-const BASE: Prefs = { groups: GROUPS.map((g) => g[0]), order: [], hidden: [], view: 0, vtv: 'vtvgo', thvl: 'thvli', htv: 'goc', acct360: false, acctYt: false, ytCung: false, skip: true, rec: 0, end: 'het', album: 'Xem Tivi', turn: true, low: 2, glass: true };
+const BASE: Prefs = { groups: GROUPS.map((g) => g[0]), order: [], hidden: [], view: 0, vtv: 'vtvgo', thvl: 'thvli', thvlRieng: {}, htv: 'goc', acct360: false, acctYt: false, ytCung: false, skip: true, rec: 0, end: 'het', album: 'Xem Tivi', turn: true, low: 2, glass: true };
 const KEY = 'cai-dat';
 const LOCAL = CHANNELS.filter((c) => c.group === 'DP');
 
@@ -66,6 +67,7 @@ export const ready = AsyncStorage.getItem(KEY)
   .catch(() => {});
 
 export const prefs = () => now;
+export const thvlTu = (id: string) => now.thvlRieng[id] ?? now.thvl;
 export const channels = () => list;
 export const usePrefs = () => useSyncExternalStore(listen, prefs);
 export const useChannels = () => useSyncExternalStore(listen, channels);

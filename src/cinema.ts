@@ -484,7 +484,7 @@ export const CINEMA = `(function () {
   window.__xt = function (v) { on = v; clear(); tick(); };
   // Nhịp canh trang: 0,4 giây lúc mới mở hoặc có quảng cáo, ổn định rồi thì 1 giây cho máy nhẹ.
   var born = Date.now();
-  (function loop() { tick(); setTimeout(loop, ad || halted || Date.now() - born < 15000 || !box ? 400 : 1000); })();
+  (function loop() { tick(); setTimeout(loop, !told && Date.now() - born < 15000 ? 150 : ad || halted || Date.now() - born < 15000 || !box ? 400 : 1000); })();
   // Nút Bỏ qua: theo dõi thay đổi trong trang lúc có quảng cáo, nút vừa hiện là bấm (gộp mỗi khung hình một lần).
   var queued = false;
   function look() {
