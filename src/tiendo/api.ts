@@ -64,6 +64,7 @@ export type Film = {
   dk?: { dung: boolean; uu: boolean; cho: string; sat?: boolean }; // tạm dừng, ưu tiên, đang nhường phim nào
   nhac?: { cho: string; bam: number; toi: number }; // 4.6.3: việc kế phiên ghi, lúc bấm Nhắc làm, lúc lời nhắc tới phiên
   claude?: { s: 'lam' | 'cho' | 'nghi' | 'tat' | ''; last: number };
+  ghim?: number; // 4.9.5 anh: phim đã ghim (số thứ tự ghim): luôn hiện, đứng đầu, widget chỉ theo phim ghim
   vga?: boolean; // 4.8.0: phim đang có Blender chạy (dùng card VGA)
 };
 export type Status = {
@@ -75,6 +76,8 @@ export type Status = {
   screenAt: number;
   live: boolean;
   films: Film[];
+  ghim?: string[]; // 4.9.5: mã các phim đã ghim, theo thứ tự ghim (lưu trên PC, tiendo\phim_tay.json)
+  ungVien?: { id: string; title: string; at: number }[]; // 4.9.5: phim có bảng cảnh trên PC mà app chưa hiện (để anh tự Thêm)
   nghi?: Film[]; // 4.8.1: phim đứng yên quá 12 giờ (PC không đưa vào danh sách chính), chỉ hiện trong menu tên phim
   topics?: TopicSet[];
   idea?: Idea | null;

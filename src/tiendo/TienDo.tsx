@@ -282,11 +282,12 @@ export function TienDo({ onBack }: { onBack: () => void }) {
 
   // 4.4.9: anh bỏ phần chat; ngăn này chỉ còn xem trước ảnh, video và duyệt cảnh.
   // thứ tự cố định theo lúc bắt đầu (PC xếp theo lần sửa cuối, để vậy thì trang tiêu đề nhảy chỗ khi đang kéo)
-  const all = [...(st?.films ?? []), ...(st?.nghi ?? []).filter((x) => xemId === x.id || filmId === x.id)].sort((a, b) => b.started - a.started || a.id.localeCompare(b.id));
+  // 4.9.5 anh: phim ghim luôn đứng đầu (mở app là vào phim ghim đầu); còn lại như cũ, mới làm trước
+  const all = [...(st?.films ?? []), ...(st?.nghi ?? []).filter((x) => xemId === x.id || filmId === x.id)].sort((a, b) => (a.ghim || 999) - (b.ghim || 999) || b.started - a.started || a.id.localeCompare(b.id));
   // 4.6.2: phim đã cất không hiện trên tiêu đề nữa.
   // 4.8.0 anh: cất được cả phim đang làm (nút Cất ở mỗi dòng dự án). Cất chỉ là ẩn trong app: việc trên PC vẫn chạy, file vẫn còn.
   // Phim đã cất mà cần duyệt hay đang chạy VGA thì mục Đã cất ghi một dòng nhỏ, không tự nhảy lại danh sách.
-  const isCat = (x: Film) => prefs.cat.includes(x.id);
+  const isCat = (x: Film) => prefs.cat.includes(x.id) && !x.ghim; // 4.9.5: phim ghim không bị cất
   const films = all.filter((x) => !isCat(x));
   const xongs = all.filter(isCat);
   // 4.8.1 anh: luôn chỉ 3 ô phim (VGA trước, rồi phim đang đợi); phim thứ 4 trở đi và phim đã cất vào mục "Phim khác"
@@ -436,7 +437,9 @@ export function TienDo({ onBack }: { onBack: () => void }) {
         FilmsView()
       )}
       <MenuPhim shown={menu} close={() => setMenu(false)} ds={nhoms} cats={xongs} nghi={(st?.nghi ?? []).filter((x) => !films.some((y) => y.id === x.id) && !isCat(x))} cur={f?.id} ten={nameFilm} cat={(ids) => ids.forEach(cat)} boCat={boCat}
-        pick={(id, daCat) => (setXemId(daCat ? id : null), setFilmId(id), setSec('buoc'))} />
+        pick={(id, daCat) => (setXemId(daCat ? id : null), setFilmId(id), setSec('buoc'))}
+        ghim={st?.ghim} onGhim={(id, on) => void cmd({ type: 'phim_ghim', film: id, on }, on ? `Đã ghim ${nameFilm(all.find((x) => x.id === id) ?? ({ id } as Film))}.` : 'Đã bỏ ghim.').then(() => on && (setXemId(null), setFilmId(id))).catch(() => {})}
+        them={st?.ungVien} onThem={(id, t) => void cmd({ type: 'phim_them', film: id, title: t }, `Đã thêm ${t || id}, PC đưa vào danh sách trong ít giây`).then(() => setNewFilm(id)).catch(() => {})} />
       {conn && <Gallery g={gal} conn={conn} screen={st?.screen} close={() => setGal(null)} />}
       {conn && <VideoBox v={vid} conn={conn} close={() => setVid(null)} />}
       <Settings

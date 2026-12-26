@@ -35,7 +35,7 @@ export function nhom(films: Film[]): Nhom[] {
       const main = fs.find((x) => x.gates.some((g) => g.state === 'cho')) ?? fs.find((x) => x.id === key) ?? fs[0];
       return { key, films: fs, main, hang: Math.min(...fs.map(hang)), vga: fs.some((x) => x.vga), cho: fs.some((x) => x.gates.some((g) => g.state === 'cho')) };
     })
-    .sort((a, b) => a.hang - b.hang || Math.max(...b.films.map(moiNhat)) - Math.max(...a.films.map(moiNhat)));
+    .sort((a, b) => (Math.min(...a.films.map((x) => x.ghim || 999)) - Math.min(...b.films.map((x) => x.ghim || 999))) || a.hang - b.hang || Math.max(...b.films.map(moiNhat)) - Math.max(...a.films.map(moiNhat)));
 }
 
 /** Tên ngắn cho ô: lấy từ tiêu đề bảng việc ("Phim hải ly và sói bản 16: sửa…" -> "Hải ly và sói bản 16"). */
@@ -256,14 +256,22 @@ function Nut({ f, cmd }: { f: Film; cmd: Cmd }) {
 
 
 /** 4.8.1 anh: chỗ trên cùng là tên phim đang xem ▾ (như mẫu A); bấm vào sổ menu đủ các phim 1, 2, 3, 4, 5, 6…, phim đã cất ở cuối. */
-export function MenuPhim({ shown, close, ds, cats, nghi = [], cur, pick, cat, boCat, ten }: {
+function hoiNao(at: number) {
+  const m = Math.max(0, Math.round((Date.now() / 1000 - at) / 60));
+  return m < 60 ? `${m} phút trước` : m < 48 * 60 ? `${Math.round(m / 60)} giờ trước` : `${Math.round(m / 1440)} ngày trước`;
+}
+
+export function MenuPhim({ shown, close, ds, cats, nghi = [], cur, pick, cat, boCat, ten, them = [], onThem, ghim, onGhim }: {
   shown: boolean; close: () => void; ds: Nhom[]; cats: Film[]; nghi?: Film[]; cur?: string; pick: (id: string, daCat: boolean) => void;
   cat: (ids: string[]) => void; boCat: (id: string) => void; ten: (x: Film) => string;
+  them?: { id: string; title: string; at: number }[]; onThem?: (id: string, title: string) => void;
+  ghim?: string[]; onGhim?: (id: string, on: boolean) => void;
 }) {
+  const gh = ghim ?? [];
   const insets = useSafeAreaInsets();
-  const Dong = ({ k, i, t, sub, col, on, vga, go, nut, nutT }: { k: string; i: string; t: string; sub: string; col: string; on: boolean; vga?: boolean; go: () => void; nut: () => void; nutT: string }) => (
+  const Dong = ({ k, i, t, sub, col, on, vga, go, nut, nutT, ghimId }: { k: string; i: string; t: string; sub: string; col: string; on: boolean; vga?: boolean; go: () => void; nut: () => void; nutT: string; ghimId?: string }) => (
     <Pressable key={k} accessibilityRole="button" accessibilityLabel={`Mở ${t}`} onPress={() => (tap(), go(), close())} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 54, paddingHorizontal: 12, borderRadius: 12 }, on && { backgroundColor: 'rgba(255,255,255,0.10)' }, pressed && { opacity: 0.6 }]}>
-      <Text style={{ width: 20, textAlign: 'center', color: C.grey, fontSize: 14, fontWeight: '800' }}>{i}</Text>
+      <Text style={{ width: 20, textAlign: 'center', color: ghimId && gh.includes(ghimId) ? C.accent : C.grey, fontSize: 14, fontWeight: '800' }}>{ghimId && gh.includes(ghimId) ? '📌' : i}</Text>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={{ color: C.text, fontSize: 15, fontWeight: '700' }} numberOfLines={1}>{t}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
@@ -271,6 +279,14 @@ export function MenuPhim({ shown, close, ds, cats, nghi = [], cur, pick, cat, bo
           <Text style={{ flex: 1, color: col, fontSize: 12.5 }} numberOfLines={1}>{sub}</Text>
         </View>
       </View>
+      {!!ghimId && !!onGhim && (() => {
+        const da = gh.includes(ghimId);
+        return (
+          <Press label={`${da ? 'Bỏ ghim' : 'Ghim'} ${t}`} onPress={() => (tap(), onGhim(ghimId, !da))} style={[{ height: 30, paddingHorizontal: 11, borderRadius: 15, justifyContent: 'center', borderWidth: 1, borderColor: C.line }, da && { backgroundColor: C.accent, borderColor: C.accent }]}>
+            <Text style={{ color: da ? '#000' : C.grey, fontSize: 12.5, fontWeight: '800' }}>{da ? 'Đã ghim' : 'Ghim'}</Text>
+          </Press>
+        );
+      })()}
       <Press label={`${nutT} ${t}`} onPress={nut} style={{ height: 30, paddingHorizontal: 11, borderRadius: 15, justifyContent: 'center', borderWidth: 1, borderColor: C.line }}>
         <Text style={{ color: C.grey, fontSize: 12.5, fontWeight: '700' }}>{nutT}</Text>
       </Press>
@@ -283,11 +299,11 @@ export function MenuPhim({ shown, close, ds, cats, nghi = [], cur, pick, cat, bo
           <ScrollView>
             {ds.map((n, i) => {
               const tt = trangNgan(n);
-              return Dong({ k: n.key, i: String(i + 1), t: tenNgan(n, ten), sub: tt.t, col: tt.col, on: n.films.some((x) => x.id === cur), vga: n.vga, go: () => pick(n.main.id, false), nut: () => (close(), cat(n.films.map((x) => x.id))), nutT: 'Cất' });
+              return Dong({ k: n.key, i: String(i + 1), t: tenNgan(n, ten), sub: tt.t, col: tt.col, on: n.films.some((x) => x.id === cur), vga: n.vga, go: () => pick(n.main.id, false), nut: () => (close(), cat(n.films.map((x) => x.id))), nutT: 'Cất', ghimId: n.main.id });
             })}
             {nhom(nghi).map((n, i) => {
               const tt = trangNgan(n);
-              return Dong({ k: n.key, i: String(ds.length + i + 1), t: tenNgan(n, ten), sub: `Đứng yên · ${tt.t}`, col: C.grey, on: n.films.some((x) => x.id === cur), vga: n.vga, go: () => pick(n.main.id, true), nut: () => (close(), cat(n.films.map((x) => x.id))), nutT: 'Cất' });
+              return Dong({ k: n.key, i: String(ds.length + i + 1), t: tenNgan(n, ten), sub: `Đứng yên · ${tt.t}`, col: C.grey, on: n.films.some((x) => x.id === cur), vga: n.vga, go: () => pick(n.main.id, true), nut: () => (close(), cat(n.films.map((x) => x.id))), nutT: 'Cất', ghimId: n.main.id });
             })}
             {cats.length > 0 && <Text style={{ color: C.grey, fontSize: 12, fontWeight: '700', paddingHorizontal: 14, paddingTop: 10, paddingBottom: 4 }}>{`ĐÃ CẤT (${cats.length})`}</Text>}
             {cats.map((x) => {
@@ -295,6 +311,9 @@ export function MenuPhim({ shown, close, ds, cats, nghi = [], cur, pick, cat, bo
               const tt = trangNgan(n1);
               return Dong({ k: x.id, i: '·', t: tenNgan(n1, ten), sub: tt.t, col: tt.col, on: x.id === cur, vga: x.vga, go: () => pick(x.id, true), nut: () => (close(), boCat(x.id)), nutT: 'Đưa lên' });
             })}
+            {/* 4.9.5 anh: "làm sao tôi tự đưa vô để xem": phim có trên PC (có bảng cảnh) mà chưa hiện, bấm Thêm là PC đưa vào danh sách */}
+            {!!onThem && them.length > 0 && <Text style={{ color: C.grey, fontSize: 12, fontWeight: '700', paddingHorizontal: 14, paddingTop: 10, paddingBottom: 4 }}>{`THÊM PHIM TỪ PC (${them.length})`}</Text>}
+            {!!onThem && them.map((x) => Dong({ k: 'them' + x.id, i: '+', t: x.title || x.id, sub: `${x.id} · bảng cảnh ${hoiNao(x.at)}`, col: C.grey, on: false, go: () => onThem(x.id, x.title), nut: () => (close(), onThem(x.id, x.title)), nutT: 'Thêm' }))}
           </ScrollView>
         </View>
       </Pressable>
