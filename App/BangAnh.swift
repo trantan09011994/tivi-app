@@ -15,6 +15,8 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
   private let nutThem = UIButton(type: .system)
   private let nutHuy = UIButton(type: .system)
   private let quay = UIActivityIndicatorView(style: .medium)
+  private weak var pk: PHPickerViewController?
+  private var daThuNho = false
 
   init(toiDa: Int, xong: @escaping ([String]) -> Void) {
     self.toiDa = max(1, toiDa)
@@ -48,6 +50,7 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
     cfg.edgesWithoutContentMargins = .all
     let pk = PHPickerViewController(configuration: cfg)
     pk.delegate = self
+    self.pk = pk
     addChild(pk)
     pk.view.translatesAutoresizingMaskIntoConstraints = false
     view.addSubview(pk.view)
@@ -91,6 +94,14 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
       pk.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),
     ])
     capNhat()
+  }
+
+  // 4.9.8 anh: "nhỏ hình 4 ô nhỏ hơn được hông": thu lưới ảnh nhỏ một bậc (zoomOut của PHPicker, iOS 17+)
+  override func viewDidAppear(_ animated: Bool) {
+    super.viewDidAppear(animated)
+    if daThuNho { return }
+    daThuNho = true
+    pk?.zoomOut()
   }
 
   private func capNhat() {
