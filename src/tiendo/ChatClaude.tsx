@@ -128,19 +128,27 @@ const CHI_CHU = `(function(){
   // 4.8.4 anh: "đính kèm hình ảnh vào thẳng menu photo". Trang bấm mở ô chọn tệp thì app mở thẳng thư viện Ảnh,
   // ảnh chọn xong đưa vào đúng ô chọn tệp đó như khi chọn bằng menu iPhone. Muốn tệp khác (PDF...) hay chụp ảnh:
   // đóng thư viện Ảnh không chọn gì thì lần bấm đính kèm kế (30 giây) đi qua menu iPhone như cũ. Máy không có DataTransfer thì cũng để menu cũ.
+  // 4.9.5 anh: "Vô thẳng photos, bấm vô lúc thì vô lúc thì menu này" (bảng Photo Library / Take Photo / Choose Files của iPhone).
+  // Nguyên nhân: (1) đóng thư viện Ảnh không chọn thì 30 giây sau bấm + là cố ý đi qua bảng iPhone; (2) ô chọn tệp của trang có
+  // accept ghi theo đuôi tệp (.png,.jpg...) không có chữ "image" thì app để bảng iPhone hiện; (3) nhấn hơi lâu (0,45 giây) là ra
+  // bảng của trang; (4) trang luồng có nhiều ô chọn tệp, app lấy nhầm ô đầu trang. Giờ: bỏ cả 3 lối ra bảng, luôn mở thẳng Ảnh,
+  // ảnh vào đúng ô chọn tệp của khung chat có nút + vừa bấm. Chỉ ô nào không nhận ảnh (chỉ PDF...) mới để bảng iPhone.
+  var nhanAnh = function(inp){
+    var ac = (inp.getAttribute('accept') || '').toLowerCase();
+    return !ac || /image|\*\/\*|\.(png|jpe?g|gif|webp|heic|heif)\b/.test(ac);
+  };
+  var tepGan = function(b){
+    for (var p = b, i = 0; p && i < 9; p = p.parentElement, i++) { var x = p.querySelector && p.querySelector('input[type=file]'); if (x) return x; }
+    return document.querySelector('input[type=file]');
+  };
   var tepCho = null;
   document.addEventListener('click', function(e){
     var inp = e.target; if (!inp || inp.tagName !== 'INPUT' || inp.type !== 'file') return;
-    if (window.__xtTepCu && Date.now() < window.__xtTepCu) { window.__xtTepCu = 0; return; }
-    if (typeof DataTransfer === 'undefined') return;
-    var ac = (inp.getAttribute('accept') || '').toLowerCase();
-    if (ac && ac.indexOf('image') < 0 && ac.indexOf('*/*') < 0) return; // ô chỉ nhận PDF... thì để menu iPhone
+    if (typeof DataTransfer === 'undefined' || !nhanAnh(inp)) return;
     e.preventDefault(); e.stopImmediatePropagation();
     tepCho = inp; bao({ t: 'chonanh', nhieu: !!inp.multiple });
   }, true);
-  // 4.9.3 anh: "Bấm cái vô thẳng photo, 2 cái dưới tôi hông xài": chạm nút + của ô chat là mở thẳng thư viện Ảnh (qua ô chọn tệp
-  // ở trên), không hiện bảng 3 mục. Nhấn giữ nút + (0,45 giây) thì ra bảng cũ của trang (tệp khác, lệnh...). Không thấy ô chọn tệp
-  // (trang đổi giao diện) thì cũng để bảng cũ hiện, không làm mất đính kèm.
+  // nút + của ô chat: chạm là mở thẳng Ảnh (qua ô chọn tệp ở trên). Không thấy ô chọn tệp (trang đổi giao diện) thì để trang tự làm.
   var laCong = function(b){
     if (!b || b.tagName !== 'BUTTON') return false;
     var t = ((b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('data-testid') || '')).toLowerCase();
@@ -149,34 +157,23 @@ const CHI_CHU = `(function(){
     for (var p = b.parentElement, i = 0; p && i < 7; p = p.parentElement, i++) if (p.querySelector('[contenteditable=true],textarea')) return true;
     return false;
   };
-  var cong = null, congT = 0, congGiu = null, congQua = false;
-  var moBang = function(b){
-    congQua = true;
-    try { b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0, pointerType: 'mouse', isPrimary: true })); } catch (e) {}
-    setTimeout(function(){ if (!document.querySelector('[role=menu]')) b.click(); setTimeout(function(){ congQua = false; }, 50); }, 150);
+  var congT = 0;
+  var moAnh = function(e){
+    var b = e.target && e.target.closest && e.target.closest('button'); if (!laCong(b)) return false;
+    var inp = tepGan(b);
+    if (!inp || typeof DataTransfer === 'undefined' || !nhanAnh(inp)) return false;
+    e.preventDefault(); e.stopImmediatePropagation();
+    return inp;
   };
-  document.addEventListener('pointerdown', function(e){
-    if (congQua) return;
-    var b = e.target && e.target.closest && e.target.closest('button'); if (!laCong(b)) return;
-    e.preventDefault(); e.stopImmediatePropagation();
-    cong = b; congT = Date.now(); clearTimeout(congGiu);
-    congGiu = setTimeout(function(){ var x = cong; cong = null; if (x) moBang(x); }, 450);
-  }, true);
+  document.addEventListener('pointerdown', function(e){ if (moAnh(e)) congT = Date.now(); }, true);
   document.addEventListener('pointerup', function(e){
-    if (congQua || !cong) return;
-    var b = cong; cong = null; clearTimeout(congGiu);
-    e.preventDefault(); e.stopImmediatePropagation();
-    var inp = document.querySelector('input[type=file]');
-    var ac = inp ? (inp.getAttribute('accept') || '').toLowerCase() : '';
-    if (!inp || typeof DataTransfer === 'undefined' || (ac && ac.indexOf('image') < 0 && ac.indexOf('*/*') < 0)) return moBang(b);
-    inp.click(); // ô chọn tệp: bắt ở dưới, mở thư viện Ảnh
+    var inp = moAnh(e); if (!inp) return;
+    if (Date.now() - congT > 5000) return;
+    congT = Date.now();
+    tepCho = inp; bao({ t: 'chonanh', nhieu: !!inp.multiple });
   }, true);
-  document.addEventListener('pointercancel', function(){ cong = null; clearTimeout(congGiu); }, true);
-  document.addEventListener('click', function(e){
-    if (congQua) return;
-    var b = e.target && e.target.closest && e.target.closest('button');
-    if (laCong(b) && Date.now() - congT < 1500) { e.preventDefault(); e.stopImmediatePropagation(); }
-  }, true);
+  // click của chính lần chạm đó (và mọi click lên nút +) không cho trang mở bảng 3 mục
+  document.addEventListener('click', function(e){ moAnh(e); }, true);
   window.__xtAnhVao = function(anh){
     var inp = tepCho && tepCho.isConnected ? tepCho : document.querySelector('input[type=file]'); tepCho = null;
     if (!inp || !anh || !anh.length) return;
@@ -332,9 +329,7 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
   const chonAnhWeb = async (nhieu: boolean) => {
     const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: nhieu, selectionLimit: nhieu ? 10 : 1, quality: 1, exif: false });
     if (r.canceled || !r.assets?.length) {
-      // đóng thư viện Ảnh mà không chọn: lần bấm đính kèm kế (trong 30 giây) mở menu iPhone để chọn tệp khác hay chụp ảnh
-      web.current?.injectJavaScript('window.__xtTepCu=Date.now()+30000;true;');
-      // 4.9.4 anh: bỏ dòng nhắc "Muốn chọn tệp khác..." (đè lên ô nhập). Tệp khác: nhấn giữ nút +.
+      // 4.9.5 anh: đóng thư viện Ảnh không chọn thì thôi, lần bấm + sau vẫn mở thẳng Ảnh (bỏ lối 30 giây ra bảng iPhone)
       return;
     }
     const ds: { ten: string; loai: string; b64: string }[] = [];
