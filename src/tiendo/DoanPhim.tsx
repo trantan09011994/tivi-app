@@ -21,11 +21,13 @@ import { Press, tap } from '../ui';
 import { type Conn } from './api';
 import { AM, Text } from './fs';
 
-export type Doan = { i: number; text: string; t0: number; t1: number; f0: number; n: number; k: number; st: 'xong' | 'dang' | 'chua' | 'loi'; ink: boolean; v: number; ban: 'dep' | 'nhap'; coNhap?: boolean };
-type GopyLoi = { so: number; doan: number; khung_phim: number; loi: string; st: 'gui' | 'cho' | 'dang' | 'xong'; ban?: 'dep' | 'nhap'; pham?: 'ca' | 'doan'; ap?: number[] };
-type Gopy = { lan: string; gui_luc: number; cho: boolean; loi: GopyLoi[] };
+export type Doan = { i: number; text: string; t0: number; t1: number; f0: number; n: number; k: number; st: 'xong' | 'dang' | 'chua' | 'loi'; ink: boolean; v: number; ban: 'dep' | 'nhap'; coNhap?: boolean; so?: number[]; sua?: number };
+type GopyLoi = { so: number; doan: number; khung_phim: number; loi: string; st: 'gui' | 'cho' | 'dang' | 'xong'; ban?: 'dep' | 'nhap'; pham?: 'ca' | 'doan'; ap?: number[]; cho?: { x: number; y: number; r: number } | null };
+type Gopy = { lan: string; gui_luc: number; cho: boolean; toi?: number; tin?: 'cho' | 'doi' | 'chua' | 'toi' | 'cu'; loi: GopyLoi[] };
 type DS = { luu?: Loi[]; xoa?: string[]; co: boolean; tls?: string; run?: string; dur?: number; doan?: Doan[]; gopy?: Gopy[] };
-export type Loi = { id: string; doan: number; ban?: 'dep' | 'nhap'; pham?: 'ca' | 'doan'; k: number; x: number; y: number; r: number; text: string; at: number; ma?: string };
+export type Loi = { id: string; doan: number; ban?: 'dep' | 'nhap'; pham?: 'ca' | 'doan'; k: number; x: number; y: number; r: number; text: string; at: number; ma?: string; so?: number };
+/** Một chỗ lỗi trên dải ô: khung trong đoạn và vòng khoanh (nếu có). */
+type V = { k: number; x?: number; y?: number; r?: number };
 
 const XANH = '#41d67c';
 const DUONG = '#5ab0ff';
@@ -37,6 +39,19 @@ const KEY = 'td.loi.v1';
 const q = (c: Conn) => `k=${encodeURIComponent(c.pc!.key)}`;
 const mp4 = (c: Conn, film: string, d: Doan) => `${c.pc!.url}/doan/mp4?film=${film}&i=${d.i}&ban=${d.ban}&v=${d.v}_${d.k}&${q(c)}`;
 const khung = (c: Conn, film: string, d: Doan, k: number, w: number) => `${c.pc!.url}/doan/khung?film=${film}&i=${d.i}&ban=${d.ban}&f=${k}&w=${w}&v=${d.v}_${d.k}&${q(c)}`;
+// 4.9.8 (như app PC): số khung của cả phim <-> khung thứ k trong đoạn. Đoạn đang render dở có thể thiếu khung giữa chừng:
+// PC gửi kèm so = số thứ tự thật (tính từ f0) của từng khung đã có, nên khung đang thấy và khung gửi đi luôn khớp.
+const soCua = (d: Doan, k: number) => d.f0 + (d.so ? (d.so[k] ?? k) : k);
+function kCua(d: Doan | undefined, so: number) {
+  if (!d) return 0;
+  const o = so - d.f0;
+  let j = d.so ? d.so.indexOf(o) : o;
+  if (j < 0 && d.so) j = Math.max(0, d.so.findIndex((x) => x >= o));
+  return Math.max(0, Math.min(Math.max(0, d.k - 1), j));
+}
+const gio = (t: number) => new Date(t * 1000).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+// địa chỉ ảnh khung không đổi theo số khung đang render tăng dần (khỏi nạp lại ảnh mỗi 5 giây lúc máy render)
+const yen = (d: Doan): Doan => (d.st === 'xong' ? d : { ...d, v: 0, k: Math.max(d.k, d.n) });
 const giay = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 // ---------- lỗi đã lưu trên máy ----------
@@ -114,6 +129,8 @@ export function useDoan(film: string, conn: Conn) {
       if (r.ok) {
         const txt = await r.text();
         const j = JSON.parse(txt) as DS;
+        // lượt PC đang bận quét (render nặng) trả về danh sách rỗng: giữ danh sách lần trước, không gỡ màn đang xem
+        if (!j.doan?.length && NHO[film]?.doan?.length) j.doan = NHO[film].doan;
         NHO[film] = j;
         // 4.9.4 (mượt): 5 giây hỏi một lần nhưng chỉ vẽ lại khi PC có gì mới (trước mỗi lần hỏi là vẽ lại cả dải ô và màn xem)
         if (cu.current !== txt) (cu.current = txt, setD(j));
@@ -128,6 +145,16 @@ export function useDoan(film: string, conn: Conn) {
     return () => clearInterval(t);
   }, [hien, lay, conn.pc]);
   return { d, lay };
+}
+
+/** 4.9.8 anh "lúc máy render đưa về đt hông bị mất, đang khoanh lỗi thì nó nhảy mất": lúc render nặng PC trả lời /status chậm,
+ *  app chuyển qua GitHub một lượt và conn.pc thành rỗng, thế là cả dải đoạn và màn khoanh bị gỡ ra (mất vòng đang khoanh,
+ *  mất ô lỗi đang chọn). Giờ phần đoạn phim giữ địa chỉ PC lần trước tới khi có địa chỉ mới. */
+const PC_NHO: { pc: Conn['pc'] } = { pc: null };
+export function useConnNho(conn: Conn): Conn {
+  if (conn.pc) PC_NHO.pc = conn.pc;
+  const pc = conn.pc ?? PC_NHO.pc;
+  return useMemo(() => ({ ...conn, pc }), [pc?.url, pc?.key, conn.repo]);
 }
 
 /** Màu ô đoạn: đỏ có lỗi chờ sửa > xanh dương mới sửa > theo trạng thái render. */
@@ -151,7 +178,8 @@ function tinhLoi(d: DS | null, luu: Loi[]) {
 }
 
 /** Hàng ô đoạn trên trang chính. */
-export function DoanHang({ film, conn, w }: { film: string; conn: Conn; w: number }) {
+export function DoanHang({ film, conn: conn0, w }: { film: string; conn: Conn; w: number }) {
+  const conn = useConnNho(conn0);
   const { d } = useDoan(film, conn);
   const luu = useLoi(film);
   const [mo, setMo] = useState<number | null>(null);
@@ -180,14 +208,15 @@ export function DoanHang({ film, conn, w }: { film: string; conn: Conn; w: numbe
     daCuon.current = film;
     sv.current?.scrollTo({ x: 0, animated: false });
   }, [film]);
-  if (!conn.pc || !d?.co || !ds.length) return null;
+  if (mo == null && (!conn.pc || !d?.co || !ds.length)) return null;
+  if (!ds.length) return null;
   const xong = ds.filter((x) => x.st === 'xong');
   const xem = xong.reduce((a, x) => a + x.t1 - x.t0, 0);
   return (
     <View style={{ gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
         <Text style={{ fontSize: 15.5, fontWeight: '800', color: C.text }}>Đoạn phim</Text>
-        <Text style={{ flex: 1, fontSize: 12.5, color: C.grey }} numberOfLines={1}>{`đẹp ${xong.filter((x) => x.ban !== 'nhap').length} · nháp ${xong.filter((x) => x.ban === 'nhap').length} / ${ds.length} · xem được ${giay(xem)} / ${giay(d.dur ?? 0)}`}</Text>
+        <Text style={{ flex: 1, fontSize: 12.5, color: C.grey }} numberOfLines={1}>{`đẹp ${xong.filter((x) => x.ban !== 'nhap').length} · nháp ${xong.filter((x) => x.ban === 'nhap').length} / ${ds.length} · xem được ${giay(xem)} / ${giay(d?.dur ?? 0)}`}</Text>
         {!!xong.length && (
           <Press label="Phát nối các đoạn đã xong" onPress={() => (tap(), setMo(xong[0].i))}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Ico k="chay" col={AM} s={13} /><Text style={{ fontSize: 13.5, fontWeight: '800', color: AM }}>Phát nối</Text></View>
@@ -237,7 +266,7 @@ export function DoanHang({ film, conn, w }: { film: string; conn: Conn; w: numbe
  *  - Chạm vào hình: dừng ngay khung đó và hiện vòng tròn đỏ tại chỗ chạm (kéo vòng để dời, kéo chấm ở mép để to nhỏ),
  *    bảng lỗi hiện liền. Lưu xong trở ra màn xem, chạm hình để khoanh tiếp; cuối cùng Gửi một lần.
  *  - Không tải khung gốc 1080 nữa: khoanh ngay trên video 720 đang dừng (nhẹ, mượt), lùi/tới từng khung bằng tua video. */
-function XemDoan({ film, conn, ds, dau, close, cho, moiSua, gopy }: { film: string; conn: Conn; ds: Doan[]; dau: number; close: () => void; cho: Set<number>; moiSua: Set<number>; gopy: Gopy[] }) {
+function XemDoan({ film, conn, ds, dau, close, cho, moiSua, gopy, loi0 }: { film: string; conn: Conn; ds: Doan[]; dau: number; close: () => void; cho: Set<number>; moiSua: Set<number>; gopy: Gopy[]; loi0?: V }) {
   const insets = useSafeAreaInsets();
   const { width: SW } = useWindowDimensions();
   const xong = ds.filter((x) => x.k > 0);
@@ -246,11 +275,33 @@ function XemDoan({ film, conn, ds, dau, close, cho, moiSua, gopy }: { film: stri
   const luu = useLoi(film);
   const [khoanh, setKhoanh] = useState<{ k: number; x: number; y: number } | null>(null);
   const [bao, setBao] = useState('');
-  const tuaToi = useRef<{ i: number; k: number } | null>(null);
+  const tuaToi = useRef<{ i: number; k: number } | null>(loi0 ? { i: dau, k: loi0.k } : null);
+  // 4.9.8 anh "khoanh vùng lỗi mới quan trọng": chạm một lỗi thì video phát lặp quanh khung lỗi (1 giây trước, 1 giây sau)
+  // và vòng đỏ đã khoanh nằm yên trên hình, tới khi chạm hình, đổi đoạn hay bấm ✕ trên dòng lỗi.
+  const [xemLoi, setXemLoi] = useState<V | null>(loi0 ?? null);
   // 4.9.2 anh "kéo qua lại các đoạn mượt": địa chỉ video giữ cố định theo đoạn (trước đoạn đang render đổi số khung mỗi
   // 5 giây là nạp lại video giữa chừng); một trình phát dùng suốt, đổi đoạn bằng replace (không tạo lại), có ảnh khung đầu
   // của đoạn mới che lên tới khi video có hình (khỏi nháy đen).
-  const nguon = useMemo(() => (d ? mp4(conn, film, d) : null), [film, d?.i, d?.ban, d?.st === 'xong' ? d?.v : 0]);
+  // số thứ tự thật của từng khung trong chính video đã mở (PC ghép đúng d.k khung theo địa chỉ): khoanh khung thứ k của video
+  // thì gửi đúng khung đó, kể cả khi lúc sau máy render thêm khung vào chỗ còn thiếu
+  const soVideo = useRef(new Map<string, number[] | undefined>());
+  const nguonMoi = useMemo(() => {
+    if (!d) return null;
+    const u = mp4(conn, film, d);
+    soVideo.current.set(u, d.so);
+    return u;
+  }, [film, d?.i, d?.ban, d?.st === 'xong' ? d?.v : 0]);
+  // 4.9.8: lúc render, đoạn đang xem có thể vừa xong hay vừa có bản đẹp: trước video nạp lại về giây 0 ngay giữa lúc khoanh
+  // (vòng đỏ còn mà hình nhảy). Giờ đang khoanh hay đang xem lặp lỗi thì giữ video cũ; thôi khoanh mới nạp bản mới, và nạp
+  // lại cùng đoạn thì về đúng giây đang xem.
+  const [nguon, setNguon] = useState(nguonMoi);
+  const giuGio = useRef<{ i: number; t: number } | null>(null);
+  useEffect(() => {
+    const cungDoan = !!d && !!nguon && nguon.includes(`&i=${d.i}&`);
+    if (nguonMoi === nguon || (cungDoan && (khoanh || xemLoi))) return;
+    giuGio.current = cungDoan && d && player.currentTime > 0.05 ? { i: d.i, t: player.currentTime } : null;
+    setNguon(nguonMoi);
+  }, [nguonMoi, !!khoanh, !!xemLoi]);
   const player = useVideoPlayer(nguon ? { uri: nguon } : null, (p) => {
     p.timeUpdateEventInterval = 0.1;
     p.play();
@@ -262,12 +313,15 @@ function XemDoan({ film, conn, ds, dau, close, cho, moiSua, gopy }: { film: stri
   useEffect(() => {
     if (status !== 'readyToPlay' || !daDoi.current) return;
     daDoi.current = false;
+    const g = giuGio.current;
+    giuGio.current = null;
+    if (g && g.i === i && !tuaToi.current) player.currentTime = g.t;
     if (!tuaToi.current && !khoanh) player.play();
     const t = setTimeout(() => setCoHinh(true), 180);
     return () => clearTimeout(t);
   }, [status, nguon]);
   // ảnh khung đầu của đoạn kề nạp sẵn (che chỗ đổi đoạn)
-  const anhDau = (x: Doan) => khung(conn, film, x, 0, 360);
+  const anhDau = (x: Doan) => khung(conn, film, yen(x), 0, 360);
   useEffect(() => {
     const j = ds.findIndex((x) => x.i === i);
     for (const x of [ds[j - 1], ds[j + 1]]) if (x && x.k > 0) Image.prefetch(anhDau(x)).catch(() => {});
@@ -277,42 +331,53 @@ function XemDoan({ film, conn, ds, dau, close, cho, moiSua, gopy }: { film: stri
   // lúc video chạy. Giờ chỉ 3 chỗ nhỏ cần giờ (chữ giờ, thanh, vạch dọc trên ô) tự nghe giờ phát.
   const ke = xong.find((x) => x.i > i && x.st === 'xong');
   useEffect(() => {
-    const s = player.addListener('playToEnd', () => ke && !khoanh && setI(ke.i));
+    const s = player.addListener('playToEnd', () => ke && !khoanh && !xemLoi && setI(ke.i));
     return () => s.remove();
-  }, [player, ke?.i, !!khoanh]);
+  }, [player, ke?.i, !!khoanh, !!xemLoi]);
   useEffect(() => {
     if (ke) fetch(mp4(conn, film, ke), { headers: { Range: 'bytes=0-1' } }).catch(() => {});
   }, [ke?.i]);
   useEffect(() => () => player.pause(), [player]);
   // chạm ký hiệu lỗi dưới ô: về đúng khung lỗi (đổi đoạn thì chờ video sẵn sàng rồi mới tua)
   // hàm cho dải ô giữ nguyên qua các lần vẽ (dải ô chỉ vẽ lại khi đoạn, lỗi hay đoạn đang xem đổi)
-  const chon = useCallback((j: number) => setI(j), []);
-  const veKRef = useRef<(j: number, k: number) => void>(() => {});
-  const veK = useCallback((j: number, k: number) => veKRef.current(j, k), []);
-  const veKhung = (j: number, k: number) => {
+  const chon = useCallback((j: number) => (setXemLoi(null), setI(j)), []);
+  const veKRef = useRef<(j: number, v: V) => void>(() => {});
+  const veK = useCallback((j: number, v: V) => veKRef.current(j, v), []);
+  const veKhung = (j: number, v: V) => {
     tap();
-    tuaToi.current = { i: j, k };
+    setXemLoi(v);
+    tuaToi.current = { i: j, k: v.k };
     if (j !== i) return setI(j);
-    player.pause();
-    player.currentTime = (k + 0.5) / FPS;
+    player.currentTime = (v.k + 0.5) / FPS;
     tuaToi.current = null;
   };
   veKRef.current = veKhung;
   useEffect(() => {
     const t = tuaToi.current;
     if (status !== 'readyToPlay' || !t || t.i !== i) return;
-    player.pause();
+    if (!xemLoi) player.pause();
     player.currentTime = (t.k + 0.5) / FPS;
     tuaToi.current = null;
   }, [status, i, player]);
+  // phát lặp quanh khung lỗi
+  useEffect(() => {
+    if (!xemLoi || status !== 'readyToPlay') return;
+    const a = Math.max(0, (xemLoi.k - FPS) / FPS), b = Math.min(Math.max(0.1, (d?.k ?? 1) / FPS), (xemLoi.k + FPS) / FPS);
+    player.loop = false;
+    player.play();
+    const s = player.addListener('timeUpdate', ({ currentTime: t }) => { if (t >= b - 0.05 || t < a - 0.3) player.currentTime = a; });
+    const e = player.addListener('playToEnd', () => { player.currentTime = a; player.play(); });
+    return () => (s.remove(), e.remove());
+  }, [xemLoi, status, i, player]);
   // lỗi theo đoạn: chờ gửi (trên máy), đã gửi đang sửa, đã sửa
   const loiDoan = useMemo(() => {
-    const m: Record<number, { cho: number[]; gui: number[]; xong: number[] }> = {};
+    const m: Record<number, { cho: V[]; gui: V[]; xong: V[] }> = {};
     const o = (j: number) => (m[j] ??= { cho: [], gui: [], xong: [] });
-    for (const x of luu) o(x.doan).cho.push(x.k);
-    for (const g of gopy) for (const x of g.loi) (x.st === 'xong' ? o(x.doan - 1).xong : o(x.doan - 1).gui).push(Math.max(0, x.khung_phim - 1));
+    for (const x of luu) o(x.doan).cho.push({ k: x.so != null ? kCua(ds.find((y) => y.i === x.doan), x.so) : x.k, x: x.x, y: x.y, r: x.r });
+    // 4.9.8: khung_phim là số khung của cả phim (trước lấy thẳng làm khung trong đoạn nên ký hiệu lỗi nằm sai chỗ)
+    for (const g of gopy) for (const x of g.loi) (x.st === 'xong' ? o(x.doan - 1).xong : o(x.doan - 1).gui).push({ k: kCua(ds.find((y) => y.i === x.doan - 1), x.khung_phim), ...(x.cho ?? {}) });
     return m;
-  }, [luu, gopy]);
+  }, [luu, gopy, ds]);
   useEffect(() => { if (!bao) return; const t = setTimeout(() => setBao(''), 2500); return () => clearTimeout(t); }, [bao]);
   // ô hình video (9:16, vừa khung) để đổi chỗ chạm ra toạ độ trên hình
   const [hop, setHop] = useState({ w: SW, h: SW * 16 / 9 });
@@ -327,14 +392,17 @@ function XemDoan({ film, conn, ds, dau, close, cho, moiSua, gopy }: { film: stri
   const viTri = useMemo(() => { let a = 0; return ds.map((x) => { const v = a; a += rong(x) + 4; return v; }); }, [ds]);
   useEffect(() => { const j = ds.findIndex((x) => x.i === i); if (j >= 0) sv.current?.scrollTo({ x: Math.max(0, viTri[j] - SW / 2 + rong(ds[j]) / 2), animated: true }); }, [i, ds.length]);
   if (!d) return null;
-  const dai = Math.max(0.1, d.k / FPS);
+  // độ dài theo video đang phát (đoạn đang render: video giữ nguyên lúc mở, còn d.k tăng dần theo PC)
+  const dai = Math.max(0.1, player.duration > 0 ? player.duration : d.k / FPS);
+  const kMax = Math.max(1, Math.round(dai * FPS));
   const chamHinh = (e: { nativeEvent: { locationX: number; locationY: number } }) => {
     const { locationX: lx, locationY: ly } = e.nativeEvent;
     const x = (lx - hinh.x) / hinh.w, y = (ly - hinh.y) / hinh.h;
     if (x < 0 || x > 1 || y < 0 || y > 1) return;
     tap();
     player.pause();
-    setKhoanh({ k: Math.max(0, Math.min(d.k - 1, Math.round(player.currentTime * FPS))), x, y });
+    setXemLoi(null);
+    setKhoanh({ k: Math.max(0, Math.min(kMax - 1, Math.round(player.currentTime * FPS))), x, y });
   };
   const nutTron = { width: 40, height: 40, borderRadius: 20, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: 'rgba(255,255,255,0.1)' };
   return (
@@ -350,7 +418,7 @@ function XemDoan({ film, conn, ds, dau, close, cho, moiSua, gopy }: { film: stri
           {khoanh ? (
             <View style={{ flexDirection: 'row', gap: 4 }}>
               {([['lui', -1], ['chay', 1]] as const).map(([t, st]) => (
-                <Press key={t} label={st === -1 ? 'Lùi một khung' : 'Tới một khung'} onPress={() => { tap(); const k = Math.max(0, Math.min(d.k - 1, khoanh.k + st)); player.currentTime = (k + 0.5) / FPS; setKhoanh({ ...khoanh, k }); }}
+                <Press key={t} label={st === -1 ? 'Lùi một khung' : 'Tới một khung'} onPress={() => { tap(); const k = Math.max(0, Math.min(kMax - 1, khoanh.k + st)); player.currentTime = (k + 0.5) / FPS; setKhoanh({ ...khoanh, k }); }}
                   style={nutTron}>
                   <Ico k={t} col="#fff" s={16} />
                 </Press>
@@ -363,10 +431,20 @@ function XemDoan({ film, conn, ds, dau, close, cho, moiSua, gopy }: { film: stri
           {!coHinh && d.k > 0 && <Image source={{ uri: anhDau(d) }} resizeMode="contain" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />}
           {status === 'loading' && <ActivityIndicator style={{ position: 'absolute', alignSelf: 'center', top: '45%' }} color="#fff" />}
           {status === 'error' && <Text style={{ position: 'absolute', top: '45%', alignSelf: 'center', color: C.grey }}>PC chưa ghép được đoạn này. Thử lại sau.</Text>}
+          {!khoanh && xemLoi?.x != null && (
+            <View pointerEvents="none" style={{ position: 'absolute', left: hinh.x + xemLoi.x * hinh.w - (xemLoi.r ?? 0.12) * hinh.w, top: hinh.y + (xemLoi.y ?? 0) * hinh.h - (xemLoi.r ?? 0.12) * hinh.w,
+              width: 2 * (xemLoi.r ?? 0.12) * hinh.w, height: 2 * (xemLoi.r ?? 0.12) * hinh.w, borderRadius: (xemLoi.r ?? 0.12) * hinh.w, borderWidth: 3, borderColor: '#ff3b30', backgroundColor: 'rgba(255,59,48,0.06)' }} />
+          )}
           {khoanh ? (
             <VongKhoanh hinh={hinh} v={khoanh} doi={(x, y, r) => setKhoanh((o) => o && { ...o, x, y, r } as typeof o)} />
           ) : (
             <View accessibilityLabel="Chạm vào hình để khoanh lỗi" onStartShouldSetResponder={() => true} onResponderRelease={chamHinh} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
+          )}
+          {!khoanh && xemLoi && (
+            <Press label="Thôi xem lặp lỗi" onPress={() => (tap(), setXemLoi(null))} style={{ position: 'absolute', alignSelf: 'center', top: 8, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(0,0,0,0.72)', borderRadius: 14, paddingLeft: 12, paddingRight: 8, height: 32 }}>
+              <Text style={{ color: '#fff', fontSize: 13.5, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{`Lặp quanh khung ${xemLoi.k + 1}`}</Text>
+              <Ico k="dong" col="#fff" s={13} />
+            </Press>
           )}
           {!!bao && (
             <View pointerEvents="none" style={{ position: 'absolute', alignSelf: 'center', bottom: 14, backgroundColor: 'rgba(0,0,0,0.75)', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 7 }}>
@@ -375,15 +453,15 @@ function XemDoan({ film, conn, ds, dau, close, cho, moiSua, gopy }: { film: stri
           )}
         </View>
         {khoanh ? (
-          <BangLoi film={film} conn={conn} d={d} v={khoanh} xong={(da) => { setKhoanh(null); if (da) setBao('Đã lưu · chạm hình để khoanh tiếp'); }} />
+          <BangLoi film={film} conn={conn} d={nguon?.includes(`&i=${d.i}&`) ? { ...d, so: soVideo.current.get(nguon) } : d} v={khoanh} xong={(da) => { setKhoanh(null); if (da) setBao('Đã lưu · chạm hình để khoanh tiếp'); }} />
         ) : (
           <View style={{ paddingTop: 8, paddingBottom: insets.bottom + 6, gap: 9 }}>
             <ThanhGio player={player} dai={dai} />
             <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, gap: 4 }}>
               {([
-                ['truoc', 'Đoạn trước', () => { const t = [...xong].reverse().find((x) => x.i < i); if (t) setI(t.i); }],
+                ['truoc', 'Đoạn trước', () => { const t = [...xong].reverse().find((x) => x.i < i); if (t) (setXemLoi(null), setI(t.i)); }],
                 [isPlaying ? 'dung' : 'chay', 'Phát hay dừng', () => (player.playing ? player.pause() : player.play())],
-                ['sau', 'Đoạn sau', () => { const t = xong.find((x) => x.i > i); if (t) setI(t.i); }],
+                ['sau', 'Đoạn sau', () => { const t = xong.find((x) => x.i > i); if (t) (setXemLoi(null), setI(t.i)); }],
               ] as const).map(([t, l, f]) => (
                 <Press key={l} label={l} onPress={() => (tap(), f())} style={{ width: 48, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' }}>
                   <Ico k={t} col="#fff" s={20} />
@@ -425,8 +503,8 @@ function DauDoc({ player, dai }: { player: Pl; dai: number }) {
 /** Dải ô đoạn dưới màn xem: memo, chỉ vẽ lại khi dữ liệu đổi. */
 const DaiO = memo(function DaiO({ sv, ds, i, cho, moiSua, loiDoan, conn, film, player, dai, chon, veKhung }: {
   sv: React.RefObject<ScrollViewInstance | null>; ds: Doan[]; i: number; cho: Set<number>; moiSua: Set<number>;
-  loiDoan: Record<number, { cho: number[]; gui: number[]; xong: number[] }>; conn: Conn; film: string; player: Pl; dai: number;
-  chon: (j: number) => void; veKhung: (j: number, k: number) => void;
+  loiDoan: Record<number, { cho: V[]; gui: V[]; xong: V[] }>; conn: Conn; film: string; player: Pl; dai: number;
+  chon: (j: number) => void; veKhung: (j: number, v: V) => void;
 }) {
   const rong = (x: Doan) => Math.max(46, Math.round((x.t1 - x.t0) * 13));
   return (
@@ -459,8 +537,8 @@ const DaiO = memo(function DaiO({ sv, ds, i, cho, moiSua, loiDoan, conn, film, p
                     </View>
                     {dangXem && <DauDoc player={player} dai={dai} />}
                     {/* tam giác ở mép dưới: chỗ từng lỗi trong đoạn */}
-                    {L && x.k > 0 && ([[L.cho, DO], [L.gui, AM], [L.xong, DUONG]] as const).flatMap(([ks, c]) => ks.map((k, j) => (
-                      <View key={`${c}${j}`} pointerEvents="none" style={{ position: 'absolute', bottom: 0, left: Math.min(w - 9, Math.max(0, (k / Math.max(1, x.n || x.k)) * w - 5)), width: 0, height: 0, borderLeftWidth: 5, borderRightWidth: 5, borderBottomWidth: 8, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: c }} />
+                    {L && x.k > 0 && ([[L.cho, DO], [L.gui, AM], [L.xong, DUONG]] as const).flatMap(([ks, c]) => ks.map((v, j) => (
+                      <View key={`${c}${j}`} pointerEvents="none" style={{ position: 'absolute', bottom: 0, left: Math.min(w - 9, Math.max(0, (v.k / Math.max(1, x.n || x.k)) * w - 5)), width: 0, height: 0, borderLeftWidth: 5, borderRightWidth: 5, borderBottomWidth: 8, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: c }} />
                     )))}
                   </Press>
                   <View style={{ flexDirection: 'row', gap: 3, height: 20 }}>
@@ -529,7 +607,7 @@ function BangLoi({ film, conn, d, v, xong }: { film: string; conn: Conn; d: Doan
     tap();
     const dau = nhom && nhom.ma !== 'KHAC' ? `${nhom.ten}${ten ? ` · ${ten}` : ''}` : '';
     const text = dau && chu.trim() ? `${dau}: ${chu.trim()}` : dau || chu.trim();
-    await lamLoi(film, conn, { t: 'luu', loi: { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, doan: d.i, ban: d.ban, pham, k: v.k, x: v.x, y: v.y, r: v.r ?? 0.12, text, ma: chi ?? nhom?.ma ?? '', at: Date.now() } });
+    await lamLoi(film, conn, { t: 'luu', loi: { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, doan: d.i, ban: d.ban, pham, k: v.k, so: soCua(d, v.k), x: v.x, y: v.y, r: v.r ?? 0.12, text, ma: chi ?? nhom?.ma ?? '', at: Date.now() } });
     xong(true);
   };
   const nut = { borderRadius: 14, borderWidth: 1.5, borderColor: '#3a3a3e', backgroundColor: 'rgba(255,255,255,0.07)', alignItems: 'center' as const, justifyContent: 'center' as const };
@@ -583,17 +661,26 @@ function BangLoi({ film, conn, d, v, xong }: { film: string; conn: Conn; d: Doan
 function NutGui({ film, conn, gon }: { film: string; conn: Conn; gon?: boolean }) {
   const luu = useLoi(film);
   const [dang, setDang] = useState(false);
+  const dangRef = useRef(false); // bấm đúp nhanh hơn một lần vẽ lại: lần bấm thứ hai không gửi nữa
+  useEffect(() => { dangRef.current = dang; }, [dang]);
   if (!luu.length) return null;
   const gui = async () => {
-    if (dang) return;
+    if (dang || dangRef.current) return;
+    dangRef.current = true;
     tap();
     setDang(true);
     try {
       // gửi thẳng PC (không xếp hàng GitHub): PC trả chua_phien khi phim chưa có phiên Claude ghi cứng, lúc đó không gửi đại
       if (!conn.pc) throw new Error('Lỗi chỉ gửi khi app nối thẳng PC. Lỗi vẫn còn trên máy, thử lại sau.');
       const rq = await fetch(`${conn.pc.url}/lenh`, { method: 'POST', headers: { 'X-Key': conn.pc.key, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'gopy', film, ids: luu.map((x) => x.id), items: luu.map((x) => ({ doan: x.doan, ban: x.ban ?? 'dep', pham: x.pham ?? 'ca', khung: x.k, x: x.x, y: x.y, r: x.r, text: x.text, ma: x.ma })) }) });
+        body: JSON.stringify({ type: 'gopy', film, ids: luu.map((x) => x.id), items: luu.map((x) => ({ doan: x.doan, ban: x.ban ?? 'dep', pham: x.pham ?? 'ca', khung: x.k, so: x.so, x: x.x, y: x.y, r: x.r, text: x.text, ma: x.ma })) }) });
       const j = await rq.json().catch(() => ({}));
+      if (j.thieu_anh) {
+        const t = (j.thieu_anh as { doan: number; khung_phim: number }[]).map((x) => `đoạn ${x.doan}`).join(', ');
+        Alert.alert('Chưa gửi', `PC không tìm thấy hình của khung lỗi ở ${t} (đoạn đó có thể vừa xoá để render lại). Chưa gửi gì, lỗi vẫn lưu.`);
+        setDang(false);
+        return;
+      }
       if (j.chua_phien) {
         Alert.alert('Chưa gửi', 'Chưa biết phiên Claude của phim này nên chưa gửi, để khỏi tới nhầm phiên. Lỗi vẫn lưu, gửi lại sau.');
         setDang(false);
@@ -618,25 +705,61 @@ function NutGui({ film, conn, gon }: { film: string; conn: Conn; gon?: boolean }
 }
 
 const TEN_ST: Record<GopyLoi['st'], [string, string]> = { gui: ['Đã gửi', C.grey], cho: ['Chờ phim chạy tiếp', AM], dang: ['Đang sửa', AM], xong: ['Đã sửa', DUONG] };
+const MAU_NAC = [C.grey, XANH, AM, DUONG];
+/** 4.9.8 (như app PC): 4 nấc của một lỗi đã gửi: 1 Đã gửi, 2 Claude đã nhận, 3 Đang sửa, 4 Đã sửa. */
+const nac = (x: GopyLoi, g: Gopy) => (x.st === 'xong' ? 4 : x.st === 'dang' ? 3 : g.toi ? 2 : 1);
 
-/** Thẻ "Lỗi đã lưu": lỗi chưa gửi (sửa chữ, xoá, gửi) và lỗi đã gửi với trạng thái. */
-export function DanhSachLoi({ film, conn }: { film: string; conn: Conn }) {
+/** Thẻ "Lỗi đã lưu": lỗi chưa gửi (sửa chữ, xoá, gửi) và lỗi đã gửi với tiến độ sửa. */
+export function DanhSachLoi({ film, conn: conn0 }: { film: string; conn: Conn }) {
+  const conn = useConnNho(conn0);
   const luu = useLoi(film);
-  const { d } = useDoan(film, conn);
+  const { d, lay } = useDoan(film, conn);
   const ds = d?.doan ?? [];
+  const [mo, setMo] = useState<{ i: number; v: V } | null>(null);
+  const [lai, setLai] = useState('');
+  const { cho, moiSua } = useMemo(() => tinhLoi(d, luu), [d, luu]);
   const sua = (x: Loi) => Alert.prompt('Sửa lỗi', `Đoạn ${x.doan + 1} · khung ${x.k + 1}`, (t) => t?.trim() && void lamLoi(film, conn, { t: 'luu', loi: { ...x, text: t.trim(), at: x.at } }), 'plain-text', x.text);
   const xoa = (x: Loi) => Alert.alert('Xoá lỗi này?', x.text, [{ text: 'Thôi', style: 'cancel' }, { text: 'Xoá', style: 'destructive', onPress: () => void lamLoi(film, conn, { t: 'xoa', id: x.id }) }]);
-  const da = (d?.gopy ?? []).flatMap((g) => g.loi.map((x) => ({ ...x, lan: g.lan })));
+  const gopy = d?.gopy ?? [];
+  const tat = gopy.flatMap((g) => g.loi.map((x) => nac(x, g)));
+  const dem = [1, 2, 3, 4].map((n) => tat.filter((a) => a >= n).length);
+  const guiLai = async (g: Gopy) => {
+    if (!conn.pc || lai) return;
+    tap();
+    setLai(g.lan);
+    try {
+      const r = await fetch(`${conn.pc.url}/lenh`, { method: 'POST', headers: { 'X-Key': conn.pc.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'gopy_lai', film, lan: g.lan }) });
+      const j = await r.json().catch(() => ({}));
+      if (j.chua_phien) Alert.alert('Chưa gửi lại', 'Chưa biết phiên Claude của phim này.');
+      else if (!r.ok || !j.ok) Alert.alert('Chưa gửi lại được', 'PC chưa nhận. Thử lại sau.');
+      else if (j.toi) Alert.alert('Claude đã nhận rồi', 'Lần gửi này đã tới phiên của phim.');
+      else Alert.alert('Đã gửi lại', `${g.loi.length} lỗi đã gửi lại cho phiên Claude của phim.`);
+      void lay();
+    } catch (e) {
+      Alert.alert('Chưa gửi lại được', String((e as Error).message || e));
+    }
+    setLai('');
+  };
+  const vong = (c: { x: number; y: number; r: number } | null | undefined, w: number, h: number) => c && (
+    <View pointerEvents="none" style={{ position: 'absolute', left: c.x * w - c.r * w, top: c.y * h - c.r * w, width: 2 * c.r * w, height: 2 * c.r * w, borderRadius: c.r * w, borderWidth: 1.5, borderColor: '#ff3b30' }} />
+  );
   return (
     <View style={[{ borderRadius: 16, padding: 12, gap: 4 }, G.card]}>
-      <Text style={{ fontSize: 12.5, color: C.grey, fontWeight: '700' }}>{luu.length ? `CHƯA GỬI · ${luu.length}` : 'Chưa có lỗi nào chưa gửi. Mở một đoạn, bấm ⚑ Khoanh lỗi.'}</Text>
+      <Text style={{ fontSize: 12.5, color: C.grey, fontWeight: '700' }}>{luu.length ? `CHƯA GỬI · ${luu.length}` : 'Chưa có lỗi nào chưa gửi. Mở một đoạn, chạm vào hình để khoanh lỗi.'}</Text>
       {luu.map((x) => {
         const dd = ds.find((y) => y.i === x.doan);
+        const k = x.so != null ? kCua(dd, x.so) : x.k;
         return (
-          <View key={x.id} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', paddingVertical: 7, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.07)' }}>
-            {dd && conn.pc ? <Image source={{ uri: khung(conn, film, { ...dd, ban: x.ban ?? 'dep' }, x.k, 240) }} style={{ width: 40, height: 71, borderRadius: 6 }} /> : <View style={{ width: 40, height: 71 }} />}
+          <Press key={x.id} label={`Xem lỗi đoạn ${x.doan + 1}`} onPress={() => dd && dd.k > 0 && (tap(), setMo({ i: dd.i, v: { k, x: x.x, y: x.y, r: x.r } }))}
+            style={{ flexDirection: 'row', gap: 10, alignItems: 'center', paddingVertical: 7, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.07)' }}>
+            {dd && conn.pc ? (
+              <View style={{ width: 40, height: 71, borderRadius: 6, overflow: 'hidden' }}>
+                <Image source={{ uri: khung(conn, film, yen({ ...dd, ban: x.ban ?? 'dep' }), k, 240) }} style={{ width: 40, height: 71 }} />
+                {vong({ x: x.x, y: x.y, r: x.r }, 40, 71)}
+              </View>
+            ) : <View style={{ width: 40, height: 71 }} />}
             <View style={{ flex: 1 }}>
-              <Text style={{ fontWeight: '800', fontSize: 14, color: C.text }}>{`Đoạn ${x.doan + 1}${x.ban === 'nhap' ? ' (nháp)' : ''} · khung ${x.k + 1}`}</Text>
+              <Text style={{ fontWeight: '800', fontSize: 14, color: C.text }}>{`Đoạn ${x.doan + 1}${x.ban === 'nhap' ? ' (nháp)' : ''} · khung ${k + 1}`}</Text>
               <Text style={{ fontSize: 14, color: C.text }} numberOfLines={3}>{x.text}</Text>
               <Text style={{ fontSize: 12, color: C.grey }}>{x.pham === 'doan' ? 'Chỉ đoạn này' : 'Tìm cả phim'}</Text>
               <View style={{ flexDirection: 'row', gap: 14, marginTop: 3 }}>
@@ -644,24 +767,67 @@ export function DanhSachLoi({ film, conn }: { film: string; conn: Conn }) {
                 <Press label="Xoá" onPress={() => xoa(x)}><Text style={{ color: DUONG, fontSize: 13 }}>Xoá</Text></Press>
               </View>
             </View>
-          </View>
+          </Press>
         );
       })}
       {luu.length > 0 && <View style={{ marginTop: 6 }}><NutGui film={film} conn={conn} /></View>}
-      {da.length > 0 && <Text style={{ fontSize: 12.5, color: C.grey, fontWeight: '700', marginTop: 12 }}>ĐÃ GỬI</Text>}
-      {da.map((x) => {
-        const [t, m] = TEN_ST[x.st];
-        return (
-          <View key={`${x.lan}${x.so}`} style={{ paddingVertical: 7, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.07)' }}>
-            <Text style={{ fontSize: 14, color: C.text }}>
-              <Text style={{ fontWeight: '800' }}>{`Đoạn ${x.doan}${x.ban === 'nhap' ? ' (nháp)' : ''} · khung ${x.khung_phim}  `}</Text>
-              <Text style={{ color: m, fontWeight: '700', fontSize: 12.5 }}>{t}</Text>
-            </Text>
-            <Text style={{ fontSize: 13.5, color: C.grey }} numberOfLines={2}>{x.loi}</Text>
-            {!!x.ap?.length && <Text style={{ fontSize: 12.5, color: DUONG }}>{`Áp cho đoạn ${x.ap.join(', ')}`}</Text>}
+      {gopy.length > 0 && (
+        <>
+          <Text style={{ fontSize: 12.5, color: C.grey, fontWeight: '700', marginTop: 12 }}>LỖI ĐÃ GỬI · TIẾN ĐỘ SỬA</Text>
+          <View style={{ flexDirection: 'row', gap: 6, marginTop: 4 }}>
+            {(['Đã gửi', 'Đã nhận', 'Đang sửa', 'Đã sửa'] as const).map((t, n) => (
+              <View key={t} style={{ flex: 1, borderRadius: 10, paddingVertical: 6, alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.06)' }}>
+                <Text style={{ fontSize: 18, fontWeight: '800', color: MAU_NAC[n], fontVariant: ['tabular-nums'] }}>{dem[n]}</Text>
+                <Text style={{ fontSize: 12, color: C.grey }}>{t}</Text>
+              </View>
+            ))}
           </View>
-        );
-      })}
+        </>
+      )}
+      {gopy.map((g) => (
+        <View key={g.lan} style={{ marginTop: 8, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.04)', paddingHorizontal: 10, paddingVertical: 8 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 14, fontWeight: '800', color: C.text }}>{`Gửi lúc ${gio(g.gui_luc)} · ${g.loi.length} lỗi`}</Text>
+              <Text style={{ fontSize: 12.5, fontWeight: '600', color: g.toi ? XANH : g.tin === 'chua' ? DO : g.cho ? AM : C.grey }}>
+                {g.toi ? `Claude đã nhận lúc ${gio(g.toi)}` : g.cho ? 'Phim đang dừng: gửi khi phim chạy tiếp' : g.tin === 'chua' ? 'Quá 2 phút chưa thấy Claude nhận' : g.tin === 'cu' ? 'Không thấy Claude nhận' : 'Đang chờ Claude nhận'}
+              </Text>
+            </View>
+            {!g.toi && !g.cho && (g.tin === 'chua' || g.tin === 'cu') && (
+              <Press label="Gửi lại lần này" onPress={() => void guiLai(g)} style={{ height: 34, paddingHorizontal: 12, borderRadius: 10, backgroundColor: AM, alignItems: 'center', justifyContent: 'center' }}>
+                {lai === g.lan ? <ActivityIndicator color="#000" /> : <Text style={{ color: '#000', fontWeight: '800', fontSize: 14 }}>Gửi lại</Text>}
+              </Press>
+            )}
+          </View>
+          {g.loi.map((x) => {
+            const dd = ds.find((y) => y.i === x.doan - 1);
+            const k = kCua(dd, x.khung_phim);
+            const n = nac(x, g);
+            const [t, m] = x.st === 'gui' && g.toi ? ['Claude đã nhận', XANH] : TEN_ST[x.st];
+            return (
+              <Press key={x.so} label={`Xem lỗi đoạn ${x.doan}`} onPress={() => dd && dd.k > 0 && (tap(), setMo({ i: dd.i, v: { k, ...(x.cho ?? {}) } }))}
+                style={{ flexDirection: 'row', gap: 10, paddingVertical: 7, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.07)' }}>
+                {dd && conn.pc ? (
+                  <View style={{ width: 40, height: 71, borderRadius: 6, overflow: 'hidden' }}>
+                    <Image source={{ uri: khung(conn, film, yen({ ...dd, ban: x.ban ?? dd.ban }), k, 240) }} style={{ width: 40, height: 71 }} />
+                    {vong(x.cho, 40, 71)}
+                  </View>
+                ) : <View style={{ width: 40, height: 71 }} />}
+                <View style={{ flex: 1, gap: 3 }}>
+                  <Text style={{ fontWeight: '800', fontSize: 14, color: C.text }}>{`Đoạn ${x.doan}${x.ban === 'nhap' ? ' (nháp)' : ''} · khung ${k + 1}`}</Text>
+                  <Text style={{ fontSize: 13.5, color: C.text }} numberOfLines={2}>{x.loi}</Text>
+                  <View style={{ flexDirection: 'row', gap: 4, marginTop: 2 }}>
+                    {[1, 2, 3, 4].map((a) => <View key={a} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: a <= n ? MAU_NAC[n - 1] : 'rgba(255,255,255,0.12)' }} />)}
+                  </View>
+                  <Text style={{ fontSize: 12.5, fontWeight: '700', color: m }}>{x.st === 'xong' ? `${t} · chạm để xem bản mới` : t}</Text>
+                  {!!x.ap?.length && <Text style={{ fontSize: 12.5, color: DUONG }}>{`Áp cho đoạn ${x.ap.join(', ')}`}</Text>}
+                </View>
+              </Press>
+            );
+          })}
+        </View>
+      ))}
+      {mo && <XemDoan film={film} conn={conn} ds={ds} dau={mo.i} loi0={mo.v} close={() => setMo(null)} cho={cho} moiSua={moiSua} gopy={gopy} />}
     </View>
   );
 }
