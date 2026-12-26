@@ -120,6 +120,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   const lastGh = useRef(0);
   const lastOk = useRef(0); // 4.8.2: lần cuối hỏi thẳng PC được (chấm PC xanh theo cái này, không theo giờ PC ghi file)
   const saving = useRef(false);
+  const dangTai = useRef(''); // tên video đang tải (tự tải hay bấm Tải về)
   const [filmId, setFilmId] = useState<string | null>(null);
   const [xemId, setXemId] = useState<string | null>(null); // phim đã cất mà anh đang mở xem lại
   const prefs = usePrefs();
@@ -144,8 +145,18 @@ export function TienDo({ onBack }: { onBack: () => void }) {
     return f ? nameFilm(f) : v.name.replace(/_share\.mp4$/i, '');
   };
   const saveVid = async (v: Video) => {
-    if (saving.current) return (datTai(v.name, { st: 'loi', pt: 0 }), setSent('Đang tải một video khác, chờ chút rồi bấm lại'));
+    // 4.9.5 (ảnh anh: 2 phim mới nhất hiện "Thử lại"): app đang tự tải phim mới về Ảnh mà anh bấm Tải về phim khác thì trước báo lỗi
+    // ngay. Giờ: đúng phim đang tự tải thì nút hiện % của lần tải đó; phim khác thì xếp hàng, tải xong phim trước là tải tiếp.
+    if (dangTai.current === v.name) return;
+    if (saving.current) {
+      datTai(v.name, { st: 'tai', pt: 0 });
+      setSent(`Chờ tải xong ${dangTai.current ? tenV({ name: dangTai.current } as Video) : 'video trước'} rồi tải ${tenV(v)}`);
+      const t0 = Date.now();
+      while (saving.current && Date.now() - t0 < 30 * 60_000) await new Promise((r) => setTimeout(r, 700));
+      if (saving.current) return (datTai(v.name, { st: 'loi', pt: 0 }), setSent('Video trước tải quá lâu, bấm lại sau'));
+    }
     saving.current = true;
+    dangTai.current = v.name;
     datTai(v.name, { st: 'tai', pt: 0 });
     setSent(`Đang tải ${tenV(v)}…`);
     try {
@@ -164,6 +175,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
       setSent(`Mất mạng, chưa tải xong ${tenV(v)}. Bấm lại`);
     } finally {
       saving.current = false;
+      dangTai.current = '';
     }
   };
 
@@ -175,18 +187,24 @@ export function TienDo({ onBack }: { onBack: () => void }) {
       ((p.autoSave && !!c.pc) || (vidKind(x) === 'xong' && x.at > from && (!!c.pc || !!x.drive))));
     if (!v) return;
     saving.current = true;
+    dangTai.current = v.name;
     try {
       if (!(await Photos.requestPermissionsAsync(true)).granted) return;
       const src = videoSource({ ...c, light: false }, v);
       if (!src) return;
-      const r = await taiLuu(src.uri, v.name, src.headers);
+      // tự tải cũng hiện % trên nút của phim đó ở mục Google Drive (trước nút vẫn ghi Tải về, bấm vào là báo lỗi)
+      let lan = -1;
+      const r = await taiLuu(src.uri, v.name, src.headers, (pt) => { if (pt !== lan) (lan = pt, datTai(v.name, { st: 'tai', pt })); });
       if (r === 'luu' || r === 'co') {
+        datTai(v.name, { st: r === 'co' ? 'co' : 'xong', pt: 100 });
         if (r === 'luu') setSent(`Đã tự lưu Ảnh: ${tenV(v, st)}`);
         setPrefs({ savedVids: [...getPrefs().savedVids, v.name].slice(-200) });
-      } else setSent(`Chưa tải được ${tenV(v, st)}, sẽ thử lại`);
+      } else (datTai(v.name, { st: 'loi', pt: 0 }), setSent(`Chưa tải được ${tenV(v, st)}, sẽ thử lại`));
     } catch {
+      datTai(v.name, { st: 'loi', pt: 0 });
     } finally {
       saving.current = false;
+      dangTai.current = '';
     }
   };
 
