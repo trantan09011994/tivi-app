@@ -1,10 +1,9 @@
 import UIKit
 import WebKit
 
-// Mô phỏng trang Claude trong Xem Tivi: WebView trong khung, bàn phím mở/đóng.
-// -mode moi : 4.9.3, đáy khung WebView = mép trên bàn phím (paddingBottom = chiều cao phím), window giữ ở 0.
-// -mode cu  : 4.9.2, khung giữ nguyên (đáy chừa vạch vuốt), phím che; sau khi phím mở 60 ms báo resize + scrollIntoView,
-//             phím đóng 400 ms thì scrollTo(0,0).
+// Thử bàn phím trang Claude trong Xem Tivi (4.9.5). Giống app: phím sắp mở (keyboardWillShow) là đáy khung WebView
+// lên ngay mép trên bàn phím; phím sắp đóng là về chỗ cũ. Mã chèn vào trang lấy nguyên từ app:
+// -c494 : mã 4.9.4, -c495 : mã 4.9.5. Trang thử né bàn phím theo visualViewport như trang thật.
 @main
 class AppDelegate: UIResponder, UIApplicationDelegate {
   var window: UIWindow?
@@ -17,19 +16,22 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 }
 
 class VC: UIViewController {
-  let moi = !ProcessInfo.processInfo.arguments.contains("cu")
   var web: WKWebView!
   var day: NSLayoutConstraint!
-  var kb: CGFloat = 0
   override func viewDidLoad() {
     super.viewDidLoad()
     view.backgroundColor = .black
     let cfg = WKWebViewConfiguration()
-    let khoa = "if (window.__khoa) {} else { window.__khoa = 1; window.addEventListener('scroll', function(){ if (window.scrollY || window.scrollX) window.scrollTo(0,0); }, { passive: true }); }"
-    if moi { cfg.userContentController.addUserScript(WKUserScript(source: khoa, injectionTime: .atDocumentEnd, forMainFrameOnly: true)) }
+    let ma = ProcessInfo.processInfo.arguments.contains("c494") ? "c494" : "c495"
+    if let u = Bundle.main.url(forResource: ma, withExtension: "js"), let js = try? String(contentsOf: u, encoding: .utf8) {
+      cfg.userContentController.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+      cfg.userContentController.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+    }
     web = WKWebView(frame: .zero, configuration: cfg)
     web.isOpaque = false
     web.backgroundColor = .black
+    web.scrollView.bounces = false
+    web.scrollView.contentInsetAdjustmentBehavior = .never
     web.translatesAutoresizingMaskIntoConstraints = false
     view.addSubview(web)
     day = web.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -34)
@@ -42,25 +44,16 @@ class VC: UIViewController {
     let url = Bundle.main.url(forResource: "trang", withExtension: "html")!
     web.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
     let nc = NotificationCenter.default
-    nc.addObserver(self, selector: #selector(hien(_:)), name: UIResponder.keyboardDidShowNotification, object: nil)
-    nc.addObserver(self, selector: #selector(an(_:)), name: UIResponder.keyboardDidHideNotification, object: nil)
+    nc.addObserver(self, selector: #selector(seMo(_:)), name: UIResponder.keyboardWillShowNotification, object: nil)
+    nc.addObserver(self, selector: #selector(daMo(_:)), name: UIResponder.keyboardDidShowNotification, object: nil)
+    nc.addObserver(self, selector: #selector(seDong(_:)), name: UIResponder.keyboardWillHideNotification, object: nil)
   }
-  @objc func hien(_ n: Notification) {
+  @objc func seMo(_ n: Notification) {
     let r = (n.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue ?? .zero
-    kb = r.height
-    if moi {
-      day.constant = -kb
-      web.evaluateJavaScript("window.scrollTo(0,0);true;")
-    } else {
-      DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) {
-        self.web.evaluateJavaScript("(function(){try{window.dispatchEvent(new Event('resize'));if(window.visualViewport)window.visualViewport.dispatchEvent(new Event('resize'));var a=document.activeElement;if(a&&a!==document.body&&a.scrollIntoView)a.scrollIntoView({block:\"nearest\"});}catch(e){}})();true;")
-      }
-    }
+    day.constant = -r.height
   }
-  @objc func an(_ n: Notification) {
-    kb = 0
-    if moi { day.constant = -34 } else {
-      DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { if self.kb == 0 { self.web.evaluateJavaScript("window.scrollTo(0,0);true;") } }
-    }
+  @objc func daMo(_ n: Notification) {
+    web.evaluateJavaScript("window.scrollTo(0,0);window.__xtVeMot&&window.__xtVeMot();true;")
   }
+  @objc func seDong(_ n: Notification) { day.constant = -34 }
 }

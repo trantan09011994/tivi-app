@@ -1,35 +1,39 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 html,body{margin:0;height:100%;background:#000;color:#eee;font:16px -apple-system}
-#app{height:100dvh;display:flex;flex-direction:column}
+#app{position:fixed;left:0;right:0;top:0;height:100%;display:flex;flex-direction:column;background:#191919}
 #tin{flex:1;overflow-y:auto;padding:12px}
 #tin p{background:#222;border-radius:12px;padding:10px;margin:8px 0}
 #o{margin:8px;border:2px solid #555;border-radius:20px;background:#2a2a2a;padding:10px}
 #anh{display:flex;gap:8px;flex-wrap:wrap}
 #anh div{width:90px;height:90px;border-radius:10px;background:linear-gradient(#3a8,#246)}
-textarea{width:100%;box-sizing:border-box;background:transparent;color:#fff;border:0;font:17px -apple-system;resize:none;outline:none}
+textarea{width:100%;box-sizing:border-box;background:transparent;color:#fff;border:0;font:14px -apple-system;resize:none;outline:none}
 #nut{display:flex;justify-content:space-between;align-items:center;height:44px}
 #nut b{background:#e66;color:#000;border-radius:16px;padding:6px 14px}
 #cmd{display:flex;gap:6px;padding:0 8px}
 #cmd button{flex:1;font-size:13px;padding:8px 2px}
+#do{font:12px monospace;color:#ff0;padding:2px 8px}
 </style></head><body><div id="app">
-<div id="cmd"><button id="t1" onclick="them(1)">ADD1</button><button id="t3" onclick="them(3)">ADD3</button><button id="bo" onclick="bo()">CLEAR</button><button id="ml" onclick="dong()">LINES</button></div>
+<div id="cmd"><button id="t3" onclick="them(3)">ADD3</button><button id="bo" onclick="bo()">CLEAR</button></div>
+<div id="do">GAP</div>
 <div id="tin"></div>
 <div id="o"><div id="anh"></div><textarea id="ta" rows="1" placeholder="Hỏi Claude..."></textarea>
-<div id="nut"><span>＋ ⚙</span><span>Opus 5.5 <b id="gui">SEND</b></span></div></div>
+<div id="nut"><span>＋</span><span>Opus <b id="gui">SEND</b></span></div></div>
 </div>
 <script>
 var tin=document.getElementById('tin');for(var i=1;i<=30;i++){var p=document.createElement('p');p.textContent='Message '+i+' sample text so the chat can scroll.';tin.appendChild(p)}
 tin.scrollTop=1e6;
-var ta=document.getElementById('ta');
-function co(){ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight,200)+'px'}
-ta.addEventListener('input',co);
-// nút lệnh không làm mất chọn ô nhập (như bấm trong trang Claude), và lệnh cũng gọi được từ ô nhập bằng chữ khóa
+var app=document.getElementById('app'),ta=document.getElementById('ta');
+// như trang thật: khung chat né bàn phím theo visualViewport (cao bằng vùng nhìn, dời theo offsetTop)
+function ne(){var v=window.visualViewport;if(!v)return;app.style.height=v.height+'px';app.style.transform='translateY('+v.offsetTop+'px)'}
+if(window.visualViewport){visualViewport.addEventListener('resize',ne);visualViewport.addEventListener('scroll',ne)}
 document.querySelectorAll('#cmd button').forEach(function(b){b.addEventListener('mousedown',function(e){e.preventDefault()});b.addEventListener('touchstart',function(e){e.preventDefault();b.click()},{passive:false})});
 function them(n){var a=document.getElementById('anh');for(var i=0;i<n;i++)a.appendChild(document.createElement('div'))}
 function bo(){document.getElementById('anh').innerHTML=''}
-function dong(){ta.value='dòng 1\ndòng 2\ndòng 3\ndòng 4\ndòng 5';co()}
-function bao(){var g=document.getElementById('gui').getBoundingClientRect(),o=document.getElementById('o').getBoundingClientRect(),vv=window.visualViewport;
- return JSON.stringify({guiDay:Math.round(g.bottom),oTren:Math.round(o.top),oDay:Math.round(o.bottom),vvH:vv?Math.round(vv.height):0,vvTop:vv?Math.round(vv.offsetTop):0,innerH:innerHeight,sy:scrollY})}
-setInterval(function(){document.title=bao()},200);
+// đo: khoảng hở giữa đáy ô nhập và đáy khung (= mép trên bàn phím khi phím mở), lớn nhất trong 2,5 giây sau khi chạm, và lúc cuối
+var t0=0,lon=0,mau=[];
+ta.addEventListener('focus',function(){t0=Date.now();lon=0;mau=[]});
+setInterval(function(){var o=document.getElementById('o').getBoundingClientRect();var hoi=Math.round(innerHeight-o.bottom-8+scrollY);
+ if(t0&&Date.now()-t0<2500){lon=Math.max(lon,Math.abs(hoi));if(mau.length<12)mau.push(hoi)}
+ document.getElementById('do').textContent='GAP lon='+lon+' nay='+hoi+' sy='+Math.round(scrollY)+' mau='+mau.join(',')},30);
 </script></body></html>
