@@ -26,7 +26,7 @@ final class ThuTests: XCTestCase {
   // ô ảnh thứ i (hàng 0, cột 0..2) theo vị trí: lưới 3 cột ngay dưới thanh Hủy / Thêm
   func cham(_ app: XCUIApplication, _ cot: Int, _ hang: Int = 0) {
     let them = app.buttons["bangAnhHuy"].frame
-    let w = app.frame.width / 4
+    let w = app.frame.width / 3
     let y = them.maxY + 24 + w * (CGFloat(hang) + 0.5)
     app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: w * (CGFloat(cot) + 0.5), dy: y)).tap()
     sleep(1)
@@ -100,5 +100,21 @@ final class ThuTests: XCTestCase {
     if t.exists && t.isEnabled { t.tap() }
     _ = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'KQ ' AND NOT label CONTAINS 'dang mo'")).firstMatch.waitForExistence(timeout: 30)
     ghi(app, "11_them_giua")
+  }
+
+  // đọc ảnh nhiều lần liền: đếm số lần ra ảnh và thời gian (kq có " | 1.2s")
+  func test5Lap() {
+    let app = XCUIApplication()
+    app.launch()
+    for n in 0..<6 {
+      app.buttons[n % 2 == 0 ? "MO10" : "MO1"].tap()
+      cho(app, "lap\(n)")
+      cham(app, n % 3, n % 2)
+      if n % 2 == 0 { cham(app, (n + 1) % 3, 1 - n % 2) }
+      let t = app.buttons["bangAnhThem"]
+      if t.exists && t.isEnabled { t.tap() }
+      _ = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'KQ ' AND NOT label CONTAINS 'dang mo'")).firstMatch.waitForExistence(timeout: 45)
+      ghi(app, "12_lap\(n)")
+    }
   }
 }

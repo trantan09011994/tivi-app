@@ -57,6 +57,7 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
     khung.clipsToBounds = true
     view.addSubview(khung)
     khung.addSubview(pk.view)
+    pk.view.translatesAutoresizingMaskIntoConstraints = false
     pk.didMove(toParent: self)
 
     let bar = UIView()
@@ -95,23 +96,12 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
       khung.leadingAnchor.constraint(equalTo: view.leadingAnchor),
       khung.trailingAnchor.constraint(equalTo: view.trailingAnchor),
       khung.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+      pk.view.topAnchor.constraint(equalTo: khung.topAnchor),
+      pk.view.leadingAnchor.constraint(equalTo: khung.leadingAnchor),
+      pk.view.trailingAnchor.constraint(equalTo: khung.trailingAnchor),
+      pk.view.bottomAnchor.constraint(equalTo: khung.bottomAnchor),
     ])
     capNhat()
-  }
-
-  // 4.9.8 anh: "nhỏ hình 4 ô nhỏ hơn được hông": zoomOut() của PHPicker không ăn khi nhúng (thử máy ảo, vẫn 3 ô).
-  // Cách làm: cho thư viện rộng hơn khung (nó tự xếp thêm cột) rồi thu cả khối về vừa khung. Máy ảo: rộng 402 ra 3 cột,
-  // rộng 536 ra 5 cột, nên ngưỡng một ô nằm trong 100,5..107 điểm: rộng 464 là 4 cột (116 điểm một ô) trên mọi iPhone dọc.
-  static let rong: CGFloat = 464
-  override func viewDidLayoutSubviews() {
-    super.viewDidLayoutSubviews()
-    guard let v = pk?.view else { return }
-    let b = khung.bounds
-    let w = max(b.width, BangAnh.rong), k = b.width / w
-    v.transform = .identity
-    v.bounds = CGRect(x: 0, y: 0, width: w, height: b.height / max(k, 0.01))
-    v.center = CGPoint(x: b.midX, y: b.midY)
-    v.transform = CGAffineTransform(scaleX: k, y: k)
   }
 
   private func capNhat() {
@@ -164,20 +154,21 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
 
   static var loiCuoi = ""
 
-  // Ảnh ra file JPEG ≤ 2048 trong thư mục tạm. 4.9.7 thử máy ảo: loadObject(UIImage) có lúc không bao giờ trả về, bảng quay mãi.
-  // Giờ: chép file gốc (loadFileRepresentation) rồi thu nhỏ bằng ImageIO (đã xoay đúng chiều); không được thì loadData; 25 giây
-  // không xong thì bỏ ảnh đó, không bao giờ treo bảng.
+  // Ảnh ra file JPEG ≤ 2048 trong thư mục tạm. Máy ảo: thỉnh thoảng một lệnh đọc không bao giờ trả về.
+  // 4.9.8: xin đúng kiểu file ảnh đã có (heic, jpeg...) chứ không xin "ảnh" chung (iOS phải đổi kiểu, có lúc kẹt);
+  // 6 giây chưa xong thì chạy thêm cách đọc thứ hai song song, 12 giây thì cách thứ ba; cách nào xong trước thì dùng; 40 giây bỏ.
   static func luu(_ p: NSItemProvider, vao thuMuc: URL, xong: @escaping (String?) -> Void) {
     let khoa = NSLock()
     var daXong = false
+    let t0 = Date()
     let tra: (String?, String) -> Void = { u, loi in
       khoa.lock(); defer { khoa.unlock() }
       if daXong { return }
+      if u == nil && !loi.hasPrefix("het") { loiCuoi += " | " + loi; return }  // một cách hỏng thì chờ cách khác
       daXong = true
-      if u == nil { loiCuoi += " | " + loi }
+      loiCuoi += u == nil ? " | " + loi : String(format: " | %.1fs", Date().timeIntervalSince(t0))
       xong(u)
     }
-    DispatchQueue.global().asyncAfter(deadline: .now() + 25) { tra(nil, "qua 25 giay") }
     let ghi: (CGImageSource?) -> String? = { src in
       guard let src else { return nil }
       let o: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
@@ -187,18 +178,28 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
       let u = thuMuc.appendingPathComponent(UUID().uuidString + ".jpg")
       do { try data.write(to: u); return u.absoluteString } catch { return nil }
     }
-    let quaData = {
-      p.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { data, e in
-        let u = data.flatMap { ghi(CGImageSourceCreateWithData($0 as CFData, nil)) }
-        tra(u, "data: \(e?.localizedDescription ?? "khong doc duoc")")
-      }
-    }
-    guard p.hasItemConformingToTypeIdentifier(UTType.image.identifier) else { return tra(nil, "khong phai anh") }
-    p.loadFileRepresentation(forTypeIdentifier: UTType.image.identifier) { url, e in
+    let kieu = p.registeredTypeIdentifiers.first { UTType($0)?.conforms(to: .image) == true } ?? UTType.image.identifier
+    guard p.hasItemConformingToTypeIdentifier(UTType.image.identifier) else { return tra(nil, "het: khong phai anh") }
+    p.loadFileRepresentation(forTypeIdentifier: kieu) { url, e in
       // file chỉ còn trong lúc khối này chạy: đọc ngay tại đây
       if let url, let u = ghi(CGImageSourceCreateWithURL(url as CFURL, nil)) { return tra(u, "") }
-      loiCuoi += " | file: \(url == nil ? "khong url" : "khong giai ma") \(e?.localizedDescription ?? "")"
-      quaData()
+      tra(nil, "file \(kieu): \(e?.localizedDescription ?? "khong giai ma")")
     }
+    DispatchQueue.global().asyncAfter(deadline: .now() + 6) {
+      khoa.lock(); let xongRoi = daXong; khoa.unlock()
+      if xongRoi { return }
+      p.loadDataRepresentation(forTypeIdentifier: kieu) { data, e in
+        tra(data.flatMap { ghi(CGImageSourceCreateWithData($0 as CFData, nil)) }, "data: \(e?.localizedDescription ?? "khong giai ma")")
+      }
+    }
+    DispatchQueue.global().asyncAfter(deadline: .now() + 12) {
+      khoa.lock(); let xongRoi = daXong; khoa.unlock()
+      if xongRoi || !p.canLoadObject(ofClass: UIImage.self) { return }
+      p.loadObject(ofClass: UIImage.self) { obj, e in
+        let d = (obj as? UIImage)?.jpegData(compressionQuality: 0.9)
+        tra(d.flatMap { ghi(CGImageSourceCreateWithData($0 as CFData, nil)) }, "object: \(e?.localizedDescription ?? "khong co anh")")
+      }
+    }
+    DispatchQueue.global().asyncAfter(deadline: .now() + 40) { tra(nil, "het 40 giay") }
   }
 }
