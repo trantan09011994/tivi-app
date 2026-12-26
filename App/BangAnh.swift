@@ -100,16 +100,18 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
   }
 
   // 4.9.8 anh: "nhỏ hình 4 ô nhỏ hơn được hông": zoomOut() của PHPicker không ăn khi nhúng (thử máy ảo, vẫn 3 ô).
-  // Cách làm: cho thư viện rộng hơn khung 4/3 lần (nó tự xếp thêm cột), rồi thu cả khối về vừa khung (hình nhỏ đi 25 %).
-  static let thu: CGFloat = 0.75
+  // Cách làm: cho thư viện rộng hơn khung (nó tự xếp thêm cột) rồi thu cả khối về vừa khung. Máy ảo: rộng 402 ra 3 cột,
+  // rộng 536 ra 5 cột, nên ngưỡng một ô nằm trong 100,5..107 điểm: rộng 464 là 4 cột (116 điểm một ô) trên mọi iPhone dọc.
+  static let rong: CGFloat = 464
   override func viewDidLayoutSubviews() {
     super.viewDidLayoutSubviews()
     guard let v = pk?.view else { return }
     let b = khung.bounds
+    let w = max(b.width, BangAnh.rong), k = b.width / w
     v.transform = .identity
-    v.bounds = CGRect(x: 0, y: 0, width: b.width / BangAnh.thu, height: b.height / BangAnh.thu)
+    v.bounds = CGRect(x: 0, y: 0, width: w, height: b.height / max(k, 0.01))
     v.center = CGPoint(x: b.midX, y: b.midY)
-    v.transform = CGAffineTransform(scaleX: BangAnh.thu, y: BangAnh.thu)
+    v.transform = CGAffineTransform(scaleX: k, y: k)
   }
 
   private func capNhat() {
