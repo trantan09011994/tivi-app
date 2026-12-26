@@ -4,7 +4,7 @@ import { Animated, AppState, Easing } from 'react-native';
 import type { WebView } from 'react-native-webview';
 import { chosen, getSources, height, isWeak, noteStall, Source } from './api';
 import { prefs } from './prefs';
-import { byId, Channel, hasStream, is360, isReplay } from './channels';
+import { byId, Channel, hasStream, is360, isReplay, tv360Url } from './channels';
 import { heal } from './fix';
 
 export type Phase = 'off' | 'loading' | 'ok' | 'dead';
@@ -225,7 +225,7 @@ export function useEngine(first: string, idle = false) {
       if (r.on[key]) r.on[key](false);
       else if (key === r.web) {
         no360[r.ch.id] = Date.now();
-        void tune(r.ch, { stream: true, pick: 0 });
+        void tune(r.ch, r.ch.group === 'THVL' ? {} : { stream: true, pick: 0 }); // THVL về trang THVLi 1080p
       }
     } else if (m === 'tieng:1' || m === 'tieng:0') {
       // 4.7.5: người xem bấm loa ngay trong trình phát YouTube: nút loa của app đổi theo; khung đang im thì nhận tiếng.
@@ -344,13 +344,13 @@ export function useEngine(first: string, idle = false) {
           if (tk !== token.current) return;
           return fail(Math.max(0, i - 1));
         }
-        // An Giang 2: không có luồng thẳng, TV360 không mở được thì về trang của đài.
-        const spare = !n && is360(s.url) && !is360(next.web) ? next.web : '';
-        const skip360 = !!spare && Date.now() - (no360[next.id] ?? 0) < 600e3;
+        // Trang thứ hai khi trang đầu không mở được. THVL: THVLi và TV360 đỡ cho nhau. An Giang 2: TV360 rồi trang của đài.
+        const spare = next.group === 'THVL' ? (is360(s.url) ? next.web : tv360Url(next.id)) : !n && is360(s.url) && !is360(next.web) ? next.web : '';
+        const skip360 = !!spare && is360(s.url) && Date.now() - (no360[next.id] ?? 0) < 600e3;
         let ok = await openPage(next, skip360 ? spare : s.url, tk);
         if (tk !== token.current) return;
         if (!ok && spare && !skip360) {
-          no360[next.id] = Date.now();
+          if (is360(s.url)) no360[next.id] = Date.now();
           ok = await openPage(next, spare, tk);
           if (tk !== token.current) return;
         }

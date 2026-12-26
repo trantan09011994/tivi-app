@@ -7,7 +7,7 @@ import { Component, ReactNode, useCallback, useEffect, useRef, useState } from '
 import { Alert, Animated, AppState, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { chosen, forgetAll, getEpg, hhmm, Program, scan, vnDay, warm } from './src/api';
-import { byId, Channel, isReplay, replay, tv360Url } from './src/channels';
+import { byId, Channel, isReplay, replay } from './src/channels';
 import { useEngine, retry360 } from './src/engine';
 import { loadFixes } from './src/fix';
 import { Day, Grid, Info, Pages, Schedule, Sheet, Tabs } from './src/Panels';
@@ -494,10 +494,10 @@ function Root() {
     at.current.E.forEach((x) => x.phase !== 'off' && !x.web && void x.tune(x.ch, { pick: x.ch.group === 'DP' ? 0 : x.idx }));
   }, []);
   // Đổi nguồn phát VTV: quên link đã nhớ, kênh VTV đang mở thì mở lại ngay theo nguồn mới.
-  const onVtv = useCallback(() => {
+  const onVtv = useCallback((g: 'VTV' | 'THVL') => {
     forgetAll();
     retry360();
-    at.current.E.forEach((x) => x.phase !== 'off' && !!tv360Url(x.ch.id) && void x.tune(x.ch));
+    at.current.E.forEach((x) => x.phase !== 'off' && x.ch.group === g && void x.tune(x.ch));
   }, []);
   const split = !!two && !big;
   const V = Math.round((P * 9) / 16);
