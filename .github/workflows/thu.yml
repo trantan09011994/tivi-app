@@ -40,7 +40,7 @@ jobs:
       - name: Thu
         run: |
           mkdir -p /tmp/shots
-          xcodebuild test -project ThuBangAnh.xcodeproj -scheme ThuBangAnh -destination "id=$UDID" SHOT_DIR=/tmp/shots CODE_SIGNING_ALLOWED=NO 2>&1 | tail -60 || true
+          xcodebuild test -project ThuBangAnh.xcodeproj -scheme ThuBangAnh -destination "id=$UDID" SHOT_DIR=/tmp/shots CODE_SIGNING_ALLOWED=NO > /tmp/xc.log 2>&1 || true; grep -E "error:|warning: .*BangAnh|Test Case|Executed" /tmp/xc.log | head -80 > /tmp/shots/xcode.txt; tail -40 /tmp/xc.log >> /tmp/shots/xcode.txt
           ls -la /tmp/shots; cat /tmp/shots/ketqua.txt || true
       - name: Luu ket qua
         if: always()
