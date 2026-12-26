@@ -21,6 +21,7 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
   init(toiDa: Int, xong: @escaping ([String]) -> Void) {
     self.toiDa = max(1, toiDa)
     self.xong = xong
+    BangAnh.loiCuoi = ""
     super.init(nibName: nil, bundle: nil)
     modalPresentationStyle = .pageSheet
     if let sh = sheetPresentationController {
@@ -101,7 +102,8 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
     super.viewDidAppear(animated)
     if daThuNho { return }
     daThuNho = true
-    pk?.zoomOut()
+    // gọi ngay thì thư viện còn đang tải, không ăn (thử máy ảo): gọi lại sau khi lưới đã hiện
+    DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in self?.pk?.zoomOut() }
   }
 
   private func capNhat() {
@@ -164,7 +166,7 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
       khoa.lock(); defer { khoa.unlock() }
       if daXong { return }
       daXong = true
-      if u == nil { loiCuoi = loi }
+      if u == nil { loiCuoi += " | " + loi }
       xong(u)
     }
     DispatchQueue.global().asyncAfter(deadline: .now() + 25) { tra(nil, "qua 25 giay") }
@@ -187,7 +189,7 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
     p.loadFileRepresentation(forTypeIdentifier: UTType.image.identifier) { url, e in
       // file chỉ còn trong lúc khối này chạy: đọc ngay tại đây
       if let url, let u = ghi(CGImageSourceCreateWithURL(url as CFURL, nil)) { return tra(u, "") }
-      loiCuoi = "file: \(e?.localizedDescription ?? "khong doc duoc")"
+      loiCuoi += " | file: \(url == nil ? "khong url" : "khong giai ma") \(e?.localizedDescription ?? "")"
       quaData()
     }
   }

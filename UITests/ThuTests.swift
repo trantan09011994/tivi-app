@@ -78,12 +78,27 @@ final class ThuTests: XCTestCase {
     app.buttons["MO1"].tap()
     cho(app, "mot")
     ghi(app, "7_mo_mot_anh")
-    cham(app, 1)
+    cham(app, 0)
     ghi(app, "8_chon_1")
     let t = app.buttons["bangAnhThem"]
     if t.exists && t.isEnabled { t.tap(); _ = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'KQ ' AND NOT label CONTAINS 'dang mo'")).firstMatch.waitForExistence(timeout: 30); ghi(app, "8b_them_mot"); app.buttons["MO1"].tap(); cho(app, "mot2") }
     app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.53)).press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)))
     sleep(2)
     ghi(app, "9_vuot_xuong")
+  }
+
+  // ảnh giữa (thác nước) ở bảng nhiều ảnh: lượt trước ảnh này không đọc được ở bảng một ảnh
+  func test4AnhGiua() {
+    let app = XCUIApplication()
+    app.launch()
+    app.buttons["MO10"].tap()
+    cho(app, "giua")
+    cham(app, 1)
+    cham(app, 0, 1)
+    ghi(app, "10_chon_giua")
+    let t = app.buttons["bangAnhThem"]
+    if t.exists && t.isEnabled { t.tap() }
+    _ = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'KQ ' AND NOT label CONTAINS 'dang mo'")).firstMatch.waitForExistence(timeout: 30)
+    ghi(app, "11_them_giua")
   }
 }
