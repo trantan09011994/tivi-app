@@ -1,0 +1,30 @@
+cho_nhieu	kq=KQ dang mo	them=Thêm en=false y=476	huy=co y=476	
+1_mo_nua_man	kq=KQ dang mo	them=Thêm en=false y=476	huy=co y=476	
+2_chon_2	kq=KQ dang mo	them=Thêm (2) en=true y=476	huy=co y=476	
+3_keo_len	kq=KQ dang mo	them=Thêm (2) en=true y=79	huy=co y=79	
+4_xoay_ngang	kq=KQ dang mo	them=Thêm (2) en=true y=17	huy=co y=17	
+5_sau_them	kq=KQ 2 anh, co file 2, co 2048x1536 1366x2048 loi= | 6.7s | 7.5s	them=khong	huy=khong	
+cho_huy	kq=KQ dang mo	them=Thêm en=false y=476	huy=co y=476	
+6a_chon_truoc_huy	kq=KQ dang mo	them=Thêm (1) en=true y=476	huy=co y=476	
+6_sau_huy	kq=KQ 0 anh, co file 0, co  loi=	them=khong	huy=khong	
+cho_mot	kq=KQ dang mo	them=Thêm en=false y=476	huy=co y=476	
+7_mo_mot_anh	kq=KQ dang mo	them=Thêm en=false y=476	huy=co y=476	
+8_chon_1	kq=KQ dang mo	them=Thêm (1) en=true y=476	huy=co y=476	
+8b_them_mot	kq=KQ 1 anh, co file 1, co 2048x1536 loi= | 2.5s	them=khong	huy=khong	
+cho_mot2	kq=KQ dang mo	them=Thêm en=false y=476	huy=co y=476	
+9_vuot_xuong	kq=KQ 0 anh, co file 0, co  loi=	them=khong	huy=khong	
+cho_giua	kq=KQ dang mo	them=Thêm en=false y=476	huy=co y=476	
+10_chon_giua	kq=KQ dang mo	them=Thêm (2) en=true y=476	huy=co y=476	
+11_them_giua	kq=KQ 2 anh, co file 2, co 2048x1367 2048x1367 loi= | 2.2s | 2.9s	them=khong	huy=khong	
+cho_lap0	kq=KQ dang mo	them=Thêm en=false y=476	huy=co y=476	
+12_lap0	kq=KQ 2 anh, co file 2, co 2048x1536 2048x1360 loi= | 1.7s | 3.9s	them=khong	huy=khong	
+cho_lap1	kq=KQ dang mo	them=Thêm en=false y=476	huy=co y=476	
+12_lap1	kq=KQ 1 anh, co file 1, co 2048x1360 loi= | 1.9s	them=khong	huy=khong	
+cho_lap2	kq=KQ dang mo	them=Thêm en=false y=476	huy=co y=476	
+12_lap2	kq=KQ 2 anh, co file 2, co 1366x2048 2048x1367 loi= | 1.8s | 3.3s	them=khong	huy=khong	
+cho_lap3	kq=KQ dang mo	them=Thêm en=false y=476	huy=co y=476	
+12_lap3	kq=KQ 1 anh, co file 1, co 2048x1367 loi= | 1.7s	them=khong	huy=khong	
+cho_lap4	kq=KQ dang mo	them=Thêm en=false y=476	huy=co y=476	
+12_lap4	kq=KQ 2 anh, co file 2, co 2048x1367 2048x1360 loi= | 2.6s | 3.7s	them=khong	huy=khong	
+cho_lap5	kq=KQ dang mo	them=Thêm en=false y=476	huy=co y=476	
+12_lap5	kq=KQ 1 anh, co file 1, co 2048x1360 loi= | 2.3s	them=khong	huy=khong	

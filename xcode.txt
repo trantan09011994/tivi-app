@@ -1,0 +1,38 @@
+Test Case '-[ThuBangAnhUITests.ThuTests test1Nhieu]' started.
+Test Case '-[ThuBangAnhUITests.ThuTests test1Nhieu]' passed (137.696 seconds).
+Test Case '-[ThuBangAnhUITests.ThuTests test2Huy]' started.
+Test Case '-[ThuBangAnhUITests.ThuTests test2Huy]' passed (50.586 seconds).
+Test Case '-[ThuBangAnhUITests.ThuTests test3VuotXuong]' started.
+Test Case '-[ThuBangAnhUITests.ThuTests test3VuotXuong]' passed (83.179 seconds).
+Test Case '-[ThuBangAnhUITests.ThuTests test4AnhGiua]' started.
+Test Case '-[ThuBangAnhUITests.ThuTests test4AnhGiua]' passed (57.516 seconds).
+Test Case '-[ThuBangAnhUITests.ThuTests test5Lap]' started.
+Test Case '-[ThuBangAnhUITests.ThuTests test5Lap]' passed (271.337 seconds).
+	 Executed 5 tests, with 0 failures (0 unexpected) in 600.315 (600.462) seconds
+	 Executed 5 tests, with 0 failures (0 unexpected) in 600.315 (600.469) seconds
+	 Executed 5 tests, with 0 failures (0 unexpected) in 600.315 (600.473) seconds
+    t =   267.87s         Capturing element debug description
+    t =   268.38s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =   268.38s         Checking existence of `StaticText (First Match)`
+    t =   269.89s Checking existence of `StaticText (First Match)`
+    t =   269.95s Find the StaticText (First Match)
+    t =   269.99s Checking existence of `"bangAnhThem" Button`
+    t =   270.02s Checking existence of `"bangAnhHuy" Button`
+    t =   270.09s Tear Down
+Test Case '-[ThuBangAnhUITests.ThuTests test5Lap]' passed (271.337 seconds).
+Test Suite 'ThuTests' passed at 2026-12-26 11:11:46.640.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 600.315 (600.462) seconds
+Test Suite 'ThuBangAnhUITests.xctest' passed at 2026-12-26 11:11:46.646.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 600.315 (600.469) seconds
+Test Suite 'All tests' passed at 2026-12-26 11:11:46.648.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 600.315 (600.473) seconds
+2026-12-26 11:12:51.257 xcodebuild[34770:92510] [MT] IDETestOperationsObserverDebug: 689.351 elapsed -- Testing started completed.
+2026-12-26 11:12:51.258 xcodebuild[34770:92510] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-26 11:12:51.258 xcodebuild[34770:92510] [MT] IDETestOperationsObserverDebug: 689.351 sec, +689.351 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/Library/Developer/Xcode/DerivedData/ThuBangAnh-abcvncwcwajeihbdznfxyzsshgpu/Logs/Test/Test-ThuBangAnh-2026.12.26_11-01-14-+0000.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started
