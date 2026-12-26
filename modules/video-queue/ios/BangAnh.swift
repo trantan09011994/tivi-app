@@ -1,3 +1,4 @@
+import ImageIO
 import PhotosUI
 import UIKit
 import UniformTypeIdentifiers
@@ -126,10 +127,11 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
     let nhom = DispatchGroup()
     let thuMuc = FileManager.default.temporaryDirectory.appendingPathComponent("bang-anh", isDirectory: true)
     try? FileManager.default.createDirectory(at: thuMuc, withIntermediateDirectories: true)
+    let khoa = NSLock()
     for (i, r) in ds.enumerated() {
       nhom.enter()
       BangAnh.luu(r.itemProvider, vao: thuMuc) { url in
-        ra[i] = url
+        khoa.lock(); ra[i] = url; khoa.unlock()
         nhom.leave()
       }
     }
@@ -139,30 +141,43 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
     }
   }
 
-  // Ảnh ra file JPEG trong thư mục tạm (HEIC và các kiểu khác đều đổi sang JPEG cho trang web nhận được)
+  static var loiCuoi = ""
+
+  // Ảnh ra file JPEG ≤ 2048 trong thư mục tạm. 4.9.7 thử máy ảo: loadObject(UIImage) có lúc không bao giờ trả về, bảng quay mãi.
+  // Giờ: chép file gốc (loadFileRepresentation) rồi thu nhỏ bằng ImageIO (đã xoay đúng chiều); không được thì loadData; 25 giây
+  // không xong thì bỏ ảnh đó, không bao giờ treo bảng.
   static func luu(_ p: NSItemProvider, vao thuMuc: URL, xong: @escaping (String?) -> Void) {
-    let ghi: (UIImage?) -> Void = { img in
-      guard let img0 = img else { return xong(nil) }
-      // cạnh dài tối đa 2048 điểm ảnh như bản cũ (trang Claude nhận ảnh nhẹ hơn, gửi nhanh)
-      let dai = max(img0.size.width * img0.scale, img0.size.height * img0.scale)
-      var anh = img0
-      if dai > 2048 {
-        let k = 2048 / dai
-        let sz = CGSize(width: floor(img0.size.width * img0.scale * k), height: floor(img0.size.height * img0.scale * k))
-        let f = UIGraphicsImageRendererFormat.default()
-        f.scale = 1
-        anh = UIGraphicsImageRenderer(size: sz, format: f).image { _ in img0.draw(in: CGRect(origin: .zero, size: sz)) }
-      }
-      guard let data = anh.jpegData(compressionQuality: 0.85) else { return xong(nil) }
-      let u = thuMuc.appendingPathComponent(UUID().uuidString + ".jpg")
-      do { try data.write(to: u); xong(u.absoluteString) } catch { xong(nil) }
+    let khoa = NSLock()
+    var daXong = false
+    let tra: (String?, String) -> Void = { u, loi in
+      khoa.lock(); defer { khoa.unlock() }
+      if daXong { return }
+      daXong = true
+      if u == nil { loiCuoi = loi }
+      xong(u)
     }
-    if p.canLoadObject(ofClass: UIImage.self) {
-      p.loadObject(ofClass: UIImage.self) { obj, _ in ghi(obj as? UIImage) }
-    } else if p.hasItemConformingToTypeIdentifier(UTType.image.identifier) {
-      p.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { data, _ in ghi(data.flatMap { UIImage(data: $0) }) }
-    } else {
-      xong(nil)
+    DispatchQueue.global().asyncAfter(deadline: .now() + 25) { tra(nil, "qua 25 giay") }
+    let ghi: (CGImageSource?) -> String? = { src in
+      guard let src else { return nil }
+      let o: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
+                                kCGImageSourceThumbnailMaxPixelSize: 2048, kCGImageSourceShouldCacheImmediately: true]
+      guard let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, o as CFDictionary),
+            let data = UIImage(cgImage: cg).jpegData(compressionQuality: 0.85) else { return nil }
+      let u = thuMuc.appendingPathComponent(UUID().uuidString + ".jpg")
+      do { try data.write(to: u); return u.absoluteString } catch { return nil }
+    }
+    let quaData = {
+      p.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { data, e in
+        let u = data.flatMap { ghi(CGImageSourceCreateWithData($0 as CFData, nil)) }
+        tra(u, "data: \(e?.localizedDescription ?? "khong doc duoc")")
+      }
+    }
+    guard p.hasItemConformingToTypeIdentifier(UTType.image.identifier) else { return tra(nil, "khong phai anh") }
+    p.loadFileRepresentation(forTypeIdentifier: UTType.image.identifier) { url, e in
+      // file chỉ còn trong lúc khối này chạy: đọc ngay tại đây
+      if let url, let u = ghi(CGImageSourceCreateWithURL(url as CFURL, nil)) { return tra(u, "") }
+      loiCuoi = "file: \(e?.localizedDescription ?? "khong doc duoc")"
+      quaData()
     }
   }
 }
