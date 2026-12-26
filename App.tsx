@@ -494,7 +494,7 @@ function Root() {
     at.current.E.forEach((x) => x.phase !== 'off' && !x.web && void x.tune(x.ch, { pick: x.ch.group === 'DP' ? 0 : x.idx }));
   }, []);
   // Đổi nguồn phát VTV: quên link đã nhớ, kênh VTV đang mở thì mở lại ngay theo nguồn mới.
-  const onVtv = useCallback((g: 'VTV' | 'THVL') => {
+  const onVtv = useCallback((g: 'VTV' | 'THVL' | 'HTV') => {
     forgetAll();
     retry360();
     at.current.E.forEach((x) => x.phase !== 'off' && x.ch.group === g && void x.tune(x.ch));

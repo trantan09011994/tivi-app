@@ -2,9 +2,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { memo, ReactNode, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, ScrollViewInstance, StyleSheet, View } from 'react-native';
 import { chosen, forget, hhmm, Program, vnDay } from './api';
-import { Area, AREAS, byId, Channel, GROUPS, hasEpg, hasStream, is1080, isFast, isReplay } from './channels';
+import { Area, AREAS, byId, Channel, GROUPS, hasEpg, hasStream, is1080, isFast, isReplay, tv360Url } from './channels';
 import { retry360, useEngine } from './engine';
-import { prefs, setPrefs, thvlTu, useChannels, usePrefs } from './prefs';
+import { htvTu, prefs, setPrefs, thvlTu, useChannels, usePrefs } from './prefs';
 import { G, Sheen, useGlass } from './glass';
 import { useVtvgo } from './vtvgo';
 import { useYtTitle } from './yt';
@@ -385,24 +385,26 @@ export function Sheet({ open, close, e, cur, wide, bottom }: SheetProps) {
             </Press>
           );
         })}
-        {/* THVL có hai trang 1080p: hàng này đổi sang trang kia, app nhớ riêng cho kênh này. */}
-        {kind !== 'ghi' && e.ch.group === 'THVL' && !!e.sources.length && (() => {
-          const kia = thvlTu(e.ch.id) === 'tv360' ? 'thvli' : 'tv360';
+        {/* THVL, HTV có hai nơi phát: hàng này đổi sang nơi kia, app nhớ riêng cho kênh này. */}
+        {kind !== 'ghi' && (e.ch.group === 'THVL' || e.ch.group === 'HTV') && !!tv360Url(e.ch.id) && !!e.sources.length && (() => {
+          const htv = e.ch.group === 'HTV';
+          const toi360 = (htv ? htvTu(e.ch.id) : thvlTu(e.ch.id)) !== 'tv360';
+          const ten = toi360 ? 'TV360' : htv ? 'nguồn HTV' : 'THVLi';
           const doi = () => {
             close();
-            setPrefs({ thvlRieng: { ...prefs().thvlRieng, [e.ch.id]: kia } });
+            setPrefs(htv ? { htvRieng: { ...prefs().htvRieng, [e.ch.id]: toi360 ? 'tv360' : 'dai' } } : { thvlRieng: { ...prefs().thvlRieng, [e.ch.id]: toi360 ? 'tv360' : 'thvli' } });
             forget(e.ch.id);
             retry360();
             void e.tune(e.ch);
           };
           return (
-            <Press label={`Đổi sang ${kia === 'tv360' ? 'TV360' : 'THVLi'}`} onPress={doi} style={st.src}>
+            <Press label={`Đổi sang ${ten}`} onPress={doi} style={st.src}>
               <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: '#4a4d52' }} />
               <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: 15, fontWeight: '700' }}>Đổi sang {kia === 'tv360' ? 'TV360' : 'THVLi'}</Text>
-                <Text style={{ fontSize: 12, color: GREY }} numberOfLines={1}>{kia === 'tv360' ? 'm.tv360.vn' : 'www.thvli.vn'} · nhớ cho kênh này</Text>
+                <Text style={{ fontSize: 15, fontWeight: '700' }}>Đổi sang {ten}</Text>
+                <Text style={{ fontSize: 12, color: GREY }} numberOfLines={1}>{toi360 ? 'm.tv360.vn' : htv ? 'htvc.com.vn' : 'www.thvli.vn'} · nhớ cho kênh này</Text>
               </View>
-              <Text style={[st.q, { alignSelf: 'center' }]}>1080p</Text>
+              <Text style={[st.q, { alignSelf: 'center' }]}>{!toi360 && /^htv[1-4]$/.test(e.ch.id) ? '720p' : '1080p'}</Text>
             </Press>
           );
         })()}
