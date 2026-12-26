@@ -174,7 +174,7 @@ export function useEngine(first: string, idle = false) {
   const openPage = useCallback(async (next: Channel, url: string, tk: number) => {
     const page: Page = { key: ++r.key, ch: next, url, op: new Animated.Value(0) };
     keep([...r.pages.filter((p) => p.key === r.web), page]);
-    const ok = await Promise.race([new Promise<boolean>((res) => (r.on[page.key] = res)), sleep(next.group === 'DP' ? 2 * PAGE_WAIT : is360(url) ? 9000 : PAGE_WAIT).then(() => !is360(url))]);
+    const ok = await Promise.race([new Promise<boolean>((res) => (r.on[page.key] = res)), sleep(is360(url) && (next.group !== 'DP' || hasStream(next) || !is360(next.web)) ? 9000 : next.group === 'DP' ? 2 * PAGE_WAIT : PAGE_WAIT).then(() => !is360(url))]);
     delete r.on[page.key];
     if (tk !== token.current) return false;
     if (!ok) {
@@ -344,8 +344,16 @@ export function useEngine(first: string, idle = false) {
           if (tk !== token.current) return;
           return fail(Math.max(0, i - 1));
         }
-        const ok = await openPage(next, s.url, tk);
+        // An Giang 2: không có luồng thẳng, TV360 không mở được thì về trang của đài.
+        const spare = !n && is360(s.url) && !is360(next.web) ? next.web : '';
+        const skip360 = !!spare && Date.now() - (no360[next.id] ?? 0) < 600e3;
+        let ok = await openPage(next, skip360 ? spare : s.url, tk);
         if (tk !== token.current) return;
+        if (!ok && spare && !skip360) {
+          no360[next.id] = Date.now();
+          ok = await openPage(next, spare, tk);
+          if (tk !== token.current) return;
+        }
         r.idx = i;
         setIdx(i);
         if (ok) return phaseTo('ok');

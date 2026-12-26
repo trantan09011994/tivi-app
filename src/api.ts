@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Channel, CHANNELS, hasEpg, hasStream, is360, oneLevel, tv360Url } from './channels';
+import { Channel, CHANNELS, dai360, hasEpg, hasStream, is360, oneLevel, tv360Url } from './channels';
 import { beside, prefs, ready } from './prefs';
 import { callFresh, goiNow, type Goi, loadPair, setGoi, vtvgoToken } from './vtvgo';
 
@@ -327,7 +327,7 @@ async function build(ch: Channel): Promise<Source[]> {
   if (low) add(low.url, low.h);
   await ready; // lúc mới mở app phải đọc xong Cài đặt mới biết nguồn đã chọn
   // 4.7.5: nguồn đài HTV7, HTV9, HTV5, Thể thao, Gia đình, Phim, Phụ nữ đã 1080p (đo 23/12/2026); app tự lấy TV360 1080p cho HTV1-4 (nguồn đài 720p), không còn mục chọn trong Cài đặt.
-  const t360 = (ch.group === 'HTV' ? HTV_720.includes(ch.id) : prefs().vtv === 'tv360') ? tv360Url(ch.id) : '';
+  const t360 = dai360(ch.id) || ((ch.group === 'HTV' ? HTV_720.includes(ch.id) : prefs().vtv === 'tv360') ? tv360Url(ch.id) : '');
   const web = t360 || ch.web;
   return [...out.slice(0, 3), { kind: 'web', url: web, q: t360 || is360(web) ? 'TV360' : 'Trang đài', host: host(web) }];
 }
