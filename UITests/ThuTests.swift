@@ -2,6 +2,7 @@ import XCTest
 
 // Chụp từng bước của bảng Ảnh và ghi kết quả vào ketqua.txt (thư mục SHOT_DIR, máy ảo dùng chung ổ với máy Mac).
 final class ThuTests: XCTestCase {
+  override func setUp() { executionTimeAllowance = 240; continueAfterFailure = true }
   let dir = ProcessInfo.processInfo.environment["SHOT_DIR"] ?? "/tmp/shots"
   func ghi(_ app: XCUIApplication, _ ten: String, _ them: String = "") {
     sleep(1)
@@ -18,11 +19,9 @@ final class ThuTests: XCTestCase {
   }
   func cho(_ app: XCUIApplication, _ ten: String) {
     sleep(8)
-    try? app.debugDescription.write(toFile: "\(dir)/cay_\(ten).txt", atomically: true, encoding: .utf8)
-    for _ in 0..<3 {
-      let ok = app.buttons["OK"]
-      if ok.exists { ok.tap(); sleep(2) } else { break }
-    }
+    ghi(app, "cho_\(ten)")
+    let ok = app.buttons["OK"]
+    if ok.waitForExistence(timeout: 3) { ok.tap(); sleep(2) }
   }
   // ô ảnh thứ i (hàng 0, cột 0..2) theo vị trí: lưới 3 cột ngay dưới thanh Hủy / Thêm
   func cham(_ app: XCUIApplication, _ cot: Int, _ hang: Int = 0) {
