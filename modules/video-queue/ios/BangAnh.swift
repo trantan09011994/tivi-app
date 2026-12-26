@@ -15,10 +15,13 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
   private let nutThem = UIButton(type: .system)
   private let nutHuy = UIButton(type: .system)
   private let quay = UIActivityIndicatorView(style: .medium)
+  private weak var pk: PHPickerViewController?
+  private let khung = UIView()
 
   init(toiDa: Int, xong: @escaping ([String]) -> Void) {
     self.toiDa = max(1, toiDa)
     self.xong = xong
+    BangAnh.loiCuoi = ""
     super.init(nibName: nil, bundle: nil)
     modalPresentationStyle = .pageSheet
     if let sh = sheetPresentationController {
@@ -48,9 +51,12 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
     cfg.edgesWithoutContentMargins = .all
     let pk = PHPickerViewController(configuration: cfg)
     pk.delegate = self
+    self.pk = pk
     addChild(pk)
-    pk.view.translatesAutoresizingMaskIntoConstraints = false
-    view.addSubview(pk.view)
+    khung.translatesAutoresizingMaskIntoConstraints = false
+    khung.clipsToBounds = true
+    view.addSubview(khung)
+    khung.addSubview(pk.view)
     pk.didMove(toParent: self)
 
     let bar = UIView()
@@ -85,12 +91,27 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
       quay.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
       tieuDe.centerXAnchor.constraint(equalTo: bar.centerXAnchor),
       tieuDe.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
-      pk.view.topAnchor.constraint(equalTo: bar.bottomAnchor),
-      pk.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-      pk.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-      pk.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+      khung.topAnchor.constraint(equalTo: bar.bottomAnchor),
+      khung.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+      khung.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+      khung.bottomAnchor.constraint(equalTo: view.bottomAnchor),
     ])
     capNhat()
+  }
+
+  // 4.9.8 anh: "nhỏ hình 4 ô nhỏ hơn được hông": zoomOut() của PHPicker không ăn khi nhúng (thử máy ảo, vẫn 3 ô).
+  // Cách làm: cho thư viện rộng hơn khung (nó tự xếp thêm cột) rồi thu cả khối về vừa khung. Máy ảo: rộng 402 ra 3 cột,
+  // rộng 536 ra 5 cột, nên ngưỡng một ô nằm trong 100,5..107 điểm: rộng 464 là 4 cột (116 điểm một ô) trên mọi iPhone dọc.
+  static let rong: CGFloat = 464
+  override func viewDidLayoutSubviews() {
+    super.viewDidLayoutSubviews()
+    guard let v = pk?.view else { return }
+    let b = khung.bounds
+    let w = max(b.width, BangAnh.rong), k = b.width / w
+    v.transform = .identity
+    v.bounds = CGRect(x: 0, y: 0, width: w, height: b.height / max(k, 0.01))
+    v.center = CGPoint(x: b.midX, y: b.midY)
+    v.transform = CGAffineTransform(scaleX: k, y: k)
   }
 
   private func capNhat() {
@@ -153,7 +174,7 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
       khoa.lock(); defer { khoa.unlock() }
       if daXong { return }
       daXong = true
-      if u == nil { loiCuoi = loi }
+      if u == nil { loiCuoi += " | " + loi }
       xong(u)
     }
     DispatchQueue.global().asyncAfter(deadline: .now() + 25) { tra(nil, "qua 25 giay") }
@@ -176,7 +197,7 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
     p.loadFileRepresentation(forTypeIdentifier: UTType.image.identifier) { url, e in
       // file chỉ còn trong lúc khối này chạy: đọc ngay tại đây
       if let url, let u = ghi(CGImageSourceCreateWithURL(url as CFURL, nil)) { return tra(u, "") }
-      loiCuoi = "file: \(e?.localizedDescription ?? "khong doc duoc")"
+      loiCuoi += " | file: \(url == nil ? "khong url" : "khong giai ma") \(e?.localizedDescription ?? "")"
       quaData()
     }
   }
