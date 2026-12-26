@@ -16,8 +16,18 @@ const go = (slug: string) => `https://vtvgo.vn/channel/${slug}`;
 const T360: Record<string, string> = { vtv1: 'vtv1?ch=2', vtv2: 'vtv2?ch=3', vtv3: 'vtv3?ch=4', vtv4: 'vtv4?ch=108', vtv5: 'vtv5?ch=110', vtv6: 'vtv6?ch=10043', vtv7: 'vtv7?ch=6', vtv8: 'vtv8?ch=115', vtv9: 'vtv9?ch=8', vtv10: 'vtv10?ch=98',
   // 4.7.1: kênh HTV bên TV360 (Cài đặt > Nguồn phát HTV), mã dò trên m.tv360.vn/tv ngày 23/12/2026. HTV5 không có trên TV360.
   htv7: 'htv7-hd?ch=193', htv9: 'htv9-hd?ch=194', htv1: 'htv1?ch=190', htv2: 'htv2?ch=191', htv3: 'htv3?ch=192', htv4: 'htv4?ch=9',
-  htvtt: 'htv-the-thao?ch=195', htvcgd: 'htvc-gia-dinh?ch=11', htvcphim: 'htvc-phim-truyen-hd?ch=15', htvcpn: 'htvc-phu-nu?ch=12' };
+  htvtt: 'htv-the-thao?ch=195', htvcgd: 'htvc-gia-dinh?ch=11', htvcphim: 'htvc-phim-truyen-hd?ch=15', htvcpn: 'htvc-phu-nu?ch=12',
+  // Cài đặt > Nguồn phát THVL: cả 5 kênh 1080p, không cần đăng nhập (đo 26/12/2026).
+  thvl1: 'vinh-long-1?ch=25', thvl2: 'vinh-long-2?ch=26', thvl3: 'vinh-long-3?ch=219', thvl4: 'vinh-long-4?ch=220', thvl5: 'vinh-long-5?ch=91' };
 export const tv360Url = (id: string) => (T360[id] ? `https://m.tv360.vn/tv/${T360[id]}` : '');
+// Đài tỉnh và QPVN: luồng của đài và VTVgo miễn phí chỉ 720p, trang TV360 phát 1080p, chưa đăng nhập vẫn xem được
+// (đo từng kênh 26/12/2026: so hình với luồng cũ, đúng logo đài). App mở TV360 trước, không lên thì về nguồn cũ.
+const DAI360: Record<string, string> = {
+  atv1: 'an-giang-1?ch=66', atv2: 'an-giang-2?ch=35', dp133: 'dong-thap-1?ch=54', dp218: 'ca-mau?ch=46', dp255: 'tay-ninh-1?ch=72',
+  dp234: 'dong-nai-1?ch=53', dn2: 'dong-nai?ch=255', dp127: 'hue?ch=63', dp125: 'khanh-hoa?ch=65', dp333: 'ha-tinh?ch=58', dp181: 'thanh-hoa?ch=89',
+  dp111: 'ha-noi-1?ch=33', dp17: 'ha-noi-2?ch=34', dp229: 'phu-tho?ch=77', dp238: 'thai-nguyen?ch=88', dp235: 'tuyen-quang?ch=92',
+  dp555: 'cao-bang?ch=48', dp228: 'lai-chau?ch=68', qpvn: 'qpvn-hd?ch=19' };
+export const dai360 = (id: string) => (DAI360[id] ? `https://m.tv360.vn/tv/${DAI360[id]}` : '');
 export const is360 = (url: string) => /^https:\/\/(m\.)?tv360\.vn\//.test(url);
 const V = (n: number, vtvgo: string, c: [string, string], hd?: string): Channel => ({ id: `vtv${n}`, group: 'VTV', n, name: `VTV${n}`, vtvgo, web: go(`vtv${n}`), hd, c });
 // THVL2-5: đài khoá luồng bằng khoá riêng (drm.thvli.vn) nên phát bằng trình phát trên trang THVLi. `thvl` là mã kênh để lấy lịch.
@@ -48,7 +58,7 @@ const DAI: Record<string, string> = {
   '236': 'https://tructuyen.baoquangtri.vn:5443/LiveApp/streams/20VcR6dL2B9Krwob13486956694488871.m3u8', // Quảng Trị
 };
 // Đài tỉnh phát 1080p (đo 20/12/2026; Cần Thơ 3 đo 23/12/2026): ô kênh có nhãn "1080p" nhỏ ở góc phải trên.
-const FHD = new Set([...Object.keys(DAI).map((k) => `dp${k}`), 'dp243', 'ct2', 'ct3', 'dnrt2', 'dp221', 'dp185', 'thdt2']); // 4.8.0: Đồng Tháp 2 (Miền Tây 2) phát 1080p từ TV360
+const FHD = new Set([...Object.keys(DAI).map((k) => `dp${k}`), 'dp243', 'ct2', 'ct3', 'dnrt2', 'dp221', 'dp185', 'thdt2', ...Object.keys(DAI360), 't360-hp3', 't360-ktv1', 't360-ld2']); // 4.8.0: Đồng Tháp 2 (Miền Tây 2) phát 1080p từ TV360
 export const is1080 = (c: { id: string }) => FHD.has(c.id);
 const P = (area: Area, list: string): Channel[] =>
   list.trim().split('\n').map((l) => {

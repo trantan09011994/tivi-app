@@ -66,7 +66,8 @@ export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull
   const PR = side0 + 104; // ô Cửa sổ nhỏ: cách mép phải (Toàn màn hình 42 + Loa 42 + 2 khoảng 10)
   // THVL2-5 (xem dọc): nút Toàn màn hình mở trình phát iPhone ngay trong trang. Trong trình phát đó vuốt về màn hình
   // chính thì iPhone tự đưa ra cửa sổ nhỏ như các kênh khác; xem trong khung thì iPhone bắt phải chạm nút Cửa sổ nhỏ.
-  const iphone = hole && !wide && e.ch.group === 'THVL';
+  const on360 = is360(e.pages.find((x) => x.key === e.web)?.url ?? '');
+  const iphone = hole && !wide && e.ch.group === 'THVL' && !on360;
   useEffect(() => {
     if (e.web) e.js(e.web, `window.__xtUi&&__xtUi(${hole},${PR},${low},${iphone ? side0 : -1})`);
   }, [hole, e.web, PR, low, iphone, side0]);
@@ -261,7 +262,7 @@ export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull
   const still = dual && !wide;
   const side = wide ? Math.max(insets.left, insets.right, 16) : 10;
   const q0 = e.sources[e.idx] && chosen(e.sources[e.idx]).q;
-  const q = e.web && e.res ? `${is360(e.pages.find((x) => x.key === e.web)?.url ?? '') ? 'TV360' : q0 || 'Trang đài'} · ${e.res}p` : q0;
+  const q = e.web && e.res ? `${on360 ? 'TV360' : q0 && q0 !== 'TV360' ? q0 : 'Trang đài'} · ${e.res}p` : q0;
   const sizeBtn = iphone ? (
     // Chỉ là hình vẽ: chạm xuyên xuống nút trong suốt của trang để mở trình phát iPhone.
     <View pointerEvents="none" accessibilityLabel="Toàn màn hình" style={sq}><Icon name="full" size={20} /></View>
