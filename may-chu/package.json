@@ -1,0 +1,1 @@
+{ "name": "camera-6s-may-chu", "private": true, "type": "module", "scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy" }, "devDependencies": { "qrcode": "^1.5.4", "wrangler": "^4.0.0" } }

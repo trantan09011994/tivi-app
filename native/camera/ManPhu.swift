@@ -3,14 +3,27 @@ import UIKit
 
 /// Mã QR và link để mở trên máy xem.
 final class ManMa: UIViewController {
+    private var trong: UIView?
+    private lazy var chon: UISegmentedControl = {
+        let c = UISegmentedControl(items: ["Mọi nơi", "Trong Wi-Fi nhà"])
+        c.selectedSegmentIndex = 0
+        c.addAction(UIAction { [weak self] _ in self?.ve() }, for: .valueChanged); return c
+    }()
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "Xem trên máy khác"; view.backgroundColor = .nen
-        let s = UIStackView(); s.axis = .vertical; s.spacing = 18; s.alignment = .center
+        ve()
+    }
+
+    private func ve() {
+        trong?.removeFromSuperview()
+        let s = UIStackView(); trong = s; s.axis = .vertical; s.spacing = 18; s.alignment = .center
         func chu(_ t: String, _ c: CGFloat, _ m: UIColor) -> UILabel {
             let l = UILabel(); l.text = t; l.font = .systemFont(ofSize: c); l.textColor = m; l.numberOfLines = 0; l.textAlignment = .center; return l
         }
-        if let link = MayChu.link {
+        let ngoai = NgoaiNha.daCai && chon.selectedSegmentIndex == 0
+        if NgoaiNha.daCai { s.addArrangedSubview(chon) }
+        if let link = ngoai ? NgoaiNha.link : MayChu.link {
             let f = CIFilter.qrCodeGenerator(); f.message = Data(link.utf8)
             if let o = f.outputImage?.transformed(by: CGAffineTransform(scaleX: 8, y: 8)), let g = CIContext().createCGImage(o, from: o.extent) {
                 let i = UIImageView(image: UIImage(cgImage: g)); i.layer.magnificationFilter = .nearest
@@ -18,8 +31,8 @@ final class ManMa: UIViewController {
                 i.widthAnchor.constraint(equalToConstant: 240).isActive = true; i.heightAnchor.constraint(equalToConstant: 240).isActive = true
                 s.addArrangedSubview(i)
             }
-            s.addArrangedSubview(chu("Mở Camera trên máy xem, quét mã này rồi bấm vào link. Hai máy phải cùng Wi-Fi.", 16, .white))
-            s.addArrangedSubview(chu("Ai có mã này và ở cùng Wi-Fi đều xem được, đừng gửi cho người lạ.", 13, .mo))
+            s.addArrangedSubview(chu("Mở Camera trên máy xem, quét mã này rồi bấm vào link. " + (ngoai ? "Ở nhà hay ra ngoài đều dùng link này, nhớ lưu lại." : "Hai máy phải cùng Wi-Fi."), 16, .white))
+            s.addArrangedSubview(chu(ngoai ? "Ai có mã này đều xem được camera, đừng gửi cho người lạ." : "Ai có mã này và ở cùng Wi-Fi đều xem được, đừng gửi cho người lạ.", 13, .mo))
         } else {
             s.addArrangedSubview(chu("Máy này chưa vào Wi-Fi. Vào Wi-Fi rồi mở lại màn này.", 16, .white))
         }
@@ -99,7 +112,7 @@ final class ManCaiDat: ManBang {
                 Dong(ten: "Tự tối màn hình", gia: CaiDat.toi == 0 ? "Không" : "\(CaiDat.toi) giây", lam: { [weak self] in
                     self?.chon("Tự tối màn hình", [(15, "15 giây"), (30, "30 giây"), (60, "60 giây"), (0, "Không")].map { k, t in (t, { CaiDat.toi = k }) }) }),
             ]),
-            (nil, nil, [Dong(ten: "Thử đường truyền", lam: { [weak self] in self?.navigationController?.pushViewController(ManThu(), animated: true) })]),
+            (nil, NgoaiNha.daCai ? nil : "Muốn xem từ ngoài, dùng Camera của máy này quét mã cài đặt trên PC.", [Dong(ten: "Xem từ ngoài", gia: NgoaiNha.daCai ? NgoaiNha.chung.tinhTrang.rawValue : "Chưa cài"), Dong(ten: "Thử đường truyền", lam: { [weak self] in self?.navigationController?.pushViewController(ManThu(), animated: true) })]),
             ("Tình trạng máy", "Máy nóng thì app tự giảm: 1080p về 720p trước, rồi mới giảm khung hình.", [
                 Dong(ten: "Mức nóng", gia: May.tenNong[m.nong]),
                 Dong(ten: "Nóng nhất từ lúc phát", gia: May.tenNong[m.nongNhat]),

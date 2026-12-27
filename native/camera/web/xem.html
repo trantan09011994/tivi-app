@@ -30,7 +30,7 @@ svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap
 #anh button{font:600 15px -apple-system,system-ui;color:#fff;background:#2a3037;border:0;border-radius:12px;padding:12px 24px}
 #so{position:fixed;inset:0;background:#0e1114;display:none;flex-direction:column;gap:14px;padding:max(16px,env(safe-area-inset-top)) 14px max(16px,env(safe-area-inset-bottom));z-index:8}
 #so.mo{display:flex}#so textarea{flex:1;background:#1b2025;color:#f3f5f7;border:0;border-radius:12px;padding:12px;font:12px/1.5 ui-monospace,monospace;-webkit-user-select:text;user-select:text}
-#so div{display:flex;gap:10px}#so button,#so a{flex:1;text-align:center;text-decoration:none;font:600 15px -apple-system,system-ui;color:#fff;background:#2a3037;border:0;border-radius:12px;padding:13px 0}#so #chep{background:#2f7de1}
+#so div{display:flex;gap:10px}#so [hidden]{display:none}#so button,#so a{flex:1;text-align:center;text-decoration:none;font:600 15px -apple-system,system-ui;color:#fff;background:#2a3037;border:0;border-radius:12px;padding:13px 0}#so #chep{background:#2f7de1}
 @media (orientation:landscape) and (max-height:520px){
 body{padding:0;height:100vh;overflow:hidden}h1,.the,.seg{display:none}
 #v{position:fixed;inset:0;max-height:none;aspect-ratio:auto}
@@ -47,41 +47,59 @@ body{padding:0;height:100vh;overflow:hidden}h1,.the,.seg{display:none}
 <button id="chup"><i><svg viewBox="0 0 24 24"><path d="M4 8h4l2-3h4l2 3h4v11H4zM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6"/></svg></i>Chụp</button>
 <button id="quay"><i><svg viewBox="0 0 24 24"><path d="M12 19a7 7 0 1 0 0-14 7 7 0 0 0 0 14M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4"/></svg></i><span>Quay lại</span></button>
 <button id="man"><i><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></i>Toàn màn</button></div>
-<div class="the"><div class="r">Pin 6s<b id="pin">…</b></div><div class="r">Nhiệt độ pin 6s<b id="nhiet">…</b></div><div class="r">Mức nóng 6s<b id="nong">…</b></div><div class="r">Đường truyền<b id="mang">…</b></div><div class="r">Hình<b id="cohinh">…</b></div></div>
+<div class="the"><div class="r">Pin 6s<b id="pin">…</b></div><div class="r">Nhiệt độ pin 6s<b id="nhiet">…</b></div><div class="r">Mức nóng 6s<b id="nong">…</b></div><div class="r">Đường truyền<b id="mang">…</b></div><div class="r">Đường nối<b id="noi">…</b></div><div class="r">Hình<b id="cohinh">…</b></div></div>
 <div class="seg"><button data-k="tuDong">Tự động</button><button data-k="net">Nét</button><button data-k="nhanh">Nhanh</button></div>
 <div class="the"><button class="r" id="camera">Đổi camera<b>…</b></button><button class="r" id="den">Đèn 6s<b>…</b></button></div>
 <div class="the"><div class="r">Khung hình thật<b id="that">…</b></div><div class="r">App dùng<b id="app">…</b></div><div class="r">Đã phát<b id="phut">…</b></div><button class="r" id="xemso">Số liệu theo dõi<b>Xem và chép</b></button></div>
 <div id="so"><textarea readonly></textarea><div><button id="chep">Chép</button><a id="tai" download="camera6s.csv">Tải file đầy đủ</a><button id="dongso">Đóng</button></div></div>
 <div id="anh"><img alt="Ảnh vừa chụp"><p>Nhấn giữ ảnh rồi chọn Lưu vào Ảnh.</p><button>Đóng</button></div>
 <script>
-const $=i=>document.getElementById(i),B=document.body,hinh=$('hinh'),K=new URLSearchParams(location.search).get('k')||'',q=p=>p+(p.includes('?')?'&':'?')+'k='+encodeURIComponent(K)
-let pc,kenh,dung=false,hen,luot=0,ghi
+const $=i=>document.getElementById(i),B=document.body,hinh=$('hinh'),NG=new URLSearchParams(location.hash.slice(1)).get('k'),K=NG||new URLSearchParams(location.search).get('k')||'',q=p=>p+(p.includes('?')?'&':'?')+'k='+encodeURIComponent(K)
+let ws,cho6s=false,choTra,khoaMan,pc,kenh,dung=false,hen,luot=0,ghi
 const cho=(t,nut)=>{B.classList.remove('song');$('tt').textContent=nut?'Đã dừng':'Đang kết nối';$('loi').textContent=t;$('lai').hidden=!nut}
 const gui=o=>{if(kenh&&kenh.readyState==='open')kenh.send(JSON.stringify(o))}
-function dong(){clearTimeout(hen);if(ghi&&ghi.state!=='inactive')ghi.stop();if(pc){pc.onconnectionstatechange=pc.ontrack=null;if(kenh)kenh.onmessage=null;pc.close();pc=null}}
+function dong(){clearTimeout(hen);if(ws){ws.onclose=ws.onmessage=null;ws.close();ws=null}if(ghi&&ghi.state!=='inactive')ghi.stop();if(pc){pc.onconnectionstatechange=pc.ontrack=null;if(kenh)kenh.onmessage=null;pc.close();pc=null}}
 function noiLai(t,ms=2500){dong();if(dung)return;cho(t);hen=setTimeout(noi,ms)}
+// Ở ngoài: hỏi máy chủ địa chỉ để hai máy tìm nhau. Trong nhà: nói thẳng với 6s.
+const moCua=()=>new Promise((ok,loi)=>{
+  const w=ws=new WebSocket((location.protocol==='http:'?'ws://':'wss://')+location.host+'/ws?vai=xem',['k.'+K])
+  const t=setTimeout(()=>loi(0),10000)
+  w.onclose=()=>{clearTimeout(t);loi(0);choTra&&choTra(null);if(cho6s&&w===ws)noiLai('Đang nối lại máy chủ…',4000)}
+  w.onmessage=e=>{const o=JSON.parse(e.data)
+    if(o.t==='ice'){clearTimeout(t);o.co?ok(o.ds):loi('vang')}
+    if(o.t==='co'&&!pc)noi()
+    if(o.t==='tra'||o.t==='vang')choTra&&choTra(o.sdp||null)}})
+const chao=async sdp=>{
+  if(NG)return new Promise(r=>{const t=setTimeout(()=>r(null),12000);choTra=s=>{clearTimeout(t);choTra=null;r(s)};ws.send(JSON.stringify({t:'chao',sdp}))})
+  const d=new AbortController(),t=setTimeout(()=>d.abort(),8000),r=await fetch(q('/chao'),{method:'POST',body:sdp,signal:d.signal});clearTimeout(t);return r.ok?r.text():null}
+async function giuSang(){try{if(!khoaMan&&navigator.wakeLock&&!document.hidden){khoaMan=await navigator.wakeLock.request('screen');khoaMan.onrelease=()=>khoaMan=null}}catch(e){}}
+async function duongNoi(){try{const s=await pc.getStats(),m=[...s.values()],c=m.find(x=>x.type==='candidate-pair'&&x.nominated&&x.state==='succeeded');if(!c)return
+  const a=s.get(c.localCandidateId),b=s.get(c.remoteCandidateId);$('noi').textContent=[a,b].some(x=>x&&x.candidateType==='relay')?'Vòng qua Cloudflare':'Thẳng tới 6s'}catch(e){}}
 async function noi(){
-  dong();dung=false;const l=++luot
-  const p=pc=new RTCPeerConnection()
+  dong();dung=cho6s=false;const l=++luot;let ds=[]
+  if(NG)try{ds=await moCua()}catch(e){if(l!==luot)return
+    if(e==='vang'){cho6s=true;cho('6s chưa phát. Mở app trên 6s và bấm nút đỏ, trang này tự nối.');return}
+    return noiLai('Chưa tới được máy chủ, đang thử lại…',4000)}
+  if(l!==luot)return
+  const p=pc=new RTCPeerConnection({iceServers:ds})
   p.addTransceiver('video',{direction:'recvonly'});p.addTransceiver('audio',{direction:'recvonly'})
   const s=new MediaStream()
   p.ontrack=e=>{s.addTrack(e.track);hinh.srcObject=s;hinh.play().catch(()=>{})}
   p.onconnectionstatechange=()=>{if(p!==pc)return
-    if(p.connectionState==='connected'){B.classList.add('song');$('tt').textContent='Trực tiếp'}
+    if(p.connectionState==='connected'){B.classList.add('song');$('tt').textContent='Trực tiếp';if(ws){ws.onclose=null;ws.close();ws=null};giuSang();setTimeout(duongNoi,1500)}
     if(p.connectionState==='failed')noiLai('Mất kết nối, đang nối lại…')
     if(p.connectionState==='disconnected')setTimeout(()=>{if(p===pc&&p.connectionState==='disconnected')noiLai('Mất kết nối, đang nối lại…')},5000)}
   kenh=p.createDataChannel('c');kenh.onmessage=e=>nhan(JSON.parse(e.data))
   try{
     await p.setLocalDescription(await p.createOffer())
-    await new Promise(r=>{if(p.iceGatheringState==='complete')return r();p.addEventListener('icegatheringstatechange',()=>p.iceGatheringState==='complete'&&r());setTimeout(r,1500)})
+    await new Promise(r=>{if(p.iceGatheringState==='complete')return r();p.addEventListener('icegatheringstatechange',()=>p.iceGatheringState==='complete'&&r());setTimeout(r,NG?3000:1500)})
     if(l!==luot)return
-    const d=new AbortController(),t=setTimeout(()=>d.abort(),8000)
-    const r=await fetch(q('/chao'),{method:'POST',body:p.localDescription.sdp,signal:d.signal});clearTimeout(t)
+    const tl=await chao(p.localDescription.sdp)
     if(l!==luot)return
-    if(!r.ok)throw 0
-    await p.setRemoteDescription({type:'answer',sdp:await r.text()})
-    hen=setTimeout(()=>{if(p===pc&&p.connectionState!=='connected')noiLai('Chưa nối được, đang thử lại…')},12000)
-  }catch(e){if(l===luot)noiLai('Chưa thấy camera. Kiểm tra 6s đang phát và cùng Wi-Fi.',4000)}
+    if(!tl)throw 0
+    await p.setRemoteDescription({type:'answer',sdp:tl})
+    hen=setTimeout(()=>{if(p===pc&&p.connectionState!=='connected')noiLai('Chưa nối được, đang thử lại…')},NG?20000:12000)
+  }catch(e){if(l===luot)noiLai(NG?'6s chưa trả lời, đang thử lại…':'Chưa thấy camera. Kiểm tra 6s đang phát và cùng Wi-Fi.',4000)}
 }
 function nghi(t){dung=true;luot++;dong();cho(t,true)}
 function nhan(o){
@@ -94,13 +112,15 @@ function nhan(o){
   else if(o.t==='nen')noiLai('App trên 6s đang bị che, mở lại app để xem tiếp.',4000)
   else if(o.t==='noilai')noiLai('Đang nối lại…',300)
   else if(o.t==='do')do_()
+  else if(o.t==='tomtat')chu.value=o.chu
 }
-async function do_(){try{
+async function do_(){if(NG)return gui({a:'do',ms:0,mbps:0})
+  try{
   let ms=1e9;for(let i=0;i<8;i++){const a=performance.now();await(await fetch(q('/ping'))).text();ms=Math.min(ms,performance.now()-a)}
   const a=performance.now(),n=(await(await fetch(q('/tai'))).arrayBuffer()).byteLength
   gui({a:'do',ms,mbps:n*8/(performance.now()-a)/1000})}catch(e){}}
-const so=$('so'),chu=so.querySelector('textarea');$('tai').href=q('/so-lieu.csv')
-$('xemso').onclick=async()=>{chu.value='Đang lấy số liệu…';$('chep').textContent='Chép';so.classList.add('mo');try{chu.value=await(await fetch(q('/tom-tat'))).text()}catch(e){chu.value='Chưa lấy được. Kiểm tra 6s còn đang phát.'}}
+const so=$('so'),chu=so.querySelector('textarea');$('tai').href=q('/so-lieu.csv');$('tai').hidden=!!NG
+$('xemso').onclick=async()=>{chu.value='Đang lấy số liệu…';$('chep').textContent='Chép';so.classList.add('mo');if(NG)return gui({a:'tomtat'});try{chu.value=await(await fetch(q('/tom-tat'))).text()}catch(e){chu.value='Chưa lấy được. Kiểm tra 6s còn đang phát.'}}
 $('chep').onclick=()=>{chu.focus();chu.setSelectionRange(0,chu.value.length);$('chep').textContent=document.execCommand('copy')?'Đã chép':'Nhấn giữ để chép'}
 $('dongso').onclick=()=>so.classList.remove('mo')
 $('lai').onclick=()=>{cho('Đang kết nối tới camera…');noi()}
@@ -126,7 +146,7 @@ let daRoi=false
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){if(dung||ghi&&ghi.state==='recording'||!navigator.maxTouchPoints)return; // PC: tab bị che vẫn xem tiếp
    daRoi=true;gui({a:'roi'});luot++;setTimeout(()=>{if(daRoi)dong()},200)}
-  else if(daRoi){daRoi=false;noi()}})
+  else{giuSang();if(daRoi){daRoi=false;noi()}}})
 setInterval(()=>$('gio').textContent=new Date().toLocaleTimeString('vi-VN',{hour12:false}),1000)
 noi()
 </script></body></html>

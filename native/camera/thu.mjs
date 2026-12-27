@@ -1,7 +1,7 @@
 // Mở trang xem bằng Chrome thật, nối WebRTC tới app trên máy ảo, kiểm có hình chạy, đo mạng, đổi kiểu, rồi thử máy xem thứ hai.
 import puppeteer from 'puppeteer-core'
 import fs from 'fs'
-const [url, chrome] = process.argv.slice(2)
+const [url, chrome, ngoai] = process.argv.slice(2)
 const b = await puppeteer.launch({ executablePath: chrome, headless: true, args: ['--autoplay-policy=no-user-gesture-required'] })
 const kq = {}, cho = ms => new Promise(r => setTimeout(r, ms))
 const p = await b.newPage(); await p.setViewport({ width: 430, height: 932, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
@@ -24,6 +24,12 @@ await p2.waitForFunction(() => document.body.classList.contains('song'), { timeo
 kq.mayCu = await p.$eval('#loi', e => e.textContent)
 await p2.reload(); await p2.waitForFunction(() => document.body.classList.contains('song'), { timeout: 20000 }); kq.taiLai = true
 kq.saiKhoa = (await fetch(url.replace(/k=.*/, 'k=sai'))).status
+if (ngoai) { // đường từ ngoài, qua máy chủ bắt tay chạy ngay trên máy build
+  const p3 = await b.newPage(); p3.on('pageerror', e => { kq.loiTrang = e.message })
+  await p3.goto(ngoai); await p3.waitForFunction(() => document.body.classList.contains('song') && hinh.videoWidth > 0, { timeout: 40000 }).catch(async () => { kq.ngoaiLoi = await p3.$eval('#loi', e => e.textContent) })
+  await cho(4000); kq.ngoai = await p3.evaluate(() => ({ noi: document.getElementById('noi').textContent, w: hinh.videoWidth, nhiet: document.getElementById('cohinh').textContent }))
+  await p3.click('#xemso'); await cho(1500); kq.ngoaiBang = (await p3.$eval('#so textarea', e => e.value)).split('\n')[0]
+}
 fs.writeFileSync('out/thu.json', JSON.stringify(kq, null, 1)); console.log(JSON.stringify(kq, null, 1))
 await b.close()
-if (!(kq.fps > 4 && c.h264 && kq.nhanh.h === 540 && kq.net.h === 1080 && kq.manSang === '0' && kq.csv.length > 2 && /phút/.test(kq.tomTat) && kq.saiKhoa === 403 && !kq.loiTrang)) { console.log('CHƯA ĐẠT'); process.exit(1) }
+if (!(kq.fps > 4 && c.h264 && kq.nhanh.h === 540 && kq.net.h === 1080 && kq.manSang === '0' && kq.csv.length > 2 && /phút/.test(kq.tomTat) && kq.saiKhoa === 403 && !kq.loiTrang && (!ngoai || (!kq.ngoaiLoi && /phút/.test(kq.ngoaiBang))))) { console.log('CHƯA ĐẠT'); process.exit(1) }

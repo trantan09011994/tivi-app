@@ -13,6 +13,7 @@ enum CaiDat {
         d.register(defaults: ["kieu": "tuDong", "cao": 720, "khung": 20, "tieng": true, "camTruoc": false, "toi": 30])
         #if targetEnvironment(simulator)
         if let k = ProcessInfo.processInfo.environment["KHOA"] { d.set(k, forKey: "khoa") }
+        if let m = ProcessInfo.processInfo.environment["NGOAI_MAY"], let k = ProcessInfo.processInfo.environment["NGOAI_KHOA"] { d.set(m, forKey: "ngoaiMay"); d.set(k, forKey: "ngoaiKhoa") }
         if ProcessInfo.processInfo.environment["THU_1080"] != nil { d.set(1080, forKey: "cao"); d.set(30, forKey: "khung") }
         if ProcessInfo.processInfo.environment["KHONG_TIENG"] != nil { d.set(false, forKey: "tieng") }
         #endif

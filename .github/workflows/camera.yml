@@ -33,7 +33,7 @@ jobs:
             ldid -Snative/camera/$Q.plist Payload/Camera6s.app/Camera6s
             ldid -e Payload/Camera6s.app/Camera6s
             T=$([ $Q = quyen ] && echo "" || echo -du-phong)
-            zip -qry out/Camera6s-1.2$T.ipa Payload
+            zip -qry out/Camera6s-1.3$T.ipa Payload
           done
       - name: Try on a simulator
         run: |
@@ -48,10 +48,12 @@ jobs:
           xcrun simctl launch "$U" $I; sleep 15; xcrun simctl io "$U" screenshot out/app-1.png
           K=khoathu123
           SIMCTL_CHILD_MO_CAI_DAT=1 xcrun simctl launch --terminate-running-process "$U" $I; sleep 12; xcrun simctl io "$U" screenshot out/app-2.png
-          SIMCTL_CHILD_THU_1080=1 SIMCTL_CHILD_KHONG_TIENG=1 SIMCTL_CHILD_KHOA=$K SIMCTL_CHILD_TU_PHAT=1 xcrun simctl launch --terminate-running-process "$U" $I; sleep 12; xcrun simctl io "$U" screenshot out/app-3.png
+          (cd may-chu && npm i > /dev/null && (npx wrangler dev --port 8799 --var KHOA:0123456789abcdef0123456789abcdef > ../out/may-chu.log 2>&1 &))
+          for i in $(seq 60); do curl -s -o /dev/null localhost:8799/ && break; sleep 1; done
+          SIMCTL_CHILD_NGOAI_MAY=localhost:8799 SIMCTL_CHILD_NGOAI_KHOA=0123456789abcdef0123456789abcdef SIMCTL_CHILD_THU_1080=1 SIMCTL_CHILD_KHONG_TIENG=1 SIMCTL_CHILD_KHOA=$K SIMCTL_CHILD_TU_PHAT=1 xcrun simctl launch --terminate-running-process "$U" $I; sleep 12; xcrun simctl io "$U" screenshot out/app-3.png
           npm i --no-save puppeteer-core@24 > /dev/null
           cp native/camera/thu.mjs .
-          node thu.mjs "http://127.0.0.1:8080/?k=$K" "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" 2>&1 | tee out/thu.txt || R=1
+          node thu.mjs "http://127.0.0.1:8080/?k=$K" "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" "http://localhost:8799/#k=0123456789abcdef0123456789abcdef" 2>&1 | tee out/thu.txt || R=1
           xcrun simctl spawn "$U" launchctl list | grep camera6s || { echo "APP KHÔNG CÒN CHẠY" | tee -a out/thu.txt; R=1; }
           xcrun simctl spawn "$U" log show --last 4m --predicate 'process == "Camera6s"' --style compact 2>/dev/null | grep -iE 'error|exception|fatal|Bắt tay' | head -60 > out/log.txt || true
           cp ~/Library/Logs/DiagnosticReports/Camera6s* out/ 2>/dev/null || true

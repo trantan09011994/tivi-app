@@ -13,6 +13,7 @@ F="$W/WebRTC.xcframework/$F"
 mkdir -p "$APP/Frameworks"
 cp "$D/Info.plist" "$D/web/xem.html" "$APP/"
 [ $SDK = iphoneos ] || plutil -replace CFBundleSupportedPlatforms -json '["iPhoneSimulator"]' "$APP/Info.plist"
+[ $SDK = iphoneos ] || plutil -insert NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true}' "$APP/Info.plist"
 sips -z 120 120 "$D/icon.png" --out "$APP/Icon60x60@2x.png" > /dev/null
 xcrun -sdk $SDK swiftc -target "$T" -swift-version 5 -parse-as-library -O -wmo -module-name Camera6s -F "$F" -framework WebRTC \
   -Xlinker -rpath -Xlinker @executable_path/Frameworks "$D"/*.swift -o "$APP/Camera6s"

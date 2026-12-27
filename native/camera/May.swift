@@ -37,6 +37,9 @@ final class May: NSObject {
     private let duongHinh: RTCVideoTrack
     let mayAnh: RTCCameraVideoCapturer
     private let mayChu = MayChu()
+    /// Người xem vào bằng link ngoài. Kiểu Tự động khi đó giới hạn 3 Mbps để đỡ tốn 4G.
+    private var quaNgoai = false
+    private var uocMbps = 0.0
     private var pc: RTCPeerConnection?
     private var kenh: RTCDataChannel?
     private var guiHinh: RTCRtpSender?
@@ -58,7 +61,7 @@ final class May: NSObject {
         mayAnh = RTCCameraVideoCapturer(delegate: nguon)
         super.init()
         UIDevice.current.isBatteryMonitoringEnabled = true
-        mayChu.khiChao = { [weak self] s, k in self?.chao(s, k) }
+        mayChu.khiChao = { [weak self] s, k in self?.chao(s, ice: [], k) }
         mayChu.khiLoi = { [weak self] _ in self?.khiDoi?() }
         NotificationCenter.default.addObserver(forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
             guard let s = self else { return }
@@ -93,7 +96,8 @@ final class May: NSObject {
     private var dangGiam: Bool { CaiDat.kieu != .nhanh && (khungThuc < CaiDat.khung || caoThuc < CaiDat.cao) }
     private var bitToiDa: Int {
         let goc: Double = CaiDat.kieu == .net ? 3_500_000 : CaiDat.kieu == .nhanh ? 1_000_000 : 2_500_000
-        return Int(goc * (nong >= 3 ? 0.3 : [1, 0.8, 0.7, 0.6][bacNong]) * (CaiDat.kieu == .nhanh ? 1 : caoThuc < 720 ? 0.65 : caoThuc > 720 ? 2.3 : 1))
+        let tran = quaNgoai && CaiDat.kieu == .tuDong ? 3_000_000 : Int.max
+        return min(tran, Int(goc * (nong >= 3 ? 0.3 : [1, 0.8, 0.7, 0.6][bacNong]) * (CaiDat.kieu == .nhanh ? 1 : caoThuc < 720 ? 0.65 : caoThuc > 720 ? 2.3 : 1)))
     }
 
     // MARK: Bật, tắt
@@ -102,7 +106,7 @@ final class May: NSObject {
         guard !dangPhat else { return } // bấm hai lần liền chỉ tính một
         dangPhat = true; batDau = Date(); nongNhat = nong
         nhatKy.moMoi(); lucGhi = 0
-        mayChu.bat()
+        mayChu.bat(); NgoaiNha.chung.batLen()
         xinMangNha()
         UIApplication.shared.isIdleTimerDisabled = true
         hen = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in self?.nhip() }
@@ -114,7 +118,7 @@ final class May: NSObject {
         gui(["t": "tat"])
         dangPhat = false; batDau = nil
         hen?.invalidate(); hen = nil
-        mayChu.tat(); dongXem()
+        mayChu.tat(); NgoaiNha.chung.tatDi(); dongXem()
         den(false)
         UIApplication.shared.isIdleTimerDisabled = false
         khiDoi?()
@@ -123,12 +127,12 @@ final class May: NSObject {
     func raNen() {
         truocMat = false
         gui(["t": "nen"])
-        dongXem(); mayChu.tat(); capNhatMayAnh()
+        dongXem(); mayChu.tat(); NgoaiNha.chung.tatDi(); capNhatMayAnh()
     }
 
     func vaoLai() {
         truocMat = true
-        if dangPhat { mayChu.bat() }
+        if dangPhat { mayChu.bat(); NgoaiNha.chung.batLen() }
         capNhatMayAnh()
     }
 
@@ -221,13 +225,14 @@ final class May: NSObject {
     // MARK: Bắt tay với trang xem
 
     /// Mỗi lúc chỉ một máy xem: nén một lần thôi cho mát. Máy mới vào thay máy cũ.
-    private func chao(_ sdp: String, _ tra: @escaping (String?) -> Void) {
+    func chao(_ sdp: String, ice: [RTCIceServer], _ tra: @escaping (String?) -> Void) {
         guard dangPhat, truocMat else { tra(nil); return }
         gui(["t": "nhuong"])
         dongXem()
+        quaNgoai = !ice.isEmpty
         let ch = RTCConfiguration()
         ch.sdpSemantics = .unifiedPlan
-        ch.iceServers = []
+        ch.iceServers = ice
         ch.continualGatheringPolicy = .gatherOnce
         let au = RTCAudioSessionConfiguration.webRTC()
         au.categoryOptions = [.mixWithOthers, .defaultToSpeaker]
@@ -255,13 +260,13 @@ final class May: NSObject {
                         _ = p.setBweMinBitrateBps(nil, currentBitrateBps: NSNumber(value: s.caoThucKhoiDau), maxBitrateBps: nil)
                         if p.iceGatheringState == .complete { s.traLoi(p.localDescription?.sdp) }
                         // Chậm quá thì trả luôn địa chỉ đã có.
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { if s.pc === p { s.traLoi(p.localDescription?.sdp) } }
+                        DispatchQueue.main.asyncAfter(deadline: .now() + (ice.isEmpty ? 1.5 : 3)) { if s.pc === p { s.traLoi(p.localDescription?.sdp) } }
                     }
                 }
             }
         }
         // Bắt tay mà không nối được thì dọn, không để treo.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 15) { [weak self] in if self?.pc === p, self?.coNguoiXem == false { self?.dongXem() } }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (ice.isEmpty ? 15 : 25)) { [weak self] in if self?.pc === p, self?.coNguoiXem == false { self?.dongXem() } }
     }
 
     private var caoThucKhoiDau: Int { caoThuc > 720 ? 3_000_000 : 1_200_000 }
@@ -308,7 +313,9 @@ final class May: NSObject {
         case "roi": dongXem()
         case "do":
             let so = { (k: String) in (o[k] as? NSNumber)?.doubleValue ?? 0 }
-            khiDoXong?(DoMang(mbps: so("mbps"), ms: so("ms"), rot: rot))
+            // Từ ngoài không tải thử cho đỡ tốn 4G, lấy số WebRTC tự ước lượng.
+            khiDoXong?(quaNgoai ? DoMang(mbps: uocMbps, ms: tre, rot: rot) : DoMang(mbps: so("mbps"), ms: so("ms"), rot: rot))
+        case "tomtat": gui(["t": "tomtat", "chu": nhatKy.tomTat()])
         default: break
         }
     }
@@ -320,7 +327,7 @@ final class May: NSObject {
         ghiMau()
         guard let p = pc, coNguoiXem else { return }
         p.statistics { [weak self] r in
-            var byte = 0.0, tre = 0.0, rot = 0.0, khung = 0.0, nen = 0.0, soKhung = 0.0, cao = 0, vuong = ""
+            var byte = 0.0, tre = 0.0, rot = 0.0, khung = 0.0, nen = 0.0, soKhung = 0.0, cao = 0, uoc = 0.0, vuong = ""
             for (_, s) in r.statistics {
                 let so = { (k: String) in (s.values[k] as? NSNumber)?.doubleValue ?? 0 }
                 let hinh = (s.values["kind"] as? String) == "video"
@@ -330,7 +337,7 @@ final class May: NSObject {
                     vuong = s.values["qualityLimitationReason"] as? String ?? ""
                 }
                 if s.type == "remote-inbound-rtp", hinh { rot = so("fractionLost") * 100 }
-                if s.type == "candidate-pair", (s.values["nominated"] as? NSNumber)?.boolValue == true { tre = max(tre, so("currentRoundTripTime") * 1000) }
+                if s.type == "candidate-pair", (s.values["nominated"] as? NSNumber)?.boolValue == true { tre = max(tre, so("currentRoundTripTime") * 1000); uoc = max(uoc, so("availableOutgoingBitrate") / 1e6) }
             }
             DispatchQueue.main.async {
                 guard let m = self, m.pc === p else { return }
@@ -338,7 +345,7 @@ final class May: NSObject {
                 if m.byteTruoc > 0, byte >= m.byteTruoc { m.guiMbps = (byte - m.byteTruoc) * 8 / (gio - m.lucTruoc) / 1e6 }
                 if soKhung > m.tongKhung { m.nenMs = (nen - m.tongNen) / (soKhung - m.tongKhung) * 1000 }
                 m.tongNen = nen; m.tongKhung = soKhung; m.khungThat = khung; m.caoThat = cao; m.vuong = vuong
-                m.byteTruoc = byte; m.lucTruoc = gio; m.tre = tre; m.rot = rot
+                m.byteTruoc = byte; m.lucTruoc = gio; m.tre = tre; m.rot = rot; m.uocMbps = uoc
                 m.bao()
             }
         }

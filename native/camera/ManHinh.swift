@@ -243,4 +243,15 @@ final class CuaSo: UIWindow {
         window = w
         return true
     }
+
+    /// Link cài đặt "xem từ ngoài", quét từ mã trên PC. Luôn hỏi lại trước khi lưu.
+    func application(_ a: UIApplication, open u: URL, options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
+        guard let (m, k) = NgoaiNha.docLink(u), let g = window?.rootViewController else { return false }
+        let h = UIAlertController(title: "Bật xem từ ngoài?", message: "Camera này sẽ xem được qua \(m). Chỉ đồng ý nếu bạn vừa quét mã trên PC của mình.", preferredStyle: .alert)
+        h.addAction(UIAlertAction(title: "Hủy", style: .cancel))
+        h.addAction(UIAlertAction(title: "Đồng ý", style: .default) { _ in NgoaiNha.luu(m, k) })
+        let hien = { g.present(h, animated: true) }
+        if g.presentedViewController != nil { g.dismiss(animated: false, completion: hien) } else { hien() }
+        return true
+    }
 }

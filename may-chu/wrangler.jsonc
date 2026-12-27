@@ -1,0 +1,11 @@
+{
+  "name": "camera-6s",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "durable_objects": { "bindings": [{ "name": "PHONG", "class_name": "Phong" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Phong"] }]
+  // Khóa để riêng trên Cloudflare, không nằm trong mã: KHOA (bắt buộc), TURN_ID và TURN_KHOA (đường vòng, có thì dùng).
+}
