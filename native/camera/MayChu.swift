@@ -78,6 +78,13 @@ final class MayChu {
             gui(c, "200 OK", "text/plain", Data("ok".utf8))
         case ("GET", "/tai"):
             gui(c, "200 OK", "application/octet-stream", Data(count: 6_000_000))
+        case ("GET", "/tom-tat"), ("GET", "/so-lieu.csv"):
+            DispatchQueue.main.async {
+                let nk = May.chung.nhatKy
+                let csv = u.path == "/so-lieu.csv"
+                let d = csv ? (nk.tep.flatMap { try? Data(contentsOf: $0) } ?? Data()) : Data(nk.tomTat().utf8)
+                self.hang.async { self.gui(c, "200 OK", csv ? "text/csv; charset=utf-8" : "text/plain; charset=utf-8", d) }
+            }
         case ("POST", "/chao"):
             let sdp = String(decoding: than, as: UTF8.self)
             DispatchQueue.main.async {

@@ -28,6 +28,9 @@ svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap
 #anh{position:fixed;inset:0;background:#000e;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;z-index:9}
 #anh.mo{display:flex}#anh img{max-width:100%;max-height:70vh;-webkit-user-select:auto;user-select:auto;-webkit-touch-callout:default}
 #anh button{font:600 15px -apple-system,system-ui;color:#fff;background:#2a3037;border:0;border-radius:12px;padding:12px 24px}
+#so{position:fixed;inset:0;background:#0e1114;display:none;flex-direction:column;gap:14px;padding:max(16px,env(safe-area-inset-top)) 14px max(16px,env(safe-area-inset-bottom));z-index:8}
+#so.mo{display:flex}#so textarea{flex:1;background:#1b2025;color:#f3f5f7;border:0;border-radius:12px;padding:12px;font:12px/1.5 ui-monospace,monospace;-webkit-user-select:text;user-select:text}
+#so div{display:flex;gap:10px}#so button,#so a{flex:1;text-align:center;text-decoration:none;font:600 15px -apple-system,system-ui;color:#fff;background:#2a3037;border:0;border-radius:12px;padding:13px 0}#so #chep{background:#2f7de1}
 @media (orientation:landscape) and (max-height:520px){
 body{padding:0;height:100vh;overflow:hidden}h1,.the,.seg{display:none}
 #v{position:fixed;inset:0;max-height:none;aspect-ratio:auto}
@@ -44,9 +47,11 @@ body{padding:0;height:100vh;overflow:hidden}h1,.the,.seg{display:none}
 <button id="chup"><i><svg viewBox="0 0 24 24"><path d="M4 8h4l2-3h4l2 3h4v11H4zM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6"/></svg></i>Chụp</button>
 <button id="quay"><i><svg viewBox="0 0 24 24"><path d="M12 19a7 7 0 1 0 0-14 7 7 0 0 0 0 14M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4"/></svg></i><span>Quay lại</span></button>
 <button id="man"><i><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></i>Toàn màn</button></div>
-<div class="the"><div class="r">Pin 6s<b id="pin">…</b></div><div class="r">Mức nóng 6s<b id="nong">…</b></div><div class="r">Đường truyền<b id="mang">…</b></div><div class="r">Hình<b id="cohinh">…</b></div></div>
+<div class="the"><div class="r">Pin 6s<b id="pin">…</b></div><div class="r">Nhiệt độ pin 6s<b id="nhiet">…</b></div><div class="r">Mức nóng 6s<b id="nong">…</b></div><div class="r">Đường truyền<b id="mang">…</b></div><div class="r">Hình<b id="cohinh">…</b></div></div>
 <div class="seg"><button data-k="tuDong">Tự động</button><button data-k="net">Nét</button><button data-k="nhanh">Nhanh</button></div>
 <div class="the"><button class="r" id="camera">Đổi camera<b>…</b></button><button class="r" id="den">Đèn 6s<b>…</b></button></div>
+<div class="the"><div class="r">Khung hình thật<b id="that">…</b></div><div class="r">App dùng<b id="app">…</b></div><div class="r">Đã phát<b id="phut">…</b></div><button class="r" id="xemso">Số liệu theo dõi<b>Xem và chép</b></button></div>
+<div id="so"><textarea readonly></textarea><div><button id="chep">Chép</button><a id="tai" download="camera6s.csv">Tải file đầy đủ</a><button id="dongso">Đóng</button></div></div>
 <div id="anh"><img alt="Ảnh vừa chụp"><p>Nhấn giữ ảnh rồi chọn Lưu vào Ảnh.</p><button>Đóng</button></div>
 <script>
 const $=i=>document.getElementById(i),B=document.body,hinh=$('hinh'),K=new URLSearchParams(location.search).get('k')||'',q=p=>p+(p.includes('?')?'&':'?')+'k='+encodeURIComponent(K)
@@ -81,7 +86,7 @@ async function noi(){
 function nghi(t){dung=true;luot++;dong();cho(t,true)}
 function nhan(o){
   if(o.t==='may'){
-    $('pin').textContent=o.pin<0?'Chưa rõ':o.pin+'%'+(o.sac?', đang sạc':'');$('nong').textContent=o.nong;$('mang').textContent=o.mang;$('cohinh').textContent=o.hinh
+    $('pin').textContent=o.pin<0?'Chưa rõ':o.pin+'%'+(o.sac?', đang sạc':'');$('nong').textContent=o.nong;$('nhiet').textContent=o.nhiet?o.nhiet.toFixed(1).replace('.',',')+' °C':'Không đọc được';$('that').textContent=o.that+' hình/giây, '+o.mbps.toFixed(1).replace('.',',')+' Mbps';$('app').textContent='CPU '+o.cpu+'%, RAM '+o.ram+' MB';$('phut').textContent=o.phut+' phút';$('mang').textContent=o.mang;$('cohinh').textContent=o.hinh
     $('camera').lastChild.textContent=o.truoc?'Trước':'Sau';$('den').lastChild.textContent=o.truoc?'Không có':o.den?'Bật':'Tắt'
     document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.k===o.kieu))
   }else if(o.t==='nhuong')nghi('Camera đang được xem ở máy khác.')
@@ -94,6 +99,10 @@ async function do_(){try{
   let ms=1e9;for(let i=0;i<8;i++){const a=performance.now();await(await fetch(q('/ping'))).text();ms=Math.min(ms,performance.now()-a)}
   const a=performance.now(),n=(await(await fetch(q('/tai'))).arrayBuffer()).byteLength
   gui({a:'do',ms,mbps:n*8/(performance.now()-a)/1000})}catch(e){}}
+const so=$('so'),chu=so.querySelector('textarea');$('tai').href=q('/so-lieu.csv')
+$('xemso').onclick=async()=>{chu.value='Đang lấy số liệu…';$('chep').textContent='Chép';so.classList.add('mo');try{chu.value=await(await fetch(q('/tom-tat'))).text()}catch(e){chu.value='Chưa lấy được. Kiểm tra 6s còn đang phát.'}}
+$('chep').onclick=()=>{chu.focus();chu.setSelectionRange(0,chu.value.length);$('chep').textContent=document.execCommand('copy')?'Đã chép':'Nhấn giữ để chép'}
+$('dongso').onclick=()=>so.classList.remove('mo')
 $('lai').onclick=()=>{cho('Đang kết nối tới camera…');noi()}
 $('tieng').onclick=()=>{hinh.muted=!hinh.muted;$('tieng').classList.toggle('on',!hinh.muted);$('tieng').lastChild.textContent=hinh.muted?'Bật tiếng':'Tắt tiếng';hinh.play().catch(()=>{})}
 $('chup').onclick=()=>{if(!hinh.videoWidth)return;const c=document.createElement('canvas');c.width=hinh.videoWidth;c.height=hinh.videoHeight;c.getContext('2d').drawImage(hinh,0,0);$('anh').querySelector('img').src=c.toDataURL('image/jpeg',.92);$('anh').classList.add('mo')}

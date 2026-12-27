@@ -103,7 +103,12 @@ final class ManCaiDat: ManBang {
             ("Tình trạng máy", "Máy nóng thì app tự giảm khung hình, rất nóng mới giảm độ nét.", [
                 Dong(ten: "Mức nóng", gia: May.tenNong[m.nong]),
                 Dong(ten: "Nóng nhất từ lúc phát", gia: May.tenNong[m.nongNhat]),
+                Dong(ten: "Nhiệt độ pin", gia: m.docPin().nhiet.map { String(format: "%.1f °C", $0) } ?? "Không đọc được"),
                 Dong(ten: "Đã phát", gia: daPhat),
+                Dong(ten: "Gửi file số liệu", lam: { [weak self] in
+                    guard let s = self, let f = m.nhatKy.tep else { return }
+                    s.present(UIActivityViewController(activityItems: [f], applicationActivities: nil), animated: true)
+                }),
             ]),
         ]
     }

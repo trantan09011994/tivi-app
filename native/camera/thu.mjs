@@ -13,6 +13,8 @@ await cho(3000); const a = await so(); await cho(8000); const c = await so()
 kq.dau = a; kq.sau = c; kq.fps = (c.khung - a.khung) / 8
 kq.may = await p.evaluate(() => ['pin', 'nong', 'mang', 'cohinh'].map(i => document.getElementById(i).textContent))
 await p.screenshot({ path: 'out/xem-doc.png' })
+await cho(12000); await p.click('#xemso'); await cho(1500); kq.tomTat = await p.$eval('#so textarea', e => e.value); await p.screenshot({ path: 'out/xem-so.png' }); await p.click('#dongso')
+kq.csv = (await (await fetch(url.replace('/?', '/so-lieu.csv?'))).text()).split('\n').slice(0, 4)
 kq.do = await p.evaluate(async () => { let r; const g = kenh.send.bind(kenh); kenh.send = s => { r = s; g(s) }; await do_(); return r })
 await p.click('.seg [data-k=nhanh]'); await cho(6000); kq.nhanh = await so(); kq.nhanhMay = await p.$eval('#cohinh', e => e.textContent)
 await p.click('.seg [data-k=net]'); await cho(5000); kq.net = await so()
@@ -24,4 +26,4 @@ await p2.reload(); await p2.waitForFunction(() => document.body.classList.contai
 kq.saiKhoa = (await fetch(url.replace(/k=.*/, 'k=sai'))).status
 fs.writeFileSync('out/thu.json', JSON.stringify(kq, null, 1)); console.log(JSON.stringify(kq, null, 1))
 await b.close()
-if (!(kq.fps > 8 && c.h264 && kq.nhanh.h === 540 && kq.net.h === 720 && kq.saiKhoa === 403 && !kq.loiTrang)) { console.log('CHƯA ĐẠT'); process.exit(1) }
+if (!(kq.fps > 8 && c.h264 && kq.nhanh.h === 540 && kq.net.h === 720 && kq.csv.length > 2 && /phút/.test(kq.tomTat) && kq.saiKhoa === 403 && !kq.loiTrang)) { console.log('CHƯA ĐẠT'); process.exit(1) }

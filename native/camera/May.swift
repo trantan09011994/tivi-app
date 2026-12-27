@@ -19,6 +19,9 @@ final class May: NSObject {
     private(set) var denBat = false
     private(set) var batDau: Date?
     private(set) var nongNhat = 0
+    let nhatKy = NhatKy()
+    private(set) var pinMoi = SoPin()
+    private var lucGhi = 0.0, khungThat = 0.0, nenMs = 0.0, vuong = "", tongNen = 0.0, tongKhung = 0.0
     private(set) var guiMbps = 0.0, tre = 0.0, rot = 0.0
     var hienHinh = true { didSet { capNhatMayAnh() } } // màn đang sáng và cần hình xem trước
     var khiDoi: (() -> Void)?
@@ -55,7 +58,7 @@ final class May: NSObject {
         NotificationCenter.default.addObserver(forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
             guard let s = self else { return }
             s.nongNhat = max(s.nongNhat, s.nong)
-            s.apDung(); s.bao()
+            s.xetNong(); s.apDung(); s.bao()
         }
     }
 
@@ -64,21 +67,33 @@ final class May: NSObject {
     var nong: Int { ProcessInfo.processInfo.thermalState.rawValue }
     static let tenNong = ["Mát", "Ấm", "Nóng", "Rất nóng"]
 
-    /// Nóng thì giảm khung hình trước, rất nóng mới giảm độ nét.
+    /// Nóng thì giảm khung hình từng bậc 20, 15, 12; mát lại đủ lâu mới tăng từng bậc, để hình không nhảy qua nhảy lại.
+    /// Rất nóng mới giảm độ nét.
+    private var bacNong = 0, lucDoiBac = 0.0
+    private static let khungBac = [60, 20, 15, 12]
+
+    private func xetNong() {
+        let gio = CACurrentMediaTime(), qua = gio - lucDoiBac
+        let moi = nong >= 2 ? (bacNong == 0 ? 1 : qua >= 120 ? min(bacNong + 1, 3) : bacNong) : (qua >= 180 ? max(bacNong - 1, 0) : bacNong)
+        if moi != bacNong { bacNong = moi; lucDoiBac = gio; apDung() }
+    }
+
     private var khungThuc: Int {
         let k = CaiDat.kieu == .nhanh ? min(CaiDat.khung, 20) : CaiDat.khung
-        return nong >= 3 ? min(k, 8) : nong == 2 ? min(k, 12) : k
+        return min(k, nong >= 3 ? 8 : Self.khungBac[bacNong])
     }
     private var caoThuc: Int { nong >= 3 || CaiDat.kieu == .nhanh ? 540 : CaiDat.cao }
     private var bitToiDa: Int {
         let goc: Double = CaiDat.kieu == .net ? 3_500_000 : CaiDat.kieu == .nhanh ? 1_000_000 : 2_500_000
-        return Int(goc * (nong >= 3 ? 0.3 : nong == 2 ? 0.6 : 1) * (caoThuc < 720 && CaiDat.kieu != .nhanh ? 0.65 : 1))
+        return Int(goc * (nong >= 3 ? 0.3 : [1, 0.8, 0.7, 0.6][bacNong]) * (caoThuc < 720 && CaiDat.kieu != .nhanh ? 0.65 : 1))
     }
 
     // MARK: Bật, tắt
 
     func batDauPhat() {
+        guard !dangPhat else { return } // bấm hai lần liền chỉ tính một
         dangPhat = true; batDau = Date(); nongNhat = nong
+        nhatKy.moMoi(); lucGhi = 0
         mayChu.bat()
         xinMangNha()
         UIApplication.shared.isIdleTimerDisabled = true
@@ -251,7 +266,7 @@ final class May: NSObject {
         p?.delegate = nil
         // Để tin nhắn cuối kịp đi rồi mới đóng.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { p?.close() }
-        coNguoiXem = false; guiMbps = 0; tre = 0; rot = 0; byteTruoc = 0
+        coNguoiXem = false; khungThat = 0; nenMs = 0; vuong = ""; tongNen = 0; tongKhung = 0; guiMbps = 0; tre = 0; rot = 0; byteTruoc = 0
         capNhatMayAnh()
         khiDoi?()
     }
@@ -269,7 +284,8 @@ final class May: NSObject {
         let pin = UIDevice.current.batteryLevel
         gui(["t": "may", "pin": pin < 0 ? -1 : Int((pin * 100).rounded()), "sac": UIDevice.current.batteryState == .charging || UIDevice.current.batteryState == .full,
              "nong": Self.tenNong[nong], "mang": duongTruyen, "kieu": CaiDat.kieu.rawValue, "truoc": CaiDat.camTruoc, "den": denBat,
-             "tieng": CaiDat.tieng, "hinh": "\(caoThuc)p, \(khungThuc) hình/giây"])
+             "tieng": CaiDat.tieng, "nhiet": pinMoi.nhiet ?? 0, "cpu": Int(nhatKy.mau.last?.cpu ?? 0), "ram": Int(nhatKy.mau.last?.ram ?? 0),
+             "that": Int(khungThat.rounded()), "mbps": guiMbps, "phut": Int(Date().timeIntervalSince(batDau ?? Date())) / 60, "hinh": "\(caoThuc)p, \(khungThuc) hình/giây" + (khungThuc < CaiDat.khung && (bacNong > 0 || nong >= 3) ? " (giảm vì nóng)" : "")])
         khiDoi?()
     }
 
@@ -290,13 +306,18 @@ final class May: NSObject {
     func doMang() { gui(["t": "do"]) }
 
     private func nhip() {
+        xetNong()
+        ghiMau()
         guard let p = pc, coNguoiXem else { return }
         p.statistics { [weak self] r in
-            var byte = 0.0, tre = 0.0, rot = 0.0
+            var byte = 0.0, tre = 0.0, rot = 0.0, khung = 0.0, nen = 0.0, soKhung = 0.0, vuong = ""
             for (_, s) in r.statistics {
                 let so = { (k: String) in (s.values[k] as? NSNumber)?.doubleValue ?? 0 }
                 let hinh = (s.values["kind"] as? String) == "video"
-                if s.type == "outbound-rtp", hinh { byte += so("bytesSent") }
+                if s.type == "outbound-rtp", hinh {
+                    byte += so("bytesSent"); khung = so("framesPerSecond"); nen = so("totalEncodeTime"); soKhung = so("framesEncoded")
+                    vuong = s.values["qualityLimitationReason"] as? String ?? ""
+                }
                 if s.type == "remote-inbound-rtp", hinh { rot = so("fractionLost") * 100 }
                 if s.type == "candidate-pair", (s.values["nominated"] as? NSNumber)?.boolValue == true { tre = max(tre, so("currentRoundTripTime") * 1000) }
             }
@@ -304,10 +325,26 @@ final class May: NSObject {
                 guard let m = self, m.pc === p else { return }
                 let gio = CACurrentMediaTime()
                 if m.byteTruoc > 0, byte >= m.byteTruoc { m.guiMbps = (byte - m.byteTruoc) * 8 / (gio - m.lucTruoc) / 1e6 }
+                if soKhung > m.tongKhung { m.nenMs = (nen - m.tongNen) / (soKhung - m.tongKhung) * 1000 }
+                m.tongNen = nen; m.tongKhung = soKhung; m.khungThat = khung; m.vuong = vuong
                 m.byteTruoc = byte; m.lucTruoc = gio; m.tre = tre; m.rot = rot
                 m.bao()
             }
         }
+    }
+
+    func docPin() -> SoPin { pinMoi = SoPin.doc(); return pinMoi }
+
+    /// Cứ 10 giây ghi một dòng số đo, cả khi không ai xem.
+    private func ghiMau() {
+        let gio = CACurrentMediaTime()
+        guard gio - lucGhi >= 9, let b = batDau else { return }
+        lucGhi = gio
+        let pin = UIDevice.current
+        nhatKy.them(Mau(giay: Int(Date().timeIntervalSince(b)), pin: docPin(), muc: nong, cpu: SoMay.cpu(), ram: SoMay.ram(),
+                        phanTram: Int((pin.batteryLevel * 100).rounded()), sac: pin.batteryState == .charging || pin.batteryState == .full,
+                        xem: coNguoiXem, manSang: hienHinh, den: denBat, tieng: CaiDat.tieng, kieu: CaiDat.kieu.rawValue, cao: caoThuc,
+                        khungDat: CaiDat.khung, khungCho: khungThuc, khungThat: khungThat, mbps: guiMbps, nenMs: nenMs, tre: tre, rot: rot, vuong: vuong))
     }
 
     #if targetEnvironment(simulator)
