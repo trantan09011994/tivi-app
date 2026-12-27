@@ -1,0 +1,62 @@
+# App Camera 6s: file .ipa cho TrollStore và bài thử trên máy ảo, kết quả ở nhánh ipa-camera-6s.
+name: Camera 6s
+on:
+  push:
+    branches: [camera-6s]
+permissions:
+  contents: write
+concurrency:
+  group: camera-6s
+  cancel-in-progress: true
+jobs:
+  camera:
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    steps:
+      - name: Pick the newest Xcode 26
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app | grep -v -i beta | sort -V | tail -1)
+          echo "DEVELOPER_DIR=$X/Contents/Developer" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+      - name: Build the IPA
+        run: |
+          set -o pipefail
+          mkdir -p out
+          bash native/camera/build.sh may Payload/Camera6s.app 2>&1 | tee out/build.log
+          for B in Payload/Camera6s.app/Camera6s Payload/Camera6s.app/Frameworks/WebRTC.framework/WebRTC; do
+            M=$(vtool -show-build "$B" | awk '/minos/ {print $2; exit}'); echo "$B cần iOS $M"
+            [ "$(printf '%s\n15.8\n' "$M" | sort -V | tail -1)" = 15.8 ]
+          done
+          zip -qry out/Camera6s-1.0.ipa Payload
+      - name: Try on a simulator
+        run: |
+          set -o pipefail
+          bash native/camera/build.sh gia-lap gl/Camera6s.app 2>&1 | tee out/build-gl.log
+          U=$(xcrun simctl list devices available | grep -E 'iPhone' | head -1 | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b > /dev/null
+          xcrun simctl install "$U" gl/Camera6s.app
+          I=com.trantan.camera6s
+          xcrun simctl privacy "$U" grant camera $I || true; xcrun simctl privacy "$U" grant microphone $I || true
+          xcrun simctl launch "$U" $I; sleep 6; xcrun simctl io "$U" screenshot out/app-1.png
+          K=$(xcrun simctl spawn "$U" defaults read $I khoa)
+          SIMCTL_CHILD_MO_CAI_DAT=1 xcrun simctl launch --terminate-running-process "$U" $I; sleep 5; xcrun simctl io "$U" screenshot out/app-2.png
+          SIMCTL_CHILD_TU_PHAT=1 xcrun simctl launch --terminate-running-process "$U" $I; sleep 6; xcrun simctl io "$U" screenshot out/app-3.png
+          npm i --no-save puppeteer-core@24 > /dev/null
+          cp native/camera/thu.mjs .
+          node thu.mjs "http://127.0.0.1:8080/?k=$K" "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" 2>&1 | tee out/thu.txt || R=1
+          xcrun simctl spawn "$U" launchctl list | grep camera6s || { echo "APP KHÔNG CÒN CHẠY" | tee -a out/thu.txt; R=1; }
+          xcrun simctl spawn "$U" log show --last 4m --predicate 'process == "Camera6s"' --style compact 2>/dev/null | grep -iE 'error|exception|fatal|Bắt tay' | head -60 > out/log.txt || true
+          cp ~/Library/Logs/DiagnosticReports/Camera6s* out/ 2>/dev/null || true
+          exit ${R:-0}
+      - name: Publish
+        if: ${{ !cancelled() }}
+        env:
+          STATUS: ${{ job.status }}
+        run: |
+          mkdir -p out; echo "$STATUS $GITHUB_SHA" > out/status.txt; cd out
+          git init -q -b ipa-camera-6s
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add -A
+          git commit -qm "Camera $GITHUB_SHA: $STATUS"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ipa-camera-6s

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0e1114">
+<title>Camera nhà</title>
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{background:#0e1114;color:#f3f5f7;font:15px -apple-system,system-ui,sans-serif;padding:env(safe-area-inset-top) 0 30px;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none}
+h1{font-size:25px;padding:14px 18px 12px}
+#v{position:relative;background:#000;aspect-ratio:16/9;max-height:62vh;width:100%;overflow:hidden}
+video{width:100%;height:100%;object-fit:contain;display:block}
+.top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none}
+.top span{background:#000a;border-radius:8px;padding:6px 10px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.song #tt::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff4545;margin-right:7px}
+#cho{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:24px;color:#a9b2bb}
+.song #cho{display:none}
+#cho button{font:600 15px -apple-system,system-ui;color:#fff;background:#2f7de1;border:0;border-radius:12px;padding:12px 20px}
+.nut{display:flex;justify-content:space-around;padding:18px 6px 4px}
+.nut button{background:none;border:0;color:#f3f5f7;font:12px -apple-system,system-ui;width:80px}
+.nut i{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:#2a3037;margin:0 auto 6px}
+.nut .on i{background:#2f7de1}.nut .do i{background:#d93d3d}
+svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+.the{margin:14px 14px 0;background:#1b2025;border-radius:14px;padding:0 14px}
+.r{padding:0;display:flex;width:100%;justify-content:space-between;align-items:center;min-height:46px;background:none;border:0;color:inherit;font:inherit;text-align:left}
+.r+.r{border-top:1px solid #2b3138}.r b{font-weight:400;color:#a9b2bb}
+.seg{display:flex;margin:14px 14px 0;background:#2a3037;border-radius:11px;padding:3px}
+.seg button{flex:1;border:0;background:none;color:#fff;font:600 14px -apple-system,system-ui;padding:10px 0;border-radius:8px}.seg .on{background:#2f7de1}
+#anh{position:fixed;inset:0;background:#000e;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;z-index:9}
+#anh.mo{display:flex}#anh img{max-width:100%;max-height:70vh;-webkit-user-select:auto;user-select:auto;-webkit-touch-callout:default}
+#anh button{font:600 15px -apple-system,system-ui;color:#fff;background:#2a3037;border:0;border-radius:12px;padding:12px 24px}
+@media (orientation:landscape) and (max-height:520px){
+body{padding:0;height:100vh;overflow:hidden}h1,.the,.seg{display:none}
+#v{position:fixed;inset:0;max-height:none;aspect-ratio:auto}
+.top{left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right))}
+.nut{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#000a;border-radius:16px;padding:10px 4px;transition:opacity .2s}
+.an .nut,.an .top{opacity:0;pointer-events:none}}
+</style></head><body>
+<h1>Camera nhà</h1>
+<div id="v"><video id="hinh" playsinline muted autoplay></video>
+<div class="top"><span id="tt">Đang kết nối</span><span id="gio"></span></div>
+<div id="cho"><p id="loi">Đang kết nối tới camera…</p><button id="lai" hidden>Xem ở đây</button></div></div>
+<div class="nut">
+<button id="tieng"><i><svg viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6l-5 4z"/><path class="to" d="M15 9a4 4 0 0 1 0 6M18 7a7 7 0 0 1 0 10"/></svg></i><span>Bật tiếng</span></button>
+<button id="chup"><i><svg viewBox="0 0 24 24"><path d="M4 8h4l2-3h4l2 3h4v11H4zM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6"/></svg></i>Chụp</button>
+<button id="quay"><i><svg viewBox="0 0 24 24"><path d="M12 19a7 7 0 1 0 0-14 7 7 0 0 0 0 14M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4"/></svg></i><span>Quay lại</span></button>
+<button id="man"><i><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></i>Toàn màn</button></div>
+<div class="the"><div class="r">Pin 6s<b id="pin">…</b></div><div class="r">Mức nóng 6s<b id="nong">…</b></div><div class="r">Đường truyền<b id="mang">…</b></div><div class="r">Hình<b id="cohinh">…</b></div></div>
+<div class="seg"><button data-k="tuDong">Tự động</button><button data-k="net">Nét</button><button data-k="nhanh">Nhanh</button></div>
+<div class="the"><button class="r" id="camera">Đổi camera<b>…</b></button><button class="r" id="den">Đèn 6s<b>…</b></button></div>
+<div id="anh"><img alt="Ảnh vừa chụp"><p>Nhấn giữ ảnh rồi chọn Lưu vào Ảnh.</p><button>Đóng</button></div>
+<script>
+const $=i=>document.getElementById(i),B=document.body,hinh=$('hinh'),K=new URLSearchParams(location.search).get('k')||'',q=p=>p+(p.includes('?')?'&':'?')+'k='+encodeURIComponent(K)
+let pc,kenh,dung=false,hen,luot=0,ghi
+const cho=(t,nut)=>{B.classList.remove('song');$('tt').textContent=nut?'Đã dừng':'Đang kết nối';$('loi').textContent=t;$('lai').hidden=!nut}
+const gui=o=>{if(kenh&&kenh.readyState==='open')kenh.send(JSON.stringify(o))}
+function dong(){clearTimeout(hen);if(ghi&&ghi.state!=='inactive')ghi.stop();if(pc){pc.onconnectionstatechange=pc.ontrack=null;if(kenh)kenh.onmessage=null;pc.close();pc=null}}
+function noiLai(t,ms=2500){dong();if(dung)return;cho(t);hen=setTimeout(noi,ms)}
+async function noi(){
+  dong();dung=false;const l=++luot
+  const p=pc=new RTCPeerConnection()
+  p.addTransceiver('video',{direction:'recvonly'});p.addTransceiver('audio',{direction:'recvonly'})
+  const s=new MediaStream()
+  p.ontrack=e=>{s.addTrack(e.track);hinh.srcObject=s;hinh.play().catch(()=>{})}
+  p.onconnectionstatechange=()=>{if(p!==pc)return
+    if(p.connectionState==='connected'){B.classList.add('song');$('tt').textContent='Trực tiếp'}
+    if(p.connectionState==='failed')noiLai('Mất kết nối, đang nối lại…')
+    if(p.connectionState==='disconnected')setTimeout(()=>{if(p===pc&&p.connectionState==='disconnected')noiLai('Mất kết nối, đang nối lại…')},5000)}
+  kenh=p.createDataChannel('c');kenh.onmessage=e=>nhan(JSON.parse(e.data))
+  try{
+    await p.setLocalDescription(await p.createOffer())
+    await new Promise(r=>{if(p.iceGatheringState==='complete')return r();p.addEventListener('icegatheringstatechange',()=>p.iceGatheringState==='complete'&&r());setTimeout(r,1500)})
+    if(l!==luot)return
+    const d=new AbortController(),t=setTimeout(()=>d.abort(),8000)
+    const r=await fetch(q('/chao'),{method:'POST',body:p.localDescription.sdp,signal:d.signal});clearTimeout(t)
+    if(l!==luot)return
+    if(!r.ok)throw 0
+    await p.setRemoteDescription({type:'answer',sdp:await r.text()})
+    hen=setTimeout(()=>{if(p===pc&&p.connectionState!=='connected')noiLai('Chưa nối được, đang thử lại…')},12000)
+  }catch(e){if(l===luot)noiLai('Chưa thấy camera. Kiểm tra 6s đang phát và cùng Wi-Fi.',4000)}
+}
+function nghi(t){dung=true;luot++;dong();cho(t,true)}
+function nhan(o){
+  if(o.t==='may'){
+    $('pin').textContent=o.pin<0?'Chưa rõ':o.pin+'%'+(o.sac?', đang sạc':'');$('nong').textContent=o.nong;$('mang').textContent=o.mang;$('cohinh').textContent=o.hinh
+    $('camera').lastChild.textContent=o.truoc?'Trước':'Sau';$('den').lastChild.textContent=o.truoc?'Không có':o.den?'Bật':'Tắt'
+    document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.k===o.kieu))
+  }else if(o.t==='nhuong')nghi('Camera đang được xem ở máy khác.')
+  else if(o.t==='tat')nghi('6s đã dừng phát.')
+  else if(o.t==='nen')noiLai('App trên 6s đang bị che, mở lại app để xem tiếp.',4000)
+  else if(o.t==='noilai')noiLai('Đang nối lại…',300)
+  else if(o.t==='do')do_()
+}
+async function do_(){try{
+  let ms=1e9;for(let i=0;i<8;i++){const a=performance.now();await(await fetch(q('/ping'))).text();ms=Math.min(ms,performance.now()-a)}
+  const a=performance.now(),n=(await(await fetch(q('/tai'))).arrayBuffer()).byteLength
+  gui({a:'do',ms,mbps:n*8/(performance.now()-a)/1000})}catch(e){}}
+$('lai').onclick=()=>{cho('Đang kết nối tới camera…');noi()}
+$('tieng').onclick=()=>{hinh.muted=!hinh.muted;$('tieng').classList.toggle('on',!hinh.muted);$('tieng').lastChild.textContent=hinh.muted?'Bật tiếng':'Tắt tiếng';hinh.play().catch(()=>{})}
+$('chup').onclick=()=>{if(!hinh.videoWidth)return;const c=document.createElement('canvas');c.width=hinh.videoWidth;c.height=hinh.videoHeight;c.getContext('2d').drawImage(hinh,0,0);$('anh').querySelector('img').src=c.toDataURL('image/jpeg',.92);$('anh').classList.add('mo')}
+$('anh').querySelector('button').onclick=()=>$('anh').classList.remove('mo')
+$('quay').onclick=()=>{
+  if(ghi&&ghi.state!=='inactive')return ghi.stop()
+  if(!hinh.srcObject||!B.classList.contains('song')||!window.MediaRecorder)return
+  const m=[],k=['video/mp4','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));ghi=new MediaRecorder(hinh.srcObject,k?{mimeType:k}:{})
+  ghi.ondataavailable=e=>e.data.size&&m.push(e.data)
+  ghi.onstop=()=>{$('quay').classList.remove('do');$('quay').lastChild.textContent='Quay lại';if(!m.length)return
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(m,{type:ghi.mimeType}));a.download='camera-'+new Date().toISOString().slice(0,19).replace(/[T:]/g,'-')+(ghi.mimeType.includes('webm')?'.webm':'.mp4');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
+  ghi.start(1000);$('quay').classList.add('do');$('quay').lastChild.textContent='Dừng quay'}
+$('man').onclick=()=>{if(matchMedia('(orientation:landscape)').matches&&document.fullscreenElement)document.exitFullscreen();else if(hinh.webkitEnterFullscreen)hinh.webkitEnterFullscreen();else $('v').requestFullscreen&&$('v').requestFullscreen()}
+hinh.addEventListener('webkitendfullscreen',()=>hinh.play().catch(()=>{}))
+$('v').onclick=e=>{if(e.target===hinh)B.classList.toggle('an')}
+$('camera').onclick=()=>gui({a:'camera'});$('den').onclick=()=>gui({a:'den'})
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>gui({a:'kieu',v:b.dataset.k}))
+// Rời trang thì báo 6s ngừng nén ngay, quay lại thì tự nối.
+addEventListener('pagehide',()=>{gui({a:'roi'});luot++;dong()})
+let daRoi=false
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){if(dung||ghi&&ghi.state==='recording')return;daRoi=true;gui({a:'roi'});luot++;setTimeout(()=>{if(daRoi)dong()},200)}
+  else if(daRoi){daRoi=false;noi()}})
+setInterval(()=>$('gio').textContent=new Date().toLocaleTimeString('vi-VN',{hour12:false}),1000)
+noi()
+</script></body></html>

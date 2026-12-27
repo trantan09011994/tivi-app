@@ -1,0 +1,27 @@
+// Mở trang xem bằng Chrome thật, nối WebRTC tới app trên máy ảo, kiểm có hình chạy, đo mạng, đổi kiểu, rồi thử máy xem thứ hai.
+import puppeteer from 'puppeteer-core'
+import fs from 'fs'
+const [url, chrome] = process.argv.slice(2)
+const b = await puppeteer.launch({ executablePath: chrome, headless: true, args: ['--autoplay-policy=no-user-gesture-required'] })
+const kq = {}, cho = ms => new Promise(r => setTimeout(r, ms))
+const p = await b.newPage(); await p.setViewport({ width: 430, height: 932, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
+p.on('console', m => console.log('trang:', m.text())); p.on('pageerror', e => { console.log('LỖI TRANG', e.message); kq.loiTrang = e.message })
+await p.goto(url)
+await p.waitForFunction(() => document.body.classList.contains('song') && document.getElementById('hinh').videoWidth > 0, { timeout: 60000 })
+const so = () => p.evaluate(async () => { const o = { w: hinh.videoWidth, h: hinh.videoHeight, t: hinh.currentTime }; (await pc.getStats()).forEach(s => { if (s.type === 'inbound-rtp' && s.kind === 'video') { o.khung = s.framesDecoded; o.codec = s.codecId } if (s.type === 'codec' && /H264/.test(s.mimeType)) o.h264 = true; if (s.type === 'inbound-rtp' && s.kind === 'audio') o.goiTieng = s.packetsReceived }); return o })
+await cho(3000); const a = await so(); await cho(8000); const c = await so()
+kq.dau = a; kq.sau = c; kq.fps = (c.khung - a.khung) / 8
+kq.may = await p.evaluate(() => ['pin', 'nong', 'mang', 'cohinh'].map(i => document.getElementById(i).textContent))
+await p.screenshot({ path: 'out/xem-doc.png' })
+kq.do = await p.evaluate(async () => { let r; const g = kenh.send.bind(kenh); kenh.send = s => { r = s; g(s) }; await do_(); return r })
+await p.click('.seg [data-k=nhanh]'); await cho(6000); kq.nhanh = await so(); kq.nhanhMay = await p.$eval('#cohinh', e => e.textContent)
+await p.click('.seg [data-k=net]'); await cho(5000); kq.net = await so()
+await p.setViewport({ width: 932, height: 430, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await cho(800); await p.screenshot({ path: 'out/xem-ngang.png' })
+const p2 = await b.newPage(); await p2.goto(url)
+await p2.waitForFunction(() => document.body.classList.contains('song'), { timeout: 20000 })
+kq.mayCu = await p.$eval('#loi', e => e.textContent)
+await p2.reload(); await p2.waitForFunction(() => document.body.classList.contains('song'), { timeout: 20000 }); kq.taiLai = true
+kq.saiKhoa = (await fetch(url.replace(/k=.*/, 'k=sai'))).status
+fs.writeFileSync('out/thu.json', JSON.stringify(kq, null, 1)); console.log(JSON.stringify(kq, null, 1))
+await b.close()
+if (!(kq.fps > 8 && c.h264 && kq.nhanh.h === 540 && kq.net.h === 720 && kq.saiKhoa === 403 && !kq.loiTrang)) { console.log('CHƯA ĐẠT'); process.exit(1) }

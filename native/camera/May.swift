@@ -1,0 +1,368 @@
+import AVFoundation
+import UIKit
+import WebRTC
+
+/// Chỉ nén H.264 bằng chip riêng của máy, không bao giờ rơi về nén bằng CPU (VP8, AV1).
+final class ChiH264: NSObject, RTCVideoEncoderFactory {
+    func createEncoder(_ info: RTCVideoCodecInfo) -> RTCVideoEncoder? { RTCVideoEncoderH264(codecInfo: info) }
+    func supportedCodecs() -> [RTCVideoCodecInfo] { RTCVideoEncoderH264.supportedCodecs() }
+}
+
+struct DoMang { var mbps = 0.0, ms = 0.0, rot = 0.0 }
+
+/// Máy ảnh + nén + truyền. Chỉ gọi từ luồng chính.
+final class May: NSObject {
+    static let chung = May()
+
+    private(set) var dangPhat = false
+    private(set) var coNguoiXem = false
+    private(set) var denBat = false
+    private(set) var batDau: Date?
+    private(set) var nongNhat = 0
+    private(set) var guiMbps = 0.0, tre = 0.0, rot = 0.0
+    var hienHinh = true { didSet { capNhatMayAnh() } } // màn đang sáng và cần hình xem trước
+    var khiDoi: (() -> Void)?
+    var khiDoXong: ((DoMang) -> Void)?
+
+    private let nha: RTCPeerConnectionFactory
+    private let nguon: RTCVideoSource
+    private let duongHinh: RTCVideoTrack
+    let mayAnh: RTCCameraVideoCapturer
+    private let mayChu = MayChu()
+    private var pc: RTCPeerConnection?
+    private var kenh: RTCDataChannel?
+    private var guiHinh: RTCRtpSender?
+    private var choTraLoi: ((String?) -> Void)?
+    private var hen: Timer?
+    private var dangQuay = "" // cấu hình máy ảnh đang chạy, rỗng là đang tắt
+    private var truocMat = true
+    private var byteTruoc = 0.0, lucTruoc = 0.0
+    private var matNoi: Timer?
+    #if targetEnvironment(simulator)
+    private var hinhGia: Timer?
+    #endif
+
+    override init() {
+        RTCInitializeSSL()
+        nha = RTCPeerConnectionFactory(encoderFactory: ChiH264(), decoderFactory: RTCDefaultVideoDecoderFactory())
+        nguon = nha.videoSource()
+        duongHinh = nha.videoTrack(with: nguon, trackId: "hinh")
+        mayAnh = RTCCameraVideoCapturer(delegate: nguon)
+        super.init()
+        UIDevice.current.isBatteryMonitoringEnabled = true
+        mayChu.khiChao = { [weak self] s, k in self?.chao(s, k) }
+        mayChu.khiLoi = { [weak self] _ in self?.khiDoi?() }
+        NotificationCenter.default.addObserver(forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            guard let s = self else { return }
+            s.nongNhat = max(s.nongNhat, s.nong)
+            s.apDung(); s.bao()
+        }
+    }
+
+    // MARK: Độ nóng
+
+    var nong: Int { ProcessInfo.processInfo.thermalState.rawValue }
+    static let tenNong = ["Mát", "Ấm", "Nóng", "Rất nóng"]
+
+    /// Nóng thì giảm khung hình trước, rất nóng mới giảm độ nét.
+    private var khungThuc: Int {
+        let k = CaiDat.kieu == .nhanh ? min(CaiDat.khung, 20) : CaiDat.khung
+        return nong >= 3 ? min(k, 8) : nong == 2 ? min(k, 12) : k
+    }
+    private var caoThuc: Int { nong >= 3 || CaiDat.kieu == .nhanh ? 540 : CaiDat.cao }
+    private var bitToiDa: Int {
+        let goc: Double = CaiDat.kieu == .net ? 3_500_000 : CaiDat.kieu == .nhanh ? 1_000_000 : 2_500_000
+        return Int(goc * (nong >= 3 ? 0.3 : nong == 2 ? 0.6 : 1) * (caoThuc < 720 && CaiDat.kieu != .nhanh ? 0.65 : 1))
+    }
+
+    // MARK: Bật, tắt
+
+    func batDauPhat() {
+        dangPhat = true; batDau = Date(); nongNhat = nong
+        mayChu.bat()
+        xinMangNha()
+        UIApplication.shared.isIdleTimerDisabled = true
+        hen = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in self?.nhip() }
+        hen?.tolerance = 1
+        khiDoi?()
+    }
+
+    func dungPhat() {
+        gui(["t": "tat"])
+        dangPhat = false; batDau = nil
+        hen?.invalidate(); hen = nil
+        mayChu.tat(); dongXem()
+        den(false)
+        UIApplication.shared.isIdleTimerDisabled = false
+        khiDoi?()
+    }
+
+    func raNen() {
+        truocMat = false
+        gui(["t": "nen"])
+        dongXem(); mayChu.tat(); capNhatMayAnh()
+    }
+
+    func vaoLai() {
+        truocMat = true
+        if dangPhat { mayChu.bat() }
+        capNhatMayAnh()
+    }
+
+    /// Gửi một gói nhỏ trong mạng nhà để iOS hỏi quyền "Mạng cục bộ" ngay lúc bật, không đợi đến lúc có người xem.
+    private func xinMangNha() {
+        guard let ip = MayChu.diaChi() else { return }
+        let s = socket(AF_INET, SOCK_DGRAM, 0)
+        guard s >= 0 else { return }
+        defer { close(s) }
+        var a = sockaddr_in()
+        a.sin_len = UInt8(MemoryLayout<sockaddr_in>.size); a.sin_family = sa_family_t(AF_INET); a.sin_port = UInt16(9).bigEndian
+        inet_pton(AF_INET, ip.split(separator: ".").dropLast().joined(separator: ".") + ".1", &a.sin_addr)
+        withUnsafePointer(to: &a) { p in
+            p.withMemoryRebound(to: sockaddr.self, capacity: 1) { _ = sendto(s, "x", 1, 0, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) }
+        }
+    }
+
+    // MARK: Máy ảnh
+
+    private var thietBi: AVCaptureDevice? {
+        AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: CaiDat.camTruoc ? .front : .back)
+    }
+
+    /// Không ai xem và màn đã tối thì tắt hẳn máy ảnh.
+    func capNhatMayAnh() {
+        let can = truocMat && (hienHinh || coNguoiXem)
+        #if targetEnvironment(simulator)
+        hinhGia?.invalidate(); hinhGia = nil
+        if can { hinhGia = Timer.scheduledTimer(withTimeInterval: 1 / Double(khungThuc), repeats: true) { [weak self] _ in self?.veHinhGia() } }
+        #else
+        guard can, AVCaptureDevice.authorizationStatus(for: .video) == .authorized, let m = thietBi else {
+            if !dangQuay.isEmpty { dangQuay = ""; denBat = false; mayAnh.stopCapture() }
+            return
+        }
+        let cao = caoThuc
+        let ten = "\(m.uniqueID)-\(cao)"
+        if ten == dangQuay { datKhung(m); return }
+        // Lấy đúng cỡ ngay từ cảm biến để khỏi thu nhỏ bằng CPU; trong các cỡ bằng nhau chọn loại ít khung hình nhất cho mát.
+        let ds = RTCCameraVideoCapturer.supportedFormats(for: m).filter {
+            CMVideoFormatDescriptionGetDimensions($0.formatDescription).height == Int32(cao) && toiDa($0) >= 30
+        }
+        guard let f = ds.min(by: { toiDa($0) < toiDa($1) }) else {
+            if cao != 720 { NSLog("Không có cỡ \(cao)") }
+            return
+        }
+        dangQuay = ten
+        let den = denBat
+        mayAnh.startCapture(with: m, format: f, fps: khungThuc) { [weak self] loi in
+            DispatchQueue.main.async {
+                guard let s = self else { return }
+                if loi != nil { s.dangQuay = "" } else { s.denBat = false; if den { s.den(true) } }
+                s.khiDoi?()
+            }
+        }
+        #endif
+    }
+
+    private func toiDa(_ f: AVCaptureDevice.Format) -> Double { f.videoSupportedFrameRateRanges.map { $0.maxFrameRate }.max() ?? 0 }
+
+    private func datKhung(_ m: AVCaptureDevice) {
+        guard (try? m.lockForConfiguration()) != nil else { return }
+        let t = CMTime(value: 1, timescale: CMTimeScale(khungThuc))
+        if m.activeVideoMinFrameDuration != t { m.activeVideoMinFrameDuration = t; m.activeVideoMaxFrameDuration = t }
+        m.unlockForConfiguration()
+    }
+
+    func den(_ bat: Bool) {
+        guard let m = thietBi, m.hasTorch, (try? m.lockForConfiguration()) != nil else { denBat = false; return }
+        m.torchMode = bat ? .on : .off
+        m.unlockForConfiguration()
+        denBat = bat
+        bao()
+    }
+
+    func doiCamera() { CaiDat.camTruoc.toggle(); denBat = false; apDung(); bao() }
+    func doiKieu(_ k: Kieu) { CaiDat.kieu = k; apDung(); bao() }
+    /// Bật/tắt tiếng phải nối lại một nhịp; tắt thì micro ngưng hẳn.
+    func doiTieng() { CaiDat.tieng.toggle(); gui(["t": "noilai"]); khiDoi?() }
+
+    func apDung() {
+        capNhatMayAnh()
+        guard let g = guiHinh else { return }
+        let p = g.parameters
+        for e in p.encodings { e.maxBitrateBps = NSNumber(value: bitToiDa); e.maxFramerate = NSNumber(value: khungThuc) }
+        let uuTien: RTCDegradationPreference = CaiDat.kieu == .net ? .maintainResolution : CaiDat.kieu == .nhanh ? .maintainFramerate : .balanced
+        p.degradationPreference = NSNumber(value: uuTien.rawValue)
+        g.parameters = p
+    }
+
+    // MARK: Bắt tay với trang xem
+
+    /// Mỗi lúc chỉ một máy xem: nén một lần thôi cho mát. Máy mới vào thay máy cũ.
+    private func chao(_ sdp: String, _ tra: @escaping (String?) -> Void) {
+        guard dangPhat, truocMat else { tra(nil); return }
+        gui(["t": "nhuong"])
+        dongXem()
+        let ch = RTCConfiguration()
+        ch.sdpSemantics = .unifiedPlan
+        ch.iceServers = []
+        ch.continualGatheringPolicy = .gatherOnce
+        let au = RTCAudioSessionConfiguration.webRTC()
+        au.categoryOptions = [.mixWithOthers, .defaultToSpeaker]
+        RTCAudioSessionConfiguration.setWebRTC(au)
+        let trong = RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil)
+        guard let p = nha.peerConnection(with: ch, constraints: trong, delegate: self) else { tra(nil); return }
+        pc = p
+        guiHinh = p.add(duongHinh, streamIds: ["cam"])
+        if CaiDat.tieng { p.add(nha.audioTrack(with: nha.audioSource(with: trong), trackId: "tieng"), streamIds: ["cam"]) }
+        var daTra = false
+        choTraLoi = { t in if !daTra { daTra = true; tra(t) } }
+        let hong: (String) -> Void = { [weak self] l in
+            NSLog("Bắt tay hỏng: \(l)")
+            DispatchQueue.main.async { if self?.pc === p { self?.traLoi(nil); self?.dongXem() } }
+        }
+        p.setRemoteDescription(RTCSessionDescription(type: .offer, sdp: sdp)) { e in
+            if let e = e { hong(e.localizedDescription); return }
+            p.answer(for: trong) { a, e in
+                guard let a = a else { hong(e?.localizedDescription ?? ""); return }
+                p.setLocalDescription(a) { e in
+                    if let e = e { hong(e.localizedDescription); return }
+                    DispatchQueue.main.async { [weak self] in
+                        guard let s = self, s.pc === p else { return }
+                        s.apDung()
+                        _ = p.setBweMinBitrateBps(nil, currentBitrateBps: 1_200_000, maxBitrateBps: nil)
+                        if p.iceGatheringState == .complete { s.traLoi(p.localDescription?.sdp) }
+                        // Chậm quá thì trả luôn địa chỉ đã có.
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { if s.pc === p { s.traLoi(p.localDescription?.sdp) } }
+                    }
+                }
+            }
+        }
+        // Bắt tay mà không nối được thì dọn, không để treo.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 15) { [weak self] in if self?.pc === p, self?.coNguoiXem == false { self?.dongXem() } }
+    }
+
+    private func traLoi(_ s: String?) { let k = choTraLoi; choTraLoi = nil; k?(s) }
+
+    private func dongXem() {
+        traLoi(nil)
+        matNoi?.invalidate(); matNoi = nil
+        kenh?.delegate = nil; kenh = nil; guiHinh = nil
+        let p = pc; pc = nil
+        p?.delegate = nil
+        // Để tin nhắn cuối kịp đi rồi mới đóng.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { p?.close() }
+        coNguoiXem = false; guiMbps = 0; tre = 0; rot = 0; byteTruoc = 0
+        capNhatMayAnh()
+        khiDoi?()
+    }
+
+    // MARK: Nói chuyện với trang xem
+
+    private func gui(_ o: [String: Any]) {
+        guard let k = kenh, k.readyState == .open, let d = try? JSONSerialization.data(withJSONObject: o) else { return }
+        k.sendData(RTCDataBuffer(data: d, isBinary: false))
+    }
+
+    var duongTruyen: String { !coNguoiXem ? "Chưa có ai xem" : tre > 200 || rot > 5 ? "Yếu" : tre > 80 || rot > 1.5 ? "Vừa" : "Tốt" }
+
+    func bao() {
+        let pin = UIDevice.current.batteryLevel
+        gui(["t": "may", "pin": pin < 0 ? -1 : Int((pin * 100).rounded()), "sac": UIDevice.current.batteryState == .charging || UIDevice.current.batteryState == .full,
+             "nong": Self.tenNong[nong], "mang": duongTruyen, "kieu": CaiDat.kieu.rawValue, "truoc": CaiDat.camTruoc, "den": denBat,
+             "tieng": CaiDat.tieng, "hinh": "\(caoThuc)p, \(khungThuc) hình/giây"])
+        khiDoi?()
+    }
+
+    private func nhan(_ d: Data) {
+        guard let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any], let l = o["a"] as? String else { return }
+        switch l {
+        case "camera": doiCamera()
+        case "den": den(!denBat)
+        case "kieu": if let k = Kieu(rawValue: o["v"] as? String ?? "") { doiKieu(k) }
+        case "roi": dongXem()
+        case "do":
+            let so = { (k: String) in (o[k] as? NSNumber)?.doubleValue ?? 0 }
+            khiDoXong?(DoMang(mbps: so("mbps"), ms: so("ms"), rot: rot))
+        default: break
+        }
+    }
+
+    func doMang() { gui(["t": "do"]) }
+
+    private func nhip() {
+        guard let p = pc, coNguoiXem else { return }
+        p.statistics { [weak self] r in
+            var byte = 0.0, tre = 0.0, rot = 0.0
+            for (_, s) in r.statistics {
+                let so = { (k: String) in (s.values[k] as? NSNumber)?.doubleValue ?? 0 }
+                let hinh = (s.values["kind"] as? String) == "video"
+                if s.type == "outbound-rtp", hinh { byte += so("bytesSent") }
+                if s.type == "remote-inbound-rtp", hinh { rot = so("fractionLost") * 100 }
+                if s.type == "candidate-pair", (s.values["nominated"] as? NSNumber)?.boolValue == true { tre = max(tre, so("currentRoundTripTime") * 1000) }
+            }
+            DispatchQueue.main.async {
+                guard let m = self, m.pc === p else { return }
+                let gio = CACurrentMediaTime()
+                if m.byteTruoc > 0, byte >= m.byteTruoc { m.guiMbps = (byte - m.byteTruoc) * 8 / (gio - m.lucTruoc) / 1e6 }
+                m.byteTruoc = byte; m.lucTruoc = gio; m.tre = tre; m.rot = rot
+                m.bao()
+            }
+        }
+    }
+
+    #if targetEnvironment(simulator)
+    private var dem = 0
+    /// Máy ảo không có camera: vẽ sọc chạy để thử cả đường nén và truyền.
+    private func veHinhGia() {
+        guard coNguoiXem else { return }
+        var b: CVPixelBuffer?
+        let w = caoThuc * 16 / 9, h = caoThuc
+        CVPixelBufferCreate(nil, w, h, kCVPixelFormatType_420YpCbCr8BiPlanarFullRange, [kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary, &b)
+        guard let o = b else { return }
+        CVPixelBufferLockBaseAddress(o, [])
+        let y = CVPixelBufferGetBaseAddressOfPlane(o, 0)!, uv = CVPixelBufferGetBaseAddressOfPlane(o, 1)!
+        let by = CVPixelBufferGetBytesPerRowOfPlane(o, 0), buv = CVPixelBufferGetBytesPerRowOfPlane(o, 1)
+        dem += 1
+        for r in 0..<h { memset(y + r * by, Int32(40 + ((r + dem * 6) / 40 % 5) * 45), w) }
+        for r in 0..<(h / 2) { memset(uv + r * buv, Int32(90 + (r * 2 / 90) % 5 * 20), w) }
+        CVPixelBufferUnlockBaseAddress(o, [])
+        nguon.capturer(mayAnh, didCapture: RTCVideoFrame(buffer: RTCCVPixelBuffer(pixelBuffer: o), rotation: ._0, timeStampNs: Int64(CACurrentMediaTime() * 1e9)))
+    }
+    #endif
+}
+
+extension May: RTCPeerConnectionDelegate, RTCDataChannelDelegate {
+    func peerConnection(_ p: RTCPeerConnection, didChange s: RTCSignalingState) {}
+    func peerConnection(_ p: RTCPeerConnection, didAdd stream: RTCMediaStream) {}
+    func peerConnection(_ p: RTCPeerConnection, didRemove stream: RTCMediaStream) {}
+    func peerConnectionShouldNegotiate(_ p: RTCPeerConnection) {}
+    func peerConnection(_ p: RTCPeerConnection, didGenerate c: RTCIceCandidate) {}
+    func peerConnection(_ p: RTCPeerConnection, didRemove c: [RTCIceCandidate]) {}
+
+    func peerConnection(_ p: RTCPeerConnection, didChange s: RTCIceGatheringState) {
+        DispatchQueue.main.async { if s == .complete, self.pc === p { self.traLoi(p.localDescription?.sdp) } }
+    }
+
+    func peerConnection(_ p: RTCPeerConnection, didChange s: RTCIceConnectionState) {
+        DispatchQueue.main.async {
+            guard self.pc === p else { return }
+            switch s {
+            case .connected, .completed:
+                self.matNoi?.invalidate(); self.matNoi = nil
+                if !self.coNguoiXem { self.coNguoiXem = true; self.capNhatMayAnh(); self.khiDoi?() }
+            case .disconnected:
+                self.matNoi?.invalidate()
+                self.matNoi = Timer.scheduledTimer(withTimeInterval: 8, repeats: false) { [weak self] _ in self?.dongXem() }
+            case .failed: self.dongXem()
+            default: break
+            }
+        }
+    }
+
+    func peerConnection(_ p: RTCPeerConnection, didOpen k: RTCDataChannel) {
+        DispatchQueue.main.async { guard self.pc === p else { return }; self.kenh = k; k.delegate = self; self.bao() }
+    }
+
+    func dataChannelDidChangeState(_ k: RTCDataChannel) { DispatchQueue.main.async { if k.readyState == .open { self.bao() } } }
+    func dataChannel(_ k: RTCDataChannel, didReceiveMessageWith b: RTCDataBuffer) { DispatchQueue.main.async { if self.kenh === k { self.nhan(b.data) } } }
+}

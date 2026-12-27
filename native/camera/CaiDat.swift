@@ -1,0 +1,29 @@
+import Foundation
+
+enum Kieu: String, CaseIterable {
+    case tuDong, net, nhanh
+    var ten: String { ["Tự động", "Nét", "Nhanh"][Kieu.allCases.firstIndex(of: self)!] }
+}
+
+/// Mọi lựa chọn của người dùng, lưu trong máy.
+enum CaiDat {
+    private static let d = UserDefaults.standard
+
+    static func macDinh() {
+        d.register(defaults: ["kieu": "tuDong", "cao": 720, "khung": 20, "tieng": true, "camTruoc": false, "toi": 30])
+        if d.string(forKey: "khoa") == nil {
+            var b = [UInt8](repeating: 0, count: 8)
+            _ = SecRandomCopyBytes(kSecRandomDefault, b.count, &b)
+            d.set(b.map { String(format: "%02x", $0) }.joined(), forKey: "khoa")
+        }
+    }
+
+    static var khoa: String { d.string(forKey: "khoa") ?? "" }
+    static var kieu: Kieu { get { Kieu(rawValue: d.string(forKey: "kieu") ?? "") ?? .tuDong } set { d.set(newValue.rawValue, forKey: "kieu") } }
+    static var cao: Int { get { d.integer(forKey: "cao") } set { d.set(newValue, forKey: "cao") } }
+    static var khung: Int { get { d.integer(forKey: "khung") } set { d.set(newValue, forKey: "khung") } }
+    static var tieng: Bool { get { d.bool(forKey: "tieng") } set { d.set(newValue, forKey: "tieng") } }
+    static var camTruoc: Bool { get { d.bool(forKey: "camTruoc") } set { d.set(newValue, forKey: "camTruoc") } }
+    /// Giây không chạm thì tối màn hình, 0 là không tự tối.
+    static var toi: Int { get { d.integer(forKey: "toi") } set { d.set(newValue, forKey: "toi") } }
+}
