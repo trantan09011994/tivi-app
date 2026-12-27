@@ -99,6 +99,47 @@ function Dem({ since }: { since: number }) {
   return <Text style={{ fontSize: 15, fontWeight: '800', color: AM, fontVariant: ['tabular-nums'] }}>{`${h ? `${h}:${two(Math.floor(s / 60) % 60)}` : Math.floor(s / 60)}:${two(s % 60)}`}</Text>;
 }
 
+/** 4.10.1 anh (mẫu mau_dt_frame_render.png): "thanh tiến ... chạy số fame xong và số fame hết màu xanh chạy 1 dòng",
+ *  "không cần thời gian thực nhưng tiến độ chạy trên app gần như thực". PC báo frame xong / tổng và tốc độ; giữa hai lần hỏi
+ *  app tự cho số nhích theo tốc độ đó (không vượt quá 90 giây dự đoán, không vượt tổng), lần báo sau thì khớp lại số thật. */
+function DongFrame({ fr, dung }: { fr: NonNullable<Film['frame']>; dung: boolean }) {
+  const [, setT] = useState(0);
+  const hien = useRef(fr.k);
+  useEffect(() => {
+    const t = setInterval(() => setT((x) => x + 1), 500);
+    return () => clearInterval(t);
+  }, []);
+  const nhan = useRef({ at: 0, t: 0 }); // giờ app nhận số mới (không dùng đồng hồ PC: đồng hồ điện thoại có thể lệch)
+  if (nhan.current.at !== fr.at) nhan.current = { at: fr.at, t: Date.now() };
+  const troi = Math.min(90, Math.max(0, (Date.now() - nhan.current.t) / 1000));
+  const doan = dung ? fr.k : Math.min(fr.n, Math.floor(fr.k + fr.v * troi));
+  // số không tụt lùi khi lần báo sau thấp hơn số đã đoán một chút; lệch nhiều (lượt render mới) thì nhận số thật
+  hien.current = doan >= hien.current || hien.current - doan > 40 ? doan : hien.current;
+  const k = hien.current;
+  const xong = k >= fr.n;
+  const pt = fr.n ? Math.min(100, (k / fr.n) * 100) : 0;
+  const phut = Math.round(fr.v * 60);
+  return (
+    <View style={{ gap: 3 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
+        <Text style={{ fontSize: 14.5, fontWeight: '800', color: C.text, fontVariant: ['tabular-nums'] }}>
+          <Text style={{ color: '#3ecf8e' }}>{xong ? '✓ ' : ''}{k}</Text>
+          <Text style={{ color: C.grey, fontWeight: '600' }}>{` / ${fr.n} frame`}</Text>
+        </Text>
+        <View style={{ flex: 1, height: 11, borderRadius: 6, backgroundColor: '#1d2b24', overflow: 'hidden' }}>
+          <View style={{ width: `${pt}%`, height: '100%', borderRadius: 6, backgroundColor: '#34c47f', overflow: 'hidden', alignItems: 'flex-end' }}>
+            {!xong && !dung && <View style={{ width: 26, height: '100%', backgroundColor: 'rgba(255,255,255,0.35)' }} />}
+          </View>
+        </View>
+        <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#3ecf8e', fontVariant: ['tabular-nums'] }}>{`${Math.floor(pt)}%`}</Text>
+      </View>
+      <Text style={{ fontSize: 12, color: C.grey }} numberOfLines={1}>
+        {xong ? `Đã render xong ${fr.n} frame` : dung ? 'Đang dừng, số frame đứng yên' : [phut > 0 && `~${phut} frame/phút`, fr.eta && `xong khoảng ${hm(fr.eta)}`, fr.canh.length && fr.canh.length < 16 && `cảnh ${fr.canh.join(', ')}`].filter(Boolean).join(' · ')}
+      </Text>
+    </View>
+  );
+}
+
 /** Ô thông tin của phim đang xem: thay thẻ "Đã xong x bước", thẻ Đang chạy, khung Phim đang dừng và 4 nút to. */
 export function OPhim({ n, f, pick, cmd, nameOf, moBuoc, onBuoc }: { n?: Nhom; f: Film; pick: (id: string) => void; cmd: Cmd; nameOf: (id: string) => string; moBuoc?: boolean; onBuoc?: () => void }) {
   const r = f.run;
@@ -142,6 +183,7 @@ export function OPhim({ n, f, pick, cmd, nameOf, moBuoc, onBuoc }: { n?: Nhom; f
         </View>
         <Text style={{ fontSize: 12.5, color: C.grey, fontVariant: ['tabular-nums'] }}>{`${ok}/${all}`}</Text>
       </View>
+      {!!f.frame && !!j && <DongFrame fr={f.frame} dung={!!(f.dk?.dung || f.dk?.cho)} />}
       {/* 4.8.4 anh: thẻ trên và ô Bước dưới trùng ý. Thẻ chỉ còn MỘT dòng nói phim đang làm gì hay đang chờ gì;
           danh sách việc xem ở ô Bước. Thứ tự: lệnh đang chạy > đang chờ gì > việc đang làm (✱) > việc kế. */}
       {/* 4.8.4 anh: hai ô trùng ý gộp còn dòng này; chạm để bung danh sách việc ngay dưới ô phim */}

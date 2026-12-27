@@ -63,6 +63,7 @@ export type Film = {
   giu?: string[]; // phim này đang được ưu tiên nên các phim kia bị giữ lại
   dk?: { dung: boolean; uu: boolean; cho: string; sat?: boolean }; // tạm dừng, ưu tiên, đang nhường phim nào
   nhac?: { cho: string; bam: number; toi: number }; // 4.6.3: việc kế phiên ghi, lúc bấm Nhắc làm, lúc lời nhắc tới phiên
+  frame?: { k: number; n: number; v: number; at: number; canh: number[]; eta?: number } | null; // 4.10.1: frame render xong / tổng, tốc độ frame/giây
   claude?: { s: 'lam' | 'cho' | 'nghi' | 'tat' | ''; last: number };
   ghim?: number; // 4.9.5 anh: phim đã ghim (số thứ tự ghim): luôn hiện, đứng đầu, widget chỉ theo phim ghim
   vga?: boolean; // 4.8.0: phim đang có Blender chạy (dùng card VGA)
