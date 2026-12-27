@@ -268,6 +268,10 @@ export function MenuPhim({ shown, close, ds, cats, nghi = [], cur, pick, cat, bo
   ghim?: string[]; onGhim?: (id: string, on: boolean) => void;
 }) {
   const gh = ghim ?? [];
+  const [moKhac, setMoKhac] = useState(false);
+  const dangLam = (n: Nhom) => n.films.some((x) => gh.includes(x.id) || x.id === cur || hang(x) <= 4);
+  const lam = ds.filter(dangLam);
+  const khac = ds.filter((n) => !dangLam(n));
   const insets = useSafeAreaInsets();
   const Dong = ({ k, i, t, sub, col, on, vga, go, nut, nutT, ghimId }: { k: string; i: string; t: string; sub: string; col: string; on: boolean; vga?: boolean; go: () => void; nut: () => void; nutT: string; ghimId?: string }) => (
     <Pressable key={k} accessibilityRole="button" accessibilityLabel={`Mở ${t}`} onPress={() => (tap(), go(), close())} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 54, paddingHorizontal: 12, borderRadius: 12 }, on && { backgroundColor: 'rgba(255,255,255,0.10)' }, pressed && { opacity: 0.6 }]}>
@@ -306,23 +310,33 @@ export function MenuPhim({ shown, close, ds, cats, nghi = [], cur, pick, cat, bo
                 <Text style={{ color: C.grey, fontSize: 12.5 }}>nối luồng với phim</Text>
               </Pressable>
             )}
-            {ds.map((n, i) => {
+            {/* 4.10.0 anh: "bỏ bớt menu dưới", "cần dọn dể nhìn đúng luồn làm": chỉ hiện phim đang làm (Claude làm, render, chờ duyệt)
+                và phim ghim; phim xong, đang nghỉ, đứng yên, đã cất gập vào một dòng "Phim khác" */}
+            {lam.map((n, i) => {
               const tt = trangNgan(n);
               return Dong({ k: n.key, i: String(i + 1), t: tenNgan(n, ten), sub: tt.t, col: tt.col, on: n.films.some((x) => x.id === cur), vga: n.vga, go: () => pick(n.main.id, false), nut: () => (close(), cat(n.films.map((x) => x.id))), nutT: 'Cất', ghimId: n.main.id });
             })}
-            {nhom(nghi).map((n, i) => {
+            {khac.length + nghi.length + cats.length > 0 && (
+              <Pressable accessibilityRole="button" accessibilityLabel="Phim khác" onPress={() => (tap(), setMoKhac(!moKhac))} style={({ pressed }) => [{ paddingHorizontal: 14, paddingTop: 12, paddingBottom: 8 }, pressed && { opacity: 0.6 }]}>
+                <Text style={{ color: C.grey, fontSize: 12.5, fontWeight: '800' }}>{`${moKhac ? '▾' : '▸'} PHIM KHÁC: XONG, NGHỈ, ĐÃ CẤT (${khac.length + nghi.length + cats.length})`}</Text>
+              </Pressable>
+            )}
+            {moKhac && khac.map((n, i) => {
+              const tt = trangNgan(n);
+              return Dong({ k: n.key, i: String(lam.length + i + 1), t: tenNgan(n, ten), sub: tt.t, col: tt.col, on: n.films.some((x) => x.id === cur), vga: n.vga, go: () => pick(n.main.id, false), nut: () => (close(), cat(n.films.map((x) => x.id))), nutT: 'Cất', ghimId: n.main.id });
+            })}
+            {moKhac && nhom(nghi).map((n, i) => {
               const tt = trangNgan(n);
               return Dong({ k: n.key, i: String(ds.length + i + 1), t: tenNgan(n, ten), sub: `Đứng yên · ${tt.t}`, col: C.grey, on: n.films.some((x) => x.id === cur), vga: n.vga, go: () => pick(n.main.id, true), nut: () => (close(), cat(n.films.map((x) => x.id))), nutT: 'Cất', ghimId: n.main.id });
             })}
-            {cats.length > 0 && <Text style={{ color: C.grey, fontSize: 12, fontWeight: '700', paddingHorizontal: 14, paddingTop: 10, paddingBottom: 4 }}>{`ĐÃ CẤT (${cats.length})`}</Text>}
-            {cats.map((x) => {
+            {moKhac && cats.length > 0 && <Text style={{ color: C.grey, fontSize: 12, fontWeight: '700', paddingHorizontal: 14, paddingTop: 10, paddingBottom: 4 }}>{`ĐÃ CẤT (${cats.length})`}</Text>}
+            {moKhac && cats.map((x) => {
               const n1 = nhom([x])[0];
               const tt = trangNgan(n1);
               return Dong({ k: x.id, i: '·', t: tenNgan(n1, ten), sub: tt.t, col: tt.col, on: x.id === cur, vga: x.vga, go: () => pick(x.id, true), nut: () => (close(), boCat(x.id)), nutT: 'Đưa lên' });
             })}
             {/* 4.9.5 anh: "làm sao tôi tự đưa vô để xem": phim có trên PC (có bảng cảnh) mà chưa hiện, bấm Thêm là PC đưa vào danh sách */}
-            {!!onThem && them.length > 0 && <Text style={{ color: C.grey, fontSize: 12, fontWeight: '700', paddingHorizontal: 14, paddingTop: 10, paddingBottom: 4 }}>{`THÊM PHIM TỪ PC (${them.length})`}</Text>}
-            {!!onThem && them.map((x) => Dong({ k: 'them' + x.id, i: '+', t: x.title || x.id, sub: `${x.id} · bảng cảnh ${hoiNao(x.at)}`, col: C.grey, on: false, go: () => onThem(x.id, x.title), nut: () => (close(), onThem(x.id, x.title)), nutT: 'Thêm' }))}
+            {/* 4.10.0 anh: "bỏ bớt menu dưới", "cần dọn dể nhìn đúng luồn làm": bỏ mục Thêm phim từ PC (PC tự thấy phim mới, nút Tìm luồng thay) */}
           </ScrollView>
         </View>
       </Pressable>
