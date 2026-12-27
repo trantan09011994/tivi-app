@@ -163,7 +163,9 @@ final class ManChinh: UIViewController {
         let p = may.dangPhat
         if truoc.isHidden != p { truoc.isHidden = p; phat.isHidden = !p; nenDuoi.isHidden = p }
         kieu.selectedSegmentIndex = Kieu.allCases.firstIndex(of: CaiDat.kieu)!
-        trai.text = p ? "● Trực tiếp" : "Sẵn sàng"
+        let chuTrai = NSMutableAttributedString(string: p ? "● Trực tiếp" : "Sẵn sàng")
+        if p { chuTrai.addAttribute(.foregroundColor, value: UIColor.doo, range: NSRange(location: 0, length: 1)) }
+        trai.attributedText = chuTrai
         phai.text = p ? (may.coNguoiXem ? "Đang xem: 1" : "Mã để xem") : "\(CaiDat.cao)p · \(CaiDat.kieu.ten)"
         nTieng.bat = CaiDat.tieng; nDen.bat = may.denBat; nDen.isEnabled = !CaiDat.camTruoc
     }

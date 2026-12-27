@@ -13,6 +13,7 @@ enum CaiDat {
         d.register(defaults: ["kieu": "tuDong", "cao": 720, "khung": 20, "tieng": true, "camTruoc": false, "toi": 30])
         #if targetEnvironment(simulator)
         if let k = ProcessInfo.processInfo.environment["KHOA"] { d.set(k, forKey: "khoa") }
+        if ProcessInfo.processInfo.environment["KHONG_TIENG"] != nil { d.set(false, forKey: "tieng") }
         #endif
         if d.string(forKey: "khoa") == nil {
             var b = [UInt8](repeating: 0, count: 8)

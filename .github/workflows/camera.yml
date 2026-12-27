@@ -41,7 +41,7 @@ jobs:
           xcrun simctl launch "$U" $I; sleep 6; xcrun simctl io "$U" screenshot out/app-1.png
           K=khoathu123
           SIMCTL_CHILD_MO_CAI_DAT=1 xcrun simctl launch --terminate-running-process "$U" $I; sleep 5; xcrun simctl io "$U" screenshot out/app-2.png
-          SIMCTL_CHILD_KHOA=$K SIMCTL_CHILD_TU_PHAT=1 xcrun simctl launch --terminate-running-process "$U" $I; sleep 6; xcrun simctl io "$U" screenshot out/app-3.png
+          SIMCTL_CHILD_KHONG_TIENG=1 SIMCTL_CHILD_KHOA=$K SIMCTL_CHILD_TU_PHAT=1 xcrun simctl launch --terminate-running-process "$U" $I; sleep 6; xcrun simctl io "$U" screenshot out/app-3.png
           npm i --no-save puppeteer-core@24 > /dev/null
           cp native/camera/thu.mjs .
           node thu.mjs "http://127.0.0.1:8080/?k=$K" "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" 2>&1 | tee out/thu.txt || R=1

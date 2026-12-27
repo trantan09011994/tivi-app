@@ -68,10 +68,10 @@ final class ManCaiDat: ManBang {
 
     override func viewDidLoad() {
         super.viewDidLoad(); title = "Cài đặt"
-        let h = UIView(frame: CGRect(x: 0, y: 0, width: 0, height: 62)); h.addSubview(kieu)
+        let h = UIView(frame: CGRect(x: 0, y: 0, width: 0, height: 74)); h.addSubview(kieu)
         kieu.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([kieu.leadingAnchor.constraint(equalTo: h.leadingAnchor, constant: 20), kieu.trailingAnchor.constraint(equalTo: h.trailingAnchor, constant: -20),
-                                     kieu.bottomAnchor.constraint(equalTo: h.bottomAnchor), kieu.heightAnchor.constraint(equalToConstant: 38)])
+                                     kieu.bottomAnchor.constraint(equalTo: h.bottomAnchor, constant: -14), kieu.heightAnchor.constraint(equalToConstant: 38)])
         tableView.tableHeaderView = h
     }
     override func viewWillAppear(_ a: Bool) {
