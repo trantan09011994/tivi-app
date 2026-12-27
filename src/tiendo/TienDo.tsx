@@ -31,6 +31,7 @@ import { rungKhiCoViec } from './rung';
 import { BatPcNut } from './BatPc';
 import { ThanhMay } from './ThanhMay';
 import { MenuPhim, nhom, type Nhom, OPhim, tenNgan } from './OPhim';
+import { TimLuong } from './TimLuong';
 import { keepMac } from './wolkey';
 import { coTrong, datTai, taiLuu } from './luuanh';
 
@@ -181,10 +182,12 @@ export function TienDo({ onBack }: { onBack: () => void }) {
 
   const autoSave = async (st: Status, c: Conn) => {
     const p = getPrefs();
-    if (saving.current) return;
+    // 4.10.0 anh: "tôi hông bật tự lưu file vào đt mà nó cự lưu", "bật mới tự tải tự lưu": công tắc tắt thì không tự tải gì cả,
+    // kể cả phim xong (trước phim xong luôn tự tải theo lệnh 4.7.1)
+    if (saving.current || !p.autoSave) return;
     const from = p.autoFrom ?? (setPrefs({ autoFrom: Date.now() / 1000 - 12 * 3600 }), Date.now() / 1000 - 12 * 3600);
     const v = st.films.flatMap((f) => f.videos ?? []).find((x) => !coTrong(p.savedVids, x) &&
-      ((p.autoSave && !!c.pc) || (vidKind(x) === 'xong' && x.at > from && (!!c.pc || !!x.drive))));
+      (!!c.pc || (vidKind(x) === 'xong' && x.at > from && (!!c.pc || !!x.drive))));
     if (!v) return;
     saving.current = true;
     dangTai.current = v.name;
@@ -311,6 +314,7 @@ export function TienDo({ onBack }: { onBack: () => void }) {
   }, [newFilm, films.map((x) => x.id).join()]);
   const [moXong, setMoXong] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [timL, setTimL] = useState(false); // 4.10.0 bảng Tìm luồng đang làm
   const cat = (id: string) => {
     thud();
     setPrefs({ cat: [...getPrefs().cat.filter((x) => x !== id), id].slice(-100) });
@@ -439,7 +443,9 @@ export function TienDo({ onBack }: { onBack: () => void }) {
       <MenuPhim shown={menu} close={() => setMenu(false)} ds={nhoms} cats={xongs} nghi={(st?.nghi ?? []).filter((x) => !films.some((y) => y.id === x.id) && !isCat(x))} cur={f?.id} ten={nameFilm} cat={(ids) => ids.forEach(cat)} boCat={boCat}
         pick={(id, daCat) => (setXemId(daCat ? id : null), setFilmId(id), setSec('buoc'))}
         ghim={st?.ghim} onGhim={(id, on) => void cmd({ type: 'phim_ghim', film: id, on }, on ? `Đã ghim ${nameFilm(all.find((x) => x.id === id) ?? ({ id } as Film))}.` : 'Đã bỏ ghim.').then(() => on && (setXemId(null), setFilmId(id))).catch(() => {})}
-        them={st?.ungVien} onThem={(id, t) => void cmd({ type: 'phim_them', film: id, title: t }, `Đã thêm ${t || id}, PC đưa vào danh sách trong ít giây`).then(() => setNewFilm(id)).catch(() => {})} />
+        them={st?.ungVien} onThem={(id, t) => void cmd({ type: 'phim_them', film: id, title: t }, `Đã thêm ${t || id}, PC đưa vào danh sách trong ít giây`).then(() => setNewFilm(id)).catch(() => {})}
+        onTimLuong={() => setTimL(true)} />
+      <TimLuong shown={timL} close={() => setTimL(false)} conn={conn} />
       {conn && <Gallery g={gal} conn={conn} screen={st?.screen} close={() => setGal(null)} />}
       {conn && <VideoBox v={vid} conn={conn} close={() => setVid(null)} />}
       <Settings

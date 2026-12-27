@@ -261,8 +261,8 @@ function hoiNao(at: number) {
   return m < 60 ? `${m} phút trước` : m < 48 * 60 ? `${Math.round(m / 60)} giờ trước` : `${Math.round(m / 1440)} ngày trước`;
 }
 
-export function MenuPhim({ shown, close, ds, cats, nghi = [], cur, pick, cat, boCat, ten, them = [], onThem, ghim, onGhim }: {
-  shown: boolean; close: () => void; ds: Nhom[]; cats: Film[]; nghi?: Film[]; cur?: string; pick: (id: string, daCat: boolean) => void;
+export function MenuPhim({ shown, close, ds, cats, nghi = [], cur, pick, cat, boCat, ten, them = [], onThem, ghim, onGhim, onTimLuong }: {
+  shown: boolean; close: () => void; ds: Nhom[]; cats: Film[]; nghi?: Film[]; cur?: string; pick: (id: string, daCat: boolean) => void; onTimLuong?: () => void;
   cat: (ids: string[]) => void; boCat: (id: string) => void; ten: (x: Film) => string;
   them?: { id: string; title: string; at: number }[]; onThem?: (id: string, title: string) => void;
   ghim?: string[]; onGhim?: (id: string, on: boolean) => void;
@@ -297,6 +297,15 @@ export function MenuPhim({ shown, close, ds, cats, nghi = [], cur, pick, cat, bo
       <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)' }} onPress={close}>
         <View style={[{ marginTop: insets.top + 58, marginHorizontal: 10, maxHeight: '75%', borderRadius: 18, paddingVertical: 6, backgroundColor: '#1c1c1e', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' }]}>
           <ScrollView>
+            {/* 4.10.0 anh: nút tự bấm tìm luồng đang làm phim, nối luồng với đúng phim (TimLuong.tsx) */}
+            {!!onTimLuong && (
+              <Pressable accessibilityRole="button" accessibilityLabel="Tìm luồng đang làm" onPress={() => (tap(), close(), onTimLuong())}
+                style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50, paddingHorizontal: 12, marginBottom: 4, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)' }, pressed && { opacity: 0.6 }]}>
+                <Text style={{ width: 20, textAlign: 'center', fontSize: 15 }}>🔍</Text>
+                <Text style={{ flex: 1, color: C.text, fontSize: 15, fontWeight: '700' }}>Tìm luồng đang làm</Text>
+                <Text style={{ color: C.grey, fontSize: 12.5 }}>nối luồng với phim</Text>
+              </Pressable>
+            )}
             {ds.map((n, i) => {
               const tt = trangNgan(n);
               return Dong({ k: n.key, i: String(i + 1), t: tenNgan(n, ten), sub: tt.t, col: tt.col, on: n.films.some((x) => x.id === cur), vga: n.vga, go: () => pick(n.main.id, false), nut: () => (close(), cat(n.films.map((x) => x.id))), nutT: 'Cất', ghimId: n.main.id });
