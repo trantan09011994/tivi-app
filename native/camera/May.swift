@@ -76,7 +76,7 @@ final class May: NSObject {
     static let tenNong = ["Mát", "Ấm", "Nóng", "Rất nóng"]
 
     /// Nóng thì giảm khung hình từng bậc 20, 15, 12; mát lại đủ lâu mới tăng từng bậc, để hình không nhảy qua nhảy lại.
-    /// Rất nóng mới giảm độ nét.
+    /// Độ nét giữ nguyên, chỉ giảm khung hình và mức gửi.
     private var bacNong = 0, lucDoiBac = 0.0
     private static let khungBac = [60, 20, 15, 12]
 
@@ -88,17 +88,20 @@ final class May: NSObject {
 
     private var khungThuc: Int {
         let k = CaiDat.kieu == .nhanh ? min(CaiDat.khung, 20) : CaiDat.khung
-        // 1080p: bậc 1 giữ 1080p còn 20 hình, bậc 2 về 720p 20 hình, bậc 3 còn 15 hình.
-        return min(k, nong >= 3 ? 8 : Self.khungBac[la1080 && bacNong > 1 ? bacNong - 1 : bacNong])
+        return min(k, nong >= 3 ? 8 : Self.khungBac[bacNong])
     }
-    private var la1080: Bool { CaiDat.cao > 720 && CaiDat.kieu != .nhanh }
-    private var ha1080: Bool { la1080 && bacNong > 1 }
-    private var caoThuc: Int { nong >= 3 || CaiDat.kieu == .nhanh ? 540 : ha1080 ? 720 : CaiDat.cao }
-    private var dangGiam: Bool { CaiDat.kieu != .nhanh && (khungThuc < CaiDat.khung || caoThuc < CaiDat.cao) }
+    private var caoThuc: Int { CaiDat.kieu == .nhanh ? 540 : CaiDat.cao }
+    private var dangGiam: Bool { CaiDat.kieu != .nhanh && khungThuc < CaiDat.khung }
     private var bitToiDa: Int {
+        // Tự chọn mức gửi thì giữ đúng mức đó, chỉ khi máy Nóng mới hạ. Kiểu Nhanh luôn dùng mức riêng.
+        guard CaiDat.kieu != .nhanh, CaiDat.mucGui > 0 else { return bitTuDong }
+        let dat = CaiDat.mucGui * 1_000_000
+        return bacNong > 0 || nong >= 3 ? min(dat, bitTuDong) : dat
+    }
+    private var bitTuDong: Int {
         let goc: Double = CaiDat.kieu == .net ? 3_500_000 : CaiDat.kieu == .nhanh ? 1_000_000 : 2_500_000
         let tran = quaNgoai && CaiDat.kieu == .tuDong ? 3_000_000 : Int.max
-        return min(tran, Int(goc * (nong >= 3 ? 0.3 : [1, 0.8, 0.7, 0.6][bacNong]) * (CaiDat.kieu == .nhanh ? 1 : caoThuc < 720 ? 0.65 : caoThuc > 720 ? (nong >= 1 ? 1.5 : 2.3) : 1)))
+        return min(tran, Int(goc * (nong >= 3 ? 0.3 : [1, 0.8, 0.7, 0.6][bacNong]) * (CaiDat.kieu == .nhanh ? 1 : caoThuc < 720 ? 0.65 : nong >= 1 ? 1.5 : 2.3)))
     }
 
     // MARK: Bật, tắt
@@ -218,7 +221,7 @@ final class May: NSObject {
         guard let g = guiHinh else { return }
         let p = g.parameters
         for e in p.encodings { e.maxBitrateBps = NSNumber(value: bitToiDa); e.maxFramerate = NSNumber(value: khungThuc) }
-        let uuTien: RTCDegradationPreference = CaiDat.kieu == .net ? .maintainResolution : CaiDat.kieu == .nhanh ? .maintainFramerate : .balanced
+        let uuTien: RTCDegradationPreference = CaiDat.kieu == .net || (CaiDat.kieu == .tuDong && CaiDat.mucGui > 0) ? .maintainResolution : CaiDat.kieu == .nhanh ? .maintainFramerate : .balanced
         p.degradationPreference = NSNumber(value: uuTien.rawValue)
         g.parameters = p
     }

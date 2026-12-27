@@ -10,11 +10,13 @@ enum CaiDat {
     private static let d = UserDefaults.standard
 
     static func macDinh() {
-        d.register(defaults: ["kieu": "tuDong", "cao": 720, "khung": 20, "tieng": true, "camTruoc": false, "toi": 30])
+        d.register(defaults: ["kieu": "tuDong", "cao": 1080, "khung": 30, "tieng": true, "camTruoc": false, "toi": 30])
+        if d.integer(forKey: "cao") == 720 { d.set(1080, forKey: "cao") } // từ 1.3 bỏ mức 720p
         #if targetEnvironment(simulator)
         if let k = ProcessInfo.processInfo.environment["KHOA"] { d.set(k, forKey: "khoa") }
         if let m = ProcessInfo.processInfo.environment["NGOAI_MAY"], let k = ProcessInfo.processInfo.environment["NGOAI_KHOA"] { d.set(m, forKey: "ngoaiMay"); d.set(k, forKey: "ngoaiKhoa") }
         if ProcessInfo.processInfo.environment["THU_1080"] != nil { d.set(1080, forKey: "cao"); d.set(30, forKey: "khung") }
+        if let g = ProcessInfo.processInfo.environment["THU_MBPS"] { d.set(Int(g) ?? 0, forKey: "mucGui") }
         if ProcessInfo.processInfo.environment["KHONG_TIENG"] != nil { d.set(false, forKey: "tieng") }
         #endif
         if d.string(forKey: "khoa") == nil {
@@ -28,6 +30,8 @@ enum CaiDat {
     static var kieu: Kieu { get { Kieu(rawValue: d.string(forKey: "kieu") ?? "") ?? .tuDong } set { d.set(newValue.rawValue, forKey: "kieu") } }
     static var cao: Int { get { d.integer(forKey: "cao") } set { d.set(newValue, forKey: "cao") } }
     static var khung: Int { get { d.integer(forKey: "khung") } set { d.set(newValue, forKey: "khung") } }
+    /// Mức gửi tối đa tính bằng Mbps, 0 là để app tự chọn.
+    static var mucGui: Int { get { d.integer(forKey: "mucGui") } set { d.set(newValue, forKey: "mucGui") } }
     static var tieng: Bool { get { d.bool(forKey: "tieng") } set { d.set(newValue, forKey: "tieng") } }
     static var camTruoc: Bool { get { d.bool(forKey: "camTruoc") } set { d.set(newValue, forKey: "camTruoc") } }
     /// Giây không chạm thì tối màn hình, 0 là không tự tối.

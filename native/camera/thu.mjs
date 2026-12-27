@@ -32,4 +32,4 @@ if (ngoai) { // đường từ ngoài, qua máy chủ bắt tay chạy ngay trê
 }
 fs.writeFileSync('out/thu.json', JSON.stringify(kq, null, 1)); console.log(JSON.stringify(kq, null, 1))
 await b.close()
-if (!(kq.fps > 4 && c.h264 && kq.nhanh.h === 540 && kq.net.h === 1080 && kq.manSang === '0' && kq.csv.length > 2 && /phút/.test(kq.tomTat) && kq.saiKhoa === 403 && !kq.loiTrang && (!ngoai || (!kq.ngoaiLoi && /phút/.test(kq.ngoaiBang))))) { console.log('CHƯA ĐẠT'); process.exit(1) }
+if (!(kq.fps > 4 && c.h264 && kq.nhanh.h === 540 && kq.net.h === 1080 && kq.manSang === '0' && kq.csv.length > 2 && kq.csv.at(-1).split(',')[25] === '3' && /phút/.test(kq.tomTat) && kq.saiKhoa === 403 && !kq.loiTrang && (!ngoai || (!kq.ngoaiLoi && /phút/.test(kq.ngoaiBang))))) { console.log('CHƯA ĐẠT'); process.exit(1) }

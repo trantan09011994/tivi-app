@@ -58,7 +58,7 @@ enum SoMay {
 
 struct Mau {
     var giay = 0, pin = SoPin(), muc = 0, cpu = 0.0, ram = 0.0, phanTram = 0, sac = false
-    var toi = CaiDat.toi, xem = false, manSang = true, den = false, tieng = false, kieu = "", cao = 0, khungDat = 0, khungCho = 0, caoThat = 0
+    var toi = CaiDat.toi, mucGui = CaiDat.mucGui, xem = false, manSang = true, den = false, tieng = false, kieu = "", cao = 0, khungDat = 0, khungCho = 0, caoThat = 0
     var khungThat = 0.0, mbps = 0.0, nenMs = 0.0, tre = 0.0, rot = 0.0, vuong = ""
 }
 
@@ -67,7 +67,7 @@ final class NhatKy {
     private(set) var mau: [Mau] = []
     private(set) var tep: URL?
     private var ghi: FileHandle?
-    private static let dau = "giay,nhiet_pin_C,muc_nong,cpu_%,ram_MB,pin_%,dang_sac,dong_mA,volt,co_nguoi_xem,man_sang,den,tieng,kieu,do_net,khung_dat,khung_cho_phep,khung_that,Mbps,nen_ms,tre_ms,rot_%,gioi_han,tu_toi,net_that\n"
+    private static let dau = "giay,nhiet_pin_C,muc_nong,cpu_%,ram_MB,pin_%,dang_sac,dong_mA,volt,co_nguoi_xem,man_sang,den,tieng,kieu,do_net,khung_dat,khung_cho_phep,khung_that,Mbps,nen_ms,tre_ms,rot_%,gioi_han,tu_toi,net_that,muc_gui_dat\n"
 
     /// Mọi file số đo còn giữ, mới nhất trước.
     static var tatCa: [URL] {
@@ -94,7 +94,7 @@ final class NhatKy {
         if mau.count > 4320 { mau.removeFirst(360) } // trong bộ nhớ giữ tối đa 12 giờ, file thì đủ hết
         let c: [String] = ["\(m.giay)", Self.le(m.pin.nhiet, 1), "\(m.muc)", Self.le(m.cpu, 0), Self.le(m.ram, 0), "\(m.phanTram)", m.sac ? "1" : "0", m.pin.dong.map(String.init) ?? "",
             Self.le(m.pin.volt, 2), m.xem ? "1" : "0", m.manSang ? "1" : "0", m.den ? "1" : "0", m.tieng ? "1" : "0", m.kieu, "\(m.cao)", "\(m.khungDat)", "\(m.khungCho)",
-            Self.le(m.khungThat, 1), Self.le(m.mbps, 2), Self.le(m.nenMs, 1), Self.le(m.tre, 0), Self.le(m.rot, 1), m.vuong, "\(m.toi)", "\(m.caoThat)"]
+            Self.le(m.khungThat, 1), Self.le(m.mbps, 2), Self.le(m.nenMs, 1), Self.le(m.tre, 0), Self.le(m.rot, 1), m.vuong, "\(m.toi)", "\(m.caoThat)", "\(m.mucGui)"]
         try? ghi?.write(contentsOf: Data((c.joined(separator: ",") + "\n").utf8))
     }
 
@@ -106,7 +106,7 @@ final class NhatKy {
         var r = "Camera 6s \(ban), iOS \(UIDevice.current.systemVersion), đo \(cuoi.giay / 60) phút\n"
         r += "Nhiệt pin: " + (nhiet.isEmpty ? "không đọc được" : "đầu \(Self.le(dau.pin.nhiet, 1)), cao nhất \(Self.le(nhiet.max(), 1)), cuối \(Self.le(cuoi.pin.nhiet, 1)) °C") + "\n"
         r += "Pin \(dau.phanTram)% → \(cuoi.phanTram)%, " + (cuoi.sac ? "đang sạc" : "không sạc") + (cuoi.pin.lanSac.map { ", đã sạc \($0) lần" } ?? "") + "\n"
-        r += "phút | °C | nóng | CPU% | RAM | mA | nét cho phép/thật | khung đặt/cho phép/thật | Mbps | nén ms | trễ | rớt% | xem | sáng | tiếng\n"
+        r += "phút | °C | nóng | CPU% | RAM | mA | nét cho phép/thật | khung đặt/cho phép/thật | Mbps/mức đặt | nén ms | trễ | rớt% | xem | sáng | tiếng\n"
         let buoc = max(60, Int((Double(cuoi.giay) / 30 / 60).rounded(.up)) * 60)
         for (k, n) in Dictionary(grouping: mau, by: { $0.giay / buoc }).sorted(by: { $0.key < $1.key }) {
             let tb = { (f: (Mau) -> Double) -> Double in n.map(f).reduce(0, +) / Double(n.count) }
@@ -115,7 +115,7 @@ final class NhatKy {
             let o: [String] = [
                 "\(k * buoc / 60)", nhietTB == nil ? "?" : Self.le(nhietTB, 1), May.tenNong[n.map { $0.muc }.max() ?? 0],
                 Self.le(tb { $0.cpu }, 0), Self.le(tb { $0.ram }, 0), c.pin.dong.map(String.init) ?? "?", "\(c.kieu) \(c.cao)/\(c.caoThat)",
-                "\(c.khungDat)/\(c.khungCho)/" + Self.le(tb { $0.khungThat }, 0), Self.le(tb { $0.mbps }, 1), Self.le(tb { $0.nenMs }, 0),
+                "\(c.khungDat)/\(c.khungCho)/" + Self.le(tb { $0.khungThat }, 0), Self.le(tb { $0.mbps }, 1) + "/" + (c.mucGui == 0 ? "tự động" : "\(c.mucGui)"), Self.le(tb { $0.nenMs }, 0),
                 Self.le(tb { $0.tre }, 0), Self.le(tb { $0.rot }, 1), c.xem ? "có" : "không", c.manSang ? "có" : "không", c.tieng ? "có" : "không",
             ]
             r += o.joined(separator: " | ") + "\n"

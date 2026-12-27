@@ -102,18 +102,20 @@ final class ManCaiDat: ManBang {
     override var nhom: [(dau: String?, cuoi: String?, dong: [Dong])] {
         let m = May.chung
         return [
-            (nil, "Tự động: mạng khỏe thì nét, mạng yếu thì ưu tiên nhanh. Nhanh dùng hình 540p.", [
+            (nil, "Tự động: mạng khỏe thì nét, mạng yếu thì ưu tiên nhanh. Nhanh dùng hình 540p và mức gửi riêng.", [
                 Dong(ten: "Độ phân giải", gia: "\(CaiDat.cao)p", lam: { [weak self] in
-                    self?.chon("Độ phân giải", [("1080p, nét nhất, nóng hơn", { CaiDat.cao = 1080; m.apDung() }), ("720p, nét", { CaiDat.cao = 720; m.apDung() }), ("540p, mát hơn", { CaiDat.cao = 540; m.apDung() })]) }),
+                    self?.chon("Độ phân giải", [("1080p, nét nhất, nóng hơn", { CaiDat.cao = 1080; m.apDung() }), ("540p, mát hơn", { CaiDat.cao = 540; m.apDung() })]) }),
                 Dong(ten: "Tốc độ khung", gia: "\(CaiDat.khung) hình/giây", lam: { [weak self] in
                     self?.chon("Tốc độ khung", [(15, "15, mát nhất"), (20, "20, vừa đủ"), (30, "30, mượt nhất")].map { k, t in (t, { CaiDat.khung = k; m.apDung() }) }) }),
+                Dong(ten: "Mức gửi tối đa", gia: CaiDat.mucGui == 0 ? "Tự động" : "\(CaiDat.mucGui) Mbps", lam: { [weak self] in
+                    self?.chon("Mức gửi tối đa", [(0, "Tự động"), (3, "3 Mbps, khoảng 1,4 GB mỗi giờ"), (5, "5 Mbps, khoảng 2,3 GB mỗi giờ"), (7, "7 Mbps, khoảng 3,2 GB mỗi giờ"), (10, "10 Mbps, khoảng 4,5 GB mỗi giờ")].map { k, t in (t, { CaiDat.mucGui = k; m.apDung() }) }) }),
                 Dong(ten: "Tiếng", phu: tieng),
                 Dong(ten: "Camera", gia: CaiDat.camTruoc ? "Trước" : "Sau", lam: { [weak self] in m.doiCamera(); self?.tableView.reloadData() }),
                 Dong(ten: "Tự tối màn hình", gia: CaiDat.toi == 0 ? "Không" : "\(CaiDat.toi) giây", lam: { [weak self] in
                     self?.chon("Tự tối màn hình", [(15, "15 giây"), (30, "30 giây"), (60, "60 giây"), (0, "Không")].map { k, t in (t, { CaiDat.toi = k }) }) }),
             ]),
             (nil, NgoaiNha.daCai ? nil : "Muốn xem từ ngoài, dùng Camera của máy này quét mã cài đặt trên PC.", [Dong(ten: "Xem từ ngoài", gia: NgoaiNha.daCai ? NgoaiNha.chung.tinhTrang.rawValue : "Chưa cài"), Dong(ten: "Thử đường truyền", lam: { [weak self] in self?.navigationController?.pushViewController(ManThu(), animated: true) })]),
-            ("Tình trạng máy", "Máy nóng thì app tự giảm: 1080p xuống 20 hình trước, vẫn nóng mới về 720p.", [
+            ("Tình trạng máy", "Máy nóng thì app tự giảm: bớt mức gửi và khung hình (20, 15, 12), độ nét giữ nguyên.", [
                 Dong(ten: "Mức nóng", gia: May.tenNong[m.nong]),
                 Dong(ten: "Nóng nhất từ lúc phát", gia: May.tenNong[m.nongNhat]),
                 Dong(ten: "Nhiệt độ pin", gia: m.docPin().nhiet.map { String(format: "%.1f °C", $0) } ?? "Không đọc được"),
