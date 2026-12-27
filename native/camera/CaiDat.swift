@@ -11,6 +11,9 @@ enum CaiDat {
 
     static func macDinh() {
         d.register(defaults: ["kieu": "tuDong", "cao": 720, "khung": 20, "tieng": true, "camTruoc": false, "toi": 30])
+        #if targetEnvironment(simulator)
+        if let k = ProcessInfo.processInfo.environment["KHOA"] { d.set(k, forKey: "khoa") }
+        #endif
         if d.string(forKey: "khoa") == nil {
             var b = [UInt8](repeating: 0, count: 8)
             _ = SecRandomCopyBytes(kSecRandomDefault, b.count, &b)

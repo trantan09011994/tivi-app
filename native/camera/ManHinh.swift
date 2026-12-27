@@ -107,7 +107,7 @@ final class ManChinh: UIViewController {
         c.title = "Dừng phát"; c.baseBackgroundColor = .doo; c.baseForegroundColor = .white; c.background.cornerRadius = 14
         c.contentInsets = .init(top: 14, leading: 0, bottom: 14, trailing: 0)
         let dung = UIButton(configuration: c, primaryAction: UIAction { [weak self] _ in self?.may.dungPhat(); self?.henLai() })
-        phat = UIStackView(arrangedSubviews: [hang2, dung]); phat.axis = .vertical; phat.spacing = 14
+        phat = UIStackView(arrangedSubviews: [hang2, dung]); phat.axis = .vertical; phat.spacing = 14; phat.isHidden = true
 
         toiMan.backgroundColor = .black; toiMan.isHidden = true
         let t = UILabel(); t.text = "Đang phát\nChạm để sáng lại"; t.numberOfLines = 2; t.textAlignment = .center
@@ -143,6 +143,7 @@ final class ManChinh: UIViewController {
                 self?.may.capNhatMayAnh(); self?.veLai()
                 #if targetEnvironment(simulator)
                 if ProcessInfo.processInfo.environment["TU_PHAT"] != nil { self?.may.batDauPhat() }
+                if ProcessInfo.processInfo.environment["MO_MA"] != nil { self?.moMa() }
                 if ProcessInfo.processInfo.environment["MO_CAI_DAT"] != nil { self?.moCaiDat() }
                 #else
                 if !duoc { self?.bao("Chưa cho dùng máy ảnh", "Vào Cài đặt của iPhone, chọn Camera 6s rồi bật Camera.") }
