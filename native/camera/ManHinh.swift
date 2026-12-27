@@ -125,7 +125,7 @@ final class ManChinh: UIViewController {
             nenDuoi.leadingAnchor.constraint(equalTo: view.leadingAnchor), nenDuoi.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             nenDuoi.bottomAnchor.constraint(equalTo: view.bottomAnchor), nenDuoi.topAnchor.constraint(equalTo: truoc.topAnchor, constant: -14),
             trai.topAnchor.constraint(equalTo: a.topAnchor, constant: 10), trai.leadingAnchor.constraint(equalTo: a.leadingAnchor, constant: 12),
-            phai.topAnchor.constraint(equalTo: trai.topAnchor), phai.trailingAnchor.constraint(equalTo: a.trailingAnchor, constant: -12),
+            phai.topAnchor.constraint(equalTo: trai.bottomAnchor, constant: 8), phai.leadingAnchor.constraint(equalTo: trai.leadingAnchor), // góc phải màn 6s bị hỏng một đốm
             toiMan.topAnchor.constraint(equalTo: view.topAnchor), toiMan.bottomAnchor.constraint(equalTo: view.bottomAnchor),
             toiMan.leadingAnchor.constraint(equalTo: view.leadingAnchor), toiMan.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             t.centerXAnchor.constraint(equalTo: toiMan.centerXAnchor), t.centerYAnchor.constraint(equalTo: toiMan.centerYAnchor),
@@ -189,7 +189,7 @@ final class ManChinh: UIViewController {
     private func boc(_ v: UIViewController) -> UIViewController {
         let n = UINavigationController(rootViewController: v)
         n.overrideUserInterfaceStyle = .dark; n.navigationBar.prefersLargeTitles = false
-        v.navigationItem.rightBarButtonItem = UIBarButtonItem(title: "Xong", primaryAction: UIAction { [weak self] _ in self?.dismiss(animated: true); self?.veLai() })
+        v.navigationItem.leftBarButtonItem = UIBarButtonItem(title: "Xong", primaryAction: UIAction { [weak self] _ in self?.dismiss(animated: true); self?.veLai() })
         return n
     }
 
