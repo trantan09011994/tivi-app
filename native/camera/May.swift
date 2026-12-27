@@ -252,7 +252,7 @@ final class May: NSObject {
                     DispatchQueue.main.async { [weak self] in
                         guard let s = self, s.pc === p else { return }
                         s.apDung()
-                        _ = p.setBweMinBitrateBps(nil, currentBitrateBps: NSNumber(value: caoThucKhoiDau), maxBitrateBps: nil)
+                        _ = p.setBweMinBitrateBps(nil, currentBitrateBps: NSNumber(value: s.caoThucKhoiDau), maxBitrateBps: nil)
                         if p.iceGatheringState == .complete { s.traLoi(p.localDescription?.sdp) }
                         // Chậm quá thì trả luôn địa chỉ đã có.
                         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { if s.pc === p { s.traLoi(p.localDescription?.sdp) } }
