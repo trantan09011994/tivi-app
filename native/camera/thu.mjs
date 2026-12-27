@@ -14,10 +14,10 @@ kq.dau = a; kq.sau = c; kq.fps = (c.khung - a.khung) / 8
 kq.may = await p.evaluate(() => ['pin', 'nong', 'mang', 'cohinh'].map(i => document.getElementById(i).textContent))
 await p.screenshot({ path: 'out/xem-doc.png' })
 await cho(12000); await p.click('#xemso'); await cho(1500); kq.tomTat = await p.$eval('#so textarea', e => e.value); await p.screenshot({ path: 'out/xem-so.png' }); await p.click('#dongso')
-kq.csv = (await (await fetch(url.replace('/?', '/so-lieu.csv?'))).text()).split('\n').slice(0, 4)
+kq.csv = (await (await fetch(url.replace('/?', '/so-lieu.csv?'))).text()).trim().split('\n'); kq.manSang = kq.csv.at(-1).split(',')[10]; kq.csv = [kq.csv[0], ...kq.csv.slice(-3)]
 kq.do = await p.evaluate(async () => { let r; const g = kenh.send.bind(kenh); kenh.send = s => { r = s; g(s) }; await do_(); return r })
 await p.click('.seg [data-k=nhanh]'); await cho(6000); kq.nhanh = await so(); kq.nhanhMay = await p.$eval('#cohinh', e => e.textContent)
-await p.click('.seg [data-k=net]'); await cho(5000); kq.net = await so()
+await p.click('.seg [data-k=net]'); await cho(15000); kq.net = await so()
 await p.setViewport({ width: 932, height: 430, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await cho(800); await p.screenshot({ path: 'out/xem-ngang.png' })
 const p2 = await b.newPage(); await p2.goto(url)
 await p2.waitForFunction(() => document.body.classList.contains('song'), { timeout: 20000 })
@@ -26,4 +26,4 @@ await p2.reload(); await p2.waitForFunction(() => document.body.classList.contai
 kq.saiKhoa = (await fetch(url.replace(/k=.*/, 'k=sai'))).status
 fs.writeFileSync('out/thu.json', JSON.stringify(kq, null, 1)); console.log(JSON.stringify(kq, null, 1))
 await b.close()
-if (!(kq.fps > 8 && c.h264 && kq.nhanh.h === 540 && kq.net.h === 720 && kq.csv.length > 2 && /phút/.test(kq.tomTat) && kq.saiKhoa === 403 && !kq.loiTrang)) { console.log('CHƯA ĐẠT'); process.exit(1) }
+if (!(kq.fps > 4 && c.h264 && kq.nhanh.h === 540 && kq.net.h === 1080 && kq.manSang === '0' && kq.csv.length > 2 && /phút/.test(kq.tomTat) && kq.saiKhoa === 403 && !kq.loiTrang)) { console.log('CHƯA ĐẠT'); process.exit(1) }

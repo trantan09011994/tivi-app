@@ -4,7 +4,12 @@ import WebRTC
 
 /// Chỉ nén H.264 bằng chip riêng của máy, không bao giờ rơi về nén bằng CPU (VP8, AV1).
 final class ChiH264: NSObject, RTCVideoEncoderFactory {
-    func createEncoder(_ info: RTCVideoCodecInfo) -> RTCVideoEncoder? { RTCVideoEncoderH264(codecInfo: info) }
+    /// Trình duyệt xin H.264 mức 3.1 (chỉ đủ 720p30). Nâng lên mức 4.2 để nén được 1080p30; máy xem vẫn giải mã bình thường.
+    func createEncoder(_ info: RTCVideoCodecInfo) -> RTCVideoEncoder? {
+        var p = info.parameters
+        if let m = p["profile-level-id"], m.count == 6 { p["profile-level-id"] = String(m.prefix(4)) + "2a" }
+        return RTCVideoEncoderH264(codecInfo: RTCVideoCodecInfo(name: info.name, parameters: p))
+    }
     func supportedCodecs() -> [RTCVideoCodecInfo] { RTCVideoEncoderH264.supportedCodecs() }
 }
 
@@ -21,7 +26,7 @@ final class May: NSObject {
     private(set) var nongNhat = 0
     let nhatKy = NhatKy()
     private(set) var pinMoi = SoPin()
-    private var lucGhi = 0.0, khungThat = 0.0, nenMs = 0.0, vuong = "", tongNen = 0.0, tongKhung = 0.0
+    private var lucGhi = 0.0, khungThat = 0.0, nenMs = 0.0, caoThat = 0, vuong = "", tongNen = 0.0, tongKhung = 0.0
     private(set) var guiMbps = 0.0, tre = 0.0, rot = 0.0
     var hienHinh = true { didSet { capNhatMayAnh() } } // màn đang sáng và cần hình xem trước
     var khiDoi: (() -> Void)?
@@ -80,12 +85,15 @@ final class May: NSObject {
 
     private var khungThuc: Int {
         let k = CaiDat.kieu == .nhanh ? min(CaiDat.khung, 20) : CaiDat.khung
-        return min(k, nong >= 3 ? 8 : Self.khungBac[bacNong])
+        // 1080p thì bậc đầu tiên là về 720p, giữ nguyên khung hình; sau đó mới giảm khung.
+        return min(k, nong >= 3 ? 8 : Self.khungBac[ha1080 ? bacNong - 1 : bacNong])
     }
-    private var caoThuc: Int { nong >= 3 || CaiDat.kieu == .nhanh ? 540 : CaiDat.cao }
+    private var ha1080: Bool { CaiDat.cao > 720 && CaiDat.kieu != .nhanh && bacNong > 0 }
+    private var caoThuc: Int { nong >= 3 || CaiDat.kieu == .nhanh ? 540 : ha1080 ? 720 : CaiDat.cao }
+    private var dangGiam: Bool { CaiDat.kieu != .nhanh && (khungThuc < CaiDat.khung || caoThuc < CaiDat.cao) }
     private var bitToiDa: Int {
         let goc: Double = CaiDat.kieu == .net ? 3_500_000 : CaiDat.kieu == .nhanh ? 1_000_000 : 2_500_000
-        return Int(goc * (nong >= 3 ? 0.3 : [1, 0.8, 0.7, 0.6][bacNong]) * (caoThuc < 720 && CaiDat.kieu != .nhanh ? 0.65 : 1))
+        return Int(goc * (nong >= 3 ? 0.3 : [1, 0.8, 0.7, 0.6][bacNong]) * (CaiDat.kieu == .nhanh ? 1 : caoThuc < 720 ? 0.65 : caoThuc > 720 ? 2.3 : 1))
     }
 
     // MARK: Bật, tắt
@@ -244,7 +252,7 @@ final class May: NSObject {
                     DispatchQueue.main.async { [weak self] in
                         guard let s = self, s.pc === p else { return }
                         s.apDung()
-                        _ = p.setBweMinBitrateBps(nil, currentBitrateBps: 1_200_000, maxBitrateBps: nil)
+                        _ = p.setBweMinBitrateBps(nil, currentBitrateBps: NSNumber(value: caoThucKhoiDau), maxBitrateBps: nil)
                         if p.iceGatheringState == .complete { s.traLoi(p.localDescription?.sdp) }
                         // Chậm quá thì trả luôn địa chỉ đã có.
                         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { if s.pc === p { s.traLoi(p.localDescription?.sdp) } }
@@ -256,6 +264,8 @@ final class May: NSObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 15) { [weak self] in if self?.pc === p, self?.coNguoiXem == false { self?.dongXem() } }
     }
 
+    private var caoThucKhoiDau: Int { caoThuc > 720 ? 3_000_000 : 1_200_000 }
+
     private func traLoi(_ s: String?) { let k = choTraLoi; choTraLoi = nil; k?(s) }
 
     private func dongXem() {
@@ -266,7 +276,7 @@ final class May: NSObject {
         p?.delegate = nil
         // Để tin nhắn cuối kịp đi rồi mới đóng.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { p?.close() }
-        coNguoiXem = false; khungThat = 0; nenMs = 0; vuong = ""; tongNen = 0; tongKhung = 0; guiMbps = 0; tre = 0; rot = 0; byteTruoc = 0
+        coNguoiXem = false; khungThat = 0; caoThat = 0; nenMs = 0; vuong = ""; tongNen = 0; tongKhung = 0; guiMbps = 0; tre = 0; rot = 0; byteTruoc = 0
         capNhatMayAnh()
         khiDoi?()
     }
@@ -285,7 +295,7 @@ final class May: NSObject {
         gui(["t": "may", "pin": pin < 0 ? -1 : Int((pin * 100).rounded()), "sac": UIDevice.current.batteryState == .charging || UIDevice.current.batteryState == .full,
              "nong": Self.tenNong[nong], "mang": duongTruyen, "kieu": CaiDat.kieu.rawValue, "truoc": CaiDat.camTruoc, "den": denBat,
              "tieng": CaiDat.tieng, "nhiet": pinMoi.nhiet ?? 0, "cpu": Int(nhatKy.mau.last?.cpu ?? 0), "ram": Int(nhatKy.mau.last?.ram ?? 0),
-             "that": Int(khungThat.rounded()), "mbps": guiMbps, "phut": Int(Date().timeIntervalSince(batDau ?? Date())) / 60, "hinh": "\(caoThuc)p, \(khungThuc) hình/giây" + (khungThuc < CaiDat.khung && (bacNong > 0 || nong >= 3) ? " (giảm vì nóng)" : "")])
+             "that": Int(khungThat.rounded()), "caoThat": caoThat, "mbps": guiMbps, "phut": Int(Date().timeIntervalSince(batDau ?? Date())) / 60, "hinh": "\(caoThuc)p, \(khungThuc) hình/giây" + (dangGiam ? " (giảm vì nóng)" : "")])
         khiDoi?()
     }
 
@@ -310,12 +320,13 @@ final class May: NSObject {
         ghiMau()
         guard let p = pc, coNguoiXem else { return }
         p.statistics { [weak self] r in
-            var byte = 0.0, tre = 0.0, rot = 0.0, khung = 0.0, nen = 0.0, soKhung = 0.0, vuong = ""
+            var byte = 0.0, tre = 0.0, rot = 0.0, khung = 0.0, nen = 0.0, soKhung = 0.0, cao = 0, vuong = ""
             for (_, s) in r.statistics {
                 let so = { (k: String) in (s.values[k] as? NSNumber)?.doubleValue ?? 0 }
                 let hinh = (s.values["kind"] as? String) == "video"
                 if s.type == "outbound-rtp", hinh {
                     byte += so("bytesSent"); khung = so("framesPerSecond"); nen = so("totalEncodeTime"); soKhung = so("framesEncoded")
+                    cao = Int(min(so("frameWidth"), so("frameHeight")))
                     vuong = s.values["qualityLimitationReason"] as? String ?? ""
                 }
                 if s.type == "remote-inbound-rtp", hinh { rot = so("fractionLost") * 100 }
@@ -326,7 +337,7 @@ final class May: NSObject {
                 let gio = CACurrentMediaTime()
                 if m.byteTruoc > 0, byte >= m.byteTruoc { m.guiMbps = (byte - m.byteTruoc) * 8 / (gio - m.lucTruoc) / 1e6 }
                 if soKhung > m.tongKhung { m.nenMs = (nen - m.tongNen) / (soKhung - m.tongKhung) * 1000 }
-                m.tongNen = nen; m.tongKhung = soKhung; m.khungThat = khung; m.vuong = vuong
+                m.tongNen = nen; m.tongKhung = soKhung; m.khungThat = khung; m.caoThat = cao; m.vuong = vuong
                 m.byteTruoc = byte; m.lucTruoc = gio; m.tre = tre; m.rot = rot
                 m.bao()
             }
@@ -344,7 +355,7 @@ final class May: NSObject {
         nhatKy.them(Mau(giay: Int(Date().timeIntervalSince(b)), pin: docPin(), muc: nong, cpu: SoMay.cpu(), ram: SoMay.ram(),
                         phanTram: Int((pin.batteryLevel * 100).rounded()), sac: pin.batteryState == .charging || pin.batteryState == .full,
                         xem: coNguoiXem, manSang: hienHinh, den: denBat, tieng: CaiDat.tieng, kieu: CaiDat.kieu.rawValue, cao: caoThuc,
-                        khungDat: CaiDat.khung, khungCho: khungThuc, khungThat: khungThat, mbps: guiMbps, nenMs: nenMs, tre: tre, rot: rot, vuong: vuong))
+                        khungDat: CaiDat.khung, khungCho: khungThuc, caoThat: caoThat, khungThat: khungThat, mbps: guiMbps, nenMs: nenMs, tre: tre, rot: rot, vuong: vuong))
     }
 
     #if targetEnvironment(simulator)

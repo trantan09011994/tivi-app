@@ -86,7 +86,7 @@ async function noi(){
 function nghi(t){dung=true;luot++;dong();cho(t,true)}
 function nhan(o){
   if(o.t==='may'){
-    $('pin').textContent=o.pin<0?'Chưa rõ':o.pin+'%'+(o.sac?', đang sạc':'');$('nong').textContent=o.nong;$('nhiet').textContent=o.nhiet?o.nhiet.toFixed(1).replace('.',',')+' °C':'Không đọc được';$('that').textContent=o.that+' hình/giây, '+o.mbps.toFixed(1).replace('.',',')+' Mbps';$('app').textContent='CPU '+o.cpu+'%, RAM '+o.ram+' MB';$('phut').textContent=o.phut+' phút';$('mang').textContent=o.mang;$('cohinh').textContent=o.hinh
+    $('pin').textContent=o.pin<0?'Chưa rõ':o.pin+'%'+(o.sac?', đang sạc':'');$('nong').textContent=o.nong;$('nhiet').textContent=o.nhiet?o.nhiet.toFixed(1).replace('.',',')+' °C':'Không đọc được';$('that').textContent=(o.caoThat?o.caoThat+'p, ':'')+o.that+' hình/giây, '+o.mbps.toFixed(1).replace('.',',')+' Mbps';$('app').textContent='CPU '+o.cpu+'%, RAM '+o.ram+' MB';$('phut').textContent=o.phut+' phút';$('mang').textContent=o.mang;$('cohinh').textContent=o.hinh
     $('camera').lastChild.textContent=o.truoc?'Trước':'Sau';$('den').lastChild.textContent=o.truoc?'Không có':o.den?'Bật':'Tắt'
     document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.k===o.kieu))
   }else if(o.t==='nhuong')nghi('Camera đang được xem ở máy khác.')
@@ -124,7 +124,8 @@ document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>gui({a:'kieu',
 addEventListener('pagehide',()=>{gui({a:'roi'});luot++;dong()})
 let daRoi=false
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){if(dung||ghi&&ghi.state==='recording')return;daRoi=true;gui({a:'roi'});luot++;setTimeout(()=>{if(daRoi)dong()},200)}
+  if(document.hidden){if(dung||ghi&&ghi.state==='recording'||!navigator.maxTouchPoints)return; // PC: tab bị che vẫn xem tiếp
+   daRoi=true;gui({a:'roi'});luot++;setTimeout(()=>{if(daRoi)dong()},200)}
   else if(daRoi){daRoi=false;noi()}})
 setInterval(()=>$('gio').textContent=new Date().toLocaleTimeString('vi-VN',{hour12:false}),1000)
 noi()

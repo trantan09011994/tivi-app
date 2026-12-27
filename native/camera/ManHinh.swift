@@ -142,7 +142,7 @@ final class ManChinh: UIViewController {
             DispatchQueue.main.async { [weak self] in
                 self?.may.capNhatMayAnh(); self?.veLai()
                 #if targetEnvironment(simulator)
-                if ProcessInfo.processInfo.environment["TU_PHAT"] != nil { self?.may.batDauPhat() }
+                if ProcessInfo.processInfo.environment["TU_PHAT"] != nil { self?.may.batDauPhat(); self?.henLai() }
                 if ProcessInfo.processInfo.environment["MO_MA"] != nil { self?.moMa() }
                 if ProcessInfo.processInfo.environment["MO_CAI_DAT"] != nil { self?.moCaiDat() }
                 #else

@@ -91,7 +91,7 @@ final class ManCaiDat: ManBang {
         return [
             (nil, "Tự động: mạng khỏe thì nét, mạng yếu thì ưu tiên nhanh. Nhanh dùng hình 540p.", [
                 Dong(ten: "Độ phân giải", gia: "\(CaiDat.cao)p", lam: { [weak self] in
-                    self?.chon("Độ phân giải", [("720p, nét", { CaiDat.cao = 720; m.apDung() }), ("540p, mát hơn", { CaiDat.cao = 540; m.apDung() })]) }),
+                    self?.chon("Độ phân giải", [("1080p, nét nhất, nóng hơn", { CaiDat.cao = 1080; m.apDung() }), ("720p, nét", { CaiDat.cao = 720; m.apDung() }), ("540p, mát hơn", { CaiDat.cao = 540; m.apDung() })]) }),
                 Dong(ten: "Tốc độ khung", gia: "\(CaiDat.khung) hình/giây", lam: { [weak self] in
                     self?.chon("Tốc độ khung", [(15, "15, mát nhất"), (20, "20, vừa đủ"), (30, "30, mượt nhất")].map { k, t in (t, { CaiDat.khung = k; m.apDung() }) }) }),
                 Dong(ten: "Tiếng", phu: tieng),
@@ -100,14 +100,15 @@ final class ManCaiDat: ManBang {
                     self?.chon("Tự tối màn hình", [(15, "15 giây"), (30, "30 giây"), (60, "60 giây"), (0, "Không")].map { k, t in (t, { CaiDat.toi = k }) }) }),
             ]),
             (nil, nil, [Dong(ten: "Thử đường truyền", lam: { [weak self] in self?.navigationController?.pushViewController(ManThu(), animated: true) })]),
-            ("Tình trạng máy", "Máy nóng thì app tự giảm khung hình, rất nóng mới giảm độ nét.", [
+            ("Tình trạng máy", "Máy nóng thì app tự giảm: 1080p về 720p trước, rồi mới giảm khung hình.", [
                 Dong(ten: "Mức nóng", gia: May.tenNong[m.nong]),
                 Dong(ten: "Nóng nhất từ lúc phát", gia: May.tenNong[m.nongNhat]),
                 Dong(ten: "Nhiệt độ pin", gia: m.docPin().nhiet.map { String(format: "%.1f °C", $0) } ?? "Không đọc được"),
                 Dong(ten: "Đã phát", gia: daPhat),
                 Dong(ten: "Gửi file số liệu", lam: { [weak self] in
-                    guard let s = self, let f = m.nhatKy.tep else { return }
-                    s.present(UIActivityViewController(activityItems: [f], applicationActivities: nil), animated: true)
+                    let ds = NhatKy.tatCa
+                    guard let s = self, !ds.isEmpty else { return }
+                    s.present(UIActivityViewController(activityItems: ds, applicationActivities: nil), animated: true)
                 }),
             ]),
         ]
