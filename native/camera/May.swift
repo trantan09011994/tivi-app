@@ -88,16 +88,17 @@ final class May: NSObject {
 
     private var khungThuc: Int {
         let k = CaiDat.kieu == .nhanh ? min(CaiDat.khung, 20) : CaiDat.khung
-        // 1080p thì bậc đầu tiên là về 720p, giữ nguyên khung hình; sau đó mới giảm khung.
-        return min(k, nong >= 3 ? 8 : Self.khungBac[ha1080 ? bacNong - 1 : bacNong])
+        // 1080p: bậc 1 giữ 1080p còn 20 hình, bậc 2 về 720p 20 hình, bậc 3 còn 15 hình.
+        return min(k, nong >= 3 ? 8 : Self.khungBac[la1080 && bacNong > 1 ? bacNong - 1 : bacNong])
     }
-    private var ha1080: Bool { CaiDat.cao > 720 && CaiDat.kieu != .nhanh && bacNong > 0 }
+    private var la1080: Bool { CaiDat.cao > 720 && CaiDat.kieu != .nhanh }
+    private var ha1080: Bool { la1080 && bacNong > 1 }
     private var caoThuc: Int { nong >= 3 || CaiDat.kieu == .nhanh ? 540 : ha1080 ? 720 : CaiDat.cao }
     private var dangGiam: Bool { CaiDat.kieu != .nhanh && (khungThuc < CaiDat.khung || caoThuc < CaiDat.cao) }
     private var bitToiDa: Int {
         let goc: Double = CaiDat.kieu == .net ? 3_500_000 : CaiDat.kieu == .nhanh ? 1_000_000 : 2_500_000
         let tran = quaNgoai && CaiDat.kieu == .tuDong ? 3_000_000 : Int.max
-        return min(tran, Int(goc * (nong >= 3 ? 0.3 : [1, 0.8, 0.7, 0.6][bacNong]) * (CaiDat.kieu == .nhanh ? 1 : caoThuc < 720 ? 0.65 : caoThuc > 720 ? 2.3 : 1)))
+        return min(tran, Int(goc * (nong >= 3 ? 0.3 : [1, 0.8, 0.7, 0.6][bacNong]) * (CaiDat.kieu == .nhanh ? 1 : caoThuc < 720 ? 0.65 : caoThuc > 720 ? (nong >= 1 ? 1.5 : 2.3) : 1)))
     }
 
     // MARK: Bật, tắt

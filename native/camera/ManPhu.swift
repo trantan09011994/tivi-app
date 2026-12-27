@@ -113,7 +113,7 @@ final class ManCaiDat: ManBang {
                     self?.chon("Tự tối màn hình", [(15, "15 giây"), (30, "30 giây"), (60, "60 giây"), (0, "Không")].map { k, t in (t, { CaiDat.toi = k }) }) }),
             ]),
             (nil, NgoaiNha.daCai ? nil : "Muốn xem từ ngoài, dùng Camera của máy này quét mã cài đặt trên PC.", [Dong(ten: "Xem từ ngoài", gia: NgoaiNha.daCai ? NgoaiNha.chung.tinhTrang.rawValue : "Chưa cài"), Dong(ten: "Thử đường truyền", lam: { [weak self] in self?.navigationController?.pushViewController(ManThu(), animated: true) })]),
-            ("Tình trạng máy", "Máy nóng thì app tự giảm: 1080p về 720p trước, rồi mới giảm khung hình.", [
+            ("Tình trạng máy", "Máy nóng thì app tự giảm: 1080p xuống 20 hình trước, vẫn nóng mới về 720p.", [
                 Dong(ten: "Mức nóng", gia: May.tenNong[m.nong]),
                 Dong(ten: "Nóng nhất từ lúc phát", gia: May.tenNong[m.nongNhat]),
                 Dong(ten: "Nhiệt độ pin", gia: m.docPin().nhiet.map { String(format: "%.1f °C", $0) } ?? "Không đọc được"),
