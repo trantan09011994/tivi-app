@@ -271,7 +271,7 @@ export function Stage({ id, p, text, sub: more, phase, platform, title, thumb, q
               width: W,
               height: H,
               backgroundColor: look.colors[2],
-              shadowColor: look.accent,
+              shadowColor: look.dark ? '#6B707C' : look.accent,
             },
           ]}
         >
