@@ -425,11 +425,18 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
     if (bang?.[0] === '__tep__') return void chonTepWeb(nhieu, ac); // Claude 1.4: nút "Tệp" nhỏ trong bảng Ảnh
     if (bang) {
       const ds: { ten: string; loai: string; b64: string }[] = [];
+      let lon = 0;
       for (const [i, u] of bang.entries()) {
-        const b64 = await FS.readAsStringAsync(u, { encoding: FS.EncodingType.Base64 }).catch(() => ''); // đã là JPEG ≤ 2048 từ BangAnh.swift
-        if (b64) ds.push({ ten: `anh-${i + 1}.jpg`, loai: 'image/jpeg', b64 });
+        // 1.4.3 anh: "gửi được video": BangAnh.swift trả .mp4 720p (hay .mov gốc nếu đổi không được); ảnh vẫn là JPEG ≤ 2048
+        const duoi = (u.match(/\.([a-z0-9]+)$/i)?.[1] || 'jpg').toLowerCase();
+        const vid = duoi === 'mp4' || duoi === 'mov' || duoi === 'm4v';
+        const co = vid ? await FS.getInfoAsync(u).catch(() => null) : null;
+        if (co && co.exists && (co.size ?? 0) > 30 * 1024 * 1024) { lon++; void FS.deleteAsync(u, { idempotent: true }).catch(() => {}); continue; }
+        const b64 = await FS.readAsStringAsync(u, { encoding: FS.EncodingType.Base64 }).catch(() => '');
+        if (b64) ds.push(vid ? { ten: `video-${i + 1}.${duoi}`, loai: duoi === 'mov' ? 'video/quicktime' : 'video/mp4', b64 } : { ten: `anh-${i + 1}.jpg`, loai: 'image/jpeg', b64 });
         void FS.deleteAsync(u, { idempotent: true }).catch(() => {});
       }
+      if (lon) Alert.alert('Có video quá lớn', `${lon} video lớn hơn 30 MB nên không gửi được qua app. Cắt ngắn video rồi gửi lại.`);
       if (ds.length) web.current?.injectJavaScript(`window.__xtAnhVao&&window.__xtAnhVao(${JSON.stringify(ds)});true;`);
       return;
     }

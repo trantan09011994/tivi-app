@@ -1,3 +1,4 @@
+import AVFoundation
 import ImageIO
 import PhotosUI
 import UIKit
@@ -44,7 +45,7 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
     presentationController?.delegate = self
 
     var cfg = PHPickerConfiguration(photoLibrary: .shared())
-    cfg.filter = .images
+    cfg.filter = .any(of: [.images, .videos]) // 1.4.3 anh: "gửi được video"
     cfg.selectionLimit = toiDa
     cfg.selection = .continuous
     cfg.mode = .default
@@ -90,10 +91,10 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
     }
     quay.hidesWhenStopped = true
     NSLayoutConstraint.activate([
-      bar.topAnchor.constraint(equalTo: view.topAnchor, constant: 2),
+      bar.topAnchor.constraint(equalTo: view.topAnchor), // 1.4.3 anh: "viền đen cao lên tí, 3 nút cân đối trên dưới"
       bar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
       bar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-      bar.heightAnchor.constraint(equalToConstant: 30),
+      bar.heightAnchor.constraint(equalToConstant: 44),
       nutHuy.leadingAnchor.constraint(equalTo: bar.leadingAnchor, constant: 18),
       nutHuy.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
       nutTep.centerXAnchor.constraint(equalTo: bar.centerXAnchor),
@@ -193,6 +194,7 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
       let u = thuMuc.appendingPathComponent(UUID().uuidString + ".jpg")
       do { try data.write(to: u); return u.absoluteString } catch { return nil }
     }
+    if p.hasItemConformingToTypeIdentifier(UTType.movie.identifier) { return luuVideo(p, vao: thuMuc, xong: tra) }
     let kieu = p.registeredTypeIdentifiers.first { UTType($0)?.conforms(to: .image) == true } ?? UTType.image.identifier
     guard p.hasItemConformingToTypeIdentifier(UTType.image.identifier) else { return tra(nil, "het: khong phai anh") }
     p.loadFileRepresentation(forTypeIdentifier: kieu) { url, e in
@@ -216,5 +218,30 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
       }
     }
     DispatchQueue.global().asyncAfter(deadline: .now() + 40) { tra(nil, "het 40 giay") }
+  }
+
+  // 1.4.3: video ra file .mp4 720p (H.264) trong thư mục tạm cho nhẹ; đổi không được thì giữ file gốc. Bỏ sau 120 giây.
+  static func luuVideo(_ p: NSItemProvider, vao thuMuc: URL, xong tra: @escaping (String?, String) -> Void) {
+    let kieu = p.registeredTypeIdentifiers.first { UTType($0)?.conforms(to: .movie) == true } ?? UTType.movie.identifier
+    DispatchQueue.global().asyncAfter(deadline: .now() + 120) { tra(nil, "het 120 giay video") }
+    p.loadFileRepresentation(forTypeIdentifier: kieu) { url, e in
+      guard let url else { return tra(nil, "het video: \(e?.localizedDescription ?? "khong doc duoc")") }
+      // file chỉ còn trong lúc khối này chạy: chép ra trước
+      let goc = thuMuc.appendingPathComponent(UUID().uuidString + "." + (url.pathExtension.isEmpty ? "mov" : url.pathExtension.lowercased()))
+      do { try FileManager.default.copyItem(at: url, to: goc) } catch { return tra(nil, "het video: chep loi") }
+      let ra = thuMuc.appendingPathComponent(UUID().uuidString + ".mp4")
+      guard let ex = AVAssetExportSession(asset: AVURLAsset(url: goc), presetName: AVAssetExportPreset1280x720) else { return tra(goc.absoluteString, "") }
+      ex.outputURL = ra
+      ex.outputFileType = .mp4
+      ex.shouldOptimizeForNetworkUse = true
+      ex.exportAsynchronously {
+        if ex.status == .completed {
+          try? FileManager.default.removeItem(at: goc)
+          tra(ra.absoluteString, "")
+        } else {
+          tra(goc.absoluteString, "")
+        }
+      }
+    }
   }
 }
