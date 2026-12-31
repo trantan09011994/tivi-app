@@ -1,0 +1,9 @@
+   201 DAT  lượt 1: app không văng 
+   201 DAT  lượt 1: hết kịch bản 180 giây
+   201 DAT  lượt 1: hình không đứng 
+   380 DAT  lượt 2: app không văng 
+   380 DAT  lượt 2: hết kịch bản 153 giây
+   380 DAT  lượt 2: hình không đứng 
+   521 DAT  lượt 3: app không văng 
+   521 DAT  lượt 3: hết kịch bản 138 giây
+   521 DAT  lượt 3: hình không đứng 

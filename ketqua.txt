@@ -1,0 +1,83 @@
+DAT  lượt 1: app không văng 
+DAT  lượt 1: hết kịch bản 180 giây
+DAT  lượt 1: hình không đứng 
+  1 PHAT thu 1 {"tt":"playing","loiTieng":"","chonTieng":5,"loi":"","gio":1.416450994,"giaiMa":"libavcodec H264 (SW)","pip":false,"coPip":false,"chonPhuDe":100000,"tieng":[{"ngonNgu":"vie","id":1,"roi":fa
+  1 TIENG thu 1 1 ac3 trong DAT 1 10.417203967 11.467091083  playing
+  1 TIENG thu 1 2 aac trong DAT 2 11.467088888888888 13.167905245  playing
+  1 TIENG thu 1 5 flac roi DAT 5 13.939349355 14.940055908  playing
+  1 PHUDE thu 1 3 srt trong DAT 3
+  1 PHUDE thu 1 4 ass trong DAT 4
+  1 PHUDE thu 1 100000 subrip roi DAT 100000
+  1 TUA thu 1 DAT 30.573105267
+  1 DONG thu 1 idle
+  1 PHAT thu 4 {"phuDe":[],"loiTieng":"","pip":false,"dai":60,"phim":"thu 4.mkv","coPip":false,"loi":"","tocDoMax":3,"chonTieng":1,"gio":1.112120804,"coHinh":true,"tieng":[{"ten":"Track 1 (eac3)","id":1,"
+  1 HINH thu 4 DAT 1.112120804
+  1 TIENG thu 4 1 eac3 trong DAT 1 11.611670788 12.612546432  playing
+  1 TUA thu 4 DAT 30.693286161
+  1 DONG thu 4 idle
+  1 PHAT thu 6 {"chonTieng":1,"pip":false,"coPip":false,"tocDoMax":3,"phuDe":[],"tieng":[{"kenh":1,"id":1,"atmos":false,"ten":"Track 1 (opus)","roi":false,"ma":"opus","ngonNgu":""}],"loiTieng":"","tt":"pl
+  1 HINH thu 6 DAT 1.036698262
+  1 TIENG thu 6 1 opus trong DAT 1 11.537129319 12.787206358  playing
+  1 TUA thu 6 DAT 30.536951224
+  1 DONG thu 6 idle
+  1 PHAT thu 7 {"tocDoMax":3,"gio":1.338501587,"tt":"playing","coHinh":true,"pip":false,"coPip":false,"phim":"thu 7.mkv","chonPhuDe":-1,"giaiMa":"libavcodec HEVC (SW)","chonTieng":1,"loiTieng":"","dai":60
+  1 HINH thu 7 DAT 1.338501587
+  1 TIENG thu 7 1 aac trong DAT 1 11.838262527 12.840161204  playing
+  1 TUA thu 7 DAT 30.760654293
+  1 DONG thu 7 idle
+DAT  lượt 2: app không văng 
+DAT  lượt 2: hết kịch bản 153 giây
+DAT  lượt 2: hình không đứng 
+  2 PHAT thu 1 {"chonPhuDe":100000,"gio":2.256575645,"coHinh":true,"phuDe":[{"ma":"srt","atmos":false,"ten":"VIE (srt)","id":3,"roi":false,"kenh":0,"ngonNgu":"vie"},{"kenh":0,"ma":"ass","roi":false,"ten":
+  2 HINH thu 1 DAT 2.256575645
+  2 TIENG thu 1 1 ac3 trong DAT 1 11.997075854 13.494869135  playing
+  2 TIENG thu 1 2 aac trong DAT 2 14.231755665 15.241996882  playing
+  2 TIENG thu 1 5 flac roi DAT 5 15.944809417 17.443795627  playing
+  2 PHUDE thu 1 3 srt trong DAT 3
+  2 PHUDE thu 1 4 ass trong DAT 4
+  2 PHUDE thu 1 100000 subrip roi DAT 100000
+  2 TUA thu 1 DAT 30.577235594
+  2 DONG thu 1 idle
+  2 PHAT thu 4 {"tt":"playing","tieng":[{"atmos":false,"id":1,"roi":false,"ma":"eac3","ngonNgu":"","kenh":1,"ten":"Track 1 (eac3)"}],"pip":false,"coPip":false,"gio":1.14364425,"chonPhuDe":-1,"loi":"","phi
+  2 HINH thu 4 DAT 1.14364425
+  2 TIENG thu 4 1 eac3 trong DAT 1 11.644147384 12.64505232  playing
+  2 TUA thu 4 DAT 30.988549628
+  2 DONG thu 4 idle
+  2 PHAT thu 6 {"phuDe":[],"tt":"playing","loi":"","tieng":[{"id":1,"ngonNgu":"","ma":"opus","roi":false,"ten":"Track 1 (opus)","atmos":false,"kenh":1}],"gio":1.433694746,"coHinh":true,"chonTieng":1,"pip"
+  2 HINH thu 6 DAT 1.433694746
+  2 TIENG thu 6 1 opus trong DAT 1 11.933241223 12.933242427  playing
+  2 TUA thu 6 DAT 30.898651642
+  2 DONG thu 6 idle
+  2 PHAT thu 7 {"tieng":[{"id":1,"atmos":false,"ten":"Track 1 (aac)","ma":"aac","ngonNgu":"","roi":false,"kenh":1}],"dai":60.021,"gio":1.309509701,"loiTieng":"","chonPhuDe":-1,"giaiMa":"libavcodec HEVC (S
+  2 HINH thu 7 DAT 1.309509701
+  2 TIENG thu 7 1 aac trong DAT 1 11.811216951 13.309811326  playing
+  2 TUA thu 7 DAT 30.930822644
+  2 DONG thu 7 idle
+DAT  lượt 3: app không văng 
+DAT  lượt 3: hết kịch bản 138 giây
+DAT  lượt 3: hình không đứng 
+  3 PHAT thu 1 {"tocDoMax":3,"tieng":[{"id":1,"roi":false,"ma":"ac3","ten":"VIE (ac3)","ngonNgu":"vie","kenh":1,"atmos":false},{"roi":false,"ngonNgu":"eng","atmos":false,"ma":"aac","id":2,"kenh":1,"ten":"
+  3 HINH thu 1 DAT 1.106070932
+  3 TIENG thu 1 1 ac3 trong DAT 1 10.925256882 12.423909207  playing
+  3 TIENG thu 1 2 aac trong DAT 2 13.258282705 14.759236745  playing
+  3 TIENG thu 1 5 flac roi DAT 5 15.568313986 16.568590852  playing
+  3 PHUDE thu 1 3 srt trong DAT 3
+  3 PHUDE thu 1 4 ass trong DAT 4
+  3 PHUDE thu 1 100000 subrip roi DAT 100000
+  3 TUA thu 1 HONG 45.818457659
+  3 DONG thu 1 idle
+  3 PHAT thu 4 {"dai":60,"phim":"thu 4.mkv","coHinh":true,"phuDe":[],"chonTieng":1,"loi":"","loiTieng":"","coPip":false,"chonPhuDe":-1,"pip":false,"tieng":[{"kenh":1,"id":1,"ten":"Track 1 (eac3)","ngonNgu
+  3 HINH thu 4 DAT 1.376781926
+  3 TIENG thu 4 1 eac3 trong DAT 1 11.876746494 13.377683125  playing
+  3 TUA thu 4 DAT 30.941913439
+  3 DONG thu 4 idle
+  3 PHAT thu 6 {"dai":60.008,"phuDe":[],"tieng":[{"roi":false,"ngonNgu":"","ten":"Track 1 (opus)","ma":"opus","kenh":1,"atmos":false,"id":1}],"loiTieng":"","tt":"playing","tocDoMax":3,"phim":"thu 6.webm",
+  3 HINH thu 6 DAT 1.28788647
+  3 TIENG thu 6 1 opus trong DAT 1 11.786871236 12.787941069  playing
+  3 TUA thu 6 DAT 30.5542587
+  3 DONG thu 6 idle
+  3 PHAT thu 7 {"dai":60.021,"phuDe":[],"chonTieng":1,"coPip":false,"tt":"playing","giaiMa":"libavcodec HEVC (SW)","chonPhuDe":-1,"loiTieng":"","tocDoMax":3,"loi":"","pip":false,"gio":1.348169981,"tieng":
+  3 HINH thu 7 DAT 1.348169981
+  3 TIENG thu 7 1 aac trong DAT 1 11.846817664 13.098297455  playing
+  3 TUA thu 7 DAT 30.925299246
+  3 DONG thu 7 idle
