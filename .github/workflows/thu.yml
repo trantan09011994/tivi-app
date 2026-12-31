@@ -1,0 +1,62 @@
+# Thử mục Xem phim: biên dịch rồi chạy trên máy ảo iPhone (không tạo ipa, không đụng main).
+name: Thu xem phim
+on:
+  push:
+    branches: [thu-xem-phim]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: thu-xem-phim
+  cancel-in-progress: true
+jobs:
+  thu:
+    runs-on: macos-15-intel
+    timeout-minutes: 75
+    steps:
+      - name: Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app | grep -v -i beta | sort -V | tail -1)
+          echo "DEVELOPER_DIR=$X/Contents/Developer" >> "$GITHUB_ENV"
+          mkdir -p /tmp/kq
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Patch expo-modules-jsi for Xcode 26.3
+        run: |
+          F=node_modules/expo-modules-jsi/apple/Sources/ExpoModulesJSI/Runtime/Values/JavaScriptObject.swift
+          perl -0pi -e 's/(\n(\s*)try runtime\._withUnsafeGuaranteedRef \{ runtime in)/\n$2let boxedSlot = UncheckedSendable(slot)$1/; s/JavaScriptValue\.Slot\(slot\), runtime\)/JavaScriptValue.Slot(boxedSlot.value), runtime)/' "$F"
+          grep -q 'JavaScriptValue.Slot(boxedSlot.value), runtime)' "$F"
+      - run: python3 ci-thu/sua.py
+      - run: npx expo prebuild --platform ios 2>&1 | tee /tmp/kq/pod.log; test -d ios/XemTivi.xcworkspace
+        env:
+          CI: '1'
+      - name: Bien dich
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/XemTivi.xcworkspace -scheme XemTivi -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO -IDEBuildingContinueBuildingAfterErrors=YES \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > /tmp/build.log 2>&1 || { grep -E "error:|Undefined|ld: " /tmp/build.log | sort -u | head -150 > /tmp/kq/loi.txt; tail -120 /tmp/build.log > /tmp/kq/cuoi.txt; cat /tmp/kq/loi.txt; exit 1; }
+          grep -E "xem-phim/ios.*warning:" /tmp/build.log | sort -u | head -60 > /tmp/kq/canhbao.txt || true
+          du -sh build/Build/Products/Release-iphonesimulator/XemTivi.app > /tmp/kq/dungluong.txt; ls build/Build/Products/Release-iphonesimulator/XemTivi.app/Frameworks >> /tmp/kq/dungluong.txt
+      - name: Chay tren may ao
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next(x['udid'] for k,v in sorted(d.items(),reverse=True) if 'iOS' in k for x in v if 'Pro Max' in x['name']))")
+          export UDID
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" build/Build/Products/Release-iphonesimulator/XemTivi.app
+          python3 ci-thu/chay.py
+          cp ~/Library/Logs/DiagnosticReports/XemTivi*.ips /tmp/kq/ 2>/dev/null || true
+      - name: Luu ket qua
+        if: always()
+        run: |
+          cd /tmp/kq || exit 0
+          echo "${{ job.status }} $GITHUB_SHA" > trangthai.txt
+          sips -Z 1200 *.png >/dev/null 2>&1 || true
+          git init -q -b ketqua-xem-phim && git add -A
+          git -c user.name=github-actions -c user.email=github-actions@github.com commit -qm "ket qua thu xem phim" || exit 0
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ketqua-xem-phim
