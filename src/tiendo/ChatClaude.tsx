@@ -13,6 +13,7 @@ import { C } from '../apps/kit';
 import { keepCookies } from '../cookiekeep';
 import { Press, tap } from '../ui';
 import { getPrefs, setPrefs, usePrefs } from './api';
+import { type AnhChat, duaVaoChat } from './SuaPhim';
 import { basePx, Text } from './fs';
 import { ua } from '../ua';
 import { requireOptionalNativeModule } from 'expo';
@@ -239,6 +240,11 @@ export const CHI_CHU = `(function(){
       inp.files = dt.files; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true }));
     } catch (e) { bao({ t: 'chonanh_loi' }); }
   };
+  // Claude 1.1 Sửa phim: câu dẫn vào ô nhập (không gửi, anh tự bấm gửi)
+  window.__xtChuVao = function(chu){
+    var ed = oNhap(); if (!ed || !chu) return;
+    ed.focus(); document.execCommand('insertText', false, chu);
+  };
   window.__xtGui = function(id, chu, anh){
     var ed = oNhap(); if (!ed) return bao({ t: 'gui', id: id, ok: false, loi: 'khong-o' });
     var buoc2 = function(){
@@ -300,6 +306,14 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
   const start = login ? LOGIN : getPrefs().chatUrl || HOME; // nạp lại thì mở đúng cuộc chat gần nhất
   // đặt lại cookie đã giữ trước khi mở trang, để khỏi phải đăng nhập lại
   useEffect(() => void keepCookies().finally(() => setReady(true)), []);
+  // Claude 1.1: Sửa phim > Đưa vào chat: gắn các ảnh lỗi và câu dẫn vào ô nhập của trang
+  useEffect(() => {
+    const f = (anh: AnhChat[], chu: string) => {
+      web.current?.injectJavaScript(`window.__xtAnhVao&&window.__xtAnhVao(${JSON.stringify(anh)});setTimeout(function(){window.__xtChuVao&&window.__xtChuVao(${JSON.stringify(chu)});},700);true;`);
+    };
+    duaVaoChat.add(f);
+    return () => void duaVaoChat.delete(f);
+  }, []);
   // 0 = đang hiện, 1 = nằm bên phải ngoài màn. 4.7.9: Tiến độ phim đưa vào `pos` để trang chạy theo ngón tay ngay lúc vuốt mở.
   const own = useRef(new Animated.Value(open ? 0 : 1)).current;
   const x = pos ?? own;

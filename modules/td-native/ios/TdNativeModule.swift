@@ -14,6 +14,12 @@ public final class TdNativeModule: Module {
         vc.present(bang, animated: true)
       }
     }
+    // Claude 1.1 Sửa phim: tạo ảnh lỗi (khung hình + vòng đỏ đánh số + ghi chú), xem AnhLoi.swift
+    AsyncFunction("anhLoi") { (o: [String: Any], promise: Promise) in
+      AnhLoi.lam(o) { duong, loi in
+        if let duong = duong { promise.resolve(duong) } else { promise.reject("E_ANH_LOI", loi ?? "Không tạo được ảnh") }
+      }
+    }
     Function("widgetSave") { (json: String, url: String, key: String) in
       let g = (Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") as? [String])?.first ?? "group.com.trantan.tiendophim"
       guard let d = UserDefaults(suiteName: g) else { return }

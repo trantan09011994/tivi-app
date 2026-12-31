@@ -556,7 +556,7 @@ const DaiO = memo(function DaiO({ sv, ds, i, cho, moiSua, loiDoan, conn, film, p
 });
 
 /** Vòng đỏ hiện ngay chỗ chạm: kéo vòng để dời, kéo chấm ở mép phải dưới để to nhỏ. */
-function VongKhoanh({ hinh, v, doi }: { hinh: { w: number; h: number; x: number; y: number }; v: { x: number; y: number; r?: number }; doi: (x: number, y: number, r: number) => void }) {
+export function VongKhoanh({ hinh, v, doi }: { hinh: { w: number; h: number; x: number; y: number }; v: { x: number; y: number; r?: number }; doi: (x: number, y: number, r: number) => void }) {
   // 4.9.4 (mượt): lúc kéo chỉ vòng tự vẽ lại (trước mỗi lần nhích ngón là cả màn xem + bảng lỗi vẽ lại); thả tay mới báo lên trên.
   const [p, setP] = useState({ x: v.x, y: v.y, r: v.r ?? 0.12 });
   useEffect(() => setP({ x: v.x, y: v.y, r: v.r ?? 0.12 }), [v.x, v.y, v.r]);

@@ -29,6 +29,7 @@ import { KhungHinh } from './KhungHinh';
 import { rungKhiCoViec } from './rung';
 import { BatPcNut } from './BatPc';
 import { ThanhMay } from './ThanhMay';
+import { duaVaoChat, SuaPhimThe } from './SuaPhim';
 import { MenuPhim, nhom, type Nhom, OPhim, tenNgan } from './OPhim';
 import { TimLuong } from './TimLuong';
 import { keepMac } from './wolkey';
@@ -326,6 +327,12 @@ export function TienDo({ onBack }: { onBack?: () => void } = {}) {
   const boCat = (id: string) => (thud(), setPrefs({ cat: getPrefs().cat.filter((x) => x !== id) }), setFilmId(id));
   const xemCat = !!f && isCat(f);
   // 4.5.7: mở từ thông báo thì sang đúng phim đó
+  // Claude 1.1: ảnh lỗi từ Sửa phim: mở chat (chat tự gắn ảnh + câu dẫn vào ô nhập)
+  useEffect(() => {
+    const f = () => (setChatOn(true), setChat(true));
+    duaVaoChat.add(f);
+    return () => void duaVaoChat.delete(f);
+  }, []);
   useEffect(() => {
     const go = () => { const x = takeFilm(); if (x) (setChat(false), setXemId(x), setFilmId(x), setSec('buoc')); if (takeChat()) (setChatOn(true), setChat(true)); };
     go();
@@ -678,6 +685,8 @@ function FilmCard({ n, chon, f, w, conn, st, open, play, cmd, font, onLuong, sec
       {moBuoc && !f.moi && !(f.ds?.list.length || f.ds?.ref) && <Steps f={f} />}
       {moBuoc && !!f.bang?.rows.length && <BangCanh b={f.bang} />}
       {/* Claude 1.1 anh: "trang tiến độ bây h làm bỏ Đoạn phim đi": bỏ hàng Đoạn phim (xem đoạn, khoanh lỗi chỉ còn trên app PC) */}
+      {/* Claude 1.1 anh: Đoạn phim đổi thành Sửa phim: video xem trước mới nhất tự vào, khoanh lỗi, tạo ảnh lỗi gửi vào chat */}
+      {conn && <SuaPhimThe film={f.id} ten={nameFilm(f)} videos={f.videos} conn={conn} />}
       {wait && <GateBox f={f} g={wait} w={w} conn={conn} open={open} cmd={cmd} play={play} />}
       {!f.moi && <TuMoPhim film={f.id} tu={st.tu} cmd={cmd} />}
       <View style={[s.tabs, G.pill]}>
