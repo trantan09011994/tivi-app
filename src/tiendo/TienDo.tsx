@@ -12,7 +12,7 @@ import { C, TiviBack } from '../apps/kit';
 import { G } from '../glass';
 import { Press, tap, thud, Text as FixText } from '../ui';
 import { AM, basePx, getPc, Scale, scaled, Text, useScale } from './fs';
-import { CACHE, FONT, vidKind, vidKey, getPrefs, setPrefs, usePrefs, type Conn, DEF_REPO, type Film, type Gate, getRepo, getToken, loadStatus, onFilmLink, takeChat, takeFilm, type Msg, type Pic, picSource, screenSource, send, setRepo, setToken, type Status, type Video, videoSource } from './api';
+import { CACHE, FONT, vidKind, vidKey, getPrefs, setPrefs, usePrefs, type Conn, DEF_REPO, type Film, type Gate, getRepo, getToken, loadStatus, onFilmLink, takeChat, takeFilm, type Msg, type Pic, picSource, screenSource, send, setRepo, setToken, type Status, type Video, videoSource, tenDuAn } from './api';
 import * as Network from 'expo-network';
 
 import { KbView } from './kb';
@@ -27,7 +27,8 @@ import { BangCanh } from './BangCanh';
 import { DemNguoc, TuDuyet } from './TuDuyet';
 import { KhungHinh } from './KhungHinh';
 import { rungKhiCoViec } from './rung';
-import { BatPcNut } from './BatPc';
+import { DriveDs } from './DriveDs';
+import { QuetDuAn } from './QuetDuAn';
 import { ThanhMay } from './ThanhMay';
 import { duaVaoChat, SuaPhimThe } from './SuaPhim';
 import { MenuPhim, nhom, type Nhom, OPhim, tenNgan } from './OPhim';
@@ -125,6 +126,8 @@ export function TienDo({ onBack }: { onBack?: () => void } = {}) {
   const dangTai = useRef(''); // tên video đang tải (tự tải hay bấm Tải về)
   const [filmId, setFilmId] = useState<string | null>(null);
   const [xemId, setXemId] = useState<string | null>(null); // phim đã cất mà anh đang mở xem lại
+  const [duan, setDuan] = useState(''); // Claude 1.2: dự án đang xem (Làm Phim, Phim POV...)
+  const [quet, setQuet] = useState(false);
   const prefs = usePrefs();
   const px = basePx(prefs);
   const scale = px / 16;
@@ -287,7 +290,12 @@ export function TienDo({ onBack }: { onBack?: () => void } = {}) {
   // 4.4.9: anh bỏ phần chat; ngăn này chỉ còn xem trước ảnh, video và duyệt cảnh.
   // thứ tự cố định theo lúc bắt đầu (PC xếp theo lần sửa cuối, để vậy thì trang tiêu đề nhảy chỗ khi đang kéo)
   // 4.9.5 anh: phim ghim luôn đứng đầu (mở app là vào phim ghim đầu); còn lại như cũ, mới làm trước
-  const all = [...(st?.films ?? []), ...(st?.nghi ?? []).filter((x) => xemId === x.id || filmId === x.id)].sort((a, b) => (a.ghim || 999) - (b.ghim || 999) || b.started - a.started || a.id.localeCompare(b.id));
+  // Claude 1.2 anh: "liên kết với 3D MỚI Làm Phim POV để theo dõi 2 bên": mỗi lần xem phim của một dự án, đổi ở hàng nút đầu trang
+  const daDs = st?.duAn?.theo ?? [];
+  const daChon = daDs.some((x) => x.id === duan) ? duan : daDs[0]?.id ?? '';
+  const daGoc = st?.duAn?.goc ?? daDs[0]?.id ?? ''; // phim PC chưa gắn dự án thì thuộc dự án gốc (Làm Phim)
+  const cuaDa = (x: Film) => !daChon || (x.duan || daGoc) === daChon;
+  const all = [...(st?.films ?? []).filter(cuaDa), ...(st?.nghi ?? []).filter((x) => cuaDa(x) && xemId === x.id || filmId === x.id)].sort((a, b) => (a.ghim || 999) - (b.ghim || 999) || b.started - a.started || a.id.localeCompare(b.id));
   // 4.6.2: phim đã cất không hiện trên tiêu đề nữa.
   // 4.8.0 anh: cất được cả phim đang làm (nút Cất ở mỗi dòng dự án). Cất chỉ là ẩn trong app: việc trên PC vẫn chạy, file vẫn còn.
   // Phim đã cất mà cần duyệt hay đang chạy VGA thì mục Đã cất ghi một dòng nhỏ, không tự nhảy lại danh sách.
@@ -316,6 +324,25 @@ export function TienDo({ onBack }: { onBack?: () => void } = {}) {
   const [moXong, setMoXong] = useState(false);
   const [menu, setMenu] = useState(false);
   const [timL, setTimL] = useState(false); // 4.10.0 bảng Tìm luồng đang làm
+  // Claude 1.2 anh: "mở lên là như cũ lúc thoát app thì về như cũ": nhớ trang (Chat hay Tiến độ), dự án, phim, mục đang mở.
+  // Trang chat claude.ai đang đọc đã nhớ sẵn (prefs.chatUrl). Đọc lại một lần lúc mở, rồi ghi mỗi lần đổi.
+  const [daNap, setDaNap] = useState(false);
+  useEffect(() => {
+    AsyncStorage.getItem(CHO)
+      .then((v) => {
+        const o = JSON.parse(v || '{}') as { chat?: boolean; film?: string | null; xem?: string | null; sec?: Sec; duan?: string };
+        if (o.chat === false) (chatX.setValue(1), setChat(false));
+        if (o.duan) setDuan(o.duan);
+        if (o.film) setFilmId(o.film);
+        if (o.xem) setXemId(o.xem);
+        if (o.sec) setSec(o.sec);
+      })
+      .catch(() => {})
+      .finally(() => setDaNap(true));
+  }, []);
+  useEffect(() => {
+    if (daNap) AsyncStorage.setItem(CHO, JSON.stringify({ chat, film: filmId, xem: xemId, sec: sec === 'luong' ? 'buoc' : sec, duan })).catch(() => {});
+  }, [daNap, chat, filmId, xemId, sec, duan]);
   const cat = (id: string) => {
     thud();
     setPrefs({ cat: [...getPrefs().cat.filter((x) => x !== id), id].slice(-100) });
@@ -387,7 +414,33 @@ export function TienDo({ onBack }: { onBack?: () => void } = {}) {
                 dong={() => (tap(), setBao([]), setSent(''))}
               />
             )}
-            <BatPcNut online={!!online} />
+            {/* Claude 1.2: hàng nút dự án + nút Quét */}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+              {daDs.map((d) => {
+                const on = d.id === daChon;
+                const n = (st.films ?? []).filter((x) => (x.duan || daGoc) === d.id).length;
+                return (
+                  <Press key={d.id} label={`Xem phim dự án ${d.ten}`} onPress={() => (tap(), setDuan(d.id), setFilmId(null), setXemId(null), setSec('buoc'))} style={[{ height: 34, paddingHorizontal: 14, borderRadius: 17, flexDirection: 'row', alignItems: 'center', gap: 6 }, on ? { backgroundColor: C.accent } : G.pill]}>
+                    <Text style={{ color: on ? '#000' : C.text, fontSize: 14, fontWeight: '700' }}>{tenDuAn(d)}</Text>
+                    {n > 0 && <Text style={{ color: on ? 'rgba(0,0,0,0.6)' : C.grey, fontSize: 13, fontWeight: '700' }}>{n}</Text>}
+                  </Press>
+                );
+              })}
+              <Press label="Quét dự án mới" onPress={() => (tap(), setQuet(true))} style={[{ height: 34, paddingHorizontal: 14, borderRadius: 17, justifyContent: 'center' }, G.pill]}>
+                <Text style={{ color: C.text, fontSize: 14, fontWeight: '700' }}>+ Quét</Text>
+              </Press>
+            </ScrollView>
+            {/* Claude 1.2 anh: bỏ Bật PC; PC tắt thì phim trên Google Drive hiện ngay, xem và tải thẳng từ Google */}
+            {!online && (
+              <View style={[s.strip, G.pill, { flexDirection: 'column', alignItems: 'stretch', gap: 2 }]}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingBottom: 4 }}>
+                  <View style={[s.dot, { width: 9, height: 9, backgroundColor: C.red }]} />
+                  <Text style={{ flex: 1, fontSize: 14, fontWeight: '700', color: C.text }} numberOfLines={1}>PC đang tắt hay mất mạng</Text>
+                </View>
+                <Text style={{ color: C.grey, fontSize: 12, fontWeight: '700' }}>PHIM TRÊN GOOGLE DRIVE · xem, tải được khi PC tắt</Text>
+                <DriveDs status={st} onPlay={setVid} onSave={saveVid} gioiHan={6} />
+              </View>
+            )}
             <View style={[s.strip, G.pill, { flexDirection: 'column', alignItems: 'stretch', gap: 5 }]}>
               {/* Bản sau 4.8.4 anh: thanh máy kiểu mẫu v4 cách A (ThanhMay.tsx). Bỏ 2 hàng 6 số cũ. */}
               <ThanhMay pc={st.pc} hien={hien} tuoi={conn?.pc ? (Date.now() - lastOk.current) / 1000 : Date.now() / 1000 - st.at}
@@ -442,7 +495,13 @@ export function TienDo({ onBack }: { onBack?: () => void } = {}) {
             </Press>
           </View>
           {err ? <Empty icon="⚠️" title="Chưa nối được" text={err} /> : <ActivityIndicator color={C.grey} style={{ marginTop: 40 }} />}
-          {!!err && <View style={{ paddingHorizontal: 16 }}><BatPcNut online={false} /></View>}
+          {/* Claude 1.2: chưa nối được PC thì vẫn xem, tải được phim trên Google Drive */}
+          {!!err && (
+            <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 24 }}>
+              <Text style={{ color: C.grey, fontSize: 12, fontWeight: '700', paddingVertical: 8 }}>PHIM TRÊN GOOGLE DRIVE · xem, tải được khi PC tắt</Text>
+              <DriveDs status={st} onPlay={setVid} onSave={saveVid} />
+            </ScrollView>
+          )}
         </View>
       ) : (
         FilmsView()
@@ -454,7 +513,8 @@ export function TienDo({ onBack }: { onBack?: () => void } = {}) {
         onTimLuong={() => setTimL(true)} />
       <TimLuong shown={timL} close={() => setTimL(false)} conn={conn} />
       {conn && <Gallery g={gal} conn={conn} screen={st?.screen} close={() => setGal(null)} />}
-      {conn && <VideoBox v={vid} conn={conn} close={() => setVid(null)} />}
+      {(conn || vid?.drive) && <VideoBox v={vid} conn={conn ?? { repo: repo, token: token ?? '', pc: null }} close={() => setVid(null)} />}
+      <QuetDuAn shown={quet} close={() => setQuet(false)} st={st} cmd={cmd} lamMoi={() => refresh(true)} />
       <Settings
         shown={setup}
         repo={repo}
@@ -517,7 +577,8 @@ function Den({ st, f, online, direct }: { st: Status; f?: Film; online: boolean;
 type CardProps = { n?: Nhom; chon: (id: string) => void; onLuong: (film: string) => void; sec: Sec; setSec: (s: Sec) => void; onPick: (film: string) => void; f: Film; w: number; conn: Conn; st: Status; open: Open; play: (v: Video) => void; cmd: (c: Record<string, unknown>, done: string) => Promise<void>; font: number };
 type Sec = 'buoc' | 'anh' | 'duyet' | 'luong' | 'chat' | 'loi'; // 4.8.4: Bước vào dòng gộp trong ô phim, thêm Lỗi đã lưu // 4.7.1: bỏ Gợi ý, gộp Ảnh + Video
 
-const nameFilm = (x: Film) => x.title || TITLES[x.id] || x.id;
+const CHO = 'claude:cho:v1';
+export const nameFilm = (x: Film) => x.title || TITLES[x.id] || x.id;
 
 /** 4.5.5: tên phim ở trên cùng, kéo qua lại (hoặc bấm) để đổi phim; chấm bên dưới cho biết đang ở phim nào, chấm vàng = phim đang chờ duyệt. */
 function FilmPager({ films, id, pick }: { films: Film[]; id: string; pick: (id: string) => void }) {

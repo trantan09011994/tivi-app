@@ -36,6 +36,7 @@ export type Doi = { ly: 'uu' | 'card'; film: string; text: string; den: number; 
 // 4.7.8: bảng việc bằng lời của phiên làm phim (✓ xong, ✱ đang làm, ○ chưa làm); ref = bảng nằm ở tập khác cùng phiên
 export type Ds = { title: string; list: { s: string; t: string }[]; at: number; ref?: string };
 export type Film = {
+  duan?: string; // Claude 1.2: id dự án Claude của phim (Làm Phim, Phim POV...)
   title?: string;
   ds?: Ds | null;
   moi?: boolean; // dự án mới khởi tạo, chưa có sổ giờ (chỉ có bảng việc)
@@ -85,6 +86,7 @@ export type Status = {
   hang?: { n: number; items: { film: string; name: string; text: string; note?: string; at: number }[] }; // hàng chờ chủ đề
   // PC tự mở Claude khi lệnh không ai nhận (mức nhẹ: nghiên cứu + kịch bản, dừng ở cổng A)
   tuDuyet?: TuDuyetCfg; // duyệt tự động
+  duAn?: { goc?: string; theo: { id: string; ten: string; ngan?: string }[]; quet: { id: string; ten: string; ngan?: string; phien: number; last: number }[]; quetAt: number; dangQuet: boolean } | null; // Claude 1.2
   drive?: { diem: string | null; loi: string | null; n: number; used?: number; total?: number; files?: DriveFile[] }; // 4.7.1: Google Drive của PC; 4.7.2: files = phim đã lên Drive
   tu?: { on: boolean; films: Record<string, { s: 'chay' | 'cho' | 'duyet' | 'loi' | 'dung'; start: number; err: string; got: boolean }> };
   events: { at: number; text: string }[];
@@ -412,3 +414,6 @@ export async function checkConn(repo: string, token: string, pc: Conn['pc']) {
   ]);
   return { pc: p, github: g, sizeMB: info?.size != null ? info.size / 1024 : null };
 }
+
+// Claude 1.2: tên ngắn của dự án trên nút (PC gửi sẵn 'ngan')
+export const tenDuAn = (d: { ten: string; ngan?: string }) => d.ngan || d.ten.replace(/^3D MỚI\s+/i, '');
