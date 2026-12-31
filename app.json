@@ -2,7 +2,7 @@
   "expo": {
     "name": "XemTivi",
     "slug": "xem-tivi",
-    "version": "4.10.4",
+    "version": "4.11.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -14,7 +14,7 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.trantan.xemtivi",
       "entitlements": { "com.apple.security.application-groups": ["group.com.trantan.xemtivi"] },
-      "buildNumber": "92",
+      "buildNumber": "93",
       "infoPlist": {
         "CFBundleDisplayName": "Xem Tivi",
         "ITSAppUsesNonExemptEncryption": false,
@@ -26,7 +26,8 @@
         "NSPhotoLibraryUsageDescription": "Chọn ảnh, video để gửi sang máy tính, trong trang chat Claude và các trang web.",
         "NSCameraUsageDescription": "Quét mã QR của app Camera 6s để xem camera nhà.",
         "NSMicrophoneUsageDescription": "Quay video có tiếng để gửi trong trang chat Claude.",
-        "NSLocalNetworkUsageDescription": "Xem Tivi (Tải Video) tìm app Tải Video PC trong cùng Wi-Fi để gửi và nhận file.",
+        "NSLocalNetworkUsageDescription": "Xem Tivi dùng để gửi nhận file với app Tải Video PC trong cùng Wi-Fi, và để Kiểm Wi-Fi đo bộ phát, đếm máy tự khai tên.",
+        "NSBonjourServices": ["_airplay._tcp", "_raop._tcp", "_googlecast._tcp", "_ipp._tcp", "_printer._tcp", "_smb._tcp", "_companion-link._tcp"],
         "UIFileSharingEnabled": true,
         "LSSupportsOpeningDocumentsInPlace": true
       }

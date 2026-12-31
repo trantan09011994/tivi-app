@@ -8,6 +8,7 @@ import Svg, { Circle, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { BidaBai } from '../bida/BidaBai';
 import { Camera6s } from '../camera/Camera6s';
 import { Browser } from '../browser/Browser';
+import { KiemWifi } from '../kiemwifi/KiemWifi';
 import { LichViet } from '../lich/LichViet';
 import { News } from '../news/News';
 import { TaiVideo } from '../taivideo/TaiVideo';
@@ -104,6 +105,21 @@ export const APPS: AppDef[] = [
       </Svg>
     ),
     Screen: Browser,
+  },
+  {
+    id: 'wifi',
+    name: 'Kiểm Wi-Fi',
+    sub: 'Mạng có an toàn',
+    colors: ['#1f8f7a', '#0a332d'],
+    icon: () => (
+      <Svg width={40} height={40} viewBox="0 0 40 40">
+        <Path d="M6 16a20 20 0 0128 0M11 21.500a13 13 0 0113-3.300" stroke="#fff" strokeWidth={3} strokeLinecap="round" fill="none" />
+        <Circle cx={17} cy={29} r={2.6} fill="#fff" />
+        <Path d="M28 19l6 2.200v4.300c0 3.600-2.400 6-6 7.500-3.600-1.500-6-3.900-6-7.500v-4.300z" fill="#41d67c" />
+        <Path d="M25.400 26l2 2 3.400-3.800" stroke="#06150e" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      </Svg>
+    ),
+    Screen: KiemWifi,
   },
 ];
 

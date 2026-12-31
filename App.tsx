@@ -24,6 +24,8 @@ import { Apps } from './src/apps/Apps';
 import { EdgeHold } from './src/edgehold';
 import * as QuickActions from 'expo-quick-actions';
 import { Linking } from 'react-native';
+import { nhanSong } from './src/kiemwifi/do';
+import { laLinkWifi } from './src/kiemwifi/ketluan';
 import { junk, sweep } from './src/clean';
 let lastSweep = 0;
 function autoSweep() {
@@ -190,6 +192,8 @@ function Root() {
       // 4.9.3 anh: "Cauld nằm dưới trước": mục đầu nằm sát biểu tượng nhất (menu hiện phía trên icon thì là mục dưới cùng).
       { id: 'taivideo', title: 'Tải Video', subtitle: 'Dán link là tải', icon: 'symbol:arrow.down.circle' },
       { id: 'web', title: 'Trình duyệt', subtitle: 'Không quảng cáo', icon: 'symbol:safari' },
+      // 4.11 anh: thứ tự Tải Video, Trình duyệt, Kiểm Wi-Fi. id phải trùng id mục Kiểm Wi-Fi trong APPS lúc gộp.
+      { id: 'wifi', title: 'Kiểm Wi-Fi', subtitle: 'Thiết bị trong mạng nhà', icon: 'symbol:wifi' },
     ]).catch(() => {});
     // "Claude" mở thẳng cuộc chat gần nhất (như app Claude)
     const go = (a?: QuickActions.Action | null) => a?.id && openApp(a.id);
@@ -201,6 +205,8 @@ function Root() {
       if (u && /^xemtivi:\/\/(tiendo|claude)\b/i.test(u)) return void Linking.openURL(u.replace(/^xemtivi:/i, 'tiendophim:')).catch(() => {});
       // 4.9.3 (Phím tắt "Mở URL"): xemtivi://web mở Trình duyệt
       if (u && /^xemtivi:\/\/web\/?$/i.test(u)) return void openApp('web');
+      // Phím tắt "Kiểm Wi-Fi": xemtivi://wifi?t=<tên, BSSID, RSSI, kênh>
+      if (laLinkWifi(u)) return void (void nhanSong(u!), openApp('wifi'));
       if (isSendUrl(u)) return void (pushSend(), openApp('taivideo'));
       const t = sharedOf(u);
       if (t === null) return;

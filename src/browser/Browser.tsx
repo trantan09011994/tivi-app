@@ -1,6 +1,6 @@
 import { BlurView } from 'expo-blur';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Animated, AppState, Image, Dimensions, PanResponder, Easing, Keyboard, Linking, Pressable, ScrollView, Share, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { Alert, Animated, AppState, Image, Dimensions, PanResponder, Easing, Keyboard, LayoutAnimation, Linking, Pressable, ScrollView, Share, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { captureRef } from 'react-native-view-shot';
@@ -540,6 +540,18 @@ export function Browser({ onBack }: { onBack: () => void }) {
       .catch(() => once(shots[id]));
   };
   const openCard = (id: number) => {
+    // 4.11: đang thu trang về thẻ mà chạm lại chính thẻ đó: đổi hướng ngay giữa chừng (không chờ hoạt cảnh xong), như Safari.
+    if (zoomBusy.current && zoom?.dir === 'out' && zoom.id === id && zoom.r) {
+      lock();
+      zA.stopAnimation();
+      { const j = bstate().tabs.findIndex((t) => t.id === id); if (j >= 0) setB({ cur: j }); }
+      setZoom({ ...zoom, dir: 'in' });
+      zFade.setValue(1);
+      return void spring(zA, 1).start(() => {
+        setGrid(false);
+        Animated.timing(zFade, { toValue: 0, duration: 140, useNativeDriver: true }).start(() => (setZoom(null), unlock()));
+      });
+    }
     if (zoomBusy.current) return;
     // 4.4: tìm lại vị trí tab theo id lúc mở (chỉ số cũ có thể đã lệch nếu vừa đóng tab khác).
     const pick = () => {
@@ -581,6 +593,8 @@ export function Browser({ onBack }: { onBack: () => void }) {
     const tabs = all.filter((t) => t.id !== id && !t.hold);
     // 4.3: đóng tab cuối: không tự mở Google (trang trắng) nữa; giữ lưới trống, tab chờ là trang Mục ưa thích nền tối.
     if (!tabs.length) tabs.push({ id: id + 1, url: 'about:blank', title: '', hold: true });
+    // 4.11: như Safari: đóng một thẻ thì các thẻ còn lại trượt vào lấp chỗ (lò xo của iOS, chạy ở tầng vẽ gốc).
+    if (gridNow.current) LayoutAnimation.configureNext({ duration: 420, update: { type: 'spring', springDamping: 0.82 }, delete: { type: 'easeOut', property: 'opacity', duration: 150 } });
     setB({ tabs, cur: Math.max(0, Math.min(bstate().cur - (i < bstate().cur ? 1 : 0), tabs.length - 1)) });
     // 4.4.1: bỏ ảnh chụp của tab đã đóng cho nhẹ RAM.
     setShots((x) => {
@@ -691,14 +705,69 @@ export function Browser({ onBack }: { onBack: () => void }) {
     PanResponder.create({
       // 4.4.4: như Safari: vuốt ngang thanh địa chỉ = đổi tab; vuốt LÊN thanh địa chỉ = mở màn tab.
       onMoveShouldSetPanResponder: (_e, g) => (Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 2) || (g.dy < -14 && Math.abs(g.dy) > Math.abs(g.dx) * 2),
-      onPanResponderMove: (_e, g) => (Math.abs(g.dx) > Math.abs(g.dy) ? urlX.setValue(g.dx) : null),
+      onPanResponderGrant: () => void (urlMode.current = ''),
+      onPanResponderMove: (_e, g) => {
+        if (!urlMode.current) {
+          urlMode.current = Math.abs(g.dx) > Math.abs(g.dy) ? 'h' : 'v';
+          if (urlMode.current === 'v' && g.dy < 0) pullFns.current.begin();
+        }
+        if (urlMode.current === 'h') urlX.setValue(g.dx);
+        else pullFns.current.move(g.dy);
+      },
       onPanResponderRelease: (_e, g) => {
-        if (Math.abs(g.dy) > Math.abs(g.dx) && (g.dy < -40 || g.vy < -0.4)) return void (spring(urlX, 0, { cfg: SNAPPY }).start(), urlUp.current());
+        if (urlMode.current === 'v') return void (pull.current.on ? pullFns.current.end(g.dy, g.vy) : g.dy < -40 || g.vy < -0.4 ? urlUp.current() : null);
         urlSwipe.current(g.dx, g.vx);
       },
-      onPanResponderTerminate: () => spring(urlX, 0, { cfg: SNAPPY }).start(),
+      onPanResponderTerminate: (_e, g) => (urlMode.current === 'v' ? pullFns.current.end(g.dy, 0) : spring(urlX, 0, { cfg: SNAPPY }).start()),
     }),
   ).current;
+  // 4.11: như Safari: kéo thanh địa chỉ LÊN thì trang thu nhỏ theo ngón về đúng thẻ của nó; thả quá nửa đường (hoặc vuốt
+  // nhanh) là vào màn tab, kéo ngược xuống là trở lại trang. Thẻ chạy bằng luồng vẽ, ngón chỉ đặt vị trí.
+  const pull = useRef({ on: false, ok: false });
+  const pullFns = useRef({ begin: () => {}, move: (_dy: number) => {}, end: (_dy: number, _vy: number) => {} });
+  pullFns.current = {
+    begin: () => {
+      if (zoomBusy.current || grid || pull.current.on) return;
+      Keyboard.dismiss();
+      lock();
+      pull.current = { on: true, ok: false };
+      const id = tab.id;
+      setPrivView(!!tab.priv);
+      zA.setValue(1);
+      zFade.setValue(1);
+      setZoom({ id, shot: shots[id], dir: 'out' });
+      setGrid(true);
+      if (tab.url !== 'about:blank' && pageBox.current) {
+        const m = shotMeta.current[id];
+        if (!(shots[id] && m && m.url === tab.url && m.at >= lastScroll.current))
+          captureRef(pageBox, { format: 'jpg', quality: 0.7, width: 420, result: 'tmpfile' })
+            .then((uri) => (setShots((x) => ({ ...x, [id]: uri })), setZoom((z) => (z && z.id === id ? { ...z, shot: uri } : z))))
+            .catch(() => {});
+      }
+      setTimeout(() => {
+        const c = cardRefs.current[id];
+        if (!c || !pull.current.on) return;
+        c.measureInWindow((x, y, w, h) => {
+          if (!w || !h || !pull.current.on) return;
+          pull.current.ok = true;
+          setZoom((z) => (z && z.id === id ? { ...z, r: { x, y, w, h } } : z));
+        });
+      }, 30);
+    },
+    move: (dy) => {
+      if (!pull.current.on) return;
+      zA.setValue(Math.max(0, Math.min(1, 1 + dy / 420)));
+    },
+    end: (dy, vy) => {
+      if (!pull.current.on) return;
+      pull.current.on = false;
+      const v = Math.max(-8, Math.min(8, (vy * 1000) / 420));
+      const toGrid = dy < -110 || vy < -0.35;
+      if (toGrid) spring(zA, 0, { velocity: v }).start(() => (setZoom(null), unlock()));
+      else spring(zA, 1, { velocity: v }).start(() => (setGrid(false), setZoom(null), unlock()));
+    },
+  };
+  const urlMode = useRef<'' | 'h' | 'v'>('');
   const urlSwipe = useRef((_dx: number, _vx: number) => {});
   const urlUp = useRef(() => {});
   urlUp.current = () => openGrid();
@@ -1035,8 +1104,8 @@ export function Browser({ onBack }: { onBack: () => void }) {
           <Rise from={1.02} fill>
           <ScrollView alwaysBounceVertical contentContainerStyle={{ padding: 12, paddingBottom: insets.bottom + 90, flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 18 }}>
             {!shownTabs.length && <Text style={[ps.note, { width: '100%', textAlign: 'center', marginTop: 40 }]}>{privView ? 'Tab riêng tư không ghi lịch sử, cookie mất khi đóng tab. Bấm + để mở.' : 'Không có tab nào'}</Text>}
-            {shownTabs.map(([t, i]) => (
-              <TabCard key={t.id} t={t} w={(width - 36) / 2} h={((width - 36) / 2) * 1.32} cur={i === b.cur} shot={shots[t.id]} hidden={zoom?.id === t.id} onRef={cardRef} onOpen={cardOpen} onClose={cardClose} onMenu={cardMenu} />
+            {shownTabs.map(([t, i], k) => (
+              <TabCard key={t.id} enter={i === b.cur ? -1 : 30 + Math.min(Math.abs(k - Math.max(0, shownTabs.findIndex(([, j]) => j === b.cur))), 8) * 22} t={t} w={(width - 36) / 2} h={((width - 36) / 2) * 1.32} cur={i === b.cur} shot={shots[t.id]} hidden={zoom?.id === t.id} onRef={cardRef} onOpen={cardOpen} onClose={cardClose} onMenu={cardMenu} />
             ))}
           </ScrollView>
           </Rise>
@@ -1263,12 +1332,17 @@ function FavTile({ f, go, gone, first, onPick }: { f: { url: string; title: stri
 // vuốt ngang để đóng, chạm để mở (thẻ phóng lên rồi vào trang).
 // 4.5: thẻ chỉ vẽ lại khi chính nó đổi (tab, ảnh, đang chọn, đang phóng), không vẽ lại cả lưới khi một thẻ đổi;
 // hàm mở/đóng/ref nhận id và cố định nên không phá memo.
-const TabCard = memo(function TabCard({ t, w, h, cur, shot, onOpen, onClose, hidden, onRef, onMenu }: { t: Tab; w: number; h: number; cur: boolean; shot?: string; onOpen: (id: number) => void; onClose: (id: number) => void; hidden?: boolean; onRef: (id: number, r: unknown) => void; onMenu: (id: number, act: string) => void }) {
+const TabCard = memo(function TabCard({ t, w, h, cur, shot, onOpen, onClose, hidden, onRef, onMenu, enter = -1 }: { enter?: number; t: Tab; w: number; h: number; cur: boolean; shot?: string; onOpen: (id: number) => void; onClose: (id: number) => void; hidden?: boolean; onRef: (id: number, r: unknown) => void; onMenu: (id: number, act: string) => void }) {
   const open = () => onOpen(t.id);
   const close = () => onClose(t.id);
   const cardRef = useCallback((r: unknown) => onRef(t.id, r), [t.id]);
   const x = useRef(new Animated.Value(0)).current;
   const sc = useRef(new Animated.Value(1)).current;
+  // 4.11: mở màn tab thì các thẻ khác hiện dần + nở nhẹ, thẻ gần thẻ đang xem hiện trước (như Safari).
+  const ent = useRef(new Animated.Value(enter >= 0 ? 0 : 1)).current;
+  useEffect(() => {
+    if (enter >= 0) Animated.spring(ent, { toValue: 1, delay: enter, useNativeDriver: true, stiffness: 260, damping: 26, mass: 1 }).start();
+  }, []);
   const fns = useRef({ open, close });
   fns.current = { open, close };
   const pan = useRef(
@@ -1291,7 +1365,7 @@ const TabCard = memo(function TabCard({ t, w, h, cur, shot, onOpen, onClose, hid
     fns.current.open();
   };
   return (
-    <Animated.View {...pan.panHandlers} style={{ width: w, opacity: x.interpolate({ inputRange: [-300, 0, 300], outputRange: [0.2, 1, 0.2] }), transform: [{ translateX: x }, { scale: sc }] }}>
+    <Animated.View {...pan.panHandlers} style={{ width: w, opacity: Animated.multiply(x.interpolate({ inputRange: [-300, 0, 300], outputRange: [0.2, 1, 0.2] }), ent), transform: [{ translateX: x }, { scale: Animated.multiply(sc, ent.interpolate({ inputRange: [0, 1], outputRange: [0.88, 1] })) }] }}>
       {/* Ảnh thẻ + bo góc + viền được giữ thành một ảnh (rasterize) để cuộn lưới, kéo đóng thẻ mượt. */}
       <View ref={cardRef} collapsable={false} shouldRasterizeIOS={!hidden} style={{ opacity: hidden ? 0 : 1 }}>
       {/* 4.4.4: giữ thẻ: menu gốc iPhone (thẻ nổi lên, rung): Sao chép liên kết, Chia sẻ, Đóng các tab khác, Đóng tab. */}
@@ -1303,7 +1377,8 @@ const TabCard = memo(function TabCard({ t, w, h, cur, shot, onOpen, onClose, hid
           { id: 'others', title: 'Đóng các tab khác', image: 'xmark.square' },
           { id: 'close', title: 'Đóng tab', image: 'xmark', red: true },
         ]}>
-      <Press label={`Mở tab ${name}`} onPress={go} style={[st.card, { height: h }, deep && { borderRadius: 24, backgroundColor: 'rgba(0,0,0,0.72)' }, cur && { borderColor: BLUE, borderWidth: 3 }]}>
+      {/* 4.11: chạm thẻ: thẻ lún xuống bằng lò xo ngay khi chạm (không mờ đi), thả ra thì nở lại, như Safari. */}
+      <Pressable accessibilityRole="button" accessibilityLabel={`Mở tab ${name}`} onPressIn={() => spring(sc, 0.94, { cfg: SNAPPY }).start()} onPressOut={() => spring(sc, 1, { cfg: SNAPPY }).start()} onPress={go} style={[st.card, { height: h }, deep && { borderRadius: 24, backgroundColor: 'rgba(0,0,0,0.72)' }, cur && { borderColor: BLUE, borderWidth: 3 }]}>
         {shot ? (
           <Image source={{ uri: shot }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} />
         ) : (
@@ -1313,7 +1388,7 @@ const TabCard = memo(function TabCard({ t, w, h, cur, shot, onOpen, onClose, hid
           </View>
         )}
         <Press label="Đóng tab" onPress={() => (tap(), fns.current.close())} style={st.cardX}><Ico d={I.stop} size={11} color="#fff" /></Press>
-      </Press>
+      </Pressable>
       </NMenu>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 7, paddingHorizontal: 4 }}>
