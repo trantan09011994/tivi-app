@@ -50,7 +50,7 @@ export function XemPhim({ onBack }: { onBack: () => void }) {
           ghi('PHUDE', p.ten, t.id, t.ma, t.roi ? 'roi' : 'trong', x.chonPhuDe === t.id ? 'DAT' : 'HONG', x.chonPhuDe ?? null);
           await chup(`sub-${p.duoi}-${t.id}`);
         }
-        await M.tua(30); await doi(() => gio.current > 30.5);
+        const tx = await Promise.race([M.tua(30).then(() => 'xong'), ngu(40000).then(() => 'TREO')]); if (tx === 'TREO') ghi('TUATREO', p.ten); await doi(() => gio.current > 30.5);
         ghi('TUA', p.ten, gio.current > 30 && gio.current < 45 ? 'DAT' : 'HONG', gio.current);
         setMan('kho'); await ngu(1500); gio.current = 0;
         const c = JSON.parse(await M.trangThai());

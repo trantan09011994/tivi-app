@@ -14,8 +14,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # cu: 4.11.1 đang chạy tốt trên máy người dùng (để đối chiếu). goc: 4.12.1 đã gửi. sua: bản sửa. phim: bản sửa kèm kịch bản phát phim.
-        ban: [sua, phim]
+        # phim: phát phim có chụp hình, phim2: không chụp (để biết máy ảo hay bộ phát bị đứng). cu: 4.11.1 đang chạy tốt trên máy người dùng (để đối chiếu). goc: 4.12.1 đã gửi. sua: bản sửa. phim: bản sửa kèm kịch bản phát phim.
+        ban: [phim, phim2]
     runs-on: macos-15-intel
     timeout-minutes: 120
     steps:
@@ -41,7 +41,7 @@ jobs:
           F=node_modules/expo-modules-jsi/apple/Sources/ExpoModulesJSI/Runtime/Values/JavaScriptObject.swift
           perl -0pi -e 's/(\n(\s*)try runtime\._withUnsafeGuaranteedRef \{ runtime in)/\n$2let boxedSlot = UncheckedSendable(slot)$1/; s/JavaScriptValue\.Slot\(slot\), runtime\)/JavaScriptValue.Slot(boxedSlot.value), runtime)/' "$F"
           grep -q 'JavaScriptValue.Slot(boxedSlot.value), runtime)' "$F"
-      - if: matrix.ban == 'phim'
+      - if: startsWith(matrix.ban, 'phim')
         run: python3 ci-thu/sua.py
       - run: npx expo prebuild --platform ios 2>&1 | tee /tmp/kq/pod.log; test -d ios/XemTivi.xcworkspace
         env:
@@ -73,7 +73,7 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" build/Build/Products/Release-iphonesimulator/XemTivi.app
           sleep 90 # máy ảo vừa mở còn bận lập chỉ mục, ổ đĩa rất chậm
-          if [ ${{ matrix.ban }} = phim ]; then python3 ci-thu/chay.py; else python3 ci-thu/mo17.py; fi
+          BAN=${{ matrix.ban }} python3 ci-thu/chay17.py
           sleep 10; cp ~/Library/Logs/DiagnosticReports/XemTivi*.ips /tmp/kq/ 2>/dev/null || true
       - name: Luu ket qua
         if: always()
@@ -81,6 +81,6 @@ jobs:
           cd /tmp/kq || exit 0
           echo "${{ job.status }} $GITHUB_SHA" > trangthai.txt
           sips -Z 1200 *.png >/dev/null 2>&1 || true
-          git init -q -b ketqua3-ios17-${{ matrix.ban }} && git add -A
+          git init -q -b ketqua4-ios17-${{ matrix.ban }} && git add -A
           git -c user.name=github-actions -c user.email=github-actions@github.com commit -qm "ket qua thu xem phim" || exit 0
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ketqua3-ios17-${{ matrix.ban }}
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ketqua4-ios17-${{ matrix.ban }}
