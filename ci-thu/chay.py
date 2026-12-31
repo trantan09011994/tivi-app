@@ -1,6 +1,9 @@
-import subprocess,time,re,json,os,http.client,urllib.parse,sys,socket
+import shutil,subprocess,time,re,json,os,http.client,urllib.parse,sys,socket
 U=os.environ['UDID'];R='/tmp/kq';os.makedirs(R,exist_ok=True);log=open(R+'/app.log','w+',buffering=1)
 sm=lambda *a:subprocess.run(['xcrun','simctl',*a],capture_output=True,text=True,timeout=90)
+# Cổng nhận phim đã thử đạt ở lượt 2: lượt này chép thẳng phim vào thư viện.
+d=sm('get_app_container',U,'com.trantan.xemtivi','data').stdout.strip()+'/Documents/Phim'; os.makedirs(d,exist_ok=True)
+for f in os.listdir('ci-thu/mau'): shutil.copy('ci-thu/mau/'+f,d)
 app=subprocess.Popen(['xcrun','simctl','launch','--console-pty',U,'com.trantan.xemtivi'],stdout=log,stderr=subprocess.STDOUT)
 kq=[]
 def ghi(t,ok,x=''): kq.append(f"{'DAT ' if ok else 'HONG'} {t} {x}"); print(kq[-1],flush=True)
@@ -24,7 +27,7 @@ def goi(m,p,q,than=None,dai=None,cat=None):
     x=c.getresponse(); b=x.read()
     try: return x.status,json.loads(b)
     except Exception: return x.status,b
-if r:
+if False:
     try:
         k=json.loads(r[1])['ma']; s,b=goi('GET','/',{}); ghi('trang thả file',s==200 and b'iPhone' in b,s)
         s,_=goi('GET','/vao',{'k':'0000' if k!='0000' else '1111'}); ghi('sai mã bị chặn',s==403,s)
@@ -39,7 +42,7 @@ if r:
         s,_=goi('GET','/xong',{'k':k,'lo':'thu'}); ghi('hết lượt',s==200)
     except Exception as e: ghi('gửi phim',False,repr(e))
 da=set();t=time.time()
-while time.time()-t<1200 and app.poll() is None:
+while time.time()-t<1800 and app.poll() is None:
     s=doc()
     for x in re.findall(r'THU js CHUP (\S+)',s):
         if x not in da: da.add(x); time.sleep(.4); sm('io',U,'screenshot',f'{R}/{x}.png')

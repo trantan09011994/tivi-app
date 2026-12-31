@@ -12,7 +12,7 @@ concurrency:
 jobs:
   thu:
     runs-on: macos-15-intel
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - name: Xcode
         run: |
@@ -49,6 +49,7 @@ jobs:
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" build/Build/Products/Release-iphonesimulator/XemTivi.app
+          sleep 90 # máy ảo vừa mở còn bận lập chỉ mục, ổ đĩa rất chậm
           python3 ci-thu/chay.py
           cp ~/Library/Logs/DiagnosticReports/XemTivi*.ips /tmp/kq/ 2>/dev/null || true
       - name: Luu ket qua

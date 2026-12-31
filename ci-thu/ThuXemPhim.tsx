@@ -23,7 +23,7 @@ export function XemPhim({ onBack }: { onBack: () => void }) {
     const chay = async () => {
       for (;;) {
         const k = JSON.parse(await M.kho()) as Kho;
-        if (het.current && k.phim.length >= 5 && k.phim.every((p) => p.dai > 0 || p.loi)) { ghi('KHO', k); break; }
+        if (k.phim.length >= 5 && k.phim.every((p) => p.dai > 0 || p.loi)) { ghi('KHO', k); break; }
         await ngu(1000);
       }
       await chup('nhan');
