@@ -140,14 +140,31 @@ static void nap(NSArray *nhan) {
         if (k) nhatKy([NSString stringWithFormat:@"bootstrap %@: %d %@", x, k, [t stringByReplacingOccurrencesOfString:@"\n" withString:@" "]]);
     }
 }
+/// Những nhãn app này từng tắt. Nhãn iOS vốn không nạp trên máy này thì không tính là đã tắt.
+static NSArray *cuaMinh(NSDictionary *t) { return hop(hop(t[@"daTat"], t[@"daGiu"]), t[@"choGiu"]); }
+static void ghiPlistJB(void) {
+    [@{@"Label": @"com.trantan.donmay6s", @"ProgramArguments": @[minh(), @"sau-jb"], @"RunAtLoad": @YES} writeToFile:PLIST_JB atomically:YES];
+    chown(PLIST_JB.fileSystemRepresentation, 0, 0); chmod(PLIST_JB.fileSystemRepresentation, 0644);
+}
 static void traTT(void) {
     NSMutableDictionary *t = moTT(); dongTT(nil);
-    NSSet *n = dangNap(); NSDictionary *tep = tepNhan();
+    NSDictionary *jb = [NSDictionary dictionaryWithContentsOfFile:PLIST_JB]; // cài bản mới thì đường dẫn app có thể đổi
+    if (jb && ![[jb[@"ProgramArguments"] firstObject] isEqual:minh()]) ghiPlistJB();
+    NSSet *n = dangNap(), *cua = [NSSet setWithArray:cuaMinh(t)]; NSDictionary *tep = tepNhan();
     NSMutableArray *co = [NSMutableArray array], *tat = [NSMutableArray array];
-    for (NSString *x in choPhep()) if (tep[x]) { [co addObject:x]; if (n && ![n containsObject:x]) [tat addObject:x]; }
+    for (NSString *x in choPhep()) if (tep[x]) { BOOL chayDo = [n containsObject:x]; if (!n || chayDo || [cua containsObject:x]) [co addObject:x]; if (n && !chayDo && [cua containsObject:x]) [tat addObject:x]; }
     double han = [t[@"han"] doubleValue], con = han ? MAX(0, han - NSDate.date.timeIntervalSince1970) : 0;
     ra(@{@"jb": n ? @YES : @NO, @"root": getuid() == 0 ? @YES : @NO, @"co": co, @"tat": tat, @"choGiu": t[@"choGiu"] ?: @[], @"daGiu": t[@"daGiu"] ?: @[],
          @"con": @((int)con), @"tuJB": @([FM fileExistsAtPath:PLIST_JB]), @"choXoa": @([FM fileExistsAtPath:CHO])});
+}
+/// Chờ launchd gỡ hoặc nạp xong, tối đa 8 giây.
+static void choXong(NSArray *nhan, BOOL conNap) {
+    NSDictionary *tep = tepNhan();
+    for (int i = 0; i < 16; i++) {
+        usleep(500000); NSSet *n = dangNap(); if (!n) return; BOOL xong = YES;
+        for (NSString *x in nhan) if (tep[x] && [n containsObject:x] != conNap) { xong = NO; break; }
+        if (xong) return;
+    }
 }
 static void canh(void) {
     for (;;) {
@@ -296,6 +313,14 @@ static void quet(void) {
 #endif
     ra(@{@"muc": r, @"goi": goi, @"cho": @(co(CHO))});
 }
+/// Chuyển file. /var/jb nằm ở phân vùng khác nên phải chép rồi xóa.
+static BOOL chuyen(NSString *tu, NSString *den) {
+    if (rename(tu.fileSystemRepresentation, den.fileSystemRepresentation) == 0) return YES;
+    if (errno != EXDEV) return NO;
+    if (![FM copyItemAtPath:tu toPath:den error:nil]) { [FM removeItemAtPath:den error:nil]; errno = EIO; return NO; }
+    if ([FM removeItemAtPath:tu error:nil]) return YES;
+    [FM removeItemAtPath:den error:nil]; errno = EPERM; return NO;
+}
 static void don(NSArray *muc, NSSet *boApp) {
     NSDictionary *t = tim([NSMutableDictionary dictionary]);
     NSString *d = [CHO stringByAppendingPathComponent:[NSString stringWithFormat:@"%.0f", NSDate.date.timeIntervalSince1970 * 1000]];
@@ -305,7 +330,7 @@ static void don(NSArray *muc, NSSet *boApp) {
         [ds addObject:@{@"tu": p, @"den": [d stringByAppendingPathComponent:[NSString stringWithFormat:@"%lu", (unsigned long)ds.count]]}];
     if (![ds writeToFile:[d stringByAppendingPathComponent:@"danh-sach.plist"] atomically:YES]) { ra(@{@"loi": @"Không ghi được chỗ chờ"}); return; }
     int ok = 0, hong = 0;
-    for (NSDictionary *x in ds) if (rename([x[@"tu"] fileSystemRepresentation], [x[@"den"] fileSystemRepresentation]) == 0) ok++; else {
+    for (NSDictionary *x in ds) if (chuyen(x[@"tu"], x[@"den"])) ok++; else {
         if (hong++ < 5) nhatKy([NSString stringWithFormat:@"không chuyển được %@: %s", x[@"tu"], strerror(errno)]);
     }
     ra(@{@"xong": @(ok), @"hong": @(hong), @"cho": @(co(CHO))});
@@ -318,7 +343,7 @@ static void khoiPhuc(void) {
             struct stat s; const char *tu = [x[@"tu"] fileSystemRepresentation], *den = [x[@"den"] fileSystemRepresentation];
             if (lstat(den, &s)) continue;
             if (lstat(tu, &s) == 0) { moi++; sot++; continue; } // app đã tạo bản mới, giữ bản mới
-            if (rename(den, tu) == 0) ok++; else sot++;
+            if (chuyen(x[@"den"], x[@"tu"])) ok++; else sot++;
         }
         if (!sot) [FM removeItemAtPath:d error:nil];
     }
@@ -347,29 +372,30 @@ int main(int argc, char **argv) { @autoreleasepool {
     else if ([l isEqual:@"tat"]) {
         NSSet *p = choPhep(); [a filterUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(id x, id _) { return [p containsObject:x]; }]];
         if (!launchctl() || !a.count) { traTT(); return 0; }
-        NSMutableDictionary *t = moTT(); t[@"choGiu"] = hop(t[@"choGiu"], bo(a, t[@"daGiu"]));
+        NSMutableDictionary *t = moTT();
+        if ([t[@"han"] doubleValue] < NSDate.date.timeIntervalSince1970) t[@"choGiu"] = @[]; // sót từ trước khi khởi động lại
+        t[@"choGiu"] = hop(t[@"choGiu"], bo(a, t[@"daGiu"]));
         // Cái đã giữ từ trước mà máy vừa khởi động lại thì cũng phải xác nhận lại.
-        NSSet *n = dangNap(); for (NSString *x in a) if ([n containsObject:x]) t[@"choGiu"] = hop(t[@"choGiu"], @[x]);
+        NSSet *n = dangNap(); for (NSString *x in a) if ([n containsObject:x]) { t[@"choGiu"] = hop(t[@"choGiu"], @[x]); t[@"daTat"] = hop(t[@"daTat"], @[x]); }
         NSString *giay = bien("DON_HAN"); t[@"han"] = @(NSDate.date.timeIntervalSince1970 + 3600); dongTT(t);
-        tachRa(@"canh"); go(a);
+        tachRa(@"canh"); go(a); choXong(a, NO);
         t = moTT(); t[@"han"] = @(NSDate.date.timeIntervalSince1970 + (giay.length ? giay.doubleValue : 120)); dongTT(t);
-        sleep(1); traTT();
+        traTT();
     }
     else if ([l isEqual:@"giu"]) {
         NSMutableDictionary *t = moTT(); t[@"daGiu"] = hop(t[@"daGiu"], t[@"choGiu"]); t[@"choGiu"] = @[]; [t removeObjectForKey:@"han"]; dongTT(t); traTT();
     }
     else if ([l isEqual:@"bat"]) {
-        NSMutableDictionary *t = moTT(); if (!a.count) a = [choPhep().allObjects mutableCopy];
+        NSMutableDictionary *t = moTT(); if (!a.count) a = [cuaMinh(t) mutableCopy];
+        t[@"daTat"] = hop(t[@"daTat"], hop(t[@"daGiu"], t[@"choGiu"]));
         t[@"daGiu"] = bo(t[@"daGiu"], a); t[@"choGiu"] = bo(t[@"choGiu"], a); if (![t[@"choGiu"] count]) [t removeObjectForKey:@"han"]; dongTT(t);
-        nap([a filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(id x, id _) { return [choPhep() containsObject:x]; }]]); sleep(1); traTT();
+        NSSet *p = choPhep(); [a filterUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(id x, id _) { return [p containsObject:x]; }]];
+        nap(a); choXong(a, YES); traTT();
     }
     else if ([l isEqual:@"canh"]) canh();
     else if ([l isEqual:@"tu-jb"]) {
         [FM removeItemAtPath:PLIST_JB error:nil]; [FM removeItemAtPath:DAU_JB error:nil];
-        if ([a.firstObject isEqual:@"1"]) {
-            [@{@"Label": @"com.trantan.donmay6s", @"ProgramArguments": @[minh(), @"sau-jb"], @"RunAtLoad": @YES} writeToFile:PLIST_JB atomically:YES];
-            chown(PLIST_JB.fileSystemRepresentation, 0, 0); chmod(PLIST_JB.fileSystemRepresentation, 0644);
-        }
+        if ([a.firstObject isEqual:@"1"]) ghiPlistJB();
         traTT();
     }
     else if ([l isEqual:@"sau-jb"]) {

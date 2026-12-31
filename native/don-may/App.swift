@@ -97,7 +97,7 @@ struct XacNhan: View {
             VStack(spacing: 9) {
                 Text("Máy vẫn ổn chứ? Thử Wi-Fi, Camera rồi bấm Giữ. Còn \(c / 60):\(String(format: "%02d", c % 60)) là tự bật lại.").font(.system(size: 14)).foregroundColor(.white).frame(maxWidth: .infinity, alignment: .leading)
                 HStack { Nut("Vẫn ổn, giữ") { m.giu() }; Nut("Bật lại", phu: true) { m.bat(m.tt.choGiu) } }
-            }.padding(13).background(Color.the).onChange(of: c) { if $0 == 0 { Task { try? await Task.sleep(nanoseconds: 6_000_000_000); await m.moi() } } }
+            }.padding(13).background(Color.the).onChange(of: c) { if $0 == 0 { Task { for _ in 0..<3 { try? await Task.sleep(nanoseconds: 7_000_000_000); await m.moi() } } } }
         }
     }
 }
@@ -105,6 +105,10 @@ struct XacNhan: View {
 struct TongQuan: View {
     @EnvironmentObject var m: May
     @Binding var the: Int
+    private var khoe: String {
+        guard let d = m.pin.day, let g = m.pin.goc else { return "" }
+        return "Chứa được \(d) trên \(g) mAh" + (m.pin.lan.map { ", đã sạc \($0) lần" } ?? "") + (d >= g ? ". Chip pin tự báo, pin thay ngoài có thể báo sai" : d * 100 / g < 80 ? ". Nên thay pin" : "")
+    }
     private var o: (Double, Double) {
         let a = try? FileManager.default.attributesOfFileSystem(forPath: NSHomeDirectory())
         return ((a?[.systemFreeSize] as? NSNumber)?.doubleValue ?? 0, (a?[.systemSize] as? NSNumber)?.doubleValue ?? 1)
@@ -116,14 +120,15 @@ struct TongQuan: View {
                 GeometryReader { g in ZStack(alignment: .leading) { Capsule().fill(Color.nut); Capsule().fill(Color.xanh).frame(width: g.size.width * (1 - o.0 / o.1)) } }.frame(height: 8).padding(.bottom, 12)
             }
             The("Pin và máy") {
-                Hang("Sức pin còn lại", m.pin.chai.map { "\($0)%" } ?? "Không đọc được", ghiChu: "Dưới 80% thì nên thay pin"); Ke()
-                Hang("Dòng đang dùng", m.pin.dong.map { "\($0) mA" + (m.pin.sac ? ", cắm sạc" : "") } ?? "Không đọc được"); Ke()
+                Hang("Mức pin hiện tại", m.pin.muc.map { "\($0)%" } ?? "Không đọc được"); Ke()
+                Hang("Độ khỏe pin", m.pin.khoe.map { $0 > 100 ? "Hơn lúc mới" : "\($0)%" } ?? "Không đọc được", ghiChu: khoe); Ke()
+                Hang("Dòng pin", m.pin.dong.map { "\(abs($0)) mA" + ($0 > 0 ? ", đang vào pin" : m.pin.sac ? ", cắm sạc" : ", đang dùng") } ?? "Không đọc được"); Ke()
                 Hang("RAM trống", m.anh.map { "\(so($0.ram)) MB" } ?? "…"); Ke()
                 Hang("Đang chạy", m.anh.map { "\($0.tt.count) tiến trình" } ?? "…")
             }
             The("Tắt sâu") {
                 Hang("Jailbreak", m.tt.jb ? "Đang bật" : "Chưa bật", ghiChu: m.tt.jb ? "" : "Mở Dopamine bấm Jailbreak thì mới tắt được"); Ke()
-                Hang("Đang tắt", "\(m.tt.tat.count) trên \(m.tt.co.count)"); Ke()
+                Hang("Đang tắt", "\(m.tt.tat.count) trên \(m.tt.co.count)", ghiChu: m.songLai.isEmpty ? "" : "\(m.songLai.count) cái đã giữ đang chạy lại, vào Tiến trình tắt lại"); Ke()
                 Hang("Tự tắt lại sau khi jailbreak", "Chỉ áp dụng phần bạn đã bấm Giữ") { Toggle("", isOn: Binding(get: { m.tt.tuJB }, set: { m.tuJB($0) })).labelsHidden().tint(.green).disabled(!m.tt.jb) }
             }
             Nut("Quét rác, chưa xóa gì") { the = 1; m.quet() }
@@ -227,13 +232,15 @@ struct TienTrinh: View {
             if kieu == 0 { mucTat } else if kieu == 1 { soi } else { tungCai }
         }.sheet(isPresented: $xem) { XemTat(nhom: nhom, tat: { m.tat($0) }).environmentObject(m) }
     }
+    private var can: Int { nhom.flatMap { $0.nhan }.filter { m.tt.co.contains($0) && !m.tt.tat.contains($0) }.count }
     @ViewBuilder private var mucTat: some View {
         let ghi = ["Siri, phân tích ảnh, cập nhật iOS, số liệu Apple, Game Center, Mẹo, in, Watch", "Thêm iCloud, App Store, Spotlight, gợi ý thông minh, Sức khỏe, Nhà, Bản đồ, AirDrop, Ví", "Thêm iMessage, FaceTime, cuộc gọi, thông báo đẩy, Bluetooth. Máy chỉ còn làm camera", "Thêm phần ghi lỗi. Chỉ chọn khi Camera đã chạy ổn, vì không còn nhật ký để tìm lỗi"]
         The("Chọn mức") { ForEach(Array(["Nhẹ", "Sâu", "Tối đa", "Tối đa, tắt cả nhật ký"].enumerated()), id: \.0) { i, t in
             if i > 0 { Ke() }
             Hang(t, ghi[i]) { Dau(bat: muc == i) }.onTapGesture { muc = i }
         } }
-        Nut("Xem danh sách sẽ tắt") { xem = true }.disabled(!m.tt.jb)
+        Nut(can == 0 ? "Mức này đã tắt xong" : "Tắt mức này: \(can) tiến trình") { xem = true }.disabled(!m.tt.jb || can == 0)
+        if m.tt.jb { Chu(m.tt.tat.isEmpty ? "Hiện chưa tắt gì. Bấm nút trên để xem danh sách rồi tắt." : "Hiện đang tắt \(m.tt.tat.count) tiến trình.") }
         if !m.tt.jb { Chu("Chưa jailbreak nên chưa tắt được. Mở Dopamine bấm Jailbreak rồi quay lại.") }
         Nut("Bật lại tất cả", phu: true) { m.bat([]) }.disabled(!m.tt.jb || m.tt.tat.isEmpty)
         if muc >= 2 { Chu("Muốn tắt luôn sóng di động: bật Chế độ máy bay trong Trung tâm điều khiển rồi bật lại Wi-Fi.") }
@@ -283,11 +290,11 @@ struct XemTat: View {
         let l = nhom.filter { !bo.contains($0.ten) }.flatMap { $0.nhan }.filter { m.tt.co.contains($0) && !m.tt.tat.contains($0) }
         Trang("Sẽ tắt \(l.count) tiến trình") {
             Chu("Bỏ dấu nhóm nào bạn còn dùng. Sau khi tắt có 2 phút để thử máy, không bấm Giữ thì app tự bật lại. Khởi động lại máy là về như cũ.")
+            Nut("Tắt \(l.count) tiến trình") { dong(); tat(l) }.disabled(l.isEmpty)
             The { ForEach(nhom, id: \.self) { n in
                 Hang(n.ten, n.mat) { Dau(bat: !bo.contains(n.ten)) }.onTapGesture { if bo.contains(n.ten) { bo.remove(n.ten) } else { bo.insert(n.ten) } }
                 Ke()
             } }
-            Nut("Tắt \(l.count) tiến trình") { dong(); tat(l) }.disabled(l.isEmpty)
         }
     }
 }

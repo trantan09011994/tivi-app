@@ -25,6 +25,7 @@ dat "khôi phục đủ, giữ bản mới" "[ -e $D/A/Library/Caches/con/a ] &&
 g xoahan; echo; dat "xóa hẳn chỗ chờ" "[ ! -e $R/var/mobile/Library/DonMay6s/Cho ]"
 echo "== tiến trình"; g trangthai | tee "$R/tt.json"; echo
 dat "hỏi được launchd" "grep -q '\"jb\":true' $R/tt.json"
+dat "chưa tắt gì thì đếm là 0" "grep -q '\"tat\":\[\]' $R/tt.json"
 X=$(python3 -c "import json;d=json.load(open('$R/tt.json'));print(' '.join([x for x in d['co'] if x not in d['tat']][:200]))"); N=$(echo $X | wc -w | tr -d ' '); echo "đang nạp trong danh sách: $N"
 con() { python3 -c "import json,sys;d=json.loads(sys.stdin.read());t=set(d['tat']);print(sum(x in t for x in '$X'.split()),d['con'],len(d['choGiu']),len(d['daGiu']))"; }
 HAN=15; g tat com.apple.mediaserverd com.apple.SpringBoard $X > "$R/t1.json"; read a b c d < <(con < "$R/t1.json"); echo "tắt $a/$N, còn $b giây, chờ giữ $c"
