@@ -29,7 +29,7 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
       let thap = UISheetPresentationController.Detent.Identifier("thap")
       sh.detents = [.custom(identifier: thap) { ctx in ctx.maximumDetentValue * 0.5 }, .large()]
       sh.selectedDetentIdentifier = thap
-      sh.prefersGrabberVisible = true
+      sh.prefersGrabberVisible = false // 1.4.2 anh: "nút tệp bị kẹt với thanh kéo, bỏ luôn thanh kéo"; vuốt xuống vẫn đóng, vuốt lên vẫn mở rộng
       sh.prefersScrollingExpandsWhenScrolledToEdge = true
       sh.preferredCornerRadius = 16
     }
@@ -91,7 +91,7 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
     }
     quay.hidesWhenStopped = true
     NSLayoutConstraint.activate([
-      bar.topAnchor.constraint(equalTo: view.topAnchor, constant: 8),
+      bar.topAnchor.constraint(equalTo: view.topAnchor, constant: 6),
       bar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
       bar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
       bar.heightAnchor.constraint(equalToConstant: 36),
