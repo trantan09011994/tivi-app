@@ -292,7 +292,7 @@ export function Stage({ id, p, text, sub: more, phase, platform, title, thumb, q
               />
             )}
             <View style={[StyleSheet.absoluteFill, { backgroundColor: '#00000038' }]} />
-            {wave(waveB, look.glow[0] + (look.dark ? 'B3' : '70'), 8, true)}
+            {wave(waveB, look.dark ? '#A9AEBB80' : look.glow[0] + '70', 8, true)}
             {wave(waveA, look.dark ? '#08080BE6' : look.accent + 'A8', 6, false)}
             <Glass clear />
             {phase !== 'failed' && (
