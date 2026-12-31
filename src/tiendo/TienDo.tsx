@@ -138,7 +138,7 @@ export function TienDo({ onBack }: { onBack?: () => void } = {}) {
       setRep(r);
       setTok(t);
       if (c) try { setSt(JSON.parse(c)); setConn({ repo: r, token: t ?? '', pc: null }); } catch {}
-      if (!t) setSetup(true);
+      // Claude 1.3 anh: "mở lên nó cứ vô trang này" (Cài đặt): app ghép PC bằng link, không cần mã GitHub, nên không tự mở Cài đặt nữa
     })();
   }, []);
 
