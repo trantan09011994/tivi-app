@@ -70,15 +70,14 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
     nutHuy.addTarget(self, action: #selector(huy), for: .touchUpInside)
     // Claude 1.4 anh: "bỏ chữ tối đa 10 ảnh để nút tệp ngay giữa đó to dễ bấm": nút "Chọn tệp" to giữa thanh trên, chạm là đóng bảng
     // và trả về dấu "__tep__" để trang chat mở bảng Tệp của iOS.
-    var ct = UIButton.Configuration.tinted()
-    ct.image = UIImage(systemName: "doc", withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold))
-    ct.imagePadding = 6
-    ct.title = "Chọn tệp"
-    ct.cornerStyle = .capsule
-    ct.contentInsets = NSDirectionalEdgeInsets(top: 9, leading: 22, bottom: 9, trailing: 22)
-    ct.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { a in var b = a; b.font = .systemFont(ofSize: 17, weight: .semibold); return b }
+    // anh: "biểu tượng nút tệp là được khỏi ghi chữ": chỉ hình thư mục xanh như app Tệp, to, vùng chạm rộng
+    var ct = UIButton.Configuration.plain()
+    ct.image = UIImage(systemName: "folder.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 28, weight: .regular))
+    ct.baseForegroundColor = UIColor(red: 0.12, green: 0.58, blue: 1, alpha: 1)
+    ct.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 28, bottom: 6, trailing: 28)
     nutTep.configuration = ct
     nutTep.accessibilityIdentifier = "bangAnhTep"
+    nutTep.accessibilityLabel = "Chọn tệp"
     nutTep.addTarget(self, action: #selector(tep), for: .touchUpInside)
     nutThem.titleLabel?.font = .systemFont(ofSize: 17, weight: .semibold)
     nutThem.accessibilityIdentifier = "bangAnhThem"
