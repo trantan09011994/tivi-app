@@ -36,17 +36,19 @@ jobs:
           set -o pipefail
           exec > >(tee out/buoc-thu.log) 2>&1; set -x
           bash native/don-may/build.sh gia-lap gl/DonMay6s.app
-          U=$(xcrun simctl list devices available | grep -E 'iPhone (SE|1[67]e)' | head -1 | grep -oE '[0-9A-F-]{36}') || U=$(xcrun simctl list devices available | grep iPhone | head -1 | grep -oE '[0-9A-F-]{36}')
+          V=$(xcrun simctl list runtimes | grep -oE 'com.apple.CoreSimulator.SimRuntime.iOS-18[0-9-]*' | tail -1)
+          U=$(xcrun simctl create thu com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation "$V")
           xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b > /dev/null
           xcrun simctl install "$U" gl/DonMay6s.app; I=com.trantan.donmay6s
-          export SIMCTL_CHILD_DON_GOC=/tmp/dongoc
+          export SIMCTL_CHILD_DON_GOC=/tmp/dongoc SIMCTL_CHILD_DON_THU=/tmp/don-thu.log
           { set +x; } 2>/dev/null; bash native/don-may/thu.sh "$U" "$PWD/gl/DonMay6s.app/goc" /tmp/dongoc 2>&1 | tee out/thu.txt || R=1; set -x
           chup() { xcrun simctl io "$U" screenshot out/$1.png; }
           SIMCTL_CHILD_THE=0 xcrun simctl launch --terminate-running-process "$U" $I; sleep 12; chup 1-tong-quan
-          SIMCTL_CHILD_THE=1 SIMCTL_CHILD_THU_QUET=1 xcrun simctl launch --terminate-running-process "$U" $I; sleep 9; chup 2-don-rac
+          SIMCTL_CHILD_THE=1 SIMCTL_CHILD_THU_QUET=1 xcrun simctl launch --terminate-running-process "$U" $I; sleep 14; chup 2-don-rac
           for K in 0 1 2; do SIMCTL_CHILD_THE=2 SIMCTL_CHILD_KIEU=$K xcrun simctl launch --terminate-running-process "$U" $I; sleep 8; chup 3-tien-trinh-$K; done
           SIMCTL_CHILD_THE=3 SIMCTL_CHILD_THU_DO=1 xcrun simctl launch --terminate-running-process "$U" $I; sleep 18; chup 4-do-may
           xcrun simctl spawn "$U" launchctl list | grep donmay6s || { echo "APP KHÔNG CÒN CHẠY" | tee -a out/thu.txt; R=1; }
+          cp /tmp/don-thu.log out/app.log; if ! grep -q quet out/app.log || grep -q LỖI out/app.log; then echo "APP KHÔNG ĐỌC ĐƯỢC PHẦN GOC" | tee -a out/thu.txt; R=1; fi
           cp ~/Library/Logs/DiagnosticReports/{DonMay6s,goc}* out/ 2>/dev/null || true
           exit ${R:-0}
       - name: Publish

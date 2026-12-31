@@ -21,6 +21,12 @@ func doDung(_ b: Double) -> String {
 func so(_ d: Double, _ n: Int = 0) -> String { String(format: "%.\(n)f", d).replacingOccurrences(of: ".", with: ",") }
 
 enum Goc {
+    static var loi: Int32 = 0
+    /// Chỉ ghi khi thử trên máy ảo.
+    static func thu(_ s: String) {
+        guard let p = ProcessInfo.processInfo.environment["DON_THU"], let f = fopen(p, "a") else { return }
+        fputs(s + "\n", f); fclose(f)
+    }
     static func chay(_ a: [String]) async -> Data {
         await withCheckedContinuation { c in
             DispatchQueue.global(qos: .userInitiated).async {
@@ -29,14 +35,14 @@ enum Goc {
                 var ra: Int32 = -1
                 let pid = moGoc(p, &v, &ra)
                 v.forEach { free($0) }
-                guard pid > 0 else { c.resume(returning: Data()); return }
+                guard pid > 0 else { loi = -pid; thu("LỖI mở goc \(a) \(pid)"); c.resume(returning: Data()); return }
                 let d = FileHandle(fileDescriptor: ra, closeOnDealloc: true).readDataToEndOfFile()
-                _ = choGoc(pid)
+                thu("\(a.first ?? "") mã \(choGoc(pid)), \(d.count) byte")
                 c.resume(returning: d)
             }
         }
     }
-    static func hoi<T: Decodable>(_ a: String...) async -> T? { try? JSONDecoder().decode(T.self, from: await chay(a)) }
+    static func hoi<T: Decodable>(_ a: String...) async -> T? { await chay(a).giai() }
 }
 
 struct SoPin {
@@ -102,7 +108,7 @@ struct SoPin {
     private func ghi<T: Encodable>(_ v: T, _ f: String) { try? JSONEncoder().encode(v).write(to: kho.appendingPathComponent(f), options: .atomic) }
 
     private func nhan(_ t: TrangThai?) {
-        guard let t = t else { tin = "Không chạy được phần quyền root. Cài app bằng TrollStore rồi thử lại."; return }
+        guard let t = t else { tin = "Không chạy được phần quyền root. Cài app bằng TrollStore rồi thử lại. (mã \(Goc.loi))"; return }
         tt = t; han = t.con > 0 && !t.choGiu.isEmpty ? Date().addingTimeInterval(Double(t.con)) : nil
     }
     func moi() async { pin = SoPin.doc(); nhan(await Goc.hoi("trangthai")); anh = await Goc.hoi("soi") }
@@ -186,4 +192,6 @@ struct SoPin {
     } }
     func xoaHan() { lam { [self] in _ = await Goc.chay(["xoahan"]); rac = await Goc.hoi("quet") } }
 }
-extension Data { func giai<T: Decodable>() -> T? { try? JSONDecoder().decode(T.self, from: self) } }
+extension Data { func giai<T: Decodable>() -> T? {
+    do { return try JSONDecoder().decode(T.self, from: self) } catch { Goc.thu("LỖI đọc \(T.self): \(error)"); return nil }
+} }

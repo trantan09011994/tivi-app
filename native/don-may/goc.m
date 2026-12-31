@@ -146,7 +146,7 @@ static void traTT(void) {
     NSMutableArray *co = [NSMutableArray array], *tat = [NSMutableArray array];
     for (NSString *x in choPhep()) if (tep[x]) { [co addObject:x]; if (n && ![n containsObject:x]) [tat addObject:x]; }
     double han = [t[@"han"] doubleValue], con = han ? MAX(0, han - NSDate.date.timeIntervalSince1970) : 0;
-    ra(@{@"jb": @(n != nil), @"root": @(getuid() == 0), @"co": co, @"tat": tat, @"choGiu": t[@"choGiu"] ?: @[], @"daGiu": t[@"daGiu"] ?: @[],
+    ra(@{@"jb": n ? @YES : @NO, @"root": getuid() == 0 ? @YES : @NO, @"co": co, @"tat": tat, @"choGiu": t[@"choGiu"] ?: @[], @"daGiu": t[@"daGiu"] ?: @[],
          @"con": @((int)con), @"tuJB": @([FM fileExistsAtPath:PLIST_JB]), @"choXoa": @([FM fileExistsAtPath:CHO])});
 }
 static void canh(void) {
@@ -177,7 +177,7 @@ static void soi(void) {
         char p[4096] = ""; if (proc_pidpath(pid[i], p, sizeof p) <= 0) proc_name(pid[i], p, sizeof p);
         struct rusage_info_v4 r; memset(&r, 0, sizeof r);
         BOOL ok = proc_pid_rusage(pid[i], RUSAGE_INFO_V4, &r) == 0;
-        [ds addObject:@{@"pid": @(pid[i]), @"duong": @(p) ?: @"?", @"moc": [NSString stringWithFormat:@"%llu", r.ri_proc_start_abstime], @"doc": @(ok),
+        [ds addObject:@{@"pid": @(pid[i]), @"duong": @(p) ?: @"?", @"moc": [NSString stringWithFormat:@"%llu", r.ri_proc_start_abstime], @"doc": ok ? @YES : @NO,
             @"cpu": @((double)(r.ri_user_time + r.ri_system_time) * tb.numer / tb.denom / 1e9), @"ram": @((double)r.ri_phys_footprint / 1048576),
             @"thuc": @((double)(r.ri_pkg_idle_wkups + r.ri_interrupt_wkups))}];
     }
@@ -301,7 +301,7 @@ static void don(NSArray *muc, NSSet *boApp) {
     NSString *d = [CHO stringByAppendingPathComponent:[NSString stringWithFormat:@"%.0f", NSDate.date.timeIntervalSince1970 * 1000]];
     [FM createDirectoryAtPath:d withIntermediateDirectories:YES attributes:@{NSFilePosixPermissions: @0700} error:nil];
     NSMutableArray *ds = [NSMutableArray array];
-    for (NSString *m in muc) for (NSString *b in t[m]) if (![boApp containsObject:b]) for (NSString *p in t[m][b])
+    for (NSString *m in muc) for (NSString *b in t[m]) if (!b.length || ![boApp containsObject:b]) for (NSString *p in t[m][b])
         [ds addObject:@{@"tu": p, @"den": [d stringByAppendingPathComponent:[NSString stringWithFormat:@"%lu", (unsigned long)ds.count]]}];
     if (![ds writeToFile:[d stringByAppendingPathComponent:@"danh-sach.plist"] atomically:YES]) { ra(@{@"loi": @"Không ghi được chỗ chờ"}); return; }
     int ok = 0, hong = 0;
