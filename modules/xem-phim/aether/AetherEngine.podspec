@@ -22,6 +22,10 @@ Pod::Spec.new do |s|
   s.libraries = 'z', 'bz2', 'iconv', 'c++'
   s.pod_target_xcconfig = {
     'DEFINES_MODULE' => 'YES',
+    # AetherEngine viết ở Swift 6, expo-video ở Swift 5. Hai chế độ sinh hàm nhận kết quả của AVFoundation TRÙNG TÊN nhưng
+    # khác cách truyền; trình liên kết chỉ giữ một bản nên expo-video gọi nhầm và văng ngay lúc phát kênh (4.12.0, 4.12.1).
+    # Tắt kiểu "checked" để cả app dùng chung một kiểu. forums.swift.org/t/84024
+    'OTHER_SWIFT_FLAGS' => '$(inherited) -Xfrontend -checked-async-objc-bridging=off',
     'SWIFT_INCLUDE_PATHS' => '$(inherited) "${PODS_TARGET_SRCROOT}/dovi-headers"',
     'HEADER_SEARCH_PATHS' => '$(inherited) "${PODS_TARGET_SRCROOT}/dovi-headers"'
   }
