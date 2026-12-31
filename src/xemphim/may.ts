@@ -10,7 +10,7 @@ export type Kenh = { id: number; ten: string; ma: string; ngonNgu: string; kenh:
 export type TrangThai = {
   tt: 'idle' | 'loading' | 'playing' | 'paused' | 'seeking' | 'ended' | 'error';
   phim?: string; dai?: number; gio?: number; coHinh?: boolean; tieng?: Kenh[]; phuDe?: Kenh[]; chonTieng?: number; chonPhuDe?: number;
-  loi?: string; loiTieng?: string; pip?: boolean; coPip?: boolean; tocDoMax?: number;
+  giaiMa?: string; loi?: string; loiTieng?: string; pip?: boolean; coPip?: boolean; tocDoMax?: number;
 };
 export type SuKienCong = { loai: 'mo' | 'vao' | 'nhan' | 'xong' | 'dut' | 'loi' | 'het'; ten?: string; xong?: number; tong?: number; tocDo?: number; loi?: string };
 

@@ -369,7 +369,7 @@ export function Xem({ phim, tuDau, ke, onKe, onDong, docLai }: { phim: Phim; tuD
   const rongBang = ngang ? Math.min(w * 0.56, bang === 'kenh' ? 500 : 420) : w;
   const le = { left: Math.max(insets.left, 16), right: Math.max(insets.right, 16) };
   const dayNut = ngang ? 104 : 0;
-  const thongTin = [phim.duoi, doNet(phim.rong, phim.cao)].filter(Boolean).join(' · ');
+  const thongTin = [phim.duoi, doNet(phim.rong, phim.cao), !tt.giaiMa ? '' : `giải mã bằng ${tt.giaiMa.endsWith('(HW)') ? 'chip' : 'CPU'}`].filter(Boolean).join(' · ');
 
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: '#000', zIndex: 80 }]}>
@@ -421,7 +421,7 @@ export function Xem({ phim, tuDau, ke, onKe, onDong, docLai }: { phim: Phim; tuD
             </View>
           )}
           <View pointerEvents="box-none" style={{ position: 'absolute', left: le.left, right: le.right, bottom: ngang ? Math.max(insets.bottom - 9, 8) : insets.bottom + 10 }}>
-            <Tua dai={dai} gio={gio} onBat={() => void (keoTua.current = true)} onTha={(t) => { keoTua.current = false; daCham(); tuaDen(t); }} />
+            <Tua dai={dai} gio={gio} hien={hien} onBat={() => void (keoTua.current = true)} onTha={(t) => { keoTua.current = false; daCham(); tuaDen(t); }} />
             <View pointerEvents="box-none" style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <View style={{ flexDirection: 'row', gap: ngang ? 22 : 12 }}>
                 <NutChu n="sub" chu="Phụ đề" onPress={() => setBang('kenh')} />
@@ -479,11 +479,16 @@ export function Xem({ phim, tuDau, ke, onKe, onDong, docLai }: { phim: Phim; tuD
 }
 
 /** Thanh tua tự nghe giờ phát, để cả màn không vẽ lại 4 lần mỗi giây. */
-function Tua({ dai, gio, onBat, onTha }: { dai: number; gio: { current: number }; onBat: () => void; onTha: (t: number) => void }) {
+function Tua({ dai, gio, hien, onBat, onTha }: { dai: number; hien: boolean; gio: { current: number }; onBat: () => void; onTha: (t: number) => void }) {
   const [t, setT] = useState(gio.current);
   const [keo, setKeo] = useState<number | null>(null);
   const vua = useRef(0); // vừa thả tay: bỏ qua giờ cũ còn gửi về, thanh không giật lùi
-  useEffect(() => nghe<{ t: number }>('gio', (e) => Date.now() - vua.current > 700 && setT(e.t)), []);
+  // Nút đang ẩn thì không vẽ lại thanh tua, đỡ tốn pin.
+  useEffect(() => {
+    if (!hien) return;
+    if (Date.now() - vua.current > 700) setT(gio.current);
+    return nghe<{ t: number }>('gio', (e) => Date.now() - vua.current > 700 && setT(e.t));
+  }, [hien]);
   const x = keo ?? t;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>

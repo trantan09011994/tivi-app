@@ -59,6 +59,7 @@ final class BoPhat {
     m.$subtitleTracks.dropFirst().receive(on: DispatchQueue.main).sink { [weak self] _ in self?.guiTrangThai() }.store(in: &day)
     m.$activeAudioTrackIndex.removeDuplicates().receive(on: DispatchQueue.main).sink { [weak self] _ in self?.guiTrangThai() }.store(in: &day)
     m.$activeSubtitleTrackIndex.removeDuplicates().receive(on: DispatchQueue.main).sink { [weak self] _ in self?.guiTrangThai() }.store(in: &day)
+    m.$activeVideoDecoder.removeDuplicates().receive(on: DispatchQueue.main).sink { [weak self] _ in self?.guiTrangThai() }.store(in: &day)
     m.$duration.removeDuplicates().receive(on: DispatchQueue.main).sink { [weak self] _ in self?.guiTrangThai() }.store(in: &day)
     m.$hasFirstFrameReadyForDisplay.removeDuplicates().receive(on: DispatchQueue.main).sink { [weak self] _ in self?.guiTrangThai() }.store(in: &day)
     m.$subtitleCues.receive(on: DispatchQueue.main).sink { [weak self] c in self?.khung?.phuDe.cau = c }.store(in: &day)
@@ -138,6 +139,7 @@ final class BoPhat {
     lo.preferredSubtitleLanguages = []
     lo.audioDelaySeconds = o.treTieng
     lo.generatesBackgroundScrubPreviews = false
+    lo.softwarePathHardwareDecode = true  // H.264, HEVC xen kẽ (1080i) cũng dùng chip giải mã, đỡ nóng máy
     lo.externalSubtitles = sub.compactMap { r in
       guard let u = try? KhoPhim.shared.url(r) else { return nil }
       let n = GhepTen.ngonNgu(u.lastPathComponent)
@@ -230,6 +232,7 @@ final class BoPhat {
       "tieng": m.audioTracks.map { track($0, tenTieng[$0.id] != nil, tenTieng[$0.id] ?? $0.name) },
       "phuDe": m.subtitleTracks.map { track($0, $0.isExternal, $0.name) },
       "chonTieng": m.activeAudioTrackIndex ?? -1, "chonPhuDe": m.activeSubtitleTrackIndex ?? -1,
+      "giaiMa": m.activeVideoDecoder ?? "",
       "loi": m.errorInfo?.message ?? "", "loiTieng": loiTieng ?? "",
       "pip": pip?.isActive ?? false, "coPip": pip?.isPossible ?? false, "tocDoMax": m.maxSupportedRate,
     ]
