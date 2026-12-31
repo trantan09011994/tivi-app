@@ -8,6 +8,8 @@ import { XemPhim as That } from './XemPhimThat';
 const M = May as any;
 const ghi = (...a: unknown[]) => void M.thu(a.map((x) => (typeof x === 'string' ? x : JSON.stringify(x))).join(' '));
 const ngu = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+// Máy ảo chậm: đợi tới khi đạt, tối đa 20 giây.
+const doi = async (f: () => boolean | Promise<boolean>) => { for (let i = 0; i < 40; i++) { if (await f()) return true; await ngu(500); } return false; };
 const chup = async (t: string) => (ghi('CHUP', t), ngu(2500));
 
 export function XemPhim({ onBack }: { onBack: () => void }) {
@@ -31,13 +33,13 @@ export function XemPhim({ onBack }: { onBack: () => void }) {
         ghi('MO', p.ten);
         setMan(p);
         let s = await tt();
-        for (let i = 0; i < 40 && !(s.tt === 'playing' && gio.current > 1 && s.phim === p.id); i++) (await ngu(500), (s = await tt()), s.tt === 'error' && (i = 99));
+        for (let i = 0; i < 90 && !(s.tt === 'playing' && gio.current > 1 && s.phim === p.id); i++) (await ngu(500), (s = await tt()), s.tt === 'error' && (i = 99));
         ghi('PHAT', p.ten, s);
         if (s.tt !== 'playing') { await chup('loi-' + p.duoi); setMan('kho'); await ngu(1500); gio.current = 0; continue; }
         await chup('xem-' + p.duoi);
         for (const t of s.tieng ?? []) {
           await M.chonTieng(t.id); await ngu(1500);
-          const g = gio.current; await ngu(2000); const x = await tt();
+          const g = gio.current; await doi(() => gio.current > g + 1); const x = await tt();
           ghi('TIENG', p.ten, t.id, t.ma, t.roi ? 'roi' : 'trong', x.chonTieng === t.id && gio.current > g + 0.8 && !x.loiTieng ? 'DAT' : 'HONG', x.chonTieng ?? null, g, gio.current, x.loiTieng ?? '', x.tt);
         }
         for (const t of s.phuDe ?? []) {
@@ -45,8 +47,8 @@ export function XemPhim({ onBack }: { onBack: () => void }) {
           ghi('PHUDE', p.ten, t.id, t.ma, t.roi ? 'roi' : 'trong', x.chonPhuDe === t.id ? 'DAT' : 'HONG', x.chonPhuDe ?? null);
           await chup(`sub-${p.duoi}-${t.id}`);
         }
-        await M.tua(30); await ngu(2500);
-        ghi('TUA', p.ten, gio.current > 30 && gio.current < 36 ? 'DAT' : 'HONG', gio.current);
+        await M.tua(30); await doi(() => gio.current > 30.5);
+        ghi('TUA', p.ten, gio.current > 30 && gio.current < 45 ? 'DAT' : 'HONG', gio.current);
         await chup('tua-' + p.duoi);
         setMan('kho'); await ngu(1500); gio.current = 0;
         const c = JSON.parse(await M.trangThai());

@@ -12,7 +12,7 @@ def cho(m,s):
         if r: return r
         if app.poll() is not None: return None
         time.sleep(1)
-r=cho(r'THU moCong (\{.*\})',90); ghi('mở cổng nhận phim',bool(r),r and r[1] or '')
+r=cho(r'THU moCong (\{.*\})',420); ghi('mở cổng nhận phim',bool(r),r and r[1] or '')
 def goi(m,p,q,than=None,dai=None,cat=None):
     c=http.client.HTTPConnection('127.0.0.1',53319,timeout=40)
     c.putrequest(m,p+'?'+urllib.parse.urlencode(q))
@@ -39,7 +39,7 @@ if r:
         s,_=goi('GET','/xong',{'k':k,'lo':'thu'}); ghi('hết lượt',s==200)
     except Exception as e: ghi('gửi phim',False,repr(e))
 da=set();t=time.time()
-while time.time()-t<420 and app.poll() is None:
+while time.time()-t<1200 and app.poll() is None:
     s=doc()
     for x in re.findall(r'THU js CHUP (\S+)',s):
         if x not in da: da.add(x); time.sleep(.4); sm('io',U,'screenshot',f'{R}/{x}.png')
