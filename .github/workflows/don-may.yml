@@ -30,7 +30,7 @@ jobs:
           ldid -Snative/don-may/quyen-goc.plist Payload/DonMay6s.app/goc
           ldid -Snative/don-may/quyen-app.plist Payload/DonMay6s.app/DonMay6s
           ldid -e Payload/DonMay6s.app/goc; ls -la Payload/DonMay6s.app
-          zip -qry out/DonMay6s-1.0.ipa Payload
+          zip -qry out/DonMay6s-1.0.1.ipa Payload
       - name: Try on a simulator
         run: |
           set -o pipefail
