@@ -1,0 +1,5 @@
+DAT  mở lần 1: còn chạy sau 122 giây
+DAT  vào mục Xem phim lần 1
+DAT  mở lần 2 (lldb): còn chạy sau 150 giây
+DAT  mở lần 3: còn chạy sau 129 giây
+DAT  vào mục Xem phim lần 3

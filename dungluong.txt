@@ -1,0 +1,16 @@
+ 45M	build/Build/Products/Release-iphonesimulator/XemTivi.app
+ExpoCamera.framework
+ExpoCameraBarcodeScanning.framework
+ExpoFileSystem.framework
+ExpoFont.framework
+ExpoImageManipulator.framework
+ExpoMediaLibrary.framework
+ExpoModulesCore.framework
+ExpoModulesJSI.framework
+ExpoModulesWorklets.framework
+hermesvm.framework
+React.framework
+ReactNativeDependencies.framework
+SDWebImage.framework
+SDWebImageWebPCoder.framework
+ZXingObjC.framework
