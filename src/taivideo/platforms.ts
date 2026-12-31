@@ -74,7 +74,9 @@ export const PLATFORMS: Platform[] = [
     app: ['fb://'],
     name: 'Facebook',
     host: /(^|\.)(facebook\.com|fb\.com|fb\.watch)$/,
-    sources: [fdown('', 'fb'), TTGET],
+    // 4.10.2 anh: "tải link fb nó bắt xác minh": ttget.com kẹt ở bước xác minh Cloudflare trong app, bỏ khỏi Facebook.
+    // fdown.vn lỗi thì báo đúng lỗi của nó (vd. video riêng tư); fdown đòi xác minh thì hiện trang fdown cho anh tự bấm.
+    sources: [fdown('', 'fb')],
     colors: ['#1668D9', '#0C4BAF', '#051F4F'],
     glow: ['#5FB0FF', '#1877F2'],
     accent: '#4C9BFF',

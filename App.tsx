@@ -35,7 +35,6 @@ function autoSweep() {
     } catch {}
   }, 1500);
 }
-import { filmLink } from './src/tiendo/api';
 import { isSendUrl, pushSend, pushShared, sendDir, sharedOf } from './src/taivideo/inbox';
 import { followDevice, pin, turn } from './src/turn';
 import { Icon, Press, Text } from './src/ui';
@@ -189,7 +188,6 @@ function Root() {
     void QuickActions.setItems([
       // 4.4.8: chỉ còn các mục anh dùng nhiều nhất. 4.9: Tải Video, rồi Trình duyệt (người dùng 25/12/2026). 4.9.1: Claude về lại, đứng sau.
       // 4.9.3 anh: "Cauld nằm dưới trước": mục đầu nằm sát biểu tượng nhất (menu hiện phía trên icon thì là mục dưới cùng).
-      { id: 'tiendo', title: 'Claude', subtitle: 'Xem trước, duyệt phim', icon: 'symbol:sparkle' },
       { id: 'taivideo', title: 'Tải Video', subtitle: 'Dán link là tải', icon: 'symbol:arrow.down.circle' },
       { id: 'web', title: 'Trình duyệt', subtitle: 'Không quảng cáo', icon: 'symbol:safari' },
     ]).catch(() => {});
@@ -199,7 +197,8 @@ function Root() {
     const qa = QuickActions.addListener(go);
     sendDir();
     const url = (u?: string | null) => {
-      if (filmLink(u)) return void openApp('tiendo');
+      // 4.10.2: Claude thành app riêng: link phim / Phím tắt cũ (xemtivi://tiendo, xemtivi://claude) chuyển sang app Claude
+      if (u && /^xemtivi:\/\/(tiendo|claude)\b/i.test(u)) return void Linking.openURL(u.replace(/^xemtivi:/i, 'tiendophim:')).catch(() => {});
       // 4.9.3 (Phím tắt "Mở URL"): xemtivi://web mở Trình duyệt
       if (u && /^xemtivi:\/\/web\/?$/i.test(u)) return void openApp('web');
       if (isSendUrl(u)) return void (pushSend(), openApp('taivideo'));

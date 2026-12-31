@@ -446,6 +446,8 @@ export function Browser({ onBack }: { onBack: () => void }) {
     if (busyT.current) clearTimeout(busyT.current);
     busyT.current = null;
     zoomBusy.current = false;
+    // 4.10.2: thanh dưới luôn gắn zA: hoạt cảnh xong mà không còn ở màn tab (vd. bấm Xong lúc thẻ đang bay) thì zA về 1 để thanh hiện.
+    if (!gridNow.current) zA.setValue(1);
   };
   useEffect(() => () => void (busyT.current && clearTimeout(busyT.current)), []);
   // 4.4: thẻ phóng ra đúng khung trang (dưới dải đen trên cùng), thanh dưới hiện dần phía trên nó cùng lúc, như Safari.
@@ -774,9 +776,12 @@ export function Browser({ onBack }: { onBack: () => void }) {
 
       {/* 3.4: thanh dưới y như Safari: cố định sát đáy, tràn hết chiều ngang, ô địa chỉ trong thanh, 5 nút xanh bên dưới.
           Cuộn xuống thì thu lại còn dòng tên trang nhỏ; chạm dòng đó hoặc cuộn lên là hiện lại. */}
+      {/* 4.10.2 anh: "bấm tag đa nhiệm xong trở về là mất thanh dưới", "lâu lâu vẫn bị mất, tắt app mở lại mới có": độ mờ của lớp
+          bọc đổi qua lại giữa giá trị Animated (lúc thẻ bay) và số 1 cố định; iOS kiến trúc mới đôi khi giữ nguyên số cuối của
+          Animated (0) nên thanh biến mất hẳn. Giờ luôn gắn zA (1 = đang xem trang, 0 = màn tab), không đổi kiểu nữa. */}
       {/* 4.4: lúc thẻ phóng/thu, thanh này nằm trên lớp phủ và hiện/mờ theo đúng lò xo của thẻ (lớp bọc riêng, driver JS,
           không đụng transform native của thanh bên trong). */}
-      <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { zIndex: zoom?.r ? 26 : 10, opacity: zoom?.r ? zA.interpolate({ inputRange: [0, 0.35, 1], outputRange: [0, 0, 1] }) : 1, transform: [{ translateY: zoom?.r ? zA.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) : 0 }] }]}>
+      <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { zIndex: zoom?.r ? 26 : 10, opacity: zA.interpolate({ inputRange: [0, 0.35, 1], outputRange: [0, 0, 1] }), transform: [{ translateY: zA.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] }]}>
       <Animated.View style={[st.dock, { height: FULL + BOT, transform: [{ translateY: lift }], opacity: edit === null && find === null ? 1 : 0 }]} pointerEvents={edit === null && find === null ? 'box-none' : 'none'}>
         <BlurView intensity={50} tint="dark" style={[StyleSheet.absoluteFill, FOOT_BLACK && { bottom: BOT }]} />
         <View style={[StyleSheet.absoluteFill, FOOT_BLACK && { bottom: BOT }, { backgroundColor: tab.priv ? 'rgba(28,30,48,0.86)' : 'rgba(22,22,24,0.84)' }]} />
@@ -964,7 +969,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
             ))}
           </ScrollView>
           </Rise>
-          <Animated.View style={[st.dock, { height: 56 + insets.bottom, paddingBottom: insets.bottom, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 4, opacity: zoom?.r ? zA.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 0, 0] }) : 1 }]}>
+          <Animated.View style={[st.dock, { height: 56 + insets.bottom, paddingBottom: insets.bottom, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 4, opacity: zA.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 0, 0] }) }]}>
             <BlurView intensity={50} tint="dark" style={StyleSheet.absoluteFill} />
             <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(22,22,24,0.84)' }]} />
             <View style={st.hair} />

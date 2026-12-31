@@ -1190,7 +1190,7 @@ const styles = StyleSheet.create({
   },
   skipText: { color: '#FFFFFF', fontSize: 18, fontWeight: '700' },
   pressed: { opacity: 0.6 },
-  top: { flexDirection: 'row', alignItems: 'center', paddingTop: 58, paddingBottom: 8, paddingLeft: 20 },
+  top: { flexDirection: 'row', alignItems: 'center', paddingTop: 58, paddingBottom: 8, paddingLeft: 20, backgroundColor: '#fff' }, // 4.10.2: chữ đen trên nền đen
   notice: { flex: 1, color: '#14171C', fontSize: 15, lineHeight: 21 },
   close: { minHeight: 44, paddingHorizontal: 18, justifyContent: 'center' },
   closeText: { color: '#C2261B', fontSize: 16, fontWeight: '700' },
