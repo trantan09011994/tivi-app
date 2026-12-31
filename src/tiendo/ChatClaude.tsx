@@ -6,7 +6,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import * as FS from 'expo-file-system/legacy';
 import * as Photos from 'expo-media-library/legacy';
-import { ActionSheetIOS, ActivityIndicator, Alert, Animated, Image, Keyboard, Linking, PanResponder, Platform, ScrollView, Share, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, Image, Keyboard, Linking, PanResponder, Platform, ScrollView, Share, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 
@@ -419,9 +419,10 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
   };
   // ảnh đưa thẳng vào trang: thu về cạnh dài 2048 px (đủ nét cho Claude đọc, nhẹ máy), JPEG 0.8, tối đa 10 ảnh
   const [goiY, setGoiY] = useState('');
-  const chonAnhWeb = async (nhieu: boolean) => {
+  const chonAnhWeb = async (nhieu: boolean, ac = '') => {
     // 4.9.7 anh: "to quá hông có nút gửi được": bảng Ảnh riêng của app (Hủy / Thêm (n) luôn thấy, nửa màn). Máy iOS 16 dùng bảng cũ.
     const bang = (await VQ?.chonAnh?.(nhieu ? 10 : 1).catch(() => null)) ?? null;
+    if (bang?.[0] === '__tep__') return void chonTepWeb(nhieu, ac); // Claude 1.4: nút "Tệp" nhỏ trong bảng Ảnh
     if (bang) {
       const ds: { ten: string; loai: string; b64: string }[] = [];
       for (const [i, u] of bang.entries()) {
@@ -446,17 +447,8 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
     }
     web.current?.injectJavaScript(`window.__xtAnhVao&&window.__xtAnhVao(${JSON.stringify(ds)});true;`);
   };
-  // Claude 1.4 anh: "bấm lên hiện gửi ảnh, thêm tùy chọn gửi được tệp": nút + hiện bảng iOS: Thư viện ảnh, Chụp ảnh, Chọn tệp.
+  // Claude 1.4 anh: "vẫn mở lên là hiện ảnh ngay, thêm 1 nút nhỏ chọn tệp thôi": nút + vẫn mở thẳng bảng Ảnh; nút "Tệp" trong bảng mở bảng Tệp.
   const dua = (ds: { ten: string; loai: string; b64: string }[]) => ds.length && web.current?.injectJavaScript(`window.__xtAnhVao&&window.__xtAnhVao(${JSON.stringify(ds)});true;`);
-  const chupAnhWeb = async () => {
-    const r = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1, exif: false }).catch(() => null);
-    if (!r || r.canceled || !r.assets?.length) return;
-    const a = r.assets[0];
-    const lon = Math.max(a.width || 0, a.height || 0);
-    const doi = lon > 2048 ? [a.width >= a.height ? { resize: { width: 2048 } } : { resize: { height: 2048 } }] : [];
-    const o = await manipulateAsync(a.uri, doi, { compress: 0.8, format: SaveFormat.JPEG, base64: true });
-    if (o.base64) dua([{ ten: `chup-${Date.now()}.jpg`, loai: 'image/jpeg', b64: o.base64 }]);
-  };
   const chonTepWeb = async (nhieu: boolean, ac: string) => {
     // ô của trang chỉ nhận vài loại (vd. ".pdf,.txt") thì bảng Tệp chỉ cho chọn đúng loại đó; ô nhận mọi thứ thì chọn tự do
     const loai = ac.split(',').map((x) => x.trim()).filter((x) => /^[a-z]+\/[\w.+*-]+$/i.test(x));
@@ -473,14 +465,6 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
     if (lon) Alert.alert('Có tệp quá lớn', `${lon} tệp lớn hơn 30 MB nên không gửi được qua app.`);
     dua(ds);
   };
-  const moCong = (nhieu: boolean, ac: string) => {
-    if (Platform.OS !== 'ios') return void chonAnhWeb(nhieu);
-    ActionSheetIOS.showActionSheetWithOptions({ options: ['Thư viện ảnh', 'Chụp ảnh', 'Chọn tệp', 'Hủy'], cancelButtonIndex: 3, userInterfaceStyle: 'dark' }, (i) => {
-      if (i === 0) void chonAnhWeb(nhieu);
-      else if (i === 1) void chupAnhWeb();
-      else if (i === 2) void chonTepWeb(nhieu, ac);
-    });
-  };
   const nhan = (raw: string) => {
     let m: { t?: string; co?: boolean; ban?: boolean; ok?: boolean; loi?: string };
     try {
@@ -491,7 +475,7 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
     if (m.t === 'nhap') (setCoO(!!m.co), setBan(!!m.ban));
     if (m.t === 'xem') fns.current.xem = !!m.co;
     if (m.t === 'loiChen') console.warn('ChatClaude: mã chèn lỗi', (m as { m?: string }).m);
-    if (m.t === 'chonanh') moCong(!!(m as { nhieu?: boolean }).nhieu, String((m as { ac?: string }).ac || ''));
+    if (m.t === 'chonanh') void chonAnhWeb(!!(m as { nhieu?: boolean }).nhieu, String((m as { ac?: string }).ac || ''));
     if (m.t === 'chonanh_loi') Alert.alert('Chưa đưa được ảnh vào trang', 'Bấm đính kèm, đóng thư viện Ảnh, rồi bấm đính kèm lần nữa để chọn bằng menu iPhone.');
     if (m.t === 'tep') void luuTep(m as { loi?: string; ten?: string; loai?: string; b64?: string });
     if (m.t === 'gui') {

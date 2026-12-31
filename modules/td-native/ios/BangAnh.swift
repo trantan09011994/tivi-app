@@ -14,6 +14,7 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
   private var chon: [PHPickerResult] = []
   private let nutThem = UIButton(type: .system)
   private let nutHuy = UIButton(type: .system)
+  private let nutTep = UIButton(type: .system)
   private let quay = UIActivityIndicatorView(style: .medium)
   private weak var pk: PHPickerViewController?
   private let khung = UIView()
@@ -67,14 +68,26 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
     nutHuy.titleLabel?.font = .systemFont(ofSize: 17)
     nutHuy.accessibilityIdentifier = "bangAnhHuy"
     nutHuy.addTarget(self, action: #selector(huy), for: .touchUpInside)
+    // Claude 1.4 anh: "vẫn mở lên là hiện ảnh ngay, thêm 1 nút nhỏ chọn tệp thôi": nút "Tệp" nhỏ cạnh Hủy, chạm là đóng bảng
+    // và trả về dấu "__tep__" để trang chat mở bảng Tệp của iOS.
+    var ct = UIButton.Configuration.tinted()
+    ct.image = UIImage(systemName: "doc", withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .semibold))
+    ct.imagePadding = 4
+    ct.title = "Tệp"
+    ct.cornerStyle = .capsule
+    ct.contentInsets = NSDirectionalEdgeInsets(top: 5, leading: 10, bottom: 5, trailing: 10)
+    ct.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { a in var b = a; b.font = .systemFont(ofSize: 14, weight: .semibold); return b }
+    nutTep.configuration = ct
+    nutTep.accessibilityIdentifier = "bangAnhTep"
+    nutTep.addTarget(self, action: #selector(tep), for: .touchUpInside)
     nutThem.titleLabel?.font = .systemFont(ofSize: 17, weight: .semibold)
     nutThem.accessibilityIdentifier = "bangAnhThem"
     nutThem.addTarget(self, action: #selector(them), for: .touchUpInside)
     let tieuDe = UILabel()
-    tieuDe.text = toiDa > 1 ? "Chọn tối đa \(toiDa) ảnh" : "Chọn ảnh"
+    tieuDe.text = toiDa > 1 ? "Tối đa \(toiDa) ảnh" : "Chọn ảnh"
     tieuDe.font = .systemFont(ofSize: 15, weight: .semibold)
     tieuDe.textColor = .secondaryLabel
-    for v in [nutHuy, nutThem, tieuDe, quay] as [UIView] {
+    for v in [nutHuy, nutTep, nutThem, tieuDe, quay] as [UIView] {
       v.translatesAutoresizingMaskIntoConstraints = false
       bar.addSubview(v)
     }
@@ -86,6 +99,8 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
       bar.heightAnchor.constraint(equalToConstant: 48),
       nutHuy.leadingAnchor.constraint(equalTo: bar.leadingAnchor, constant: 18),
       nutHuy.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
+      nutTep.leadingAnchor.constraint(equalTo: nutHuy.trailingAnchor, constant: 12),
+      nutTep.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
       nutThem.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -18),
       nutThem.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
       quay.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -22),
@@ -119,6 +134,10 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
     let f = xong
     xong = nil
     f?(ds)
+  }
+
+  @objc private func tep() {
+    dismiss(animated: true) { [weak self] in self?.tra(["__tep__"]) }
   }
 
   @objc private func huy() {
