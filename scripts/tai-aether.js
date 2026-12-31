@@ -30,7 +30,7 @@ const DOVI_TEP = {
 
 const goc = path.join(__dirname, '..', 'modules', 'xem-phim', 'aether');
 const dau = path.join(goc, '.da-tai');
-const dauMoi = [AETHER.commit, FFMPEG, DOVI, '1'].join(' ');
+const dauMoi = [AETHER.commit, FFMPEG, DOVI, '2'].join(' ');
 if (fs.existsSync(dau) && fs.readFileSync(dau, 'utf8') === dauMoi) process.exit(0);
 
 const tam = path.join(goc, '.tam');
@@ -59,12 +59,31 @@ s = s.replace(cu, 'Bundle(url: Bundle.main.url(forResource: "AetherEngineRes", w
 fs.writeFileSync(atmos, s);
 
 // 2. FFmpeg (khung động, LGPL)
+// Gói gốc ghi "cần iOS 26.0" trong Info.plist dù mã máy dựng cho iOS 16, và bọc thêm vỏ fat quanh đúng một kiến trúc.
+// Sửa cả hai cho giống mọi khung khác trong app. Tệp chưa ký nên sửa được.
+function chuanKhung(ten) {
+  for (const lat of ['ios-arm64', 'ios-arm64_x86_64-simulator']) {
+    const d = path.join(goc, 'khung', `${ten}.xcframework`, lat, `${ten}.framework`);
+    const ip = path.join(d, 'Info.plist');
+    const cu = fs.readFileSync(ip, 'utf8');
+    const moi = cu.replace(/(<key>MinimumOSVersion<\/key>\s*<string>)[^<]+/, (_, a) => `${a}16.0`);
+    if (!moi.includes('<string>16.0</string>')) throw new Error(`Không sửa được Info.plist: ${ten} ${lat}`);
+    fs.writeFileSync(ip, moi);
+    const may = path.join(d, ten);
+    if (lat === 'ios-arm64' && fs.readFileSync(may).readUInt32BE(0) === 0xcafebabe && process.platform === 'darwin') {
+      execFileSync('lipo', [may, '-thin', 'arm64', '-output', `${may}.mong`]);
+      fs.renameSync(`${may}.mong`, may);
+      fs.chmodSync(may, 0o755);
+    }
+  }
+}
 for (const [ten, ma] of Object.entries(ZIP)) {
   const z = path.join(tam, `${ten}.zip`);
   tai(`https://github.com/superuser404notfound/FFmpegBuild/releases/download/${FFMPEG}/${ten}.xcframework.zip`, z, ma);
   execFileSync('unzip', ['-q', z, '-d', path.join(goc, 'khung')]);
   fs.rmSync(z);
   if (!fs.existsSync(path.join(goc, 'khung', `${ten}.xcframework`, 'Info.plist'))) throw new Error(`Thiếu ${ten}`);
+  chuanKhung(ten);
 }
 
 // 3. LibDovi: chỉ lấy phần iOS, tự ghi lại Info.plist; header để riêng để chỉ có một bản module Dovi.
