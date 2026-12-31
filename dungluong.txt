@@ -1,0 +1,25 @@
+ 81M	build/Build/Products/Release-iphonesimulator/XemTivi.app
+AetherLibavcodec.framework
+AetherLibavfilter.framework
+AetherLibavformat.framework
+AetherLibavutil.framework
+AetherLibdav1d.framework
+AetherLibswresample.framework
+AetherLibswscale.framework
+AetherLibzimg.framework
+AetherLibzvbi.framework
+ExpoCamera.framework
+ExpoCameraBarcodeScanning.framework
+ExpoFileSystem.framework
+ExpoFont.framework
+ExpoImageManipulator.framework
+ExpoMediaLibrary.framework
+ExpoModulesCore.framework
+ExpoModulesJSI.framework
+ExpoModulesWorklets.framework
+hermesvm.framework
+React.framework
+ReactNativeDependencies.framework
+SDWebImage.framework
+SDWebImageWebPCoder.framework
+ZXingObjC.framework
