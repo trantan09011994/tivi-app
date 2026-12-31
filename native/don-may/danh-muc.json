@@ -1,0 +1,306 @@
+[
+{
+"ten": "Nhẹ",
+"nhom": [
+{
+"ten": "Cập nhật iOS",
+"mat": "Không tự tải bản iOS mới",
+"nhan": [
+"com.apple.softwareupdateservicesd",
+"com.apple.OTATaskingAgent",
+"com.apple.OTACrashCopier",
+"com.apple.betaenrollmentd"
+]
+},
+{
+"ten": "Số liệu gửi Apple, quảng cáo",
+"mat": "Không mất gì",
+"nhan": [
+"com.apple.analyticsd",
+"com.apple.aggregated",
+"com.apple.aggregated.addaily",
+"com.apple.awdd",
+"com.apple.rtcreportingd",
+"com.apple.symptomsd-diag",
+"com.apple.wifianalyticsd",
+"com.apple.wifivelocityd",
+"com.apple.ap.adprivacyd",
+"com.apple.ap.promotedcontentd",
+"com.apple.triald",
+"com.apple.metrickitd",
+"com.apple.proactiveeventtrackerd",
+"com.apple.parsec-fbf",
+"com.apple.dprivacyd",
+"com.apple.webkit.adattributiond"
+]
+},
+{
+"ten": "Siri",
+"mat": "Mất Siri, đọc chính tả",
+"nhan": [
+"com.apple.assistantd",
+"com.apple.assistant_service",
+"com.apple.assistant_cdmd",
+"com.apple.corespeechd",
+"com.apple.siriinferenced",
+"com.apple.siriknowledged",
+"com.apple.speechmodeltrainingd"
+]
+},
+{
+"ten": "Phân tích ảnh",
+"mat": "Mất tìm ảnh theo người, vật",
+"nhan": [
+"com.apple.photoanalysisd",
+"com.apple.mediaanalysisd",
+"com.apple.mediaanalysisd.service"
+]
+},
+{
+"ten": "Apple Watch",
+"mat": "Mất ghép đôi Watch",
+"nhan": [
+"com.apple.nanobackupd",
+"com.apple.nanoprefsyncd.2",
+"com.apple.nanoregistryd",
+"com.apple.nanoregistrylaunchd",
+"com.apple.nanotimekitcompaniond",
+"com.apple.companion_proxy",
+"com.apple.wcd"
+]
+},
+{
+"ten": "Game Center, Mẹo, Tin tức, Thời tiết, Thể thao, Fitness",
+"mat": "Mất dữ liệu các mục này",
+"nhan": [
+"com.apple.gamed",
+"com.apple.tipsd",
+"com.apple.newsd",
+"com.apple.weatherd",
+"com.apple.sportsd",
+"com.apple.fitcore",
+"com.apple.fitcore.session",
+"com.apple.shazamd"
+]
+},
+{
+"ten": "In, CarPlay, máy trưng bày",
+"mat": "Mất AirPrint, CarPlay",
+"nhan": [
+"com.apple.printd",
+"com.apple.CarPlayApp",
+"com.apple.carkitd",
+"com.apple.mobilestoredemod",
+"com.apple.mobilestoredemodhelper"
+]
+}
+]
+},
+{
+"ten": "Sâu",
+"nhom": [
+{
+"ten": "iCloud",
+"mat": "Ngưng đồng bộ và sao lưu iCloud",
+"nhan": [
+"com.apple.cloudd",
+"com.apple.bird",
+"com.apple.cloudphotod",
+"com.apple.cloudpaird",
+"com.apple.assetsd.nebulad",
+"com.apple.ckdiscretionaryd",
+"com.apple.protectedcloudstorage.protectedcloudkeysyncing",
+"com.apple.syncdefaultsd",
+"com.apple.ind",
+"com.apple.backupd",
+"com.apple.icloudsubscriptionoptimizerd",
+"com.apple.SafariBookmarksSyncAgent",
+"com.apple.biomesyncd",
+"com.apple.mediastream.mstreamd"
+]
+},
+{
+"ten": "Gợi ý thông minh, học máy",
+"mat": "Mất gợi ý app và liên hệ",
+"nhan": [
+"com.apple.duetexpertd",
+"com.apple.suggestd",
+"com.apple.mlruntimed",
+"com.apple.mlmodelingd",
+"com.apple.peopled",
+"com.apple.contacts.donation-agent",
+"com.apple.routined",
+"com.apple.ospredictiond"
+]
+},
+{
+"ten": "Tìm kiếm Spotlight",
+"mat": "Mất tìm kiếm trên máy",
+"nhan": [
+"com.apple.searchd",
+"com.apple.spotlight.IndexAgent",
+"com.apple.spotlightknowledged",
+"com.apple.corespotlightservice",
+"com.apple.parsecd",
+"com.apple.coreparsec.silhouette",
+"com.apple.multimodalsearchd"
+]
+},
+{
+"ten": "App Store, iTunes chạy nền",
+"mat": "Không tải app từ App Store",
+"nhan": [
+"com.apple.appstored",
+"com.apple.itunesstored",
+"com.apple.storebookkeeperd",
+"com.apple.atc",
+"com.apple.atc.atwakeup",
+"com.apple.amsengagementd",
+"com.apple.amsaccountsd",
+"com.apple.appstorecomponentsd",
+"com.apple.itunescloudd",
+"com.apple.askpermissiond"
+]
+},
+{
+"ten": "Thư, nhắc việc, lịch Exchange",
+"mat": "Mất Thư, Lời nhắc",
+"nhan": [
+"com.apple.email.maild",
+"com.apple.dataaccess.dataaccessd",
+"com.apple.exchangesyncd",
+"com.apple.remindd"
+]
+},
+{
+"ten": "Sức khỏe, Nhà",
+"mat": "Mất Sức khỏe, HomeKit",
+"nhan": [
+"com.apple.healthd",
+"com.apple.healthappd",
+"com.apple.healthrecordsd",
+"com.apple.homed"
+]
+},
+{
+"ten": "Bản đồ",
+"mat": "Mất dẫn đường",
+"nhan": [
+"com.apple.Maps.geocorrectiond",
+"com.apple.Maps.mapspushd",
+"com.apple.maps.destinationd",
+"com.apple.navd"
+]
+},
+{
+"ten": "AirDrop, Handoff",
+"mat": "Mất AirDrop, chuyển tiếp",
+"nhan": [
+"com.apple.sharingd",
+"com.apple.sidecar-relay",
+"com.apple.coreservices.useractivityd"
+]
+},
+{
+"ten": "Ví, NFC",
+"mat": "Mất Ví, Apple Pay",
+"nhan": [
+"com.apple.passd",
+"com.apple.nfcd",
+"com.apple.seld",
+"com.apple.seserviced",
+"com.apple.idcredd",
+"com.apple.coreidvd",
+"com.apple.merchantd"
+]
+},
+{
+"ten": "Thời gian sử dụng, Gia đình",
+"mat": "Mất Thời gian sử dụng",
+"nhan": [
+"com.apple.ScreenTimeAgent",
+"com.apple.UsageTrackingAgent",
+"com.apple.FamilyControlsAgent",
+"com.apple.ManagedSettingsAgent",
+"com.apple.familycircled",
+"com.apple.familynotification"
+]
+},
+{
+"ten": "Sách",
+"mat": "Mất đồng bộ Sách",
+"nhan": [
+"com.apple.bookassetd",
+"com.apple.bookdatastored"
+]
+}
+]
+},
+{
+"ten": "Tối đa",
+"nhom": [
+{
+"ten": "iMessage, FaceTime, cuộc gọi",
+"mat": "Không gọi, nhắn tin được",
+"nhan": [
+"com.apple.imagent",
+"com.apple.identityservicesd",
+"com.apple.imcore.imtransferagent",
+"com.apple.imautomatichistorydeletionagent",
+"com.apple.telephonyutilities.callservicesd",
+"com.apple.CallHistorySyncHelper",
+"com.apple.cmfsyncagent",
+"com.apple.voicemail.vmd"
+]
+},
+{
+"ten": "Thông báo đẩy",
+"mat": "Không nhận thông báo app",
+"nhan": [
+"com.apple.apsd"
+]
+},
+{
+"ten": "Bluetooth",
+"mat": "Mất tai nghe, loa Bluetooth",
+"nhan": [
+"com.apple.bluetoothd",
+"com.apple.BluetoothUIService",
+"com.apple.BTServer.avrcp",
+"com.apple.BTServer.le",
+"com.apple.BTServer.map",
+"com.apple.BTServer.pbap"
+]
+}
+]
+},
+{
+"ten": "Nhật ký",
+"nhom": [
+{
+"ten": "Ghi lỗi, chẩn đoán",
+"mat": "Không còn nhật ký để tìm lỗi",
+"nhan": [
+"com.apple.ReportCrash",
+"com.apple.ReportMemoryException",
+"com.apple.DumpPanic",
+"com.apple.DumpBasebandCrash",
+"com.apple.crash_mover",
+"com.apple.spindump",
+"com.apple.tailspind",
+"com.apple.hangreporter",
+"com.apple.hangtracerd",
+"com.apple.sysdiagnose",
+"com.apple.sysdiagnose_helper",
+"com.apple.signpost.signpost_reporter",
+"com.apple.osanalytics.osanalyticshelper",
+"com.apple.systemstats.microstackshot_periodic",
+"com.apple.aslmanager",
+"com.apple.diagnosticextensionsd",
+"com.apple.perfdiagsselfenabled",
+"com.apple.nand.aspcarry"
+]
+}
+]
+}
+]

@@ -1,0 +1,189 @@
+import Foundation
+import UIKit
+
+struct Nhom: Decodable, Hashable { let ten, mat: String; let nhan: [String] }
+struct Muc: Decodable, Hashable { let ten: String; let nhom: [Nhom] }
+struct TrangThai: Decodable { var jb = false, root = false, co: [String] = [], tat: [String] = [], choGiu: [String] = [], daGiu: [String] = [], con = 0, tuJB = false, choXoa = false }
+struct TT: Codable { let pid: Int, duong: String, moc: String, doc: Bool, cpu, ram, thuc: Double }
+struct Anh: Codable { let luc, ban, ram: Double, tt: [TT] }
+struct Rac: Decodable { struct App: Decodable, Hashable { let id, ten: String, co: Double, so: Int, tep: [String] }; let muc: [String: [App]], goi: [String], cho: Double }
+struct KetDon: Decodable { let xong: Int?, hong: Int?, moi: Int?, cho: Double?, loi: String? }
+struct TepLon: Decodable { struct T: Decodable, Hashable { let duong: String, co: Double }; let tep: [T] }
+struct ViecDo: Codable { let anh: Anh, mAh: Int?, sac: Bool, soTat: Int }
+struct BanDo: Codable, Identifiable {
+    var id: Double { luc }
+    let luc, phut: Double, soTat, soTT: Int, mA: Double?, cpu, ram, thuc: Double, dinh: [String]
+}
+
+func doDung(_ b: Double) -> String {
+    b >= 1_073_741_824 ? String(format: "%.2f GB", b / 1_073_741_824).replacingOccurrences(of: ".", with: ",") : String(format: "%.0f MB", b / 1_048_576)
+}
+func so(_ d: Double, _ n: Int = 0) -> String { String(format: "%.\(n)f", d).replacingOccurrences(of: ".", with: ",") }
+
+enum Goc {
+    static func chay(_ a: [String]) async -> Data {
+        await withCheckedContinuation { c in
+            DispatchQueue.global(qos: .userInitiated).async {
+                let p = Bundle.main.bundlePath + "/goc"
+                var v: [UnsafeMutablePointer<CChar>?] = ([p] + a).map { strdup($0) } + [nil]
+                var ra: Int32 = -1
+                let pid = moGoc(p, &v, &ra)
+                v.forEach { free($0) }
+                guard pid > 0 else { c.resume(returning: Data()); return }
+                let d = FileHandle(fileDescriptor: ra, closeOnDealloc: true).readDataToEndOfFile()
+                _ = choGoc(pid)
+                c.resume(returning: d)
+            }
+        }
+    }
+    static func hoi<T: Decodable>(_ a: String...) async -> T? { try? JSONDecoder().decode(T.self, from: await chay(a)) }
+}
+
+struct SoPin {
+    var dong: Int?, mAh: Int?, chai: Int?, sac = false
+    private typealias Khop = @convention(c) (UnsafePointer<CChar>) -> UnsafeMutableRawPointer?
+    private typealias Tim = @convention(c) (UInt32, UnsafeMutableRawPointer?) -> UInt32
+    private typealias Doc = @convention(c) (UInt32, UnsafeMutablePointer<Unmanaged<CFMutableDictionary>?>, CFAllocator?, UInt32) -> Int32
+    private typealias Tha = @convention(c) (UInt32) -> Int32
+    private static let ham: (Khop, Tim, Doc, Tha)? = {
+        guard let h = dlopen("/System/Library/Frameworks/IOKit.framework/IOKit", RTLD_LAZY),
+              let a = dlsym(h, "IOServiceMatching"), let b = dlsym(h, "IOServiceGetMatchingService"),
+              let c = dlsym(h, "IORegistryEntryCreateCFProperties"), let d = dlsym(h, "IOObjectRelease") else { return nil }
+        return (unsafeBitCast(a, to: Khop.self), unsafeBitCast(b, to: Tim.self), unsafeBitCast(c, to: Doc.self), unsafeBitCast(d, to: Tha.self))
+    }()
+    static func doc() -> SoPin {
+        var s = SoPin()
+        guard let (khop, tim, docHet, tha) = ham else { return s }
+        let m = tim(0, khop("IOPMPowerSource")); guard m != 0 else { return s }
+        defer { _ = tha(m) }
+        var p: Unmanaged<CFMutableDictionary>?
+        guard docHet(m, &p, nil, 0) == 0, let o = p?.takeRetainedValue() as? [String: Any] else { return s }
+        let so = { (k: String) in (o[k] as? NSNumber).map { Int($0.int64Value) } }
+        s.dong = (so("InstantAmperage") ?? so("Amperage")).map { abs($0) }
+        s.mAh = so("AppleRawCurrentCapacity") ?? so("CurrentCapacity").flatMap { $0 > 100 ? $0 : nil }
+        if let d = so("DesignCapacity"), d > 100, let c = so("NominalChargeCapacity") ?? so("AppleRawMaxCapacity"), c > 100 { s.chai = min(100, c * 100 / d) }
+        s.sac = (o["ExternalConnected"] as? NSNumber)?.boolValue ?? false
+        return s
+    }
+}
+
+@MainActor final class May: ObservableObject {
+    static let ds: [Muc] = {
+        guard let u = Bundle.main.url(forResource: "danh-muc", withExtension: "json"), let d = try? Data(contentsOf: u) else { return [] }
+        return (try? JSONDecoder().decode([Muc].self, from: d)) ?? []
+    }()
+    /// Các mục dọn: mã, tên, ghi chú, chọn sẵn.
+    static let mucRac: [(String, String, String, Bool)] = [
+        ("dem", "Bộ nhớ đệm của app", "Bấm vào để chọn từng app", true), ("tam", "File tạm của app", "", true),
+        ("anhchup", "Ảnh chụp màn chuyển app", "", true), ("hethong", "Đệm hệ thống", "", true),
+        ("nhatky", "Nhật ký cũ hơn 7 ngày", "", true), ("ota", "Bản cập nhật iOS tải sẵn", "", true),
+        ("sileo", "Gói cài của Sileo", "", true), ("safari", "Đệm Safari", "Giữ lịch sử và đăng nhập", false),
+        ("sot", "Cài đặt sót của app đã xóa", "Có thể là của tweak còn dùng, xem kỹ", false),
+    ]
+    @Published var tt = TrangThai()
+    @Published var anh: Anh?
+    @Published var rac: Rac?
+    @Published var chon = Set(May.mucRac.filter { $0.3 }.map { $0.0 })
+    @Published var boApp = Set<String>()
+    @Published var pin = SoPin()
+    @Published var ban = false
+    @Published var han: Date?
+    @Published var tin: String?
+    @Published var viecDo: ViecDo?
+    @Published var banDo: [BanDo] = []
+    private var tenNhan: [String: String] = [:]
+    private let kho = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+
+    init() {
+        for m in Self.ds { for n in m.nhom { for l in n.nhan { tenNhan[l] = n.ten } } }
+        viecDo = doc("dang-do.json"); banDo = doc("ban-do.json") ?? []
+    }
+    private func doc<T: Decodable>(_ f: String) -> T? { (try? Data(contentsOf: kho.appendingPathComponent(f))).flatMap { try? JSONDecoder().decode(T.self, from: $0) } }
+    private func ghi<T: Encodable>(_ v: T, _ f: String) { try? JSONEncoder().encode(v).write(to: kho.appendingPathComponent(f), options: .atomic) }
+
+    private func nhan(_ t: TrangThai?) {
+        guard let t = t else { tin = "Không chạy được phần quyền root. Cài app bằng TrollStore rồi thử lại."; return }
+        tt = t; han = t.con > 0 && !t.choGiu.isEmpty ? Date().addingTimeInterval(Double(t.con)) : nil
+    }
+    func moi() async { pin = SoPin.doc(); nhan(await Goc.hoi("trangthai")); anh = await Goc.hoi("soi") }
+    func lam(_ v: @escaping () async -> Void) { guard !ban else { return }; ban = true; Task { await v(); ban = false } }
+
+    func tat(_ l: [String]) { lam { [self] in
+        let truoc = Set(tt.tat)
+        nhan(await Goc.chay(["tat"] + l).giai()); anh = await Goc.hoi("soi")
+        let hong = Set(l).intersection(tt.co).subtracting(tt.tat)
+        if !tt.jb { tin = "Chưa thấy launchctl của jailbreak. Mở Dopamine bấm Jailbreak rồi thử lại." }
+        else if !hong.isEmpty { tin = "Tắt được \(Set(tt.tat).subtracting(truoc).count) tiến trình. Không tắt được: " + hong.map(gon).sorted().joined(separator: ", ") }
+    } }
+    func bat(_ l: [String]) { lam { [self] in
+        nhan(await Goc.chay(["bat"] + l).giai()); anh = await Goc.hoi("soi")
+        let hong = l.isEmpty ? tt.tat : l.filter(tt.tat.contains)
+        if !hong.isEmpty { tin = "Chưa bật lại được \(hong.count) tiến trình: \(hong.map(gon).sorted().joined(separator: ", ")). Khởi động lại máy là chúng chạy lại." }
+    } }
+    func giu() { lam { [self] in nhan(await Goc.hoi("giu")) } }
+    func tuJB(_ b: Bool) { lam { [self] in nhan(await Goc.hoi("tu-jb", b ? "1" : "0")); if b && !tt.tuJB { tin = "Không ghi được vào thư mục jailbreak." } } }
+
+    func gon(_ l: String) -> String { l.replacingOccurrences(of: "com.apple.", with: "") }
+    func nhanCua(_ duong: String) -> String? {
+        let t = (duong as NSString).lastPathComponent.lowercased()
+        return tenNhan.keys.first { let g = gon($0).lowercased(); return g == t || g.hasSuffix("." + t) }
+    }
+    func nhom(_ l: String) -> String { tenNhan[l] ?? "" }
+
+    // Soi: lấy hiệu với lúc bấm bắt đầu đo nếu có, không thì tính từ lúc tiến trình chạy.
+    struct Dong: Identifiable { let id: Int, ten, duong: String, cpu, ram: Double }
+    static func hieu(_ a: Anh?, _ b: Anh) -> [Dong] {
+        var cu: [String: TT] = [:]; a?.tt.forEach { cu["\($0.pid)-\($0.moc)"] = $0 }
+        return b.tt.filter { $0.doc && !$0.duong.hasSuffix("/goc") }.map { t in
+            Dong(id: t.pid, ten: (t.duong as NSString).lastPathComponent, duong: t.duong, cpu: max(0, t.cpu - (cu["\(t.pid)-\(t.moc)"]?.cpu ?? 0)), ram: t.ram)
+        }.sorted { ($0.cpu, $0.ram) > ($1.cpu, $1.ram) }
+    }
+
+    func batDauDo() { lam { [self] in
+        guard let a: Anh = await Goc.hoi("soi") else { return }
+        pin = SoPin.doc(); anh = a
+        let v = ViecDo(anh: a, mAh: pin.mAh, sac: pin.sac, soTat: tt.tat.count); viecDo = v; ghi(v, "dang-do.json")
+    } }
+    func boDo() { viecDo = nil; try? FileManager.default.removeItem(at: kho.appendingPathComponent("dang-do.json")) }
+    func xongDo() { lam { [self] in
+        guard let v = viecDo, let b: Anh = await Goc.hoi("soi") else { return }
+        nhan(await Goc.hoi("trangthai")); pin = SoPin.doc(); anh = b
+        let giay = b.luc - v.anh.luc
+        guard b.ban >= v.anh.ban, giay > 0 else { boDo(); tin = "Máy đã khởi động lại giữa chừng, đo lại từ đầu nhé."; return }
+        guard tt.tat.count == v.soTat else { boDo(); tin = "Có tiến trình được tắt hoặc bật giữa lúc đo, đo lại từ đầu nhé."; return }
+        var mA: Double?
+        if let x = v.mAh, let y = pin.mAh, !v.sac, !pin.sac, x >= y { mA = Double(x - y) / giay * 3600 }
+        let cu = Dictionary(v.anh.tt.map { ("\($0.pid)-\($0.moc)", $0.thuc) }, uniquingKeysWith: { a, _ in a })
+        let thuc = b.tt.reduce(0.0) { $0 + max(0, $1.thuc - (cu["\($1.pid)-\($1.moc)"] ?? 0)) }
+        let dinh = Self.hieu(v.anh, b).prefix(15).map { "\($0.ten) \(so($0.cpu, 1)) giây, \(so($0.ram)) MB" }
+        let r = BanDo(luc: b.luc, phut: giay / 60, soTat: tt.tat.count, soTT: b.tt.count, mA: mA, cpu: (b.ban - v.anh.ban) / giay / Double(ProcessInfo.processInfo.processorCount) * 100, ram: b.ram, thuc: thuc / giay, dinh: Array(dinh))
+        banDo = Array(([r] + banDo).prefix(20)); ghi(banDo, "ban-do.json"); boDo()
+    } }
+    var truoc: BanDo? { banDo.first { $0.soTat == 0 } }
+    var sau: BanDo? { banDo.first { $0.soTat > 0 } }
+
+    func baoCao() async -> String {
+        var s = "Dọn Máy 6s \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""), iOS \(UIDevice.current.systemVersion)\n"
+        s += "Jailbreak \(tt.jb ? "có" : "không"), root \(tt.root ? "có" : "không"), chai pin \(pin.chai.map { "\($0)%" } ?? "?")\nĐang tắt \(tt.tat.count)/\(tt.co.count): \(tt.tat.map(gon).sorted().joined(separator: ", "))\n"
+        for (t, b) in [("TRƯỚC", truoc), ("SAU", sau)] { if let b = b {
+            s += "\n\(t): \(so(b.phut)) phút, \(b.soTT) tiến trình, tắt \(b.soTat), pin \(b.mA.map { so($0) + " mA" } ?? "không đo được"), CPU \(so(b.cpu, 1))%, RAM trống \(so(b.ram)) MB, đánh thức \(so(b.thuc, 1))/giây\n" + b.dinh.joined(separator: "\n") + "\n"
+        } }
+        let nk = String(decoding: await Goc.chay(["nhatky"]), as: UTF8.self).split(separator: "\n").suffix(25).joined(separator: "\n")
+        return s + (nk.isEmpty ? "" : "\nNHẬT KÝ\n" + nk)
+    }
+
+    func quet() { lam { [self] in rac = await Goc.hoi("quet"); if rac == nil { tin = "Không quét được. Cài app bằng TrollStore rồi thử lại." } } }
+    func coMuc(_ m: String) -> Double { (rac?.muc[m] ?? []).filter { !boApp.contains($0.id) || $0.id.isEmpty }.reduce(0) { $0 + $1.co } }
+    var tongChon: Double { chon.reduce(0) { $0 + coMuc($1) } }
+    func don() { lam { [self] in
+        let k: KetDon? = await Goc.chay(["don", chon.sorted().joined(separator: ","), boApp.sorted().joined(separator: ",")]).giai()
+        rac = await Goc.hoi("quet")
+        tin = k?.loi ?? "Đã chuyển \(k?.xong ?? 0) mục vào chỗ chờ" + ((k?.hong ?? 0) > 0 ? ", \(k!.hong!) mục không chuyển được" : "") + ". Dùng thử máy, thấy ổn thì bấm Xóa hẳn để lấy lại dung lượng."
+    } }
+    func khoiPhuc() { lam { [self] in
+        let k: KetDon? = await Goc.hoi("khoiphuc"); rac = await Goc.hoi("quet")
+        tin = "Đã trả lại \(k?.xong ?? 0) mục" + ((k?.moi ?? 0) > 0 ? ". \(k!.moi!) mục app đã tạo bản mới nên giữ bản mới." : ".")
+    } }
+    func xoaHan() { lam { [self] in _ = await Goc.chay(["xoahan"]); rac = await Goc.hoi("quet") } }
+}
+extension Data { func giai<T: Decodable>() -> T? { try? JSONDecoder().decode(T.self, from: self) } }

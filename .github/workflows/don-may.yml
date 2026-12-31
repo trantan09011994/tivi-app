@@ -1,0 +1,63 @@
+# App Dọn Máy 6s: file .ipa cho TrollStore và bài thử trên máy ảo, kết quả ở nhánh ipa-don-may-6s.
+name: Don May 6s
+on:
+  push:
+    branches: [don-may-6s]
+permissions:
+  contents: write
+concurrency:
+  group: don-may-6s
+  cancel-in-progress: true
+jobs:
+  donmay:
+    runs-on: macos-15-intel
+    timeout-minutes: 40
+    steps:
+      - name: Pick the newest Xcode 26
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app | grep -v -i beta | sort -V | tail -1)
+          echo "DEVELOPER_DIR=$X/Contents/Developer" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+      - name: Build the IPA
+        run: |
+          set -o pipefail; mkdir -p out
+          bash native/don-may/build.sh may Payload/DonMay6s.app 2>&1 | tee out/build.log
+          brew install ldid-procursus > /dev/null
+          for B in DonMay6s goc; do
+            vtool -show-build Payload/DonMay6s.app/$B | tee -a out/build.log | grep -q 'minos 15.0'
+            codesign --remove-signature Payload/DonMay6s.app/$B 2>/dev/null || true
+          done
+          ldid -Snative/don-may/quyen-goc.plist Payload/DonMay6s.app/goc
+          ldid -Snative/don-may/quyen-app.plist Payload/DonMay6s.app/DonMay6s
+          ldid -e Payload/DonMay6s.app/goc; ls -la Payload/DonMay6s.app
+          zip -qry out/DonMay6s-1.0.ipa Payload
+      - name: Try on a simulator
+        run: |
+          set -o pipefail
+          exec > >(tee out/buoc-thu.log) 2>&1; set -x
+          bash native/don-may/build.sh gia-lap gl/DonMay6s.app
+          U=$(xcrun simctl list devices available | grep -E 'iPhone (SE|1[67]e)' | head -1 | grep -oE '[0-9A-F-]{36}') || U=$(xcrun simctl list devices available | grep iPhone | head -1 | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b > /dev/null
+          xcrun simctl install "$U" gl/DonMay6s.app; I=com.trantan.donmay6s
+          export SIMCTL_CHILD_DON_GOC=/tmp/dongoc
+          { set +x; } 2>/dev/null; bash native/don-may/thu.sh "$U" "$PWD/gl/DonMay6s.app/goc" /tmp/dongoc 2>&1 | tee out/thu.txt || R=1; set -x
+          chup() { xcrun simctl io "$U" screenshot out/$1.png; }
+          SIMCTL_CHILD_THE=0 xcrun simctl launch --terminate-running-process "$U" $I; sleep 12; chup 1-tong-quan
+          SIMCTL_CHILD_THE=1 SIMCTL_CHILD_THU_QUET=1 xcrun simctl launch --terminate-running-process "$U" $I; sleep 9; chup 2-don-rac
+          for K in 0 1 2; do SIMCTL_CHILD_THE=2 SIMCTL_CHILD_KIEU=$K xcrun simctl launch --terminate-running-process "$U" $I; sleep 8; chup 3-tien-trinh-$K; done
+          SIMCTL_CHILD_THE=3 SIMCTL_CHILD_THU_DO=1 xcrun simctl launch --terminate-running-process "$U" $I; sleep 18; chup 4-do-may
+          xcrun simctl spawn "$U" launchctl list | grep donmay6s || { echo "APP KHÔNG CÒN CHẠY" | tee -a out/thu.txt; R=1; }
+          cp ~/Library/Logs/DiagnosticReports/{DonMay6s,goc}* out/ 2>/dev/null || true
+          exit ${R:-0}
+      - name: Publish
+        if: ${{ !cancelled() }}
+        env:
+          STATUS: ${{ job.status }}
+        run: |
+          mkdir -p out; echo "$STATUS $GITHUB_SHA" > out/status.txt; cd out
+          git init -q -b ipa-don-may-6s
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add -A
+          git commit -qm "Don May $GITHUB_SHA: $STATUS"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ipa-don-may-6s
