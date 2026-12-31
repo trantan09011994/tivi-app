@@ -12,13 +12,18 @@ import { KiemWifi } from '../kiemwifi/KiemWifi';
 import { LichViet } from '../lich/LichViet';
 import { News } from '../news/News';
 import { TaiVideo } from '../taivideo/TaiVideo';
-import { XemPhim } from '../xemphim/XemPhim';
 import { Press, Text } from '../ui';
 import { C, EdgeBack, TiviBack } from './kit';
 
 // Ngăn ứng dụng (giữ nút bánh răng): các app nhỏ chạy bên trong Xem Tivi.
 // Thêm app mới: thêm một dòng vào APPS (tên, màu, biểu tượng, màn hình nhận onBack).
 type AppDef = { id: string; name: string; sub: string; colors: [string, string]; icon: () => ReactElement; Screen: ComponentType<{ onBack: () => void }> };
+// Chỉ nạp mục Xem phim khi bấm vào, để lỗi của mục này không làm văng phần tivi lúc mở app.
+const XemPhimLuoi = (p: { onBack: () => void }) => {
+  const { XemPhim } = require('../xemphim/XemPhim') as typeof import('../xemphim/XemPhim');
+  return <XemPhim {...p} />;
+};
+
 export const APPS: AppDef[] = [
   {
     id: 'bida',
@@ -89,7 +94,7 @@ export const APPS: AppDef[] = [
         <Path d="M17 15.500v9l7.500-4.500z" fill="#fff" stroke="#fff" strokeWidth={1.6} strokeLinejoin="round" />
       </Svg>
     ),
-    Screen: XemPhim,
+    Screen: XemPhimLuoi,
   },
   // 4.10.3 anh: "tích hợp app xem camera của 6s ... bấm là tự vào xem theo dõi camera của 6s" (src/camera/Camera6s.tsx)
   {
