@@ -1,49 +1,98 @@
 import AVFoundation
+import UIKit
 
 /// Giữ app chạy khi người dùng sang app khác trong lúc trang tải dựng bản 1080p (hơn 30 giây iOS cho sẵn):
 /// phát một đoạn im lặng, trộn chung nên không ngắt nhạc hay video của app khác. Chỉ dùng cho app cài riêng.
+/// Audio session là của chung với tivi và Xem phim: chỉ đổi lúc app sắp rời màn hình, và trả lại khi app hiện lại.
 /// Chỉ đụng tới trên main thread.
 final class Awake {
   static let shared = Awake()
   /// Quá lâu thì thôi giữ, khỏi tốn pin.
   private static let limit: TimeInterval = 15 * 60
+  private typealias Setup = (category: AVAudioSession.Category, mode: AVAudioSession.Mode, options: AVAudioSession.CategoryOptions)
+  private var holding = false
   private var player: AVAudioPlayer?
-  private var observer: NSObjectProtocol?
+  /// Cách đặt audio session trước khi bị đổi, chờ trả lại.
+  private var before: Setup?
+  private var observers: [NSObjectProtocol] = []
   private var stopTimer: Timer?
 
+  /// Bắt đầu chờ. Khi app còn trên màn hình thì chưa phát gì, chưa đụng audio session.
   func hold() {
-    guard player == nil else { return }
-    guard let player = try? AVAudioPlayer(data: Self.silence()) else { return }
-    player.numberOfLoops = -1
-    self.player = player
-    play()
-    // Cuộc gọi, báo thức làm ngắt: xong thì phát lại.
-    observer = NotificationCenter.default.addObserver(
-      forName: AVAudioSession.interruptionNotification, object: nil, queue: .main
-    ) { [weak self] note in
-      let type = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt).flatMap { AVAudioSession.InterruptionType(rawValue: $0) }
-      if type == .ended { self?.play() }
-    }
+    guard !holding else { return }
+    holding = true
+    watch()
     stopTimer = Timer.scheduledTimer(withTimeInterval: Self.limit, repeats: false) { [weak self] _ in self?.release() }
+    if UIApplication.shared.applicationState != .active { play() }
   }
 
-  /// Không tắt audio session: tivi trong app có thể đang dùng, và expo-video tự đặt lại khi phát.
+  /// Hết chờ. App đang ở nền thì để tới lúc hiện lại mới trả audio session, kẻo ngắt tiếng của app khác.
   func release() {
+    holding = false
     stopTimer?.invalidate()
     stopTimer = nil
-    if let observer { NotificationCenter.default.removeObserver(observer) }
-    observer = nil
+    silencePlayer()
+    if UIApplication.shared.applicationState == .active { restore() }
+  }
+
+  private func watch() {
+    guard observers.isEmpty else { return }
+    let center = NotificationCenter.default
+    // Đặt trước khi app xuống nền: từ nền iOS thường không cho bắt đầu phát.
+    observers.append(center.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
+      self?.play()
+    })
+    observers.append(center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+      self?.silencePlayer()
+      self?.restore()
+    })
+    // Cuộc gọi, báo thức làm ngắt: xong thì phát lại.
+    observers.append(center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
+      let type = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt).flatMap { AVAudioSession.InterruptionType(rawValue: $0) }
+      if type == .ended, UIApplication.shared.applicationState != .active { self?.play() }
+    })
+  }
+
+  private func play() {
+    guard holding else { return }
+    let session = AVAudioSession.sharedInstance()
+    if !isOurs(session) {
+      let old: Setup = (session.category, session.mode, session.categoryOptions)
+      do {
+        try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+        before = old
+      } catch {
+        return
+      }
+    }
+    try? session.setActive(true)
+    if player == nil {
+      player = try? AVAudioPlayer(data: Self.silence())
+      player?.numberOfLoops = -1
+    }
+    player?.play()
+  }
+
+  private func silencePlayer() {
     player?.stop()
     player = nil
   }
 
-  private func play() {
-    let session = AVAudioSession.sharedInstance()
-    if session.category != .playback || !session.categoryOptions.contains(.mixWithOthers) {
-      try? session.setCategory(.playback, options: [.mixWithOthers])
+  /// Chỉ trả lại khi audio session vẫn đúng như lúc mình đặt: tivi hay Xem phim đã tự đặt lại thì thôi.
+  private func restore() {
+    if let before {
+      let session = AVAudioSession.sharedInstance()
+      if isOurs(session) { try? session.setCategory(before.category, mode: before.mode, options: before.options) }
+      self.before = nil
     }
-    try? session.setActive(true)
-    player?.play()
+    if !holding {
+      observers.forEach { NotificationCenter.default.removeObserver($0) }
+      observers = []
+    }
+  }
+
+  private func isOurs(_ session: AVAudioSession) -> Bool {
+    session.category == .playback && session.mode == .default && session.categoryOptions == [.mixWithOthers]
   }
 
   /// WAV 1 giây, 8 kHz, 16 bit, một kênh, toàn số 0.
