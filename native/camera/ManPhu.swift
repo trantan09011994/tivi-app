@@ -79,6 +79,15 @@ final class ManCaiDat: ManBang {
         s.addAction(UIAction { _ in May.chung.doiTieng() }, for: .valueChanged); return s
     }()
 
+    private func gat(_ bat: Bool, _ lam: @escaping (Bool) -> Void) -> UISwitch {
+        let s = UISwitch(); s.isOn = bat
+        s.addAction(UIAction { a in lam((a.sender as! UISwitch).isOn) }, for: .valueChanged); return s
+    }
+    private lazy var tuPhat = gat(CaiDat.tuPhat) { CaiDat.tuPhat = $0 }
+    private lazy var tatHan = gat(CaiDat.tatHan) { CaiDat.tatHan = $0 }
+    private lazy var canh = gat(CaiDat.canh) { CaiDat.canh = $0; Canh.doiCai() }
+    private lazy var chayJb = gat(CaiDat.chayJb) { CaiDat.chayJb = $0; Canh.doiJb() }
+
     override func viewDidLoad() {
         super.viewDidLoad(); title = "Cài đặt"
         let h = UIView(frame: CGRect(x: 0, y: 0, width: 0, height: 74)); h.addSubview(kieu)
@@ -89,7 +98,7 @@ final class ManCaiDat: ManBang {
     }
     override func viewWillAppear(_ a: Bool) {
         super.viewWillAppear(a); tableView.reloadData()
-        hen = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in self?.tableView.reloadSections([2], with: .none) }
+        hen = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in self?.tableView.reloadSections([3], with: .none) }
     }
     override func viewWillDisappear(_ a: Bool) { super.viewWillDisappear(a); hen?.invalidate() }
 
@@ -114,8 +123,19 @@ final class ManCaiDat: ManBang {
                 Dong(ten: "Tự tối màn hình", gia: CaiDat.toi == 0 ? "Không" : "\(CaiDat.toi) giây", lam: { [weak self] in
                     self?.chon("Tự tối màn hình", [(15, "15 giây"), (30, "30 giây"), (60, "60 giây"), (0, "Không")].map { k, t in (t, { CaiDat.toi = k }) }) }),
             ]),
+            ("Camera cố định", "Đừng bấm nút nguồn: khóa máy là iOS ngắt camera. Muốn nghỉ hẳn thì bấm Dừng phát, không thì app bị che quá 3 phút sẽ tự mở lại.", [
+                Dong(ten: "Giữ pin trong khoảng", gia: CaiDat.chuMucPin, lam: { [weak self] in
+                    self?.chon("Giữ pin trong khoảng", CaiDat.mucPin.map { k, t in (t, { CaiDat.pinCao = k; Canh.doiCai() }) }) }),
+                Dong(ten: "Tự phát khi mở app", phu: tuPhat),
+                Dong(ten: "Tắt hẳn đèn màn hình", phu: tatHan),
+                Dong(ten: "Tự mở lại khi app văng", phu: canh),
+                Dong(ten: "Tự chạy sau khi jailbreak", phu: chayJb),
+            ]),
             (nil, NgoaiNha.daCai ? nil : "Muốn xem từ ngoài, dùng Camera của máy này quét mã cài đặt trên PC.", [Dong(ten: "Xem từ ngoài", gia: NgoaiNha.daCai ? NgoaiNha.chung.tinhTrang.rawValue : "Chưa cài"), Dong(ten: "Thử đường truyền", lam: { [weak self] in self?.navigationController?.pushViewController(ManThu(), animated: true) })]),
             ("Tình trạng máy", "Máy nóng thì app tự giảm: bớt mức gửi và khung hình (20, 15, 12), độ nét giữ nguyên.", [
+                Dong(ten: "Sạc pin", gia: Canh.chuPin),
+                Dong(ten: "Tự canh", gia: Canh.chuCanh),
+                Dong(ten: "Số lần tự mở lại", gia: "\(Canh.tinh.soLan)"),
                 Dong(ten: "Mức nóng", gia: May.tenNong[m.nong]),
                 Dong(ten: "Nóng nhất từ lúc phát", gia: May.tenNong[m.nongNhat]),
                 Dong(ten: "Nhiệt độ pin", gia: m.docPin().nhiet.map { String(format: "%.1f °C", $0) } ?? "Không đọc được"),

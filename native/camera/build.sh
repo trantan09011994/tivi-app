@@ -17,6 +17,7 @@ cp "$D/Info.plist" "$D/web/xem.html" "$APP/"
 sips -z 120 120 "$D/icon.png" --out "$APP/Icon60x60@2x.png" > /dev/null
 xcrun -sdk $SDK swiftc -target "$T" -swift-version 5 -parse-as-library -O -wmo -module-name Camera6s -F "$F" -framework WebRTC \
   -Xlinker -rpath -Xlinker @executable_path/Frameworks "$D"/*.swift -o "$APP/Camera6s"
+xcrun -sdk $SDK clang -target "$T" -fobjc-arc -Os -Wall -Wno-unused-parameter -framework Foundation "$D/../canh/canh.m" -o "$APP/canh"
 cp -R "$F/WebRTC.framework" "$APP/Frameworks/"
 rm -rf "$APP/Frameworks/WebRTC.framework/Headers" "$APP/Frameworks/WebRTC.framework/Modules"
-[ $SDK = iphoneos ] || { codesign -f -s - "$APP/Frameworks/WebRTC.framework"; codesign -f -s - "$APP"; }
+[ $SDK = iphoneos ] || { codesign -f -s - "$APP/Frameworks/WebRTC.framework"; codesign -f -s - "$APP/canh"; codesign -f -s - "$APP"; }

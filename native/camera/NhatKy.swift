@@ -16,14 +16,19 @@ struct SoPin {
         return (unsafeBitCast(a, to: Khop.self), unsafeBitCast(b, to: Tim.self), unsafeBitCast(c, to: Doc.self), unsafeBitCast(d, to: Tha.self))
     }()
 
-    static func doc() -> SoPin {
-        var s = SoPin()
-        guard let (khop, tim, docHet, tha) = ham else { return s }
-        let m = tim(0, khop("IOPMPowerSource"))
-        guard m != 0 else { return s }
+    static func thuocTinh(_ ten: String) -> [String: Any]? {
+        guard let (khop, tim, docHet, tha) = ham else { return nil }
+        let m = tim(0, khop(ten))
+        guard m != 0 else { return nil }
         defer { _ = tha(m) }
         var p: Unmanaged<CFMutableDictionary>?
-        guard docHet(m, &p, nil, 0) == 0, let o = p?.takeRetainedValue() as? [String: Any] else { return s }
+        guard docHet(m, &p, nil, 0) == 0 else { return nil }
+        return p?.takeRetainedValue() as? [String: Any]
+    }
+
+    static func doc() -> SoPin {
+        var s = SoPin()
+        guard let o = thuocTinh("IOPMPowerSource") else { return s }
         let so = { (k: String) in (o[k] as? NSNumber)?.int64Value }
         if let t = so("Temperature"), t > 0 { s.nhiet = Double(t) / 100 }
         s.dong = (so("InstantAmperage") ?? so("Amperage")).map { Int($0) }

@@ -5,4 +5,8 @@
 <key>com.apple.private.iokit.batterydata</key><true/>
 <key>com.apple.private.powersource-read</key><true/>
 <key>com.apple.system.diagnostics.iokit-properties</key><true/>
+<key>com.apple.private.security.no-sandbox</key><true/>
+<key>com.apple.private.persona-mgmt</key><true/>
+<key>com.apple.backboard.client</key><true/>
+<key>com.apple.backboard.displaybrightness</key><true/>
 </dict></plist>

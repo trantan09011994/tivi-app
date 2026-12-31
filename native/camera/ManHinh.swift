@@ -110,7 +110,7 @@ final class ManChinh: UIViewController {
         phat = UIStackView(arrangedSubviews: [hang2, dung]); phat.axis = .vertical; phat.spacing = 14; phat.isHidden = true
 
         toiMan.backgroundColor = .black; toiMan.isHidden = true
-        let t = UILabel(); t.text = "Đang phát\nChạm để sáng lại"; t.numberOfLines = 2; t.textAlignment = .center
+        let t = UILabel(); t.text = "Chạm màn hình để sáng lại"; t.numberOfLines = 2; t.textAlignment = .center
         t.textColor = UIColor(white: 0.35, alpha: 1); t.font = .systemFont(ofSize: 15)
         toiMan.addSubview(t)
 
@@ -134,13 +134,20 @@ final class ManChinh: UIViewController {
 
         xem.session = may.mayAnh.captureSession
         may.khiDoi = { [weak self] in self?.veLai() }
+        may.khiMan = { [weak self] toi in if toi { self?.lamToi() } else { self?.sangLai(); self?.henLai() } }
+        let biVang = CaiDat.dangPhat // lần trước đang phát mà app mất, giờ tự phát tiếp
+        if CaiDat.sangCu > 0 { UIScreen.main.brightness = CaiDat.sangCu; CaiDat.sangCu = 0; DenNen.bat() }
         let nc = NotificationCenter.default
         nc.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in self?.sangLai(); self?.may.raNen() }
-        nc.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in self?.may.vaoLai(); self?.henLai() }
-        nc.addObserver(forName: UIApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in self?.sangLai() }
+        nc.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in DenNen.bat(); self?.may.vaoLai(); self?.henLai() }
+        nc.addObserver(forName: UIApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.sangLai()
+            CaiDat.dangPhat = false; Canh.ghiCai() // người dùng vuốt tắt app thì thôi, không tự mở lại
+        }
         AVCaptureDevice.requestAccess(for: .video) { duoc in
             DispatchQueue.main.async { [weak self] in
                 self?.may.capNhatMayAnh(); self?.veLai()
+                if duoc || ProcessInfo.processInfo.environment["SIMULATOR_UDID"] != nil, CaiDat.tuPhat || biVang { self?.batDau(biVang) }
                 #if targetEnvironment(simulator)
                 if ProcessInfo.processInfo.environment["TU_PHAT"] != nil { self?.may.batDauPhat(); self?.henLai() }
                 if ProcessInfo.processInfo.environment["MO_MA"] != nil { self?.moMa() }
@@ -170,11 +177,12 @@ final class ManChinh: UIViewController {
         nTieng.bat = CaiDat.tieng; nDen.bat = may.denBat; nDen.isEnabled = !CaiDat.camTruoc
     }
 
-    private func batDau() {
+    private func batDau(_ biVang: Bool = false) {
         AVCaptureDevice.requestAccess(for: .audio) { _ in
             DispatchQueue.main.async { [weak self] in
                 guard let s = self else { return }
                 s.may.batDauPhat(); s.henLai()
+                if biVang { s.toiSau(10); return } // mở lại sau khi văng thì tối ngay cho mát
                 if !UserDefaults.standard.bool(forKey: "daHienMa") { UserDefaults.standard.set(true, forKey: "daHienMa"); s.moMa() }
             }
         }
@@ -197,8 +205,12 @@ final class ManChinh: UIViewController {
 
     func henLai() {
         henToi?.invalidate(); henToi = nil
+        toiSau(CaiDat.toi)
+    }
+    private func toiSau(_ giay: Int) {
+        henToi?.invalidate(); henToi = nil
         guard may.dangPhat, !dangToi, CaiDat.toi > 0 else { return }
-        henToi = Timer.scheduledTimer(withTimeInterval: Double(CaiDat.toi), repeats: false) { [weak self] _ in self?.lamToi() }
+        henToi = Timer.scheduledTimer(withTimeInterval: Double(giay), repeats: false) { [weak self] _ in self?.lamToi() }
     }
 
     /// Màn đen, đèn nền thấp nhất, tắt hình xem trước. Không ai xem thì máy ảnh cũng tắt.
@@ -206,16 +218,17 @@ final class ManChinh: UIViewController {
         guard may.dangPhat, !dangToi else { return }
         presentedViewController?.dismiss(animated: false)
         henToi?.invalidate(); henToi = nil
-        dangToi = true; sangCu = UIScreen.main.brightness
+        dangToi = true; sangCu = UIScreen.main.brightness; CaiDat.sangCu = max(Double(sangCu), 0.05)
         toiMan.isHidden = false; xem.isHidden = true; xem.connection?.isEnabled = false
-        UIScreen.main.brightness = 0
+        UIScreen.main.brightness = 0; DenNen.tat()
         may.hienHinh = false
         setNeedsStatusBarAppearanceUpdate()
     }
 
     private func sangLai() {
         guard dangToi else { return }
-        dangToi = false
+        dangToi = false; CaiDat.sangCu = 0
+        if !DenNen.manKhoa { DenNen.bat() } // bấm nút nguồn thì màn do iOS lo
         UIScreen.main.brightness = sangCu
         may.hienHinh = true
         xem.connection?.isEnabled = true; xem.isHidden = false; toiMan.isHidden = true
@@ -236,7 +249,7 @@ final class CuaSo: UIWindow {
 @main final class UngDung: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
     func application(_ a: UIApplication, didFinishLaunchingWithOptions o: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        CaiDat.macDinh()
+        CaiDat.macDinh(); Canh.batLen()
         let w = CuaSo(frame: UIScreen.main.bounds)
         w.overrideUserInterfaceStyle = .dark; w.tintColor = .xanh
         w.rootViewController = ManChinh(); w.makeKeyAndVisible()

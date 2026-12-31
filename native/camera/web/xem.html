@@ -15,14 +15,20 @@ video{width:100%;height:100%;object-fit:contain;display:block}
 #cho{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:24px;color:#a9b2bb}
 .song #cho{display:none}
 #cho button{font:600 15px -apple-system,system-ui;color:#fff;background:#2f7de1;border:0;border-radius:12px;padding:12px 20px}
-.nut{display:flex;justify-content:space-around;padding:18px 6px 4px}
-.nut button{background:none;border:0;color:#f3f5f7;font:12px -apple-system,system-ui;width:80px}
+.nut{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 0;padding:16px 6px 4px}
+.nut button{background:none;border:0;color:#f3f5f7;font:12px -apple-system,system-ui;padding:0}
 .nut i{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:#2a3037;margin:0 auto 6px}
 .nut .on i{background:#2f7de1}.nut .do i{background:#d93d3d}
 svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
 .the{margin:14px 14px 0;background:#1b2025;border-radius:14px;padding:0 14px}
 .r{padding:0;display:flex;width:100%;justify-content:space-between;align-items:center;min-height:46px;background:none;border:0;color:inherit;font:inherit;text-align:left}
-.r+.r{border-top:1px solid #2b3138}.r b{font-weight:400;color:#a9b2bb}
+.r+.r{border-top:1px solid #2b3138}.r b{font-weight:400;color:#a9b2bb;text-align:right;padding-left:12px}
+h4{font-size:13px;font-weight:600;color:#8d969f;margin:18px 28px -6px}
+.sw{flex:none;width:46px;height:28px;border-radius:14px;background:#3a4046;position:relative;transition:background .15s}.sw::after{content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}.on>.sw{background:#33b85a}.on>.sw::after{left:20px}
+#chon{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;padding:0 10px max(12px,env(safe-area-inset-bottom));z-index:7}#chon.mo{display:flex}
+#chon>div{width:100%;max-width:520px;margin:0 auto;background:#24282c;border-radius:20px;overflow:hidden}#chon h3{font-size:17px;padding:18px 20px 6px}#chon p{font-size:13px;line-height:1.45;color:#a9b2bb;padding:0 20px 12px}
+#chon button{display:flex;justify-content:space-between;width:100%;min-height:50px;align-items:center;padding:0 20px;background:none;border:0;border-top:1px solid #343a40;color:#f3f5f7;font:16px -apple-system,system-ui;text-align:left}#chon .on{color:#5aa2ff;font-weight:600}#chon .on::after{content:"✓"}
+#mach{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:88vw;background:#3a4046;border-radius:12px;padding:11px 16px;font-size:14px;text-align:center;z-index:10;opacity:0;pointer-events:none;transition:opacity .2s}#mach.mo{opacity:1}
 .seg{display:flex;margin:14px 14px 0;background:#2a3037;border-radius:11px;padding:3px}
 .seg button{flex:1;border:0;background:none;color:#fff;font:600 14px -apple-system,system-ui;padding:10px 0;border-radius:8px}.seg .on{background:#2f7de1}
 #anh{position:fixed;inset:0;background:#000e;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;z-index:9}
@@ -32,10 +38,10 @@ svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap
 #so.mo{display:flex}#so textarea{flex:1;background:#1b2025;color:#f3f5f7;border:0;border-radius:12px;padding:12px;font:12px/1.5 ui-monospace,monospace;-webkit-user-select:text;user-select:text}
 #so div{display:flex;gap:10px}#so [hidden]{display:none}#so button,#so a{flex:1;text-align:center;text-decoration:none;font:600 15px -apple-system,system-ui;color:#fff;background:#2a3037;border:0;border-radius:12px;padding:13px 0}#so #chep{background:#2f7de1}
 @media (orientation:landscape) and (max-height:520px){
-body{padding:0;height:100vh;overflow:hidden}h1,.the,.seg{display:none}
+body{padding:0;height:100vh;overflow:hidden}h1,h4,.the,.seg{display:none}
 #v{position:fixed;inset:0;max-height:none;aspect-ratio:auto}
 .top{left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right))}
-.nut{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#000a;border-radius:16px;padding:10px 4px;transition:opacity .2s}
+.nut{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#000a;border-radius:16px;padding:10px 4px;grid-template-columns:repeat(8,72px);transition:opacity .2s}
 .an .nut,.an .top{opacity:0;pointer-events:none}}
 </style></head><body>
 <h1>Camera nhà</h1>
@@ -46,11 +52,23 @@ body{padding:0;height:100vh;overflow:hidden}h1,.the,.seg{display:none}
 <button id="tieng"><i><svg viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6l-5 4z"/><path class="to" d="M15 9a4 4 0 0 1 0 6M18 7a7 7 0 0 1 0 10"/></svg></i><span>Bật tiếng</span></button>
 <button id="chup"><i><svg viewBox="0 0 24 24"><path d="M4 8h4l2-3h4l2 3h4v11H4zM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6"/></svg></i>Chụp</button>
 <button id="quay"><i><svg viewBox="0 0 24 24"><path d="M12 19a7 7 0 1 0 0-14 7 7 0 0 0 0 14M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4"/></svg></i><span>Quay lại</span></button>
-<button id="man"><i><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></i>Toàn màn</button></div>
-<div class="the"><div class="r">Pin 6s<b id="pin">…</b></div><div class="r">Nhiệt độ pin 6s<b id="nhiet">…</b></div><div class="r">Mức nóng 6s<b id="nong">…</b></div><div class="r">Đường truyền<b id="mang">…</b></div><div class="r">Đường nối<b id="noi">…</b></div><div class="r">Hình<b id="cohinh">…</b></div></div>
+<button id="man"><i><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></i>Toàn màn</button>
+<button id="den"><i><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M8 14a5 5 0 1 1 8 0l-1 2H9z"/></svg></i><span>Đèn</span></button>
+<button id="camera"><i><svg viewBox="0 0 24 24"><path d="M5 10a7 7 0 0 1 12-3l2 2M19 5v4h-4M19 14a7 7 0 0 1-12 3l-2-2M5 19v-4h4"/></svg></i><span>Đổi camera</span></button>
+<button id="toi"><i><svg viewBox="0 0 24 24"><path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10"/></svg></i><span>Tắt màn 6s</span></button>
+<button id="molai"><i><svg viewBox="0 0 24 24"><path d="M12 4v8M7 7a7 7 0 1 0 10 0"/></svg></i><span>Mở lại app</span></button></div>
 <div class="seg"><button data-k="tuDong">Tự động</button><button data-k="net">Nét</button><button data-k="nhanh">Nhanh</button></div>
-<div class="the"><button class="r" id="camera">Đổi camera<b>…</b></button><button class="r" id="den">Đèn 6s<b>…</b></button></div>
-<div class="the"><div class="r">Khung hình thật<b id="that">…</b></div><div class="r">App dùng<b id="app">…</b></div><div class="r">Đã phát<b id="phut">…</b></div><button class="r" id="xemso">Số liệu theo dõi<b>Xem và chép</b></button></div>
+<h4>Tình trạng</h4>
+<div class="the"><div class="r">Pin 6s<b id="pin">…</b></div><div class="r">Sạc<b id="sac">…</b></div><div class="r">Nhiệt độ pin<b id="nhiet">…</b></div><div class="r">Mức nóng<b id="nong">…</b></div><div class="r">Hình<b id="cohinh">…</b></div><div class="r">Đường truyền<b id="mang">…</b></div><div class="r">Đường nối<b id="noi">…</b></div><div class="r">Đã chạy<b id="phut">…</b></div></div>
+<h4>Hình và tiếng</h4>
+<div class="the"><button class="r" id="mic">Tiếng<i class="sw"></i></button><button class="r" data-c="cao">Độ phân giải<b>…</b></button><button class="r" data-c="khung">Tốc độ khung<b>…</b></button><button class="r" data-c="mucGui">Mức gửi tối đa<b>…</b></button></div>
+<h4>Camera cố định</h4>
+<div class="the"><button class="r" data-c="pin">Giữ pin trong khoảng<b>…</b></button><div class="r">Màn hình 6s<b id="manchu">…</b></div><button class="r" id="canh">Tự mở lại khi app văng<i class="sw"></i></button><div class="r">Tự hạ khi máy nóng<b>Luôn bật</b></div></div>
+<h4>Nhật ký tự canh</h4>
+<div class="the"><div class="r">Phần tự canh<b id="canhchu">…</b></div><div class="r">Lần mở lại gần nhất<b id="lucmo">…</b></div><div class="r">Số lần tự mở lại<b id="solan">…</b></div></div>
+<h4>Số liệu</h4>
+<div class="the"><div class="r">Khung hình thật<b id="that">…</b></div><div class="r">App dùng<b id="app">…</b></div><button class="r" id="xemso">Số liệu theo dõi<b>Xem và chép</b></button></div>
+<div id="chon" role="dialog"><div><h3></h3><p></p><section></section></div></div><div id="mach" role="status"></div>
 <div id="so"><textarea readonly></textarea><div><button id="chep">Chép</button><a id="tai" download="camera6s.csv">Tải file đầy đủ</a><button id="dongso">Đóng</button></div></div>
 <div id="anh"><img alt="Ảnh vừa chụp"><p>Nhấn giữ ảnh rồi chọn Lưu vào Ảnh.</p><button>Đóng</button></div>
 <script>
@@ -101,16 +119,34 @@ async function noi(){
     hen=setTimeout(()=>{if(p===pc&&p.connectionState!=='connected')noiLai('Chưa nối được, đang thử lại…')},NG?20000:12000)
   }catch(e){if(l===luot)noiLai(NG?'6s chưa trả lời, đang thử lại…':'Chưa thấy camera. Kiểm tra 6s đang phát và cùng Wi-Fi.',4000)}
 }
+// Bảng chọn và các nút điều khiển từ xa
+let dat={},henMach
+const BANG={
+  cao:['Độ phân giải','540p mát máy hơn và đỡ tốn mạng.',[[1080,'1080p'],[540,'540p']]],
+  khung:['Tốc độ khung','Ít khung hơn thì 6s mát hơn.',[[30,'30 hình/giây'],[20,'20 hình/giây'],[15,'15 hình/giây']]],
+  mucGui:['Mức gửi tối đa','3 Mbps tốn khoảng 1,4 GB mỗi giờ, 10 Mbps khoảng 4,5 GB.',[[0,'Tự động'],[3,'3 Mbps'],[5,'5 Mbps'],[7,'7 Mbps'],[10,'10 Mbps']]],
+  pin:['Giữ pin trong khoảng','Tới mức trên thì ngắt sạc, xuống mức dưới thì sạc lại.',[[60,'50 đến 60%'],[70,'60 đến 70%'],[80,'70 đến 80%'],[100,'Không giới hạn']]]}
+const ten=(c,v)=>(BANG[c][2].find(x=>x[0]===v)||[0,'…'])[1]
+const lau=p=>p<60?p+' phút':p<1440?(p/60|0)+' giờ '+p%60+' phút':(p/1440|0)+' ngày '+(p%1440/60|0)+' giờ'
+const mach=t=>{$('mach').textContent=t;$('mach').classList.add('mo');clearTimeout(henMach);henMach=setTimeout(()=>$('mach').classList.remove('mo'),3500)}
+const lenh=o=>kenh&&kenh.readyState==='open'?gui(o):mach('Chưa nối với 6s, chờ có hình rồi bấm lại.')
+function moChon(dau,phu,ds,dang,lam){const [h,p,s]=$('chon').firstChild.children;h.textContent=dau;p.textContent=phu;s.replaceChildren(...[...ds,[null,'Hủy']].map(([v,t])=>{const b=document.createElement('button');b.textContent=t;b.className=v!==null&&v===dang?'on':'';b.onclick=()=>{$('chon').classList.remove('mo');if(v!==null)lam(v)};return b}));$('chon').classList.add('mo')}
 function nghi(t){dung=true;luot++;dong();cho(t,true)}
 function nhan(o){
   if(o.t==='may'){
-    $('pin').textContent=o.pin<0?'Chưa rõ':o.pin+'%'+(o.sac?', đang sạc':'');$('nong').textContent=o.nong;$('nhiet').textContent=o.nhiet?o.nhiet.toFixed(1).replace('.',',')+' °C':'Không đọc được';$('that').textContent=(o.caoThat?o.caoThat+'p, ':'')+o.that+' hình/giây, '+o.mbps.toFixed(1).replace('.',',')+' Mbps';$('app').textContent='CPU '+o.cpu+'%, RAM '+o.ram+' MB';$('phut').textContent=o.phut+' phút';$('mang').textContent=o.mang;$('cohinh').textContent=o.hinh
-    $('camera').lastChild.textContent=o.truoc?'Trước':'Sau';$('den').lastChild.textContent=o.truoc?'Không có':o.den?'Bật':'Tắt'
+    $('pin').textContent=o.pin<0?'Chưa rõ':o.pin+'%'+(o.sac&&o.pinCao===100?', đang sạc':'');$('sac').textContent=o.pinChu;$('nong').textContent=o.nong;$('nhiet').textContent=o.nhiet?o.nhiet.toFixed(1).replace('.',',')+' °C':'Không đọc được';$('that').textContent=(o.caoThat?o.caoThat+'p, ':'')+o.that+' hình/giây, '+o.mbps.toFixed(1).replace('.',',')+' Mbps';$('app').textContent='CPU '+o.cpu+'%, RAM '+o.ram+' MB';$('phut').textContent=lau(o.phut);$('mang').textContent=o.mang;$('cohinh').textContent=o.hinh
+    $('den').classList.toggle('on',o.den);$('den').disabled=o.truoc;$('den').style.opacity=o.truoc?.4:1
+    $('toi').classList.toggle('on',o.toi);$('toi').lastChild.textContent=o.toi?'Bật màn 6s':'Tắt màn 6s'
+    $('mic').classList.toggle('on',o.tieng);$('canh').classList.toggle('on',o.canh);$('manchu').textContent=o.manChu;$('canhchu').textContent=o.canhChu
+    $('solan').textContent=o.soLan;$('lucmo').textContent=o.lucMoLai?new Date(o.lucMoLai*1000).toLocaleString('vi-VN',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):'Chưa lần nào'
+    dat={cao:o.cao,khung:o.khung,mucGui:o.mucGui,pin:o.pinCao};document.querySelectorAll('[data-c]').forEach(b=>b.lastChild.textContent=ten(b.dataset.c,dat[b.dataset.c]))
     document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.k===o.kieu))
   }else if(o.t==='nhuong')nghi('Camera đang được xem ở máy khác.')
   else if(o.t==='tat')nghi('6s đã dừng phát.')
   else if(o.t==='nen')noiLai('App trên 6s đang bị che, mở lại app để xem tiếp.',4000)
   else if(o.t==='noilai')noiLai('Đang nối lại…',300)
+  else if(o.t==='moLai')noiLai('Đang mở lại app trên 6s, chờ khoảng nửa phút…',9000)
+  else if(o.t==='loi')mach(o.chu)
   else if(o.t==='do')do_()
   else if(o.t==='tomtat')chu.value=o.chu
 }
@@ -138,7 +174,10 @@ $('quay').onclick=()=>{
 $('man').onclick=()=>{if(matchMedia('(orientation:landscape)').matches&&document.fullscreenElement)document.exitFullscreen();else if(hinh.webkitEnterFullscreen)hinh.webkitEnterFullscreen();else $('v').requestFullscreen&&$('v').requestFullscreen()}
 hinh.addEventListener('webkitendfullscreen',()=>hinh.play().catch(()=>{}))
 $('v').onclick=e=>{if(e.target===hinh)B.classList.toggle('an')}
-$('camera').onclick=()=>gui({a:'camera'});$('den').onclick=()=>gui({a:'den'})
+for(const [i,a] of [['camera','camera'],['den','den'],['toi','man'],['mic','tieng'],['canh','canh']])$(i).onclick=()=>lenh({a})
+$('molai').onclick=()=>moChon('Mở lại app trên 6s?','Hình sẽ mất khoảng nửa phút rồi tự nối lại.',[[1,'Mở lại app']],0,()=>lenh({a:'moLai'}))
+$('chon').onclick=e=>{if(e.target===$('chon'))$('chon').classList.remove('mo')}
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const c=b.dataset.c,[h,p,ds]=BANG[c];moChon(h,p,ds,dat[c],v=>lenh({a:c,v}))})
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>gui({a:'kieu',v:b.dataset.k}))
 // Rời trang thì báo 6s ngừng nén ngay, quay lại thì tự nối.
 addEventListener('pagehide',()=>{gui({a:'roi'});luot++;dong()})

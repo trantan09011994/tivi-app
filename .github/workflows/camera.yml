@@ -23,7 +23,7 @@ jobs:
           set -o pipefail
           mkdir -p out
           bash native/camera/build.sh may Payload/Camera6s.app 2>&1 | tee out/build.log
-          for B in Payload/Camera6s.app/Camera6s Payload/Camera6s.app/Frameworks/WebRTC.framework/WebRTC; do
+          for B in Payload/Camera6s.app/Camera6s Payload/Camera6s.app/canh Payload/Camera6s.app/Frameworks/WebRTC.framework/WebRTC; do
             M=$(vtool -show-build "$B" | awk '/minos/ {print $2; exit}'); echo "$B cần iOS $M"
             [ "$(printf '%s\n15.8\n' "$M" | sort -V | tail -1)" = 15.8 ]
           done
@@ -32,8 +32,10 @@ jobs:
             codesign --remove-signature Payload/Camera6s.app/Camera6s 2>/dev/null || true
             ldid -Snative/camera/$Q.plist Payload/Camera6s.app/Camera6s
             ldid -e Payload/Camera6s.app/Camera6s
+            codesign --remove-signature Payload/Camera6s.app/canh 2>/dev/null || true
+            ldid -Snative/canh/quyen.plist Payload/Camera6s.app/canh
             T=$([ $Q = quyen ] && echo "" || echo -du-phong)
-            zip -qry out/Camera6s-1.3$T.ipa Payload
+            zip -qry out/Camera6s-1.4$T.ipa Payload
           done
       - name: Try on a simulator
         run: |
@@ -43,6 +45,7 @@ jobs:
           U=$(xcrun simctl list devices available | grep -E 'iPhone' | head -1 | grep -oE '[0-9A-F-]{36}')
           xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b > /dev/null
           xcrun simctl install "$U" gl/Camera6s.app
+          xcrun simctl spawn "$U" "$PWD/gl/Camera6s.app/canh" thu
           I=com.trantan.camera6s
           xcrun simctl privacy "$U" grant camera $I || true; xcrun simctl privacy "$U" grant microphone $I || true
           xcrun simctl launch "$U" $I; sleep 15; xcrun simctl io "$U" screenshot out/app-1.png
@@ -55,7 +58,7 @@ jobs:
           cp native/camera/thu.mjs .
           node thu.mjs "http://127.0.0.1:8080/?k=$K" "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" "http://localhost:8799/#k=0123456789abcdef0123456789abcdef" 2>&1 | tee out/thu.txt || R=1
           xcrun simctl spawn "$U" launchctl list | grep camera6s || { echo "APP KHÔNG CÒN CHẠY" | tee -a out/thu.txt; R=1; }
-          xcrun simctl spawn "$U" log show --last 4m --predicate 'process == "Camera6s"' --style compact 2>/dev/null | grep -iE 'error|exception|fatal|Bắt tay' | head -60 > out/log.txt || true
+          xcrun simctl spawn "$U" log show --last 4m --predicate 'process == "Camera6s" OR process == "canh"' --style compact 2>/dev/null | grep -iE 'error|exception|fatal|Bắt tay|canh' | head -60 > out/log.txt || true
           cp ~/Library/Logs/DiagnosticReports/Camera6s* out/ 2>/dev/null || true
           SIMCTL_CHILD_TU_PHAT=1 SIMCTL_CHILD_MO_MA=1 xcrun simctl launch --terminate-running-process "$U" $I; sleep 5; xcrun simctl io "$U" screenshot out/app-4.png
           exit ${R:-0}

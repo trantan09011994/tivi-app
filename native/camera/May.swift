@@ -30,6 +30,7 @@ final class May: NSObject {
     private(set) var guiMbps = 0.0, tre = 0.0, rot = 0.0
     var hienHinh = true { didSet { capNhatMayAnh() } } // màn đang sáng và cần hình xem trước
     var khiDoi: (() -> Void)?
+    var khiMan: ((Bool) -> Void)? // máy xem bảo tối hoặc sáng màn
     var khiDoXong: ((DoMang) -> Void)?
 
     private let nha: RTCPeerConnectionFactory
@@ -115,10 +116,12 @@ final class May: NSObject {
         UIApplication.shared.isIdleTimerDisabled = true
         hen = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in self?.nhip() }
         hen?.tolerance = 1
+        CaiDat.dangPhat = true; Canh.doiCai(); Canh.nhip(truoc: truocMat)
         khiDoi?()
     }
 
     func dungPhat() {
+        CaiDat.dangPhat = false; Canh.doiCai()
         gui(["t": "tat"])
         dangPhat = false; batDau = nil
         hen?.invalidate(); hen = nil
@@ -129,13 +132,13 @@ final class May: NSObject {
     }
 
     func raNen() {
-        truocMat = false
+        truocMat = false; Canh.nhip(truoc: false)
         gui(["t": "nen"])
         dongXem(); mayChu.tat(); NgoaiNha.chung.tatDi(); capNhatMayAnh()
     }
 
     func vaoLai() {
-        truocMat = true
+        truocMat = true; Canh.nhip(truoc: true)
         if dangPhat { mayChu.bat(); NgoaiNha.chung.batLen() }
         capNhatMayAnh()
     }
@@ -300,11 +303,16 @@ final class May: NSObject {
     var duongTruyen: String { !coNguoiXem ? "Chưa có ai xem" : tre > 200 || rot > 5 ? "Yếu" : tre > 80 || rot > 1.5 ? "Vừa" : "Tốt" }
 
     func bao() {
-        let pin = UIDevice.current.batteryLevel
-        gui(["t": "may", "pin": pin < 0 ? -1 : Int((pin * 100).rounded()), "sac": UIDevice.current.batteryState == .charging || UIDevice.current.batteryState == .full,
+        let pin = UIDevice.current.batteryLevel, canh = Canh.tinh
+        var o: [String: Any] = ["t": "may", "pin": pin < 0 ? -1 : Int((pin * 100).rounded()), "sac": UIDevice.current.batteryState == .charging || UIDevice.current.batteryState == .full,
              "nong": Self.tenNong[nong], "mang": duongTruyen, "kieu": CaiDat.kieu.rawValue, "truoc": CaiDat.camTruoc, "den": denBat,
              "tieng": CaiDat.tieng, "nhiet": pinMoi.nhiet ?? 0, "cpu": Int(nhatKy.mau.last?.cpu ?? 0), "ram": Int(nhatKy.mau.last?.ram ?? 0),
-             "that": Int(khungThat.rounded()), "caoThat": caoThat, "mbps": guiMbps, "phut": Int(Date().timeIntervalSince(batDau ?? Date())) / 60, "hinh": "\(caoThuc)p, \(khungThuc) hình/giây" + (dangGiam ? " (giảm vì nóng)" : "")])
+             "that": Int(khungThat.rounded()), "caoThat": caoThat, "mbps": guiMbps, "phut": Int(Date().timeIntervalSince(batDau ?? Date())) / 60, "hinh": "\(caoThuc)p, \(khungThuc) hình/giây" + (dangGiam ? " (giảm vì nóng)" : "")]
+        let them: [String: Any] = [
+             "cao": CaiDat.cao, "khung": CaiDat.khung, "mucGui": CaiDat.mucGui, "pinCao": CaiDat.pinCao, "pinChu": Canh.chuPin, "toi": !hienHinh, "manChu": DenNen.chu(toi: !hienHinh),
+             "canh": CaiDat.canh, "canhChu": Canh.chuCanh, "soLan": canh.soLan, "lucMoLai": canh.lucMoLai]
+        o.merge(them) { _, m in m }
+        gui(o)
         khiDoi?()
     }
 
@@ -315,6 +323,17 @@ final class May: NSObject {
         case "den": den(!denBat)
         case "kieu": if let k = Kieu(rawValue: o["v"] as? String ?? "") { doiKieu(k) }
         case "roi": dongXem()
+        case "tieng": doiTieng()
+        case "cao": if let v = o["v"] as? Int, [540, 1080].contains(v) { CaiDat.cao = v; apDung(); bao() }
+        case "khung": if let v = o["v"] as? Int, [15, 20, 30].contains(v) { CaiDat.khung = v; apDung(); bao() }
+        case "mucGui": if let v = o["v"] as? Int, [0, 3, 5, 7, 10].contains(v) { CaiDat.mucGui = v; apDung(); bao() }
+        case "pin": if let v = o["v"] as? Int, CaiDat.mucPin.contains(where: { $0.0 == v }) { CaiDat.pinCao = v; Canh.doiCai(); bao() }
+        case "canh": CaiDat.canh.toggle(); Canh.doiCai(); bao()
+        case "man":
+            khiMan?(hienHinh); bao()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.bao() } // đọc lại đèn nền sau khi lệnh ăn
+        case "moLai":
+            if Canh.moLai() { gui(["t": "moLai"]) } else { gui(["t": "loi", "chu": CaiDat.canh ? "Phần tự canh trên 6s chưa chạy nên chưa mở lại được." : "Bật Tự mở lại khi app văng trước đã."]) }
         case "do":
             let so = { (k: String) in (o[k] as? NSNumber)?.doubleValue ?? 0 }
             // Từ ngoài không tải thử cho đỡ tốn 4G, lấy số WebRTC tự ước lượng.
@@ -326,9 +345,11 @@ final class May: NSObject {
 
     func doMang() { gui(["t": "do"]) }
 
+    private var lanNhip = 0
     private func nhip() {
         xetNong()
         ghiMau()
+        lanNhip += 1; if lanNhip % 3 == 0 { Canh.nhip(truoc: truocMat) }
         guard let p = pc, coNguoiXem else { return }
         p.statistics { [weak self] r in
             var byte = 0.0, tre = 0.0, rot = 0.0, khung = 0.0, nen = 0.0, soKhung = 0.0, cao = 0, uoc = 0.0, vuong = ""
