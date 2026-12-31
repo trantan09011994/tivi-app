@@ -1,0 +1,6 @@
+DAT  mở lần 1: còn chạy sau 203 giây
+DAT  vào mục Xem phim lần 1
+DAT  mở lần 2: còn chạy sau 150 giây
+DAT  vào mục Xem phim lần 2
+DAT  mở lần 3: còn chạy sau 161 giây
+DAT  vào mục Xem phim lần 3
