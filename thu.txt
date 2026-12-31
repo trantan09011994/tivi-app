@@ -1,0 +1,40 @@
+== quét
+{"muc":{"nhatky":[{"tep":[],"id":"","ten":"","co":4096,"so":1}],"safari":[{"tep":[],"id":"com.apple.mobilesafari","ten":"Safari","co":3145728,"so":1}],"sot":[{"tep":["com.cu.dabo.plist"],"id":"","ten":"","co":4096,"so":1}],"anhchup":[{"tep":[],"id":"com.vidu.app","ten":"com.vidu.app","co":4096,"so":1},{"tep":[],"id":"com.apple.mobilesafari","ten":"Safari","co":4096,"so":1}],"hethong":[{"tep":[],"id":"","ten":"","co":4096,"so":1}],"dem":[{"tep":[],"id":"com.vidu.app","ten":"com.vidu.app","co":3145728,"so":1}],"ota":[{"tep":[],"id":"","ten":"","co":0,"so":1}],"tam":[{"tep":[],"id":"com.vidu.app","ten":"com.vidu.app","co":4096,"so":1},{"tep":[],"id":"com.apple.mobilesafari","ten":"Safari","co":4096,"so":1}],"sileo":[{"tep":[],"id":"","ten":"","co":4096,"so":1}]},"goi":[],"cho":0}
+ĐẠT  bỏ qua Camera 6s và TrollStore
+ĐẠT  Safari để riêng
+{"hong":0,"xong":9,"cho":3178496}
+ĐẠT  đã dọn
+ĐẠT  không đụng dữ liệu, link mềm, app được giữ
+{"moi":1,"xong":8,"cho":8192}
+ĐẠT  khôi phục đủ, giữ bản mới
+{"cho":0}
+ĐẠT  xóa hẳn chỗ chờ
+== tiến trình
+{"choGiu":[],"choXoa":false,"root":false,"daGiu":[],"jb":true,"co":["com.apple.searchd","com.apple.photoanalysisd","com.apple.carkitd","com.apple.Maps.geocorrectiond","com.apple.navd","com.apple.corespotlightservice","com.apple.fitcore","com.apple.cmfsyncagent","com.apple.assistant_service","com.apple.parsec-fbf","com.apple.coreidvd","com.apple.Maps.mapspushd","com.apple.weatherd","com.apple.healthd","com.apple.ScreenTimeAgent","com.apple.UsageTrackingAgent","com.apple.routined","com.apple.storebookkeeperd","com.apple.spotlightknowledged","com.apple.triald","com.apple.merchantd","com.apple.wcd","com.apple.imcore.imtransferagent","com.apple.gamed","com.apple.ind","com.apple.remindd","com.apple.mlruntimed","com.apple.healthrecordsd","com.apple.familynotification","com.apple.telephonyutilities.callservicesd","com.apple.CarPlayApp","com.apple.mediaanalysisd","com.apple.ap.promotedcontentd","com.apple.aslmanager","com.apple.nanoregistrylaunchd","com.apple.dataaccess.dataaccessd","com.apple.mediaanalysisd.service","com.apple.FamilyControlsAgent","com.apple.protectedcloudstorage.protectedcloudkeysyncing","com.apple.cloudd","com.apple.apsd","com.apple.appstored","com.apple.diagnosticextensionsd","com.apple.bookdatastored","com.apple.webkit.adattributiond","com.apple.imautomatichistorydeletionagent","com.apple.icloudsubscriptionoptimizerd","com.apple.corespeechd","com.apple.biomesyncd","com.apple.SafariBookmarksSyncAgent","com.apple.assistant_cdmd","com.apple.newsd","com.apple.parsecd","com.apple.mediastream.mstreamd","com.apple.shazamd","com.apple.homed","com.apple.amsengagementd","com.apple.nanotimekitcompaniond","com.apple.assistantd","com.apple.healthappd","com.apple.ckdiscretionaryd","com.apple.peopled","com.apple.rtcreportingd","com.apple.askpermissiond","com.apple.idcredd","com.apple.ap.adprivacyd","com.apple.tipsd","com.apple.ManagedSettingsAgent","com.apple.nanoprefsyncd.2","com.apple.sharingd","com.apple.assetsd.nebulad","com.apple.bird","com.apple.identityservicesd","com.apple.syncdefaultsd","com.apple.passd","com.apple.itunescloudd","com.apple.cloudphotod","com.apple.amsaccountsd","com.apple.exchangesyncd","com.apple.nanoregistryd","com.apple.appstorecomponentsd","com.apple.siriknowledged","com.apple.proactiveeventtrackerd","com.apple.nanobackupd","com.apple.fitcore.session","com.apple.siriinferenced","com.apple.familycircled","com.apple.suggestd","com.apple.itunesstored","com.apple.speechmodeltrainingd","com.apple.email.maild","com.apple.maps.destinationd"],"con":0,"tat":[],"ma":"","tuJB":false}
+ĐẠT  hỏi được launchd
+ĐẠT  chưa tắt gì thì đếm là 0
+đang nạp trong danh sách: 92
+tắt 92/92, còn 14 giây, chờ giữ 92
+ĐẠT  tắt được phần lớn
+Child process terminated with signal 13: Broken pipe
+ĐẠT  SpringBoard không bị tắt
+sau khi hết hạn: còn tắt 0, chờ giữ 0
+ĐẠT  không bấm Giữ thì tự bật lại
+đã bấm Giữ: tắt 92, đã giữ 92
+ĐẠT  bấm Giữ thì vẫn tắt, không tự sống lại
+bật lại tất cả: còn tắt 0
+ĐẠT  bật lại tất cả
+== đặt đúng mức
+mức A: tắt 40/40, giữ 40, mã 0|Nhóm A
+ĐẠT  đặt mức và giữ
+lên mức cao: tắt 92/92, chờ giữ 52, đã giữ 40
+ĐẠT  lên mức cao
+không giữ: còn tắt 40, đã giữ 40, mã 0|Nhóm A
+ĐẠT  không giữ thì về đúng mức cũ
+xuống mức thấp: tắt 15/15, còn 0 giây, đã giữ 15
+ĐẠT  xuống mức thấp tự bật phần dư, khỏi xác nhận
+bấm trả về: tắt 15/15, đã giữ 15
+ĐẠT  bấm Trả về mức cũ
+ĐẠT  mức không tắt gì
+2026-12-31 08:23:07 +0000 Không ai bấm Máy vẫn ổn, trả về như trước
+2026-12-31 08:26:39 +0000 Không ai bấm Máy vẫn ổn, trả về như trước

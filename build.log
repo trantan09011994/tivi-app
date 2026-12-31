@@ -1,0 +1,20 @@
+Payload/DonMay6s.app/DonMay6s:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOS
+    minos 15.0
+      sdk 26.2
+   ntools 1
+     tool LD
+  version 1230.1
+Payload/DonMay6s.app/goc:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOS
+    minos 15.0
+      sdk 26.2
+   ntools 1
+     tool LD
+  version 1230.1
