@@ -10,7 +10,7 @@ const ghi = (...a: unknown[]) => void M.thu(a.map((x) => (typeof x === 'string' 
 const ngu = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 // Máy ảo chậm: đợi tới khi đạt, tối đa 20 giây.
 const doi = async (f: () => boolean | Promise<boolean>) => { for (let i = 0; i < 40; i++) { if (await f()) return true; await ngu(500); } return false; };
-const chup = async (t: string) => (ghi('CHUP', t), ngu(25000));
+const chup = async (t: string) => (ghi('CHUP', t), ngu(9000));
 
 export function XemPhim({ onBack }: { onBack: () => void }) {
   const [man, setMan] = useState<'nhan' | 'kho' | Phim>('nhan');
@@ -23,7 +23,7 @@ export function XemPhim({ onBack }: { onBack: () => void }) {
     const chay = async () => {
       for (;;) {
         const k = JSON.parse(await M.kho()) as Kho;
-        if (k.phim.length >= 5 && k.phim.every((p) => p.dai > 0 || p.loi)) { ghi('KHO', k); break; }
+        if (k.phim.length >= 4 && k.phim.every((p) => p.dai > 0 || p.loi)) { ghi('KHO', k); break; }
         await ngu(1000);
       }
       await chup('nhan');

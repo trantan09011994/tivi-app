@@ -1,6 +1,8 @@
 import shutil,subprocess,time,re,json,os,http.client,urllib.parse,sys,socket
 U=os.environ['UDID'];R='/tmp/kq';os.makedirs(R,exist_ok=True);log=open(R+'/app.log','w+',buffering=1)
-sm=lambda *a:subprocess.run(['xcrun','simctl',*a],capture_output=True,text=True,timeout=90)
+def sm(*a):
+    try: return subprocess.run(['xcrun','simctl',*a],capture_output=True,text=True,timeout=90)
+    except subprocess.TimeoutExpired: print('qua gio',a,flush=True)
 # Cổng nhận phim đã thử đạt ở lượt 2: lượt này chép thẳng phim vào thư viện.
 d=sm('get_app_container',U,'com.trantan.xemtivi','data').stdout.strip()+'/Documents/Phim'; os.makedirs(d,exist_ok=True)
 for f in os.listdir('ci-thu/mau'): shutil.copy('ci-thu/mau/'+f,d)
