@@ -1,0 +1,11 @@
+    59 QUA GIO ['xcrun', 'simctl', 'io', '5B6028DC-2FA1-4CEE-B1D3-81485B78FB51']
+    89 QUA GIO ['xcrun', 'simctl', 'io', '5B6028DC-2FA1-4CEE-B1D3-81485B78FB51']
+   175 DAT  lượt 1: app không văng 
+   176 DAT  lượt 1: hết kịch bản 169 giây
+   176 DAT  lượt 1: hình không đứng 
+   328 DAT  lượt 2: app không văng 
+   328 DAT  lượt 2: hết kịch bản 148 giây
+   328 DAT  lượt 2: hình không đứng 
+   472 DAT  lượt 3: app không văng 
+   472 DAT  lượt 3: hết kịch bản 143 giây
+   472 DAT  lượt 3: hình không đứng 
