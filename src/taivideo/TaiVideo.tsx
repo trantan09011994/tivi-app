@@ -1145,6 +1145,7 @@ export function TaiVideo({ onBack }: { onBack: () => void }) {
       <View style={styles.choices}>
         <Button strong label={`${heightLabel(job.lite!.files[0].side)} · tải ngay`} onPress={() => onLite(job, job.lite!)} />
         <Button
+          look={job.platform}
           label="1080p · chờ khoảng 1 phút"
           onPress={() => setJobs((old) => old.map((j) => (j.id === job.id ? { ...j, ask: false, index: j.index + 1 } : j)))}
         />

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 
+import { BASE, Glass } from './Glass';
 import type { Platform } from './platforms';
 import { useAppActive } from '../apps/active';
 import { Text } from './T';
@@ -28,11 +29,6 @@ export type StageProps = {
 const BAR = 310;
 const TRACK = 12;
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
-const BASE = {
-  colors: ['#2B3242', '#171B24', '#0A0C11'] as [string, string, string],
-  glow: ['#2FE6D0', '#4C7DFF'] as [string, string],
-  accent: '#2FE6D0',
-};
 
 function useStill() {
   const [still, setStill] = useState(false); // người dùng bật "Giảm chuyển động"
@@ -298,6 +294,7 @@ export function Stage({ id, p, text, sub: more, phase, platform, title, thumb, q
             <View style={[StyleSheet.absoluteFill, { backgroundColor: '#00000038' }]} />
             {wave(waveB, look.glow[0] + '70', 8, true)}
             {wave(waveA, look.accent + 'A8', 6, false)}
+            <Glass clear />
             {phase !== 'failed' && (
               <Animated.View
                 style={[
@@ -332,6 +329,7 @@ export function Stage({ id, p, text, sub: more, phase, platform, title, thumb, q
       <View style={styles.tags}>
         {platform && (
           <View style={styles.chip}>
+            <Glass look={look} />
             <View style={[styles.dot, { backgroundColor: look.accent }]} />
             <Text style={styles.chipText}>{platform.name}</Text>
           </View>
@@ -343,6 +341,7 @@ export function Stage({ id, p, text, sub: more, phase, platform, title, thumb, q
         )}
         {tags.map((t) => (
           <View key={t} style={styles.chip}>
+            <Glass look={look} />
             <Text style={styles.chipText}>{t}</Text>
           </View>
         ))}
@@ -432,7 +431,7 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     overflow: 'hidden',
     borderWidth: 1.5,
-    borderColor: '#FFFFFF66',
+    borderColor: '#FFFFFF99',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -480,7 +479,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
-    backgroundColor: '#FFFFFF26',
+    backgroundColor: '#FFFFFF14',
+    borderWidth: 1,
+    borderColor: '#FFFFFF59',
+    overflow: 'hidden',
     borderRadius: 15,
     paddingHorizontal: 12,
     height: 30,
@@ -505,7 +507,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   more: { color: '#FFFFFFC8', fontSize: 13, lineHeight: 18, fontVariant: ['tabular-nums'] },
-  gold: { backgroundColor: '#FFD166' },
+  gold: { backgroundColor: '#FFD166', borderColor: '#FFE7AE' },
   goldText: { color: '#3A1505' },
   error: { fontSize: 17, lineHeight: 25, fontWeight: '600' },
 });
