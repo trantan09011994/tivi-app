@@ -134,7 +134,11 @@ struct TongQuan: View {
 
 struct DonRac: View {
     @EnvironmentObject var m: May
-    @State private var hoi = false, hoiXoa = false, app = false, sot = false, lon = false
+    @State private var hoi = false
+    @State private var hoiXoa = false
+    @State private var app = false
+    @State private var sot = false
+    @State private var lon = false
     var body: some View {
         Khung("Dọn rác") {
             if let r = m.rac {
