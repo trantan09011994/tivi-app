@@ -72,10 +72,9 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
     // và trả về dấu "__tep__" để trang chat mở bảng Tệp của iOS.
     // anh: "biểu tượng nút tệp là được khỏi ghi chữ": chỉ hình thư mục xanh như app Tệp, to, vùng chạm rộng
     // anh 1.4: "nút tệp làm xấu to quá": biểu tượng nhỏ cỡ chữ Hủy, nằm trong viên xám mờ; vùng chạm vẫn rộng (44 pt)
-    var ct = UIButton.Configuration.filled()
-    ct.image = UIImage(systemName: "folder", withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .medium))
+    var ct = UIButton.Configuration.plain() // 1.4.2 anh: "bỏ nền tệp": chỉ còn biểu tượng
+    ct.image = UIImage(systemName: "folder", withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .medium))
     ct.baseForegroundColor = .systemBlue
-    ct.baseBackgroundColor = UIColor(white: 1, alpha: 0.1)
     ct.cornerStyle = .capsule
     ct.contentInsets = NSDirectionalEdgeInsets(top: 5, leading: 16, bottom: 5, trailing: 16)
     nutTep.configuration = ct
