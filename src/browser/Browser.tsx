@@ -851,6 +851,36 @@ export function Browser({ onBack }: { onBack: () => void }) {
   }, []);
   const cardRef = useCallback((id: number, r: unknown) => void (cardRefs.current[id] = r as Meas | null), []);
   const shownTabs = b.tabs.map((t, i) => [t, i] as const).filter(([t]) => !!t.priv === privView && !t.hold);
+  // 4.11.1: lưới dồn đáy: tính sẵn chỗ cuộn để hàng có tab đang xem nằm sát thanh dưới (đặt trước khi vẽ, nên đo thẻ đúng ngay).
+  const cardW = (width - 36) / 2;
+  const cardH = cardW * 1.32;
+  const winH = Dimensions.get('window').height;
+  const rowH = cardH + 27 + 18;
+  const gridBot = insets.bottom + 90;
+  const viewH = winH - (insets.top + 4 + 40);
+  const rows = Math.ceil(shownTabs.length / 2);
+  const contentH = 12 + rows * rowH - 18 + gridBot;
+  const curK = Math.max(0, shownTabs.findIndex(([, j]) => j === b.cur));
+  const gridOff = Math.max(0, Math.min(contentH - viewH, 12 + (Math.floor(curK / 2) + 1) * rowH - 18 - (viewH - gridBot)));
+  // Máy quay của lưới: tâm phóng là thẻ đang bay, hệ số = khung trang / thẻ (theo chiều ngang).
+  const gridCam = (() => {
+    const r = zoom?.r;
+    if (!r) return null;
+    const S = full.w / r.w;
+    const cx = width / 2;
+    const cy = winH / 2;
+    const rx = r.x + r.w / 2;
+    const ry = r.y + r.h / 2;
+    const kx = full.x + full.w / 2 - rx - (rx - cx) * (S - 1);
+    const ky = full.y + full.h / 2 - ry - (ry - cy) * (S - 1);
+    return {
+      transform: [
+        { translateX: zA.interpolate({ inputRange: [0, 1], outputRange: [0, kx] }) },
+        { translateY: zA.interpolate({ inputRange: [0, 1], outputRange: [0, ky] }) },
+        { scale: zA.interpolate({ inputRange: [0, 1], outputRange: [1, S] }) },
+      ],
+    };
+  })();
 
   return (
     <View style={{ flex: 1, backgroundColor: '#000' }}>
@@ -1096,19 +1126,21 @@ export function Browser({ onBack }: { onBack: () => void }) {
       )}
 
       {grid && (
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: privView ? '#0c0d12' : '#000', paddingTop: insets.top + 4, zIndex: 20 }]}>
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: privView ? '#0c0d12' : '#000', zIndex: 20 }]}>
+          {/* 4.11.1: như Safari: cả lưới thẻ thu/phóng cùng thẻ đang bay (như máy quay lùi ra / tiến vào), tâm là thẻ đó.
+              zA = 1: lưới phóng to sao cho thẻ trùng khung trang; zA = 0: lưới đúng cỡ. Dời + phóng tuyến tính theo zA, chạy luồng vẽ. */}
+          <Animated.View style={[StyleSheet.absoluteFill, { paddingTop: insets.top + 4, opacity: zoom && !zoom.r ? 0 : 1 }, gridCam]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, height: 40 }}>
             <Text style={{ flex: 1, textAlign: 'right', color: GREY, fontSize: 15 }}>{privView ? 'Riêng tư' : `${shownTabs.length} tab`}</Text>
           </View>
-          {/* Như Safari: mở màn tab thì các thẻ thu từ to về đúng cỡ. */}
-          <Rise from={1.02} fill>
-          <ScrollView alwaysBounceVertical contentContainerStyle={{ padding: 12, paddingBottom: insets.bottom + 90, flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 18 }}>
-            {!shownTabs.length && <Text style={[ps.note, { width: '100%', textAlign: 'center', marginTop: 40 }]}>{privView ? 'Tab riêng tư không ghi lịch sử, cookie mất khi đóng tab. Bấm + để mở.' : 'Không có tab nào'}</Text>}
+          {/* 4.11.1 anh: dùng 1 tay: thẻ dồn xuống đáy (sát ngón cái), mở ra đã cuộn sẵn tới hàng có tab đang xem. */}
+          <ScrollView alwaysBounceVertical contentOffset={{ x: 0, y: gridOff }} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, alignContent: 'flex-end', padding: 12, paddingBottom: insets.bottom + 90, flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 18 }}>
+            {!shownTabs.length && <Text style={[ps.note, { width: '100%', textAlign: 'center', marginBottom: 40 }]}>{privView ? 'Tab riêng tư không ghi lịch sử, cookie mất khi đóng tab. Bấm + để mở.' : 'Không có tab nào'}</Text>}
             {shownTabs.map(([t, i], k) => (
-              <TabCard key={t.id} enter={i === b.cur ? -1 : 30 + Math.min(Math.abs(k - Math.max(0, shownTabs.findIndex(([, j]) => j === b.cur))), 8) * 22} t={t} w={(width - 36) / 2} h={((width - 36) / 2) * 1.32} cur={i === b.cur} shot={shots[t.id]} hidden={zoom?.id === t.id} onRef={cardRef} onOpen={cardOpen} onClose={cardClose} onMenu={cardMenu} />
+              <TabCard key={t.id} enter={i === b.cur ? -1 : 30 + Math.min(Math.abs(k - Math.max(0, shownTabs.findIndex(([, j]) => j === b.cur))), 8) * 22} t={t} w={cardW} h={cardH} cur={i === b.cur} shot={shots[t.id]} hidden={zoom?.id === t.id} onRef={cardRef} onOpen={cardOpen} onClose={cardClose} onMenu={cardMenu} />
             ))}
           </ScrollView>
-          </Rise>
+          </Animated.View>
           <Animated.View style={[st.dock, { height: 56 + insets.bottom, paddingBottom: insets.bottom, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 4, opacity: zA.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 0, 0] }) }]}>
             <BlurView intensity={50} tint="dark" style={StyleSheet.absoluteFill} />
             <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(22,22,24,0.84)' }]} />

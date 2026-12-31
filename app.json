@@ -2,7 +2,7 @@
   "expo": {
     "name": "XemTivi",
     "slug": "xem-tivi",
-    "version": "4.11.0",
+    "version": "4.11.1",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -14,7 +14,7 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.trantan.xemtivi",
       "entitlements": { "com.apple.security.application-groups": ["group.com.trantan.xemtivi"] },
-      "buildNumber": "93",
+      "buildNumber": "94",
       "infoPlist": {
         "CFBundleDisplayName": "Xem Tivi",
         "ITSAppUsesNonExemptEncryption": false,

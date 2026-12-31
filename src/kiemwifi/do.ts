@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { requireOptionalNativeModule } from 'expo';
 import * as SecureStore from 'expo-secure-store';
-import { conNguyen, CUA_DUNG, Do, docSong, KetLuan, ketLuan, LoaiKl, Mang, mbps, Ra, Song, SoLieu, Tai, tomPing } from './ketluan';
+import { Chen, CUA_DUNG, Do, docSong, KetLuan, ketLuan, LoaiKl, Mang, mbps, Ra, Song, SoLieu, soTrang, Tai, tomPing, TRANG_MAU } from './ketluan';
 
 // Gọi phần đo (modules/kiem-wifi). Mọi lượt hỏi đều đi đúng Wi-Fi hoặc đúng 4G, không để iOS tự đổi đường.
 type Yeu = { host: string; path?: string; tls?: boolean; port?: number; duong?: 'wifi' | '4g'; toiDa?: number; giay?: number; chiBatTay?: boolean; gui?: number; giuThan?: boolean };
@@ -57,6 +57,15 @@ async function nhaMang(): Promise<Ra | undefined> {
 }
 const gonTen = (s?: string) => (!s ? undefined : /viettel/i.test(s) ? 'Viettel' : /vnpt/i.test(s) ? 'VNPT' : /fpt/i.test(s) ? 'FPT' : /mobifone/i.test(s) ? 'MobiFone' : /\bcmc\b/i.test(s) ? 'CMC' : /saigon tourist|sctv/i.test(s) ? 'SCTV' : s.slice(0, 40));
 
+// Khác mẫu thì hỏi lại lần nữa, rồi lấy bản qua 4G/5G để so: hai bên giống nhau nghĩa là trang đó tự đổi, Wi-Fi không có lỗi.
+async function hoiMau(t: (typeof TRANG_MAU)[number], co4g: boolean): Promise<Chen> {
+  const o = { host: t.host, path: t.path, tls: false, giay: 6, toiDa: 8192 };
+  let r = await tai(o);
+  if (r.loi || !t.dung(r)) r = await tai(o);
+  if (r.loi || t.dung(r) || !co4g) return soTrang(t, r);
+  return soTrang(t, r, await tai({ ...o, duong: '4g' }));
+}
+
 export async function kiem(): Promise<Lan> {
   const at = Date.now();
   const mang: Mang = (await N?.mang().catch(() => null)) ?? { wifi: false, '4g': false, cong: 'en0', proxy: '', vpn: false };
@@ -77,10 +86,9 @@ export async function kiem(): Promise<Lan> {
   const som = ketLuan(co);
   if (som.loai === 'dangnhap' || som.loai === 'khongmang') return { ...rong, kl: som };
 
-  const [chuyen, vd, ms, ra, may, dns, tv, pGw, pNgoai] = await Promise.all([
+  const [chuyen, chen, ra, may, dns, tv, pGw, pNgoai] = await Promise.all([
     Promise.all(CHUYEN.map(async (host) => ({ host, r: await tai({ host, tls: false, giay: 6, toiDa: 2048 }) }))),
-    tai({ host: 'example.com', tls: false, giay: 6 }),
-    tai({ host: 'www.msftconnecttest.com', path: '/connecttest.txt', tls: false, giay: 6 }),
+    Promise.all(TRANG_MAU.map((t) => hoiMau(t, mang['4g']))),
     nhaMang(),
     N!.mayKhac(3).catch(() => null),
     tai({ host: 'one.one.one.one', port: 853, chiBatTay: true, giay: 5 }),
@@ -95,7 +103,7 @@ export async function kiem(): Promise<Lan> {
   const nhanh = mbps(await tai({ host: 'speed.cloudflare.com', path: '/__down?bytes=5000000', toiDa: 5_000_000, giuThan: false, giay: 6 }));
   const s = songNay(mang);
   const truoc = s ? (await soMang()).find((x) => x.khoa === khoa(s, ra, mang)) : undefined;
-  const sl: SoLieu = { ...co, chuyen, chen: [{ host: 'example.com', dung: conNguyen(vd, 'Example Domain') }, { host: 'www.msftconnecttest.com', dung: conNguyen(ms, 'Microsoft Connect Test') }], ra, truoc: truoc && { nha: truoc.nha, asn: truoc.asn } };
+  const sl: SoLieu = { ...co, chuyen, chen, ra, truoc: truoc && { nha: truoc.nha, asn: truoc.asn } };
   const lan: Lan = { at, mang, song: s, kl: ketLuan(sl), ra, ping: tomPing(pNgoai), pingGw: tomPing(pGw), nhanh, tivi: tv, may, dnsMa: dns.loi === 'app' ? null : dns.chungChi === true };
   await ghiSo(lan);
   return lan;

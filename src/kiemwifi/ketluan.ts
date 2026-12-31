@@ -5,22 +5,43 @@ export type Mang = { wifi: boolean; '4g': boolean; cong: string; ip?: string; gw
 export type Do = { gui?: number; ms?: number[]; loi?: string };
 export type Song = { ten: string; bssid?: string; rssi?: number; kenh?: number; chuan?: string; rx?: number; nhieu?: number };
 export type Ra = { nha?: string; asn?: string; ip?: string; nuoc?: string };
-export type Muc = { mau: 'xanh' | 'vang' | 'do' | 'xam'; ten: string; phu: string };
+// `nhe`: nên biết, nhưng không đụng tới đăng nhập hay chuyển tiền (các trang đó đi bằng https, đã kiểm chứng chỉ riêng).
+export type Muc = { mau: 'xanh' | 'vang' | 'do' | 'xam'; ten: string; phu: string; nhe?: boolean };
 export type LoaiKl = 'dung' | 'canthan' | 'nguyhiem' | 'dangnhap' | 'khongmang' | 'khongwifi';
 export type KetLuan = { loai: LoaiKl; tieuDe: string; phu: string; muc: Muc[] };
+// Trang http mẫu còn nguyên không. null = không nối được, hoặc chính trang đó đã đổi (4G cũng thấy y vậy).
+// `chac`: đã so với bản lấy qua 4G và chỉ bản qua Wi-Fi bị khác. `thay`: Wi-Fi trả về gì.
+export type Chen = { host: string; dung: boolean | null; chac?: boolean; thay?: string };
 export type SoLieu = {
   mang: Mang;
   cua: Tai; // captive.apple.com
   tls: { ten: string; host: string; r: Tai }[];
   chuyen: { host: string; r: Tai }[]; // http:// phải chuyển sang https://
-  chen: { host: string; dung: boolean | null }[]; // trang http mẫu còn nguyên không; null = không nối được
+  chen: Chen[];
   ra?: Ra;
   truoc?: { nha?: string; asn?: string }; // lần trước vào mạng cùng tên
 };
 
 export const CUA_DUNG = /<body>\s*success\s*<\/body>/i;
-// Trang http mẫu phải còn nguyên nội dung và không có mã script chèn thêm.
-export const conNguyen = (r: Tai, can: string): boolean | null => (r.loi || !r.ma ? null : r.ma === 200 && !!r.than?.includes(can) && !/<script/i.test(r.than));
+// Trang http mẫu: chỉ dùng trang các hãng làm riêng để dò mạng, nội dung cố định. Không dùng example.com:
+// từ 28/9/2026 trang đó tự có JavaScript nên 4.11.0 báo nhầm "Trang web bị sửa nội dung" trên mạng nhà.
+const tron = (t?: string) => (t ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+export const TRANG_MAU: { host: string; path: string; dung: (r: Tai) => boolean }[] = [
+  { host: 'captive.apple.com', path: '/hotspot-detect.html', dung: (r) => r.ma === 200 && tron(r.than) === 'success success' && !/<script/i.test(r.than ?? '') },
+  { host: 'www.msftconnecttest.com', path: '/connecttest.txt', dung: (r) => r.ma === 200 && (r.than ?? '').trim() === 'Microsoft Connect Test' },
+  { host: 'www.gstatic.com', path: '/generate_204', dung: (r) => r.ma === 204 },
+];
+export const thayGi = (r: Tai) => (r.ma && r.ma >= 300 && r.ma < 400 ? `chuyển sang ${r.toi ?? 'trang khác'}` : /<script/i.test(r.than ?? '') ? 'có thêm mã script' : tron(r.than) ? `hiện "${tron(r.than).slice(0, 40)}"` : `mã ${r.ma ?? '?'}`);
+// `wifi`: đã thử lại lần hai. `g`: bản lấy qua 4G/5G, không có thì thôi.
+export function soTrang(t: (typeof TRANG_MAU)[number], wifi: Tai, g?: Tai): Chen {
+  if (wifi.loi || !wifi.ma) return { host: t.host, dung: null };
+  if (t.dung(wifi)) return { host: t.host, dung: true };
+  if (g && !g.loi && g.ma) {
+    if (t.dung(g)) return { host: t.host, dung: false, chac: true, thay: thayGi(wifi) };
+    if (g.ma === wifi.ma && tron(g.than) === tron(wifi.than)) return { host: t.host, dung: null }; // chính trang đó đổi, không phải do Wi-Fi
+  }
+  return { host: t.host, dung: false, thay: thayGi(wifi) };
+}
 
 // Địa chỉ nằm trong mạng nội bộ: trang lớn trên Internet không bao giờ có địa chỉ này.
 export function noiBo(ip?: string): boolean {
@@ -70,10 +91,13 @@ export function ketLuan(s: SoLieu, now = Date.now()): KetLuan {
 
   const ha = s.chuyen.filter((x) => haCap(x.r));
   if (ha.length >= 2) muc.push({ mau: 'do', ten: 'Trang web bị bỏ mã hóa', phu: `${ha.map((x) => x.host).join(', ')} không chuyển sang https` });
-  else if (ha.length) muc.push({ mau: 'vang', ten: 'Một trang không chuyển sang https', phu: `${ha[0].host}. Chỉ đăng nhập khi thấy ổ khóa trên thanh địa chỉ` });
+  else if (ha.length) muc.push({ mau: 'vang', nhe: true, ten: 'Một trang không chuyển sang https', phu: `${ha[0].host}. Chỉ đăng nhập khi thấy ổ khóa trên thanh địa chỉ` });
 
   const co = s.chen.filter((x) => x.dung !== null);
-  if (co.some((x) => !x.dung)) muc.push({ mau: 'vang', ten: 'Trang web bị sửa nội dung', phu: 'Mạng này chèn thêm hoặc đổi nội dung trang không mã hóa' });
+  const doi = co.filter((x) => !x.dung);
+  if (doi.some((x) => x.chac) || doi.length >= 2)
+    muc.push({ mau: 'vang', nhe: true, ten: 'Trang không mã hóa bị sửa', phu: `${doi.map((x) => `${x.host} ${x.thay ?? ''}`.trim()).join('; ')}${doi.some((x) => x.chac) ? ', còn qua 4G/5G thì không' : ''}. Trang https như ngân hàng không bị` });
+  else if (doi.length) muc.push({ mau: 'xam', ten: 'Một trang mẫu khác thường', phu: `${doi[0].host} ${doi[0].thay ?? ''}. Chỉ một trang nên chưa tính là lỗi của Wi-Fi` });
   else if (co.length) muc.push({ mau: 'xanh', ten: 'Trang web không bị chèn thêm', phu: 'Không có quảng cáo hay mã lạ' });
 
   if (s.mang.proxy) muc.push({ mau: 'vang', ten: 'Đang đi qua máy trung gian', phu: `Proxy ${s.mang.proxy}. Không phải bạn đặt thì xóa ở Cài đặt > Wi-Fi > Định cấu hình proxy` });
@@ -85,7 +109,8 @@ export function ketLuan(s: SoLieu, now = Date.now()): KetLuan {
   const bac = { do: 0, vang: 1, xam: 2, xanh: 3 };
   muc.sort((a, b) => bac[a.mau] - bac[b.mau]);
   if (muc.some((m) => m.mau === 'do')) return { loai: 'nguyhiem', tieuDe: 'Thoát mạng này ngay', phu: 'Có dấu hiệu bị chen vào kết nối.', muc };
-  if (muc.some((m) => m.mau === 'vang')) return { loai: 'canthan', tieuDe: 'Cẩn thận', phu: 'Lướt web được, nhưng đừng đăng nhập hay chuyển tiền tới khi rõ.', muc };
+  if (muc.some((m) => m.mau === 'vang' && !m.nhe)) return { loai: 'canthan', tieuDe: 'Cẩn thận', phu: 'Lướt web được, nhưng đừng đăng nhập hay chuyển tiền tới khi rõ.', muc };
+  if (muc.some((m) => m.nhe)) return { loai: 'dung', tieuDe: 'Dùng được', phu: 'Đăng nhập, chuyển tiền được. Có điều nên biết ở dòng dấu than.', muc };
   return { loai: 'dung', tieuDe: 'Dùng được', phu: 'Không thấy dấu hiệu bị xem trộm hay giả trang web.', muc };
 }
 
