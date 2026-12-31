@@ -10,7 +10,7 @@ enum Canh {
     #endif
     /// Bản IPA dự phòng không có quyền ra ngoài hộp cát, khi đó phần canh nghỉ và app nói rõ.
     private(set) static var coQuyen = false
-    private static var lucBat = 0.0, xin = false
+    private static var lucBat = 0.0, xin = false, loiMo: Int32 = 0
 
     struct Tinh { var pin = "", soLan = 0, lucMoLai = 0.0, jb = false, chay = false, ban = 0 }
     private static var nho = Tinh(), lucDoc = 0.0
@@ -46,11 +46,13 @@ enum Canh {
             var bien = ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin"]
             #if targetEnvironment(simulator)
             bien = ProcessInfo.processInfo.environment; bien["CANH_THU"] = thu
+            chmod(m, 0o755) // máy ảo gỡ quyền chạy của file phụ lúc cài; trên máy thật TrollStore tự đặt lại
             #endif
             var mt: [UnsafeMutablePointer<CChar>?] = bien.map { strdup("\($0)=\($1)") } + [nil]
             defer { for p in ds + mt { free(p) } }
             var pid: pid_t = 0
             let r = posix_spawn(&pid, m, nil, &t, &ds, &mt)
+            DispatchQueue.main.async { loiMo = r }
             guard r == 0 else { NSLog("Không mở được tiến trình canh: \(r)"); return }
             var s: Int32 = 0
             waitpid(pid, &s, 0)
@@ -88,7 +90,7 @@ enum Canh {
     static var chuPin: String {
         if CaiDat.pinCao >= 100 { return "Không giới hạn" }
         if !coQuyen { return "Bản dự phòng không có" }
-        if !tinh.chay { return "Đang khởi động" }
+        if !tinh.chay { return loiMo == 0 ? "Đang khởi động" : "Chưa giữ được, lỗi \(loiMo)" }
         switch tinh.pin {
         case "giu": return "Đang giữ, không sạc"
         case "dangngat": return "Đang thử ngắt sạc"
@@ -99,7 +101,7 @@ enum Canh {
         default: return "Đang khởi động"
         }
     }
-    static var chuCanh: String { !coQuyen ? "Bản dự phòng không có" : !tinh.chay ? "Chưa chạy" : tinh.jb ? "Đang canh, có jailbreak" : "Đang canh" }
+    static var chuCanh: String { !coQuyen ? "Bản dự phòng không có" : !tinh.chay ? (loiMo == 0 ? "Chưa chạy" : "Không mở được, lỗi \(loiMo)") : tinh.jb ? "Đang canh, có jailbreak" : "Đang canh" }
 
     /// Tự thoát để tiến trình canh mở lại. Trả false khi không có ai mở lại, lúc đó không thoát.
     static func moLai() -> Bool {

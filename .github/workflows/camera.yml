@@ -50,7 +50,7 @@ jobs:
           xcrun simctl privacy "$U" grant camera $I || true; xcrun simctl privacy "$U" grant microphone $I || true
           xcrun simctl launch "$U" $I; sleep 15; xcrun simctl io "$U" screenshot out/app-1.png
           K=khoathu123
-          SIMCTL_CHILD_MO_CAI_DAT=1 xcrun simctl launch --terminate-running-process "$U" $I; sleep 12; xcrun simctl io "$U" screenshot out/app-2.png
+          SIMCTL_CHILD_MO_CAI_DAT=1 xcrun simctl launch --terminate-running-process "$U" $I; sleep 25; xcrun simctl io "$U" screenshot out/app-2.png
           (cd may-chu && npm i > /dev/null && (npx wrangler dev --port 8799 --var KHOA:0123456789abcdef0123456789abcdef > ../out/may-chu.log 2>&1 &))
           for i in $(seq 60); do curl -s -o /dev/null localhost:8799/ && break; sleep 1; done
           SIMCTL_CHILD_NGOAI_MAY=localhost:8799 SIMCTL_CHILD_NGOAI_KHOA=0123456789abcdef0123456789abcdef SIMCTL_CHILD_THU_1080=1 SIMCTL_CHILD_THU_MBPS=3 SIMCTL_CHILD_KHONG_TIENG=1 SIMCTL_CHILD_KHOA=$K SIMCTL_CHILD_TU_PHAT=1 xcrun simctl launch --terminate-running-process "$U" $I; sleep 12; xcrun simctl io "$U" screenshot out/app-3.png
