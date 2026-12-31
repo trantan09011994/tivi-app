@@ -71,10 +71,13 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
     // Claude 1.4 anh: "bỏ chữ tối đa 10 ảnh để nút tệp ngay giữa đó to dễ bấm": nút "Chọn tệp" to giữa thanh trên, chạm là đóng bảng
     // và trả về dấu "__tep__" để trang chat mở bảng Tệp của iOS.
     // anh: "biểu tượng nút tệp là được khỏi ghi chữ": chỉ hình thư mục xanh như app Tệp, to, vùng chạm rộng
-    var ct = UIButton.Configuration.plain()
-    ct.image = UIImage(systemName: "folder.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 28, weight: .regular))
-    ct.baseForegroundColor = UIColor(red: 0.12, green: 0.58, blue: 1, alpha: 1)
-    ct.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 28, bottom: 6, trailing: 28)
+    // anh 1.4: "nút tệp làm xấu to quá": biểu tượng nhỏ cỡ chữ Hủy, nằm trong viên xám mờ; vùng chạm vẫn rộng (44 pt)
+    var ct = UIButton.Configuration.filled()
+    ct.image = UIImage(systemName: "folder", withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .medium))
+    ct.baseForegroundColor = .systemBlue
+    ct.baseBackgroundColor = UIColor(white: 1, alpha: 0.1)
+    ct.cornerStyle = .capsule
+    ct.contentInsets = NSDirectionalEdgeInsets(top: 7, leading: 16, bottom: 7, trailing: 16)
     nutTep.configuration = ct
     nutTep.accessibilityIdentifier = "bangAnhTep"
     nutTep.accessibilityLabel = "Chọn tệp"
@@ -96,6 +99,7 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
       nutHuy.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
       nutTep.centerXAnchor.constraint(equalTo: bar.centerXAnchor),
       nutTep.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
+      nutTep.heightAnchor.constraint(greaterThanOrEqualToConstant: 32),
       nutThem.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -18),
       nutThem.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
       quay.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -22),
