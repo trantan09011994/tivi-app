@@ -48,3 +48,10 @@ anh-2.0/
 anh-2.1/
 anh-2.2/
 anh-3.1/
+
+# bộ phát AetherEngine, FFmpeg: scripts/tai-aether.js tải lúc npm ci trên máy Mac
+modules/xem-phim/aether/nguon/
+modules/xem-phim/aether/khung/
+modules/xem-phim/aether/dovi-headers/
+modules/xem-phim/aether/.tam/
+modules/xem-phim/aether/.da-tai

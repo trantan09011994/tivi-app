@@ -26,7 +26,8 @@
         "NSPhotoLibraryUsageDescription": "Chọn ảnh, video để gửi sang máy tính, trong trang chat Claude và các trang web.",
         "NSCameraUsageDescription": "Quét mã QR của app Camera 6s để xem camera nhà.",
         "NSMicrophoneUsageDescription": "Quay video có tiếng để gửi trong trang chat Claude.",
-        "NSLocalNetworkUsageDescription": "Xem Tivi dùng để gửi nhận file với app Tải Video PC trong cùng Wi-Fi, và để Kiểm Wi-Fi đo bộ phát, đếm máy tự khai tên.",
+        "NSLocalNetworkUsageDescription": "Xem Tivi dùng để gửi nhận file với app Tải Video PC trong cùng Wi-Fi, và để Kiểm Wi-Fi đo bộ phát, đếm máy tự khai tên, và để nhận phim từ PC vào mục Xem phim.",
+        "NSFaceIDUsageDescription": "Mở khóa thư viện phim bằng Face ID khi bạn bật khóa trong Cài đặt.",
         "NSBonjourServices": ["_airplay._tcp", "_raop._tcp", "_googlecast._tcp", "_ipp._tcp", "_printer._tcp", "_smb._tcp", "_companion-link._tcp"],
         "UIFileSharingEnabled": true,
         "LSSupportsOpeningDocumentsInPlace": true
@@ -65,6 +66,7 @@
         }
       ],
       "expo-screen-orientation",
+      "./plugins/ios-17-4",
       "@bacons/apple-targets",
       "expo-secure-store",
       "expo-quick-actions",

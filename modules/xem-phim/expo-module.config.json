@@ -1,0 +1,8 @@
+{
+  "platforms": ["apple"],
+  "apple": {
+    "podspecPath": ["ios/XemPhim.podspec", "aether/AetherEngine.podspec"],
+    "swiftModuleName": "XemPhim",
+    "modules": ["XemPhimModule"]
+  }
+}

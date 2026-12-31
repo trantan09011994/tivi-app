@@ -12,6 +12,7 @@ import { KiemWifi } from '../kiemwifi/KiemWifi';
 import { LichViet } from '../lich/LichViet';
 import { News } from '../news/News';
 import { TaiVideo } from '../taivideo/TaiVideo';
+import { XemPhim } from '../xemphim/XemPhim';
 import { Press, Text } from '../ui';
 import { C, EdgeBack, TiviBack } from './kit';
 
@@ -75,6 +76,20 @@ export const APPS: AppDef[] = [
       </Svg>
     ),
     Screen: TaiVideo,
+  },
+  // 4.12 anh: "tạo ứng dụng xem video như app VLC trong ngăn ứng dụng tivi" (src/xemphim, modules/xem-phim)
+  {
+    id: 'phim',
+    name: 'Xem phim',
+    sub: 'MKV, MP4, phụ đề',
+    colors: ['#ff8a1f', '#6b2f00'],
+    icon: () => (
+      <Svg width={40} height={40} viewBox="0 0 40 40">
+        <Rect x={6} y={9} width={28} height={22} rx={5} fill="none" stroke="#fff" strokeWidth={3} />
+        <Path d="M17 15.500v9l7.500-4.500z" fill="#fff" stroke="#fff" strokeWidth={1.6} strokeLinejoin="round" />
+      </Svg>
+    ),
+    Screen: XemPhim,
   },
   // 4.10.3 anh: "tích hợp app xem camera của 6s ... bấm là tự vào xem theo dõi camera của 6s" (src/camera/Camera6s.tsx)
   {

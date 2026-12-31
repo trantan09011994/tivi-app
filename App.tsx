@@ -205,6 +205,7 @@ function Root() {
       if (u && /^xemtivi:\/\/(tiendo|claude)\b/i.test(u)) return void Linking.openURL(u.replace(/^xemtivi:/i, 'tiendophim:')).catch(() => {});
       // 4.9.3 (Phím tắt "Mở URL"): xemtivi://web mở Trình duyệt
       if (u && /^xemtivi:\/\/web\/?$/i.test(u)) return void openApp('web');
+      if (u && /^xemtivi:\/\/phim\/?$/i.test(u)) return void openApp('phim');
       // Phím tắt "Kiểm Wi-Fi": xemtivi://wifi?t=<tên, BSSID, RSSI, kênh>
       if (laLinkWifi(u)) return void (void nhanSong(u!), openApp('wifi'));
       if (isSendUrl(u)) return void (pushSend(), openApp('taivideo'));
