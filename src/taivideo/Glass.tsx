@@ -9,7 +9,7 @@ export const BASE = {
   glow: ['#2FE6D0', '#4C7DFF'] as [string, string],
   accent: '#2FE6D0',
 };
-export type Look = Pick<Platform, 'colors' | 'glow' | 'accent'>;
+export type Look = Pick<Platform, 'colors' | 'glow' | 'accent' | 'dark'>;
 
 /**
  * Mặt gương theo màu nền tảng: lớp màu, ánh sáng phủ nửa trên, vệt bóng chéo.

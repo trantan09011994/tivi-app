@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 
-import { BASE, Glass } from './Glass';
+import { BASE, Glass, type Look } from './Glass';
 import type { Platform } from './platforms';
 import { useAppActive } from '../apps/active';
 import { Text } from './T';
@@ -174,7 +174,7 @@ function wavePath(w: number, h: number, high: number) {
 export function Stage({ id, p, text, sub: more, phase, platform, title, thumb, quality, tags = [] }: StageProps) {
   const { height } = useWindowDimensions();
   const still = useStill();
-  const look = platform ?? BASE;
+  const look: Look = platform ?? BASE;
   const big = height >= 740;
   const W = big ? 126 : 108;
   const H = big ? 168 : 142;
@@ -277,7 +277,7 @@ export function Stage({ id, p, text, sub: more, phase, platform, title, thumb, q
         >
           <View style={styles.clip}>
             <LinearGradient
-              colors={[look.glow[1], look.colors[0], look.colors[2]]}
+              colors={look.dark ? ['#4A4D58', '#1A1B20', '#000000'] : [look.glow[1], look.colors[0], look.colors[2]]}
               style={StyleSheet.absoluteFill}
             />
             {picture && (
@@ -292,8 +292,8 @@ export function Stage({ id, p, text, sub: more, phase, platform, title, thumb, q
               />
             )}
             <View style={[StyleSheet.absoluteFill, { backgroundColor: '#00000038' }]} />
-            {wave(waveB, look.glow[0] + '70', 8, true)}
-            {wave(waveA, look.accent + 'A8', 6, false)}
+            {wave(waveB, look.glow[0] + (look.dark ? 'B3' : '70'), 8, true)}
+            {wave(waveA, look.dark ? '#08080BE6' : look.accent + 'A8', 6, false)}
             <Glass clear />
             {phase !== 'failed' && (
               <Animated.View

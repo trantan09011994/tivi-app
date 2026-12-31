@@ -16,6 +16,8 @@ export type Platform = {
   colors: [string, string, string];
   glow: [string, string];
   accent: string;
+  /** Ô tải ở giữa là gương đen thay vì theo màu nhấn. */
+  dark?: boolean;
 };
 
 const fdown = (path: string, prefix: string): Source => ({
@@ -48,6 +50,7 @@ export const PLATFORMS: Platform[] = [
     colors: ['#1E1F24', '#0D0D10', '#000000'], // anh: "tiktok đen"
     glow: ['#25F4EE', '#FE2C55'],
     accent: '#FE2C55',
+    dark: true,
   },
   {
     id: 'douyin',
