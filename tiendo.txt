@@ -1,0 +1,111 @@
+    94 DAT  lượt 1: app không văng 
+    94 DAT  lượt 1: hết kịch bản 89 giây
+    94 DAT  lượt 1: hình không đứng 
+   179 DAT  lượt 2: app không văng 
+   179 DAT  lượt 2: hết kịch bản 83 giây
+   179 DAT  lượt 2: hình không đứng 
+   261 DAT  lượt 3: app không văng 
+   261 DAT  lượt 3: hết kịch bản 80 giây
+   261 DAT  lượt 3: hình không đứng 
+   340 DAT  lượt 4: app không văng 
+   340 DAT  lượt 4: hết kịch bản 79 giây
+   340 DAT  lượt 4: hình không đứng 
+   419 DAT  lượt 5: app không văng 
+   419 DAT  lượt 5: hết kịch bản 78 giây
+   419 DAT  lượt 5: hình không đứng 
+   500 DAT  lượt 6: app không văng 
+   500 DAT  lượt 6: hết kịch bản 80 giây
+   500 DAT  lượt 6: hình không đứng 
+   579 DAT  lượt 7: app không văng 
+   579 DAT  lượt 7: hết kịch bản 79 giây
+   579 DAT  lượt 7: hình không đứng 
+   659 DAT  lượt 8: app không văng 
+   659 DAT  lượt 8: hết kịch bản 79 giây
+   659 DAT  lượt 8: hình không đứng 
+   740 DAT  lượt 9: app không văng 
+   740 DAT  lượt 9: hết kịch bản 80 giây
+   740 DAT  lượt 9: hình không đứng 
+   820 DAT  lượt 10: app không văng 
+   820 DAT  lượt 10: hết kịch bản 80 giây
+   820 DAT  lượt 10: hình không đứng 
+   901 DAT  lượt 11: app không văng 
+   901 DAT  lượt 11: hết kịch bản 80 giây
+   901 DAT  lượt 11: hình không đứng 
+   982 DAT  lượt 12: app không văng 
+   982 DAT  lượt 12: hết kịch bản 81 giây
+   982 DAT  lượt 12: hình không đứng 
+  1067 DAT  lượt 13: app không văng 
+  1067 DAT  lượt 13: hết kịch bản 84 giây
+  1067 DAT  lượt 13: hình không đứng 
+  1150 DAT  lượt 14: app không văng 
+  1150 DAT  lượt 14: hết kịch bản 83 giây
+  1150 DAT  lượt 14: hình không đứng 
+  1232 DAT  lượt 15: app không văng 
+  1232 DAT  lượt 15: hết kịch bản 81 giây
+  1232 DAT  lượt 15: hình không đứng 
+  1312 DAT  lượt 16: app không văng 
+  1312 DAT  lượt 16: hết kịch bản 80 giây
+  1312 DAT  lượt 16: hình không đứng 
+  1395 DAT  lượt 17: app không văng 
+  1395 DAT  lượt 17: hết kịch bản 82 giây
+  1395 DAT  lượt 17: hình không đứng 
+  1476 DAT  lượt 18: app không văng 
+  1476 DAT  lượt 18: hết kịch bản 81 giây
+  1476 DAT  lượt 18: hình không đứng 
+  1557 DAT  lượt 19: app không văng 
+  1557 DAT  lượt 19: hết kịch bản 80 giây
+  1557 DAT  lượt 19: hình không đứng 
+  1638 DAT  lượt 20: app không văng 
+  1638 DAT  lượt 20: hết kịch bản 81 giây
+  1638 DAT  lượt 20: hình không đứng 
+  1722 DAT  lượt 21: app không văng 
+  1722 DAT  lượt 21: hết kịch bản 83 giây
+  1722 DAT  lượt 21: hình không đứng 
+  1806 DAT  lượt 22: app không văng 
+  1806 DAT  lượt 22: hết kịch bản 83 giây
+  1806 DAT  lượt 22: hình không đứng 
+  1887 DAT  lượt 23: app không văng 
+  1887 DAT  lượt 23: hết kịch bản 80 giây
+  1887 DAT  lượt 23: hình không đứng 
+  1968 DAT  lượt 24: app không văng 
+  1968 DAT  lượt 24: hết kịch bản 81 giây
+  1968 DAT  lượt 24: hình không đứng 
+  2051 DAT  lượt 25: app không văng 
+  2051 DAT  lượt 25: hết kịch bản 82 giây
+  2051 DAT  lượt 25: hình không đứng 
+  2138 DAT  lượt 26: app không văng 
+  2138 DAT  lượt 26: hết kịch bản 85 giây
+  2138 DAT  lượt 26: hình không đứng 
+  2227 DAT  lượt 27: app không văng 
+  2227 DAT  lượt 27: hết kịch bản 86 giây
+  2227 DAT  lượt 27: hình không đứng 
+  2314 DAT  lượt 28: app không văng 
+  2314 DAT  lượt 28: hết kịch bản 84 giây
+  2314 DAT  lượt 28: hình không đứng 
+  2396 DAT  lượt 29: app không văng 
+  2396 DAT  lượt 29: hết kịch bản 81 giây
+  2396 DAT  lượt 29: hình không đứng 
+  2478 DAT  lượt 30: app không văng 
+  2478 DAT  lượt 30: hết kịch bản 81 giây
+  2478 DAT  lượt 30: hình không đứng 
+  2560 DAT  lượt 31: app không văng 
+  2560 DAT  lượt 31: hết kịch bản 82 giây
+  2560 DAT  lượt 31: hình không đứng 
+  2642 DAT  lượt 32: app không văng 
+  2642 DAT  lượt 32: hết kịch bản 81 giây
+  2642 DAT  lượt 32: hình không đứng 
+  2726 DAT  lượt 33: app không văng 
+  2726 DAT  lượt 33: hết kịch bản 83 giây
+  2726 DAT  lượt 33: hình không đứng 
+  2808 DAT  lượt 34: app không văng 
+  2808 DAT  lượt 34: hết kịch bản 81 giây
+  2808 DAT  lượt 34: hình không đứng 
+  2890 DAT  lượt 35: app không văng 
+  2890 DAT  lượt 35: hết kịch bản 82 giây
+  2890 DAT  lượt 35: hình không đứng 
+  2976 DAT  lượt 36: app không văng 
+  2976 DAT  lượt 36: hết kịch bản 84 giây
+  2976 DAT  lượt 36: hình không đứng 
+  3059 DAT  lượt 37: app không văng 
+  3059 DAT  lượt 37: hết kịch bản 83 giây
+  3059 DAT  lượt 37: hình không đứng 

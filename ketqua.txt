@@ -1,0 +1,444 @@
+DAT  lượt 1: app không văng 
+DAT  lượt 1: hết kịch bản 89 giây
+DAT  lượt 1: hình không đứng 
+  1 HINH thu 1 DAT 1.226858826
+  1 TIENG thu 1 1 ac3 trong DAT 1 11.383254779 12.882609787  playing
+  1 TIENG thu 1 2 aac trong DAT 2 13.762452929 15.26235765  playing
+  1 TIENG thu 1 5 flac roi DAT 5 16.071959479 17.07204729  playing
+  1 PHUDE thu 1 3 srt trong DAT 3
+  1 PHUDE thu 1 4 ass trong DAT 4
+  1 PHUDE thu 1 100000 subrip roi DAT 100000
+  1 TUA thu 1 DAT 30.510934978
+  1 DONG thu 1 idle
+DAT  lượt 2: app không văng 
+DAT  lượt 2: hết kịch bản 83 giây
+DAT  lượt 2: hình không đứng 
+  2 HINH thu 1 DAT 1.167805915
+  2 TIENG thu 1 1 ac3 trong DAT 1 11.077102237 12.578945563  playing
+  2 TIENG thu 1 2 aac trong DAT 2 13.496887886 14.994936058  playing
+  2 TIENG thu 1 5 flac roi DAT 5 15.890934003 17.391822054  playing
+  2 PHUDE thu 1 3 srt trong DAT 3
+  2 PHUDE thu 1 4 ass trong DAT 4
+  2 PHUDE thu 1 100000 subrip roi DAT 100000
+  2 TUA thu 1 DAT 30.999226873
+  2 DONG thu 1 idle
+DAT  lượt 3: app không văng 
+DAT  lượt 3: hết kịch bản 80 giây
+DAT  lượt 3: hình không đứng 
+  3 HINH thu 1 DAT 1.394079467
+  3 TIENG thu 1 1 ac3 trong DAT 1 11.307844481 12.807072389  playing
+  3 TIENG thu 1 2 aac trong DAT 2 13.708152355 15.206935376  playing
+  3 TIENG thu 1 5 flac roi DAT 5 16.059438298 17.06067476  playing
+  3 PHUDE thu 1 3 srt trong DAT 3
+  3 PHUDE thu 1 4 ass trong DAT 4
+  3 PHUDE thu 1 100000 subrip roi DAT 100000
+  3 TUA thu 1 DAT 30.538398122
+  3 DONG thu 1 idle
+DAT  lượt 4: app không văng 
+DAT  lượt 4: hết kịch bản 79 giây
+DAT  lượt 4: hình không đứng 
+  4 HINH thu 1 DAT 1.395548957
+  4 TIENG thu 1 1 ac3 trong DAT 1 11.296843361 12.297166189  playing
+  4 TIENG thu 1 2 aac trong DAT 2 13.212088216 14.212134747  playing
+  4 TIENG thu 1 5 flac roi DAT 5 15.125357015 16.62498261  playing
+  4 PHUDE thu 1 3 srt trong DAT 3
+  4 PHUDE thu 1 4 ass trong DAT 4
+  4 PHUDE thu 1 100000 subrip roi DAT 100000
+  4 TUA thu 1 DAT 30.991961293
+  4 DONG thu 1 idle
+DAT  lượt 5: app không văng 
+DAT  lượt 5: hết kịch bản 78 giây
+DAT  lượt 5: hình không đứng 
+  5 HINH thu 1 DAT 1.673937423
+  5 TIENG thu 1 1 ac3 trong DAT 1 10.718828615 11.719727378  playing
+  5 TIENG thu 1 2 aac trong DAT 2 12.470495345 13.471251911  playing
+  5 TIENG thu 1 5 flac roi DAT 5 14.227599688 15.228516532  playing
+  5 PHUDE thu 1 3 srt trong DAT 3
+  5 PHUDE thu 1 4 ass trong DAT 4
+  5 PHUDE thu 1 100000 subrip roi DAT 100000
+  5 TUA thu 1 DAT 30.583609304
+  5 DONG thu 1 idle
+DAT  lượt 6: app không văng 
+DAT  lượt 6: hết kịch bản 80 giây
+DAT  lượt 6: hình không đứng 
+  6 HINH thu 1 DAT 1.440291742
+  6 TIENG thu 1 1 ac3 trong DAT 1 11.346755107 12.845632003  playing
+  6 TIENG thu 1 2 aac trong DAT 2 13.727185394 14.727213936  playing
+  6 TIENG thu 1 5 flac roi DAT 5 15.618984619 17.119070419  playing
+  6 PHUDE thu 1 3 srt trong DAT 3
+  6 PHUDE thu 1 4 ass trong DAT 4
+  6 PHUDE thu 1 100000 subrip roi DAT 100000
+  6 TUA thu 1 DAT 30.509327902
+  6 DONG thu 1 idle
+DAT  lượt 7: app không văng 
+DAT  lượt 7: hết kịch bản 79 giây
+DAT  lượt 7: hình không đứng 
+  7 HINH thu 1 DAT 1.146278964
+  7 TIENG thu 1 1 ac3 trong DAT 1 11.032138175 12.530218152  playing
+  7 TIENG thu 1 2 aac trong DAT 2 13.424546255 14.424829689  playing
+  7 TIENG thu 1 5 flac roi DAT 5 15.334972567 16.336469952  playing
+  7 PHUDE thu 1 3 srt trong DAT 3
+  7 PHUDE thu 1 4 ass trong DAT 4
+  7 PHUDE thu 1 100000 subrip roi DAT 100000
+  7 TUA thu 1 DAT 30.513438419
+  7 DONG thu 1 idle
+DAT  lượt 8: app không văng 
+DAT  lượt 8: hết kịch bản 79 giây
+DAT  lượt 8: hình không đứng 
+  8 HINH thu 1 DAT 1.133575665
+  8 TIENG thu 1 1 ac3 trong DAT 1 11.028916012 12.02989828  playing
+  8 TIENG thu 1 2 aac trong DAT 2 12.939336971 13.940052298  playing
+  8 TIENG thu 1 5 flac roi DAT 5 14.744469116 15.745407836  playing
+  8 PHUDE thu 1 3 srt trong DAT 3
+  8 PHUDE thu 1 4 ass trong DAT 4
+  8 PHUDE thu 1 100000 subrip roi DAT 100000
+  8 TUA thu 1 DAT 30.540701287
+  8 DONG thu 1 idle
+DAT  lượt 9: app không văng 
+DAT  lượt 9: hết kịch bản 80 giây
+DAT  lượt 9: hình không đứng 
+  9 HINH thu 1 DAT 1.442822789
+  9 TIENG thu 1 1 ac3 trong DAT 1 11.336113563 12.835555015  playing
+  9 TIENG thu 1 2 aac trong DAT 2 13.680090661 15.178800536  playing
+  9 TIENG thu 1 5 flac roi DAT 5 16.020928371 17.520614166  playing
+  9 PHUDE thu 1 3 srt trong DAT 3
+  9 PHUDE thu 1 4 ass trong DAT 4
+  9 PHUDE thu 1 100000 subrip roi DAT 100000
+  9 TUA thu 1 DAT 30.531797144
+  9 DONG thu 1 idle
+DAT  lượt 10: app không văng 
+DAT  lượt 10: hết kịch bản 80 giây
+DAT  lượt 10: hình không đứng 
+  10 HINH thu 1 DAT 1.489708205
+  10 TIENG thu 1 1 ac3 trong DAT 1 11.369132806 12.869300213  playing
+  10 TIENG thu 1 2 aac trong DAT 2 13.772287615 14.772975937  playing
+  10 TIENG thu 1 5 flac roi DAT 5 15.676766757 16.677884233  playing
+  10 PHUDE thu 1 3 srt trong DAT 3
+  10 PHUDE thu 1 4 ass trong DAT 4
+  10 PHUDE thu 1 100000 subrip roi DAT 100000
+  10 TUA thu 1 DAT 30.511282161
+  10 DONG thu 1 idle
+DAT  lượt 11: app không văng 
+DAT  lượt 11: hết kịch bản 80 giây
+DAT  lượt 11: hình không đứng 
+  11 HINH thu 1 DAT 1.485732691
+  11 TIENG thu 1 1 ac3 trong DAT 1 11.389704878 12.389847416  playing
+  11 TIENG thu 1 2 aac trong DAT 2 13.270751386 14.769784857  playing
+  11 TIENG thu 1 5 flac roi DAT 5 15.653578003 17.153473236  playing
+  11 PHUDE thu 1 3 srt trong DAT 3
+  11 PHUDE thu 1 4 ass trong DAT 4
+  11 PHUDE thu 1 100000 subrip roi DAT 100000
+  11 TUA thu 1 DAT 30.523218092
+  11 DONG thu 1 idle
+DAT  lượt 12: app không văng 
+DAT  lượt 12: hết kịch bản 81 giây
+DAT  lượt 12: hình không đứng 
+  12 HINH thu 1 DAT 1.034933713
+  12 TIENG thu 1 1 ac3 trong DAT 1 10.893264855 12.392866847  playing
+  12 TIENG thu 1 2 aac trong DAT 2 13.067694256 14.068840866  playing
+  12 TIENG thu 1 5 flac roi DAT 5 14.909037907 16.407835708  playing
+  12 PHUDE thu 1 3 srt trong DAT 3
+  12 PHUDE thu 1 4 ass trong DAT 4
+  12 PHUDE thu 1 100000 subrip roi DAT 100000
+  12 TUA thu 1 DAT 30.67945162
+  12 DONG thu 1 idle
+DAT  lượt 13: app không văng 
+DAT  lượt 13: hết kịch bản 84 giây
+DAT  lượt 13: hình không đứng 
+  13 HINH thu 1 DAT 1.330494561
+  13 TIENG thu 1 1 ac3 trong DAT 1 11.200612111 12.702035649  playing
+  13 TIENG thu 1 2 aac trong DAT 2 13.432057277 14.433616631  playing
+  13 TIENG thu 1 5 flac roi DAT 5 15.26569971 16.267298554  playing
+  13 PHUDE thu 1 3 srt trong DAT 3
+  13 PHUDE thu 1 4 ass trong DAT 4
+  13 PHUDE thu 1 100000 subrip roi DAT 100000
+  13 TUA thu 1 DAT 30.968532205
+  13 DONG thu 1 idle
+DAT  lượt 14: app không văng 
+DAT  lượt 14: hết kịch bản 83 giây
+DAT  lượt 14: hình không đứng 
+  14 HINH thu 1 DAT 1.350971355
+  14 TIENG thu 1 1 ac3 trong DAT 1 11.20460063 12.703020228  playing
+  14 TIENG thu 1 2 aac trong DAT 2 13.52108466 15.021603161  playing
+  14 TIENG thu 1 5 flac roi DAT 5 15.803082168 17.301639135  playing
+  14 PHUDE thu 1 3 srt trong DAT 3
+  14 PHUDE thu 1 4 ass trong DAT 4
+  14 PHUDE thu 1 100000 subrip roi DAT 100000
+  14 TUA thu 1 DAT 30.960530779
+  14 DONG thu 1 idle
+DAT  lượt 15: app không văng 
+DAT  lượt 15: hết kịch bản 81 giây
+DAT  lượt 15: hình không đứng 
+  15 HINH thu 1 DAT 1.150701807
+  15 TIENG thu 1 1 ac3 trong DAT 1 11.022556362 12.022985038  playing
+  15 TIENG thu 1 2 aac trong DAT 2 12.817898086 14.317573152  playing
+  15 TIENG thu 1 5 flac roi DAT 5 15.207778635 16.209244033  playing
+  15 PHUDE thu 1 3 srt trong DAT 3
+  15 PHUDE thu 1 4 ass trong DAT 4
+  15 PHUDE thu 1 100000 subrip roi DAT 100000
+  15 TUA thu 1 DAT 30.549701518
+  15 DONG thu 1 idle
+DAT  lượt 16: app không văng 
+DAT  lượt 16: hết kịch bản 80 giây
+DAT  lượt 16: hình không đứng 
+  16 HINH thu 1 DAT 1.405258522
+  16 TIENG thu 1 1 ac3 trong DAT 1 11.266391453 12.766813097  playing
+  16 TIENG thu 1 2 aac trong DAT 2 13.623582884 14.624043461  playing
+  16 TIENG thu 1 5 flac roi DAT 5 15.479451299 16.480134455  playing
+  16 PHUDE thu 1 3 srt trong DAT 3
+  16 PHUDE thu 1 4 ass trong DAT 4
+  16 PHUDE thu 1 100000 subrip roi DAT 100000
+  16 TUA thu 1 DAT 30.550162576
+  16 DONG thu 1 idle
+DAT  lượt 17: app không văng 
+DAT  lượt 17: hết kịch bản 82 giây
+DAT  lượt 17: hình không đứng 
+  17 HINH thu 1 DAT 1.113695384
+  17 TIENG thu 1 1 ac3 trong DAT 1 10.992420919 12.491770085  playing
+  17 TIENG thu 1 2 aac trong DAT 2 13.375689162 14.376513596  playing
+  17 TIENG thu 1 5 flac roi DAT 5 15.229621893 16.729990628  playing
+  17 PHUDE thu 1 3 srt trong DAT 3
+  17 PHUDE thu 1 4 ass trong DAT 4
+  17 PHUDE thu 1 100000 subrip roi DAT 100000
+  17 TUA thu 1 DAT 30.963808353
+  17 DONG thu 1 idle
+DAT  lượt 18: app không văng 
+DAT  lượt 18: hết kịch bản 81 giây
+DAT  lượt 18: hình không đứng 
+  18 HINH thu 1 DAT 1.397819069
+  18 TIENG thu 1 1 ac3 trong DAT 1 11.293706172 12.793256123  playing
+  18 TIENG thu 1 2 aac trong DAT 2 13.670441088 15.169907832  playing
+  18 TIENG thu 1 5 flac roi DAT 5 15.951019324 16.95220973  playing
+  18 PHUDE thu 1 3 srt trong DAT 3
+  18 PHUDE thu 1 4 ass trong DAT 4
+  18 PHUDE thu 1 100000 subrip roi DAT 100000
+  18 TUA thu 1 DAT 30.523222216
+  18 DONG thu 1 idle
+DAT  lượt 19: app không văng 
+DAT  lượt 19: hết kịch bản 80 giây
+DAT  lượt 19: hình không đứng 
+  19 HINH thu 1 DAT 1.302965476
+  19 TIENG thu 1 1 ac3 trong DAT 1 11.196337826 12.197172533  playing
+  19 TIENG thu 1 2 aac trong DAT 2 13.102249991 14.102254348  playing
+  19 TIENG thu 1 5 flac roi DAT 5 14.960694883 15.961074519  playing
+  19 PHUDE thu 1 3 srt trong DAT 3
+  19 PHUDE thu 1 4 ass trong DAT 4
+  19 PHUDE thu 1 100000 subrip roi DAT 100000
+  19 TUA thu 1 DAT 30.513420145
+  19 DONG thu 1 idle
+DAT  lượt 20: app không văng 
+DAT  lượt 20: hết kịch bản 81 giây
+DAT  lượt 20: hình không đứng 
+  20 HINH thu 1 DAT 1.403194827
+  20 TIENG thu 1 1 ac3 trong DAT 1 11.034811012 12.284914393  playing
+  20 TIENG thu 1 2 aac trong DAT 2 13.099025743 14.099523858  playing
+  20 TIENG thu 1 5 flac roi DAT 5 15.010123431 16.509061516  playing
+  20 PHUDE thu 1 3 srt trong DAT 3
+  20 PHUDE thu 1 4 ass trong DAT 4
+  20 PHUDE thu 1 100000 subrip roi DAT 100000
+  20 TUA thu 1 DAT 30.513108386
+  20 DONG thu 1 idle
+DAT  lượt 21: app không văng 
+DAT  lượt 21: hết kịch bản 83 giây
+DAT  lượt 21: hình không đứng 
+  21 HINH thu 1 DAT 1.4167233
+  21 TIENG thu 1 1 ac3 trong DAT 1 11.245064594 12.245315415  playing
+  21 TIENG thu 1 2 aac trong DAT 2 12.926384604 13.927685962  playing
+  21 TIENG thu 1 5 flac roi DAT 5 14.523328759 15.523744224  playing
+  21 PHUDE thu 1 3 srt trong DAT 3
+  21 PHUDE thu 1 4 ass trong DAT 4
+  21 PHUDE thu 1 100000 subrip roi DAT 100000
+  21 TUA thu 1 DAT 30.973642113
+  21 DONG thu 1 idle
+DAT  lượt 22: app không văng 
+DAT  lượt 22: hết kịch bản 83 giây
+DAT  lượt 22: hình không đứng 
+  22 HINH thu 1 DAT 1.06997618
+  22 TIENG thu 1 1 ac3 trong DAT 1 10.860487516 12.360000333  playing
+  22 TIENG thu 1 2 aac trong DAT 2 13.214143992 14.214265499  playing
+  22 TIENG thu 1 5 flac roi DAT 5 15.066331446 16.067429721  playing
+  22 PHUDE thu 1 3 srt trong DAT 3
+  22 PHUDE thu 1 4 ass trong DAT 4
+  22 PHUDE thu 1 100000 subrip roi DAT 100000
+  22 TUA thu 1 DAT 30.904621372
+  22 DONG thu 1 idle
+DAT  lượt 23: app không văng 
+DAT  lượt 23: hết kịch bản 80 giây
+DAT  lượt 23: hình không đứng 
+  23 HINH thu 1 DAT 1.156657082
+  23 TIENG thu 1 1 ac3 trong DAT 1 11.228481883 12.229400445  playing
+  23 TIENG thu 1 2 aac trong DAT 2 13.117544424 14.11765248  playing
+  23 TIENG thu 1 5 flac roi DAT 5 14.99657708 15.998552827  playing
+  23 PHUDE thu 1 3 srt trong DAT 3
+  23 PHUDE thu 1 4 ass trong DAT 4
+  23 PHUDE thu 1 100000 subrip roi DAT 100000
+  23 TUA thu 1 DAT 30.547063307
+  23 DONG thu 1 idle
+DAT  lượt 24: app không văng 
+DAT  lượt 24: hết kịch bản 81 giây
+DAT  lượt 24: hình không đứng 
+  24 HINH thu 1 DAT 1.459868282
+  24 TIENG thu 1 1 ac3 trong DAT 1 11.120559263 12.618833963  playing
+  24 TIENG thu 1 2 aac trong DAT 2 13.46245412 14.462757312  playing
+  24 TIENG thu 1 5 flac roi DAT 5 15.323000278 16.323044162  playing
+  24 PHUDE thu 1 3 srt trong DAT 3
+  24 PHUDE thu 1 4 ass trong DAT 4
+  24 PHUDE thu 1 100000 subrip roi DAT 100000
+  24 TUA thu 1 DAT 30.546025377
+  24 DONG thu 1 idle
+DAT  lượt 25: app không văng 
+DAT  lượt 25: hết kịch bản 82 giây
+DAT  lượt 25: hình không đứng 
+  25 HINH thu 1 DAT 1.437032632
+  25 TIENG thu 1 1 ac3 trong DAT 1 11.26943043 12.769586292  playing
+  25 TIENG thu 1 2 aac trong DAT 2 13.560363005 15.059930768  playing
+  25 TIENG thu 1 5 flac roi DAT 5 15.775471545 16.776762285  playing
+  25 PHUDE thu 1 3 srt trong DAT 3
+  25 PHUDE thu 1 4 ass trong DAT 4
+  25 PHUDE thu 1 100000 subrip roi DAT 100000
+  25 TUA thu 1 DAT 30.667096874
+  25 DONG thu 1 idle
+DAT  lượt 26: app không văng 
+DAT  lượt 26: hết kịch bản 85 giây
+DAT  lượt 26: hình không đứng 
+  26 HINH thu 1 DAT 1.444052266
+  26 TIENG thu 1 1 ac3 trong DAT 1 11.523937569 12.525507707  playing
+  26 TIENG thu 1 2 aac trong DAT 2 13.407498353 14.407967988  playing
+  26 TIENG thu 1 5 flac roi DAT 5 15.247982677 16.248315603  playing
+  26 PHUDE thu 1 3 srt trong DAT 3
+  26 PHUDE thu 1 4 ass trong DAT 4
+  26 PHUDE thu 1 100000 subrip roi DAT 100000
+  26 TUA thu 1 DAT 31.204051497
+  26 DONG thu 1 idle
+DAT  lượt 27: app không văng 
+DAT  lượt 27: hết kịch bản 86 giây
+DAT  lượt 27: hình không đứng 
+  27 HINH thu 1 DAT 1.068817384
+  27 TIENG thu 1 1 ac3 trong DAT 1 10.404645045 11.404750353  playing
+  27 TIENG thu 1 2 aac trong DAT 2 11.565381521 13.064469264  playing
+  27 TIENG thu 1 5 flac roi DAT 5 13.960835363 14.96103575  playing
+  27 PHUDE thu 1 3 srt trong DAT 3
+  27 PHUDE thu 1 4 ass trong DAT 4
+  27 PHUDE thu 1 100000 subrip roi DAT 100000
+  27 TUA thu 1 DAT 30.985212626
+  27 DONG thu 1 idle
+DAT  lượt 28: app không văng 
+DAT  lượt 28: hết kịch bản 84 giây
+DAT  lượt 28: hình không đứng 
+  28 HINH thu 1 DAT 1.417334588
+  28 TIENG thu 1 1 ac3 trong DAT 1 11.276904356 12.774622948  playing
+  28 TIENG thu 1 2 aac trong DAT 2 13.536895949 14.536921697  playing
+  28 TIENG thu 1 5 flac roi DAT 5 15.353556792 16.854084861  playing
+  28 PHUDE thu 1 3 srt trong DAT 3
+  28 PHUDE thu 1 4 ass trong DAT 4
+  28 PHUDE thu 1 100000 subrip roi DAT 100000
+  28 TUA thu 1 DAT 30.984099326
+  28 DONG thu 1 idle
+DAT  lượt 29: app không văng 
+DAT  lượt 29: hết kịch bản 81 giây
+DAT  lượt 29: hình không đứng 
+  29 HINH thu 1 DAT 1.398535743
+  29 TIENG thu 1 1 ac3 trong DAT 1 11.265120696 12.765028059  playing
+  29 TIENG thu 1 2 aac trong DAT 2 13.528361308 14.528879903  playing
+  29 TIENG thu 1 5 flac roi DAT 5 15.335475013 16.337017766  playing
+  29 PHUDE thu 1 3 srt trong DAT 3
+  29 PHUDE thu 1 4 ass trong DAT 4
+  29 PHUDE thu 1 100000 subrip roi DAT 100000
+  29 TUA thu 1 DAT 30.512724141
+  29 DONG thu 1 idle
+DAT  lượt 30: app không văng 
+DAT  lượt 30: hết kịch bản 81 giây
+DAT  lượt 30: hình không đứng 
+  30 HINH thu 1 DAT 1.351139269
+  30 TIENG thu 1 1 ac3 trong DAT 1 11.223596942 12.724341424  playing
+  30 TIENG thu 1 2 aac trong DAT 2 13.460471115 14.461100561  playing
+  30 TIENG thu 1 5 flac roi DAT 5 15.344684956 16.844533485  playing
+  30 PHUDE thu 1 3 srt trong DAT 3
+  30 PHUDE thu 1 4 ass trong DAT 4
+  30 PHUDE thu 1 100000 subrip roi DAT 100000
+  30 TUA thu 1 DAT 30.516459237
+  30 DONG thu 1 idle
+DAT  lượt 31: app không văng 
+DAT  lượt 31: hết kịch bản 82 giây
+DAT  lượt 31: hình không đứng 
+  31 HINH thu 1 DAT 1.128626342
+  31 TIENG thu 1 1 ac3 trong DAT 1 11.019670287 12.520388775  playing
+  31 TIENG thu 1 2 aac trong DAT 2 13.354993506 14.85529587  playing
+  31 TIENG thu 1 5 flac roi DAT 5 15.704894697 16.705126529  playing
+  31 PHUDE thu 1 3 srt trong DAT 3
+  31 PHUDE thu 1 4 ass trong DAT 4
+  31 PHUDE thu 1 100000 subrip roi DAT 100000
+  31 TUA thu 1 DAT 30.519648414
+  31 DONG thu 1 idle
+DAT  lượt 32: app không văng 
+DAT  lượt 32: hết kịch bản 81 giây
+DAT  lượt 32: hình không đứng 
+  32 HINH thu 1 DAT 1.467984414
+  32 TIENG thu 1 1 ac3 trong DAT 1 11.337626745 12.836018337  playing
+  32 TIENG thu 1 2 aac trong DAT 2 13.740951211 15.242477519  playing
+  32 TIENG thu 1 5 flac roi DAT 5 16.066744697 17.067327623  playing
+  32 PHUDE thu 1 3 srt trong DAT 3
+  32 PHUDE thu 1 4 ass trong DAT 4
+  32 PHUDE thu 1 100000 subrip roi DAT 100000
+  32 TUA thu 1 DAT 30.511488516
+  32 DONG thu 1 idle
+DAT  lượt 33: app không văng 
+DAT  lượt 33: hết kịch bản 83 giây
+DAT  lượt 33: hình không đứng 
+  33 HINH thu 1 DAT 1.325397015
+  33 TIENG thu 1 1 ac3 trong DAT 1 11.209959142 12.709221255  playing
+  33 TIENG thu 1 2 aac trong DAT 2 13.554011026 15.052889985  playing
+  33 TIENG thu 1 5 flac roi DAT 5 15.841107018 17.341601615  playing
+  33 PHUDE thu 1 3 srt trong DAT 3
+  33 PHUDE thu 1 4 ass trong DAT 4
+  33 PHUDE thu 1 100000 subrip roi DAT 100000
+  33 TUA thu 1 DAT 30.992923366
+  33 DONG thu 1 idle
+DAT  lượt 34: app không văng 
+DAT  lượt 34: hết kịch bản 81 giây
+DAT  lượt 34: hình không đứng 
+  34 HINH thu 1 DAT 1.082518866
+  34 TIENG thu 1 1 ac3 trong DAT 1 10.925885178 12.42533523  playing
+  34 TIENG thu 1 2 aac trong DAT 2 13.231339223 14.232475462  playing
+  34 TIENG thu 1 5 flac roi DAT 5 15.098733634 16.59741038  playing
+  34 PHUDE thu 1 3 srt trong DAT 3
+  34 PHUDE thu 1 4 ass trong DAT 4
+  34 PHUDE thu 1 100000 subrip roi DAT 100000
+  34 TUA thu 1 DAT 30.541182316
+  34 DONG thu 1 idle
+DAT  lượt 35: app không văng 
+DAT  lượt 35: hết kịch bản 82 giây
+DAT  lượt 35: hình không đứng 
+  35 HINH thu 1 DAT 1.364904209
+  35 TIENG thu 1 1 ac3 trong DAT 1 11.151436591 12.152605052  playing
+  35 TIENG thu 1 2 aac trong DAT 2 13.015526156 14.513998398  playing
+  35 TIENG thu 1 5 flac roi DAT 5 15.365960314 16.366459934  playing
+  35 PHUDE thu 1 3 srt trong DAT 3
+  35 PHUDE thu 1 4 ass trong DAT 4
+  35 PHUDE thu 1 100000 subrip roi DAT 100000
+  35 TUA thu 1 DAT 30.609241573
+  35 DONG thu 1 idle
+DAT  lượt 36: app không văng 
+DAT  lượt 36: hết kịch bản 84 giây
+DAT  lượt 36: hình không đứng 
+  36 HINH thu 1 DAT 1.303984673
+  36 TIENG thu 1 1 ac3 trong DAT 1 11.143960097 12.642086423  playing
+  36 TIENG thu 1 2 aac trong DAT 2 13.535592046 14.535965125  playing
+  36 TIENG thu 1 5 flac roi DAT 5 15.443271857 16.942837578  playing
+  36 PHUDE thu 1 3 srt trong DAT 3
+  36 PHUDE thu 1 4 ass trong DAT 4
+  36 PHUDE thu 1 100000 subrip roi DAT 100000
+  36 TUA thu 1 DAT 30.773103529
+  36 DONG thu 1 idle
+DAT  lượt 37: app không văng 
+DAT  lượt 37: hết kịch bản 83 giây
+DAT  lượt 37: hình không đứng 
+  37 HINH thu 1 DAT 1.102853038
+  37 TIENG thu 1 1 ac3 trong DAT 1 10.972156668 12.471827748  playing
+  37 TIENG thu 1 2 aac trong DAT 2 13.313730863 14.812641306  playing
+  37 TIENG thu 1 5 flac roi DAT 5 15.648326962 17.147782768  playing
+  37 PHUDE thu 1 3 srt trong DAT 3
+  37 PHUDE thu 1 4 ass trong DAT 4
+  37 PHUDE thu 1 100000 subrip roi DAT 100000
+  37 TUA thu 1 DAT 30.578681258
+  37 DONG thu 1 idle
