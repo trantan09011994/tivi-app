@@ -1,0 +1,236 @@
+(lldb) process attach --pid 72800
+Process 72800 stopped
+* thread #1, stop reason = signal SIGSTOP
+    frame #0: 0x0000000113127d90 dyld`_dyld_start
+dyld`_dyld_start:
+->  0x113127d90 <+0>:  movq   %rsp, %rdi
+    0x113127d93 <+3>:  andq   $-0x10, %rsp
+    0x113127d97 <+7>:  movq   $0x0, %rbp
+    0x113127d9e <+14>: pushq  $0x0
+Target 0: (XemTivi) stopped.
+Executable binary set to "/Users/runner/Library/Developer/CoreSimulator/Devices/1038F8AE-6EC6-4DD1-84B6-4B0A52E734E8/data/Containers/Bundle/Application/CF6F36D7-2318-4138-BB69-1E14FCE0453F/XemTivi.app/XemTivi".
+Architecture set to: x86_64-apple-ios-simulator.
+(lldb) process handle SIGUSR1 SIGUSR2 SIGPIPE -n false -p true -s false
+NAME         PASS   STOP   NOTIFY
+===========  =====  =====  ======
+SIGUSR1      true   false  false
+SIGUSR2      true   false  false
+SIGPIPE      true   false  false
+(lldb) continue
+warning: ExpoModulesCore was compiled with optimization - stepping may behave oddly; variables may not be available.
+warning: ExpoModulesCore was compiled with a different Swift compiler (version '6.3.1.1') than the Swift compiler integrated into LLDB (version '6.2.4.1'). Swift expression evaluation requires a matching compiler and debugger from the same toolchain.
+Process 72800 resuming
+Process 72800 stopped
+* thread #9, name = 'com.facebook.react.runtime.JavaScript', stop reason = warning: data race detected: actor-isolated function at ExpoModulesCore/ModuleDefinition.swift:104 was not called on the same actor
+    frame #2: 0x00000001081a863a ExpoModulesCore`closure #1 in ModuleDefinition.build(view=<unavailable>, appContext=<unavailable>, viewPrototypesObject=<unavailable>, view=<unavailable>, appContext=0x0000600002400540, viewPrototypesObject=<unavailable>) at <compiler-generated>:0 [opt] [inlined]
+Note: this address is compiler-generated code in function closure #1 (Swift.String, ExpoModulesCore.AnyViewDefinition) throws -> () in ExpoModulesCore.ModuleDefinition.build(appContext: ExpoModulesCore.AppContext) throws -> ExpoModulesJSI.JavaScriptObject that has no source code associated with it.
+Target 0: (XemTivi) stopped.
+(lldb) thread info
+thread #9: tid = 0x31524, 0x0000000110a0a320 libswiftCore.dylib`_swift_runtime_on_report, name = 'com.facebook.react.runtime.JavaScript', stop reason = warning: data race detected: actor-isolated function at ExpoModulesCore/ModuleDefinition.swift:104 was not called on the same actor
+
+(lldb) thread backtrace
+warning: TypeSystemSwiftTypeRef::GetNumChildren: had to engage SwiftASTContext fallback for type $s14ExpoModulesJSI17JavaScriptRuntimeCD
+* thread #9, name = 'com.facebook.react.runtime.JavaScript', stop reason = warning: data race detected: actor-isolated function at ExpoModulesCore/ModuleDefinition.swift:104 was not called on the same actor
+    frame #0: 0x0000000110a0a320 libswiftCore.dylib`_swift_runtime_on_report
+    frame #1: 0x000000010ec6d2b1 libswift_Concurrency.dylib`swift_task_reportUnexpectedExecutor + 273
+  * frame #2: 0x00000001081a863a ExpoModulesCore`closure #1 in ModuleDefinition.build(view=<unavailable>, appContext=<unavailable>, viewPrototypesObject=<unavailable>, view=<unavailable>, appContext=0x0000600002400540, viewPrototypesObject=<unavailable>) at <compiler-generated>:0 [opt] [inlined]
+    frame #3: 0x00000001081a85d0 ExpoModulesCore`thunk for @callee_guaranteed () -> (@error @owned Error) at <compiler-generated>:0 [opt] [inlined]
+    frame #4: 0x00000001081a85d0 ExpoModulesCore`specialized Sequence.forEach() at <compiler-generated>:0 [opt] [inlined]
+    frame #5: 0x00000001081a85d0 ExpoModulesCore`ModuleDefinition.build(appContext=0x0000600002400540) at ModuleDefinition.swift:104:15 [opt]
+    frame #6: 0x000000010819ea2b ExpoModulesCore`ModuleHolder.createJavaScriptModuleObject() at ModuleHolder.swift:131:35 [opt]
+    frame #7: 0x000000010819e548 ExpoModulesCore`ModuleHolder.getJavaScriptValue() at ModuleHolder.swift:105:26 [opt]
+    frame #8: 0x00000001081f2477 ExpoModulesCore`AppContext.getNativeModuleObject(moduleName="ExpoBlur") at AppContext.swift:418:65 [opt] [inlined]
+    frame #9: 0x00000001081f2467 ExpoModulesCore`closure #1 in ExpoRuntimeInstaller.installExpoModulesHostObject(moduleName=<uninitialized>, appContext=<unavailable>) at ExpoRuntimeInstaller.swift:60:28 [opt]
+    frame #11: 0x0000000107d3cca0 ExpoModulesJSI`closure #1 in closure #1 in closure #1 in getter #1 (context=<unavailable>, propertyName=<unavailable>, resultPtr=<unavailable>) in JavaScriptRuntime.createHostObject(get:set:getPropertyNames:dealloc:) in JavaScriptRuntime.createHostObject(get:set:getPropertyNames:dealloc:) at JavaScriptRuntime.swift:228:47 [opt] [inlined]
+    frame #12: 0x0000000107d3cc8b ExpoModulesJSI`closure #1 in closure #1 in getter #1 (runtime=(), context=<unavailable>, propertyName=<unavailable>, resultPtr=<unavailable>) in JavaScriptRuntime.createHostObject(get:set:getPropertyNames:dealloc:) in JavaScriptRuntime.createHostObject(get:set:getPropertyNames:dealloc:) at JavaScriptRuntime.swift:227:18 [opt]
+    frame #13: 0x0000000107d3cc17 ExpoModulesJSI`specialized static JavaScriptActor.runIsolated<A>(operation=0x0000000000000000) at JavaScriptActor.swift:70:12 [opt] [inlined]
+    frame #14: 0x0000000107d3cc12 ExpoModulesJSI`specialized implicit closure #1 in static JavaScriptActor.assumeIsolated<A>() at JavaScriptActor.swift:34:32 [opt] [inlined]
+    frame #15: 0x0000000107d3cc12 ExpoModulesJSI`specialized implicit closure #1 in static JavaScriptActor.assumeIsolated<A>() at <compiler-generated>:0 [opt] [inlined]
+    frame #16: 0x0000000107d3cc12 ExpoModulesJSI`specialized static JavaScriptActor.assumeIsolated<A>(operation=0x0000000000000000) at JavaScriptActor.swift:35:12 [opt] [inlined]
+    frame #17: 0x0000000107d3cc12 ExpoModulesJSI`closure #1 in getter #1 (context=<unavailable>, runtime=<unavailable>, propertyName=<unavailable>, resultPtr=<unavailable>, context=0x000060000350daa0, runtime=(), propertyName=<unavailable>, resultPtr=<unavailable>) in JavaScriptRuntime.createHostObject(get:set:getPropertyNames:dealloc:) in JavaScriptRuntime.createHostObject(get:set:getPropertyNames:dealloc:) at JavaScriptRuntime.swift:226:32 [opt]
+    frame #18: 0x0000000107d3cbb9 ExpoModulesJSI`specialized closure #1 in closure #1 in withGuaranteedContext<A, B>(runtime=(), context=0x000060000350daa0) at HostCallbackContext.swift:25:14 [opt] [inlined]
+    frame #19: 0x0000000107d3cbb9 ExpoModulesJSI`specialized closure #1 in withGuaranteedContext<A, B>(context=0x000060000350daa0) at HostCallbackContext.swift:24:28 [opt] [inlined]
+    frame #20: 0x0000000107d3cbb5 ExpoModulesJSI`specialized withGuaranteedContext<A, B>(pointer=0x60000350daa0) at HostCallbackContext.swift:23:49 [opt] [inlined]
+    frame #21: 0x0000000107d3cbb5 ExpoModulesJSI`getter #1 (context=0x60000350daa0, propertyName=<unavailable>, resultPtr=0x70000f8952b8) in JavaScriptRuntime.createHostObject(get:set:getPropertyNames:dealloc:) in JavaScriptRuntime.createHostObject(get:set:getPropertyNames:dealloc:) at JavaScriptRuntime.swift:224:14 [opt]
+    frame #23: 0x0000000107d45af7 ExpoModulesJSI`expo::HostObjectCallbacks::get(this=<unavailable>, name=<unavailable>, result=0x000070000f8952b8) const at HostObjectCallbacks.h:41:12 [opt] [inlined]
+    frame #24: 0x0000000107d45aea ExpoModulesJSI`expo::HostObject::get(this=<unavailable>, runtime=<unavailable>, name=<unavailable>) at HostObject.h:29:20 [opt]
+    frame #25: 0x000000011010f411 hermesvm`facebook::hermes::(anonymous namespace)::HermesRuntimeImpl::JsiProxy::get(hermes::vm::SymbolID) + 91
+    frame #26: 0x000000011026c308 hermesvm`hermes::vm::JSObject::getComputedWithReceiver_RJS(hermes::vm::Handle<hermes::vm::JSObject>, hermes::vm::Runtime&, hermes::vm::Handle<hermes::vm::HermesValue>, hermes::vm::Handle<hermes::vm::HermesValue>) + 484
+    frame #27: 0x0000000110316ae9 hermesvm`hermes::vm::Interpreter::caseGetByVal(hermes::vm::Runtime&, hermes::vm::PinnedHermesValue*, hermes::inst::Inst const*) + 51
+    frame #28: 0x00000001102605d4 hermesvm`hermes::vm::CallResult<hermes::vm::HermesValue, (hermes::vm::detail::CallResultSpecialize)2> hermes::vm::Interpreter::interpretFunction<false, false>(hermes::vm::Runtime&, hermes::vm::InterpreterState&) + 15348
+    frame #29: 0x0000000110315375 hermesvm`hermes::vm::Runtime::interpretFunctionImpl(hermes::vm::CodeBlock*) + 43
+    frame #30: 0x00000001102843e5 hermesvm`hermes::vm::Runtime::runBytecode(std::__1::shared_ptr<hermes::hbc::BCProviderBase>&&, hermes::vm::RuntimeModuleFlags, llvh::StringRef, hermes::vm::Handle<hermes::vm::Environment>, hermes::vm::Handle<hermes::vm::HermesValue>, hermes::vm::Handle<hermes::vm::HermesValue>) + 1053
+    frame #31: 0x000000011010c5e4 hermesvm`facebook::hermes::(anonymous namespace)::HermesRuntimeImpl::evaluateJavaScriptWithSourceMap(std::__1::shared_ptr<facebook::jsi::Buffer const> const&, std::__1::shared_ptr<facebook::jsi::Buffer const> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&) + 1216
+    frame #32: 0x000000011010310e hermesvm`facebook::hermes::(anonymous namespace)::HermesRuntimeImpl::evaluateJavaScript(std::__1::shared_ptr<facebook::jsi::Buffer const> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&) + 30
+    frame #33: 0x000000010f2641fe React`std::__1::__function::__func<facebook::react::ReactInstance::loadScript(std::__1::unique_ptr<facebook::react::JSBigString const, std::__1::default_delete<facebook::react::JSBigString const>>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::function<void (facebook::jsi::Runtime&)>&&, std::__1::function<void (facebook::jsi::Runtime&)>&&)::$_0, std::__1::allocator<facebook::react::ReactInstance::loadScript(std::__1::unique_ptr<facebook::react::JSBigString const, std::__1::default_delete<facebook::react::JSBigString const>>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::function<void (facebook::jsi::Runtime&)>&&, std::__1::function<void (facebook::jsi::Runtime&)>&&)::$_0>, void (facebook::jsi::Runtime&)>::operator()(facebook::jsi::Runtime&) + 382
+    frame #34: 0x000000010f23d074 React`facebook::react::Task::execute(facebook::jsi::Runtime&, bool) + 356
+    frame #35: 0x000000010f235516 React`facebook::react::RuntimeScheduler_Modern::executeTask(facebook::jsi::Runtime&, facebook::react::Task&, bool) + 150
+    frame #36: 0x000000010f236073 React`facebook::react::RuntimeScheduler_Modern::runEventLoopTick(facebook::jsi::Runtime&, facebook::react::Task&) + 163
+    frame #37: 0x000000010f235d57 React`facebook::react::RuntimeScheduler_Modern::runEventLoop(facebook::jsi::Runtime&) + 135
+    frame #38: 0x000000010f262545 React`_ZNSt3__110__function6__funcIZZN8facebook5react13ReactInstanceC1ENS_10unique_ptrINS3_9JSRuntimeENS_14default_deleteIS6_EEEENS_10shared_ptrINS3_18MessageQueueThreadEEENSA_INS3_12TimerManagerEEENS_8functionIFvRNS2_3jsi7RuntimeERKNS3_14JsErrorHandler14ProcessedErrorEEEEPNS3_18jsinspector_modern10HostTargetEENK3$_0clINSF_IFvSI_EEEEEDaT_EUlvE_NS_9allocatorISY_EEFvvEEclEv + 133
+    frame #39: 0x000000010efa2786 React`facebook::react::tryAndReturnError(std::__1::function<void ()> const&) + 22
+    frame #40: 0x000000010efa22d5 React`std::__1::__function::__func<facebook::react::RCTMessageThread::runOnQueue(std::__1::function<void ()>&&)::$_0, std::__1::allocator<facebook::react::RCTMessageThread::runOnQueue(std::__1::function<void ()>&&)::$_0>, void ()>::operator()() + 37
+    frame #41: 0x000000010efa13b1 React`invocation function for block in facebook::react::RCTMessageThread::runAsync(std::__1::function<void ()>) + 33
+    frame #42: 0x00000001115dcdaa CoreFoundation`__CFRUNLOOP_IS_CALLING_OUT_TO_A_BLOCK__ + 12
+    frame #43: 0x00000001115dc55d CoreFoundation`__CFRunLoopDoBlocks + 391
+    frame #44: 0x00000001115d731a CoreFoundation`__CFRunLoopRun + 2186
+    frame #45: 0x00000001115d66ad CoreFoundation`CFRunLoopRunSpecific + 557
+    frame #46: 0x000000010f27ce16 React`+[RCTJSThreadManager runRunLoop] + 294
+    frame #47: 0x0000000118c90515 Foundation`__NSThread__start__ + 1024
+    frame #48: 0x000000011008ce05 libsystem_pthread.dylib`_pthread_start + 115
+    frame #49: 0x0000000110088857 libsystem_pthread.dylib`thread_start + 15
+(lldb) register read
+General Purpose Registers:
+       rbx = 0x0000000000000000
+       rbp = 0x000070000f894d30
+       rsp = 0x000070000f894be0
+       r12 = 0x0000000000000000
+       r13 = 0x00007f938088ca08
+       r14 = 0x0000600001300db0
+       r15 = 0x0000000000000060
+       rip = 0x00000001081a863a  ExpoModulesCore`ExpoModulesCore.ModuleDefinition.build(appContext: ExpoModulesCore.AppContext) throws -> ExpoModulesJSI.JavaScriptObject + 1018 [inlined] closure #1 (Swift.String, ExpoModulesCore.AnyViewDefinition) throws -> () in ExpoModulesCore.ModuleDefinition.build(appContext: ExpoModulesCore.AppContext) throws -> ExpoModulesJSI.JavaScriptObject + 106 at <compiler-generated>
+  ExpoModulesCore`ExpoModulesCore.ModuleDefinition.build(appContext: ExpoModulesCore.AppContext) throws -> ExpoModulesJSI.JavaScriptObject + 912 [inlined] reabstraction thunk helper from @callee_guaranteed (@guaranteed Swift.String, @in_guaranteed ExpoModulesCore.AnyViewDefinition) -> (@error @owned Swift.Error) to @escaping @callee_guaranteed (@in_guaranteed (key: Swift.String, value: ExpoModulesCore.AnyViewDefinition)) -> (@error @owned Swift.Error) at <compiler-generated>
+  ExpoModulesCore`ExpoModulesCore.ModuleDefinition.build(appContext: ExpoModulesCore.AppContext) throws -> ExpoModulesJSI.JavaScriptObject + 912 [inlined] generic specialization <Swift.Dictionary<Swift.String, ExpoModulesCore.AnyViewDefinition>> of Swift.Sequence.forEach((τ_0_0.Element) throws -> ()) throws -> () at <compiler-generated>
+  ExpoModulesCore`ExpoModulesCore.ModuleDefinition.build(appContext: ExpoModulesCore.AppContext) throws -> ExpoModulesJSI.JavaScriptObject + 912 at ModuleDefinition.swift:104:15
+17 registers were unavailable.
+
+(lldb) disassemble --pc --count 12
+ExpoModulesCore`closure #1 in ModuleDefinition.build(appContext:):
+->  0x1081a863a <+1018>: movq   -0xb8(%rbp), %r15
+    0x1081a8641 <+1025>: movq   -0xb0(%rbp), %r14
+    0x1081a8648 <+1032>: leaq   -0xd0(%rbp), %rdi
+    0x1081a864f <+1039>: movq   %r15, %rsi
+    0x1081a8652 <+1042>: callq  0x108112cf0               ; __swift_project_boxed_opaque_existential_1 at <compiler-generated>
+    0x1081a8657 <+1047>: movq   %rax, %r13
+    0x1081a865a <+1050>: movq   -0xa8(%rbp), %rax
+    0x1081a8661 <+1057>: movq   -0x28(%rbp), %rdi
+    0x1081a8665 <+1061>: movq   -0x38(%rbp), %r12
+    0x1081a8669 <+1065>: movq   %r15, %rsi
+    0x1081a866c <+1068>: movq   %r14, %rdx
+    0x1081a866f <+1071>: callq  *0x48(%r14)
+(lldb) thread backtrace all
+  thread #1, queue = 'com.apple.main-thread'
+    frame #0: 0x000000010ffd2b4a libsystem_kernel.dylib`mach_msg2_trap + 10
+    frame #1: 0x000000010ffe16bc libsystem_kernel.dylib`mach_msg2_internal + 83
+    frame #2: 0x000000010ffd9bc3 libsystem_kernel.dylib`mach_msg_overwrite + 574
+    frame #3: 0x000000010ffd2e3b libsystem_kernel.dylib`mach_msg + 19
+    frame #4: 0x00000001115dc863 CoreFoundation`__CFRunLoopServiceMachPort + 143
+    frame #5: 0x00000001115d6feb CoreFoundation`__CFRunLoopRun + 1371
+    frame #6: 0x00000001115d66ad CoreFoundation`CFRunLoopRunSpecific + 557
+    frame #7: 0x000000011310008f GraphicsServices`GSEventRunModal + 137
+    frame #8: 0x000000012cd30ad1 UIKitCore`-[UIApplication _run] + 972
+    frame #9: 0x000000012cd35551 UIKitCore`UIApplicationMain + 123
+    frame #10: 0x000000012bdaf563 UIKitCore`UIApplicationMain(_:_:_:_:) + 99
+    frame #11: 0x000000010297bf52 XemTivi`specialized static UIApplicationDelegate.main() at AppDelegate.swift:0 [opt] [inlined]
+    frame #12: 0x000000010297bf3d XemTivi`static AppDelegate.$main() at <compiler-generated>:5:1 [opt] [inlined]
+    frame #13: 0x000000010297bf3d XemTivi`main at AppDelegate.swift:0 [opt]
+    frame #14: 0x000000010463d3e0 dyld_sim`start_sim + 10
+    frame #15: 0x0000000113129530 dyld`start + 3056
+  thread #2, stop reason = thread-creation
+    frame #0: 0x0000000110088834 libsystem_pthread.dylib`start_wqthread
+  thread #3, queue = 'com.facebook.react.AsyncLocalStorageQueue'
+    frame #0: 0x000000010ffd35b2 libsystem_kernel.dylib`read + 10
+    frame #1: 0x0000000118c3a622 Foundation`_NSReadFromFileDescriptorWithProgress + 253
+    frame #2: 0x0000000118c3b106 Foundation`_NSReadBytesFromFileWithExtendedAttributes + 1002
+    frame #3: 0x0000000118c81b3b Foundation`-[NSString initWithContentsOfFile:usedEncoding:error:] + 137
+    frame #4: 0x0000000118c7ba22 Foundation`+[NSString stringWithContentsOfFile:usedEncoding:error:] + 49
+    frame #5: 0x0000000103342900 XemTivi`RCTReadFile(filePath=<unavailable>, key=<unavailable>, errorOut=0x000070000f5845a0) at RNCAsyncStorage.mm:87:33 [opt]
+    frame #6: 0x00000001033425c3 XemTivi`-[RNCAsyncStorage _ensureSetup](self=0x0000600001f3b360, _cmd=<unavailable>) at RNCAsyncStorage.mm:530:32 [opt]
+    frame #7: 0x0000000103343af3 XemTivi`-[RNCAsyncStorage multiGet:callback:](self=0x0000600001f3b360, _cmd=<unavailable>, keys=<unavailable>, callback=<unavailable>) at RNCAsyncStorage.mm:702:41 [opt]
+    frame #8: 0x000000011168715c CoreFoundation`__invoking___ + 140
+    frame #9: 0x0000000111684483 CoreFoundation`-[NSInvocation invoke] + 302
+    frame #10: 0x00000001116846f3 CoreFoundation`-[NSInvocation invokeWithTarget:] + 70
+    frame #11: 0x000000010f2e38bf React`invocation function for block in facebook::react::ObjCTurboModule::performVoidMethodInvocation(facebook::jsi::Runtime&, char const*, NSInvocation*, NSMutableArray*) + 79
+    frame #12: 0x000000010f2eaa90 React`std::__1::__function::__func<facebook::react::ObjCTurboModule::performVoidMethodInvocation(facebook::jsi::Runtime&, char const*, NSInvocation*, NSMutableArray*)::$_0, std::__1::allocator<facebook::react::ObjCTurboModule::performVoidMethodInvocation(facebook::jsi::Runtime&, char const*, NSInvocation*, NSMutableArray*)::$_0>, void ()>::operator()() + 96
+    frame #13: 0x000000010ee2d3ec libdispatch.dylib`_dispatch_call_block_and_release + 12
+    frame #14: 0x000000010ee2e6d8 libdispatch.dylib`_dispatch_client_callout + 8
+    frame #15: 0x000000010ee3627d libdispatch.dylib`_dispatch_lane_serial_drain + 1228
+    frame #16: 0x000000010ee36e17 libdispatch.dylib`_dispatch_lane_invoke + 406
+    frame #17: 0x000000010ee429a8 libdispatch.dylib`_dispatch_root_queue_drain_deferred_wlh + 276
+    frame #18: 0x000000010ee41f72 libdispatch.dylib`_dispatch_workloop_worker_thread + 552
+    frame #19: 0x0000000110089861 libsystem_pthread.dylib`_pthread_wqthread + 298
+    frame #20: 0x0000000110088843 libsystem_pthread.dylib`start_wqthread + 15
+  thread #4
+    frame #0: 0x000000010ffd4286 libsystem_kernel.dylib`__workq_kernreturn + 10
+    frame #1: 0x00000001100898ba libsystem_pthread.dylib`_pthread_wqthread + 387
+    frame #2: 0x0000000110088843 libsystem_pthread.dylib`start_wqthread + 15
+  thread #5, name = 'com.apple.uikit.eventfetch-thread'
+    frame #0: 0x000000010ffd2b4a libsystem_kernel.dylib`mach_msg2_trap + 10
+    frame #1: 0x000000010ffe16bc libsystem_kernel.dylib`mach_msg2_internal + 83
+    frame #2: 0x000000010ffd9bc3 libsystem_kernel.dylib`mach_msg_overwrite + 574
+    frame #3: 0x000000010ffd2e3b libsystem_kernel.dylib`mach_msg + 19
+    frame #4: 0x00000001115dc863 CoreFoundation`__CFRunLoopServiceMachPort + 143
+    frame #5: 0x00000001115d6feb CoreFoundation`__CFRunLoopRun + 1371
+    frame #6: 0x00000001115d66ad CoreFoundation`CFRunLoopRunSpecific + 557
+    frame #7: 0x0000000118c65cda Foundation`-[NSRunLoop(NSRunLoop) runMode:beforeDate:] + 213
+    frame #8: 0x0000000118c65f58 Foundation`-[NSRunLoop(NSRunLoop) runUntilDate:] + 72
+    frame #9: 0x000000012ce0e85a UIKitCore`-[UIEventFetcher threadMain] + 518
+    frame #10: 0x0000000118c90515 Foundation`__NSThread__start__ + 1024
+    frame #11: 0x000000011008ce05 libsystem_pthread.dylib`_pthread_start + 115
+    frame #12: 0x0000000110088857 libsystem_pthread.dylib`thread_start + 15
+  thread #6, stop reason = thread-creation
+    frame #0: 0x0000000110088834 libsystem_pthread.dylib`start_wqthread
+  thread #7
+    frame #0: 0x000000010ffd4286 libsystem_kernel.dylib`__workq_kernreturn + 10
+    frame #1: 0x00000001100898ba libsystem_pthread.dylib`_pthread_wqthread + 387
+    frame #2: 0x0000000110088843 libsystem_pthread.dylib`start_wqthread + 15
+  thread #8, stop reason = thread-creation
+    frame #0: 0x0000000110088834 libsystem_pthread.dylib`start_wqthread
+* thread #9, name = 'com.facebook.react.runtime.JavaScript', stop reason = warning: data race detected: actor-isolated function at ExpoModulesCore/ModuleDefinition.swift:104 was not called on the same actor
+    frame #0: 0x0000000110a0a320 libswiftCore.dylib`_swift_runtime_on_report
+    frame #1: 0x000000010ec6d2b1 libswift_Concurrency.dylib`swift_task_reportUnexpectedExecutor + 273
+  * frame #2: 0x00000001081a863a ExpoModulesCore`closure #1 in ModuleDefinition.build(view=<unavailable>, appContext=<unavailable>, viewPrototypesObject=<unavailable>, view=<unavailable>, appContext=0x0000600002400540, viewPrototypesObject=<unavailable>) at <compiler-generated>:0 [opt] [inlined]
+    frame #3: 0x00000001081a85d0 ExpoModulesCore`thunk for @callee_guaranteed () -> (@error @owned Error) at <compiler-generated>:0 [opt] [inlined]
+    frame #4: 0x00000001081a85d0 ExpoModulesCore`specialized Sequence.forEach() at <compiler-generated>:0 [opt] [inlined]
+    frame #5: 0x00000001081a85d0 ExpoModulesCore`ExpoModulesCore.ModuleDefinition.build(appContext=0x0000600002400540) throws -> ExpoModulesJSI.JavaScriptObject at ModuleDefinition.swift:104:15 [opt]
+    frame #6: 0x000000010819ea2b ExpoModulesCore`ModuleHolder.createJavaScriptModuleObject() at ModuleHolder.swift:131:35 [opt]
+    frame #7: 0x000000010819e548 ExpoModulesCore`ModuleHolder.getJavaScriptValue() at ModuleHolder.swift:105:26 [opt]
+    frame #8: 0x00000001081f2477 ExpoModulesCore`AppContext.getNativeModuleObject(moduleName="ExpoBlur") at AppContext.swift:418:65 [opt] [inlined]
+    frame #9: 0x00000001081f2467 ExpoModulesCore`closure #1 in ExpoRuntimeInstaller.installExpoModulesHostObject(moduleName=<uninitialized>, appContext=<unavailable>) at ExpoRuntimeInstaller.swift:60:28 [opt]
+    frame #11: 0x0000000107d3cca0 ExpoModulesJSI`closure #1 in closure #1 in closure #1 in getter #1 (context=<unavailable>, propertyName=<unavailable>, resultPtr=<unavailable>) in JavaScriptRuntime.createHostObject(get:set:getPropertyNames:dealloc:) in JavaScriptRuntime.createHostObject(get:set:getPropertyNames:dealloc:) at JavaScriptRuntime.swift:228:47 [opt] [inlined]
+    frame #12: 0x0000000107d3cc8b ExpoModulesJSI`closure #1 in closure #1 in getter #1 (runtime=(), context=<unavailable>, propertyName=<unavailable>, resultPtr=<unavailable>) in JavaScriptRuntime.createHostObject(get:set:getPropertyNames:dealloc:) in JavaScriptRuntime.createHostObject(get:set:getPropertyNames:dealloc:) at JavaScriptRuntime.swift:227:18 [opt]
+    frame #13: 0x0000000107d3cc17 ExpoModulesJSI`specialized static JavaScriptActor.runIsolated<A>(operation=0x0000000000000000) at JavaScriptActor.swift:70:12 [opt] [inlined]
+    frame #14: 0x0000000107d3cc12 ExpoModulesJSI`specialized implicit closure #1 in static JavaScriptActor.assumeIsolated<A>() at JavaScriptActor.swift:34:32 [opt] [inlined]
+    frame #15: 0x0000000107d3cc12 ExpoModulesJSI`specialized implicit closure #1 in static JavaScriptActor.assumeIsolated<A>() at <compiler-generated>:0 [opt] [inlined]
+    frame #16: 0x0000000107d3cc12 ExpoModulesJSI`specialized static JavaScriptActor.assumeIsolated<A>(operation=0x0000000000000000) at JavaScriptActor.swift:35:12 [opt] [inlined]
+    frame #17: 0x0000000107d3cc12 ExpoModulesJSI`closure #1 in getter #1 (context=<unavailable>, runtime=<unavailable>, propertyName=<unavailable>, resultPtr=<unavailable>, context=0x000060000350daa0, runtime=(), propertyName=<unavailable>, resultPtr=<unavailable>) in JavaScriptRuntime.createHostObject(get:set:getPropertyNames:dealloc:) in JavaScriptRuntime.createHostObject(get:set:getPropertyNames:dealloc:) at JavaScriptRuntime.swift:226:32 [opt]
+    frame #18: 0x0000000107d3cbb9 ExpoModulesJSI`specialized closure #1 in closure #1 in withGuaranteedContext<A, B>(runtime=(), context=0x000060000350daa0) at HostCallbackContext.swift:25:14 [opt] [inlined]
+    frame #19: 0x0000000107d3cbb9 ExpoModulesJSI`specialized closure #1 in withGuaranteedContext<A, B>(context=0x000060000350daa0) at HostCallbackContext.swift:24:28 [opt] [inlined]
+    frame #20: 0x0000000107d3cbb5 ExpoModulesJSI`specialized withGuaranteedContext<A, B>(pointer=0x60000350daa0) at HostCallbackContext.swift:23:49 [opt] [inlined]
+    frame #21: 0x0000000107d3cbb5 ExpoModulesJSI`getter #1 (context=0x60000350daa0, propertyName=<unavailable>, resultPtr=0x70000f8952b8) in JavaScriptRuntime.createHostObject(get:set:getPropertyNames:dealloc:) in JavaScriptRuntime.createHostObject(get:set:getPropertyNames:dealloc:) at JavaScriptRuntime.swift:224:14 [opt]
+    frame #23: 0x0000000107d45af7 ExpoModulesJSI`expo::HostObjectCallbacks::get(this=<unavailable>, name=<unavailable>, result=0x000070000f8952b8) const at HostObjectCallbacks.h:41:12 [opt] [inlined]
+    frame #24: 0x0000000107d45aea ExpoModulesJSI`expo::HostObject::get(this=<unavailable>, runtime=<unavailable>, name=<unavailable>) at HostObject.h:29:20 [opt]
+    frame #25: 0x000000011010f411 hermesvm`facebook::hermes::(anonymous namespace)::HermesRuntimeImpl::JsiProxy::get(hermes::vm::SymbolID) + 91
+    frame #26: 0x000000011026c308 hermesvm`hermes::vm::JSObject::getComputedWithReceiver_RJS(hermes::vm::Handle<hermes::vm::JSObject>, hermes::vm::Runtime&, hermes::vm::Handle<hermes::vm::HermesValue>, hermes::vm::Handle<hermes::vm::HermesValue>) + 484
+    frame #27: 0x0000000110316ae9 hermesvm`hermes::vm::Interpreter::caseGetByVal(hermes::vm::Runtime&, hermes::vm::PinnedHermesValue*, hermes::inst::Inst const*) + 51
+    frame #28: 0x00000001102605d4 hermesvm`hermes::vm::CallResult<hermes::vm::HermesValue, (hermes::vm::detail::CallResultSpecialize)2> hermes::vm::Interpreter::interpretFunction<false, false>(hermes::vm::Runtime&, hermes::vm::InterpreterState&) + 15348
+    frame #29: 0x0000000110315375 hermesvm`hermes::vm::Runtime::interpretFunctionImpl(hermes::vm::CodeBlock*) + 43
+    frame #30: 0x00000001102843e5 hermesvm`hermes::vm::Runtime::runBytecode(std::__1::shared_ptr<hermes::hbc::BCProviderBase>&&, hermes::vm::RuntimeModuleFlags, llvh::StringRef, hermes::vm::Handle<hermes::vm::Environment>, hermes::vm::Handle<hermes::vm::HermesValue>, hermes::vm::Handle<hermes::vm::HermesValue>) + 1053
+    frame #31: 0x000000011010c5e4 hermesvm`facebook::hermes::(anonymous namespace)::HermesRuntimeImpl::evaluateJavaScriptWithSourceMap(std::__1::shared_ptr<facebook::jsi::Buffer const> const&, std::__1::shared_ptr<facebook::jsi::Buffer const> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&) + 1216
+    frame #32: 0x000000011010310e hermesvm`facebook::hermes::(anonymous namespace)::HermesRuntimeImpl::evaluateJavaScript(std::__1::shared_ptr<facebook::jsi::Buffer const> const&, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&) + 30
+    frame #33: 0x000000010f2641fe React`std::__1::__function::__func<facebook::react::ReactInstance::loadScript(std::__1::unique_ptr<facebook::react::JSBigString const, std::__1::default_delete<facebook::react::JSBigString const>>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::function<void (facebook::jsi::Runtime&)>&&, std::__1::function<void (facebook::jsi::Runtime&)>&&)::$_0, std::__1::allocator<facebook::react::ReactInstance::loadScript(std::__1::unique_ptr<facebook::react::JSBigString const, std::__1::default_delete<facebook::react::JSBigString const>>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, std::__1::function<void (facebook::jsi::Runtime&)>&&, std::__1::function<void (facebook::jsi::Runtime&)>&&)::$_0>, void (facebook::jsi::Runtime&)>::operator()(facebook::jsi::Runtime&) + 382
+    frame #34: 0x000000010f23d074 React`facebook::react::Task::execute(facebook::jsi::Runtime&, bool) + 356
+    frame #35: 0x000000010f235516 React`facebook::react::RuntimeScheduler_Modern::executeTask(facebook::jsi::Runtime&, facebook::react::Task&, bool) + 150
+    frame #36: 0x000000010f236073 React`facebook::react::RuntimeScheduler_Modern::runEventLoopTick(facebook::jsi::Runtime&, facebook::react::Task&) + 163
+    frame #37: 0x000000010f235d57 React`facebook::react::RuntimeScheduler_Modern::runEventLoop(facebook::jsi::Runtime&) + 135
+    frame #38: 0x000000010f262545 React`_ZNSt3__110__function6__funcIZZN8facebook5react13ReactInstanceC1ENS_10unique_ptrINS3_9JSRuntimeENS_14default_deleteIS6_EEEENS_10shared_ptrINS3_18MessageQueueThreadEEENSA_INS3_12TimerManagerEEENS_8functionIFvRNS2_3jsi7RuntimeERKNS3_14JsErrorHandler14ProcessedErrorEEEEPNS3_18jsinspector_modern10HostTargetEENK3$_0clINSF_IFvSI_EEEEEDaT_EUlvE_NS_9allocatorISY_EEFvvEEclEv + 133
+    frame #39: 0x000000010efa2786 React`facebook::react::tryAndReturnError(std::__1::function<void ()> const&) + 22
+    frame #40: 0x000000010efa22d5 React`std::__1::__function::__func<facebook::react::RCTMessageThread::runOnQueue(std::__1::function<void ()>&&)::$_0, std::__1::allocator<facebook::react::RCTMessageThread::runOnQueue(std::__1::function<void ()>&&)::$_0>, void ()>::operator()() + 37
+    frame #41: 0x000000010efa13b1 React`invocation function for block in facebook::react::RCTMessageThread::runAsync(std::__1::function<void ()>) + 33
+    frame #42: 0x00000001115dcdaa CoreFoundation`__CFRUNLOOP_IS_CALLING_OUT_TO_A_BLOCK__ + 12
+    frame #43: 0x00000001115dc55d CoreFoundation`__CFRunLoopDoBlocks + 391
+    frame #44: 0x00000001115d731a CoreFoundation`__CFRunLoopRun + 2186
+    frame #45: 0x00000001115d66ad CoreFoundation`CFRunLoopRunSpecific + 557
+    frame #46: 0x000000010f27ce16 React`+[RCTJSThreadManager runRunLoop] + 294
+    frame #47: 0x0000000118c90515 Foundation`__NSThread__start__ + 1024
+    frame #48: 0x000000011008ce05 libsystem_pthread.dylib`_pthread_start + 115
+    frame #49: 0x0000000110088857 libsystem_pthread.dylib`thread_start + 15
+  thread #10, name = 'hades'
+    frame #0: 0x000000010ffd56f6 libsystem_kernel.dylib`__psynch_cvwait + 10
+    frame #1: 0x000000011008d2ae libsystem_pthread.dylib`_pthread_cond_wait + 988
+    frame #2: 0x0000000104cb8922 libc++.1.dylib`std::__1::condition_variable::wait(std::__1::unique_lock<std::__1::mutex>&) + 18
+    frame #3: 0x00000001102ea01b hermesvm`hermes::vm::HadesGC::Executor::worker() + 137
+    frame #4: 0x00000001102e9f76 hermesvm`void* std::__1::__thread_proxy[abi:nn190102]<std::__1::tuple<std::__1::unique_ptr<std::__1::__thread_struct, std::__1::default_delete<std::__1::__thread_struct>>, hermes::vm::HadesGC::Executor::Executor()::'lambda'()>>(void*) + 41
+    frame #5: 0x000000011008ce05 libsystem_pthread.dylib`_pthread_start + 115
+    frame #6: 0x0000000110088857 libsystem_pthread.dylib`thread_start + 15
+(lldb) quit

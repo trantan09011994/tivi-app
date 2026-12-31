@@ -1,0 +1,1178 @@
+getpwuid_r did not find a match for uid 501
+Timestamp               Ty Process[PID:TID]
+2026-12-31 17:24:54.476 Df runningboardd[62340:2d150] [com.apple.runningboard:connection] Setting client for [xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]:70846] as ready
+2026-12-31 17:24:54.638 Df runningboardd[62340:2d150] [com.apple.runningboard:ttl] Acquiring assertion targeting [xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]:70846] from originator [osservice<com.apple.chronod>:62764] with description <RBSAssertionDescriptor| "[xemtivi.lich-A2EDDAE936A2]" ID:62340-62764-725 target:70846 attributes:[
+	<RBSDomainAttribute| domain:"com.apple.chronod" name:"WaitForWidgetSuspension" sourceEnvironment:"(null)">
+	]>
+2026-12-31 17:24:54.638 Df runningboardd[62340:2d150] [com.apple.runningboard:ttl] Assertion 62340-62764-725 (target:[xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]:70846]) will be created as active
+2026-12-31 17:24:54.639 Df runningboardd[62340:2d998] [com.apple.runningboard:monitor] Calculated state for xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]: running-active (role: UserInteractiveNonFocal) (endowments: (null))
+2026-12-31 17:24:54.639 Df runningboardd[62340:2d150] [com.apple.runningboard:ttl] Invalidating assertion 62340-62764-719 (target:[xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]:70846]) from originator [osservice<com.apple.chronod>:62764]
+2026-12-31 17:24:54.639 Df runningboardd[62340:2a3e9] [com.apple.runningboard:ttl] Attempting to rename power assertion 33630 for target xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E] to xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E];62340-62764-719:[xemtivi.lich-A2EDDAE936A2];62340-62764-725:[xemtivi.lich-A2EDDAE936A2]
+2026-12-31 17:24:54.641 Df SpringBoard[62336:2d99a] [com.apple.runningboard:monitor] Received state update for 70846 (xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E], running-active-NotVisible
+2026-12-31 17:24:54.649 Df runningboardd[62340:2a3e9] [com.apple.runningboard:ttl] Invalidating assertion 62340-62764-718 (target:[xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]:70846]) from originator [osservice<com.apple.chronod>:62764]
+2026-12-31 17:24:54.744 Df runningboardd[62340:2a3e9] [com.apple.runningboard:assertion] Removed last relative-start-date-defining assertion for process xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]
+2026-12-31 17:24:54.745 Df runningboardd[62340:2d150] [com.apple.runningboard:monitor] Calculated state for xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]: running-suspended (role: None) (endowments: (null))
+2026-12-31 17:24:54.745 Df runningboardd[62340:2a3e9] [com.apple.runningboard:ttl] [xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]:70846] Suspending task.
+2026-12-31 17:24:54.745 Df runningboardd[62340:2d998] [com.apple.runningboard:ttl] Attempting to rename power assertion 33630 for target xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E] to xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]62340-62764-725:[xemtivi.lich-A2EDDAE936A2]
+2026-12-31 17:24:54.746 Df SpringBoard[62336:2cff0] [com.apple.runningboard:monitor] Received state update for 70846 (xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E], running-suspended-NotVisible
+2026-12-31 17:24:54.750 E  runningboardd[62340:2a3e9] [com.apple.runningboard:process] [xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]:70846] pid_suspend() failed with error 1: Operation not permitted
+2026-12-31 17:24:54.750 Df runningboardd[62340:2a3e9] [com.apple.runningboard:process] [xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]:70846] Result 45 setting darwin role to None: Operation not supported, falling back to setting priority
+2026-12-31 17:24:54.750 Df runningboardd[62340:2a3e9] [com.apple.runningboard:ttl] [xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]:70846] Set darwin priority to: PRIO_DARWIN_BG
+2026-12-31 17:24:55.003 Df runningboardd[62340:2a3e9] [com.apple.runningboard:ttl] Executing launch request for xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E] (Launching extension com.trantan.xemtivi.lich(D3FC25EE-66D6-5F07-A464-83783CB7C0FF for host 62764) from requestor: [xpcservice<com.apple.extensionkitservice([osservice<com.apple.chronod>:62764])>{vt hash: 0}:65977:65977]
+2026-12-31 17:24:55.004 Df runningboardd[62340:2a3e9] [com.apple.runningboard:process] Executing launch request for xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E] (Launching extension com.trantan.xemtivi.lich(D3FC25EE-66D6-5F07-A464-83783CB7C0FF for host 62764)
+2026-12-31 17:24:55.004 Df runningboardd[62340:2a3e9] [com.apple.runningboard:job] Creating and launching job for: xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]
+2026-12-31 17:24:55.005 Df runningboardd[62340:2d998] [com.apple.runningboard:job_oversize] 'A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E' Submitting extension overlay (host PID 62764, path /Users/runner/Library/Developer/CoreSimulator/Devices/1038F8AE-6EC6-4DD1-84B6-4B0A52E734E8/data/Containers/Bundle/Application/CF6F36D7-2318-4138-BB69-1E14FCE0453F/XemTivi.app/PlugIns/LichViet.appex/LichViet):
+<dictionary: 0x60000326daa0> { count = 2, transaction: 0, voucher = 0x0, contents =
+	"XPCService" => <dictionary: 0x60000326ed00> { count = 12, transaction: 0, voucher = 0x0, contents =
+		"_ManagedBy" => <string: 0x60000180e7c0> { length = 22, contents = "com.apple.runningboard" }
+		"RunLoopType" => <string: 0x60000180ea00> { length = 9, contents = "NSRunLoop" }
+		"_SandboxProfile" => <string: 0x60000180e5b0> { length = 6, contents = "plugin" }
+		"_LaunchWatchdogTimeOut" => <int64: 0x9b9dfd2f1ae4b910>: 0
+		"_AdditionalSubServices" => <dictionary: 0x60000326f420> { count = 1, transaction: 0, voucher = 0x0, contents =
+			"apple-extension-service" => <bool: 0x114888e60>: true
+		}
+		"_AdditionalProperties" => <dictionary: 0x60000326d740> { count = 1, transaction: 0, voucher = 0x0, contents =
+			"RunningBoard" => <dictionary: 0x60000326e100> { count = 2, transaction: 0, voucher = 0x0, contents =
+				"RunningBoardLaunchedIdentity" => <dictionary: 0x60000326f720> { count = 7, transaction: 0, voucher = 0x0, contents =
+					"u" => <uuid: 0x60000180d6e0> A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E
+					"TYPE" => <int64: 0x9b9dfd2f1ae4b914>: 4
+					"v" => <data: 0x60000033fe00>: { length = 137 bytes, contents = 0x7b226164646974696f6e616c456e7669726f6e6d656e7456... }
+					"h" => <int64: 0x9b9dfd2f1ae44c3c>: 62764
+					"i" => <string: 0x60000180d650> { length = 24, contents = "com.trantan.xemtivi.lich" }
+					"r" => <int64: 0x9b9dfd2f1ae4b912>: 2
+					"H" => <dictionary: 0x60000326fcc0> { count = 4, transaction: 0, voucher = 0x0, contents =
+						"l" => <string: 0x60000180f210> { length = 17, contents = "com.apple.chronod" }
+						"t" => <int64: 0x9b9dfd2f1ae4b912>: 2
+						"TYPE" => <int64: 0x9b9dfd2f1ae4b916>: 6
+						"p" => <int64: 0x9b9dfd2f1ae4b910>: 0
+					}
+				}
+				"RunningBoardLaunched" => <bool: 0x114888e60>: true
+			}
+		}
+		"EnvironmentVariables" => <dictionary: 0x60000326e640> { count = 2, transaction: 0, voucher = 0x0, contents =
+			"EXTENSION_KIT_EXTENSION_TYPE" => <string: 0x60000180c300> { length = 1, contents = "1" }
+			"BSServiceDomains" => <string: 0x60000180d950> { length = 46, contents = "{"XPCService":{"Services":{"MainService":{}}}}" }
+		}
+		"_OmitSandboxParameters" => <bool: 0x114888e60>: true
+		"_MultipleInstances" => <bool: 0x114888e60>: true
+		"ServiceType" => <string: 0x60000180c690> { length = 11, contents = "Application" }
+		"_ManagedBy_Services" => <array: 0x60000180d590> { count = 1, capacity = 8, contents =
+			0: <string: 0x60000180e940> { length = 24, contents = "com.trantan.xemtivi.lich" }
+		}
+		"ProgramArguments" => <array: 0x60000180fb10> { count = 1, capacity = 8, contents =
+			0: <string: 0x60000180df50> { length = 206, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/1038F8AE-6EC6-4DD1-84B6-4B0A52E734E8/data/Containers/Bundle/Application/CF6F36D7-2318-4138-BB69-1E14FCE0453F/XemTivi.app/PlugIns/LichViet.appex/LichViet" }
+		}
+	}
+	"CFBundlePackageType" => <string: 0x60000180f8a0> { length = 4, contents = "XPC!" }
+}
+2026-12-31 17:24:55.557 Df runningboardd[62340:2d998] [com.apple.runningboard:ttl] Acquiring assertion targeting [xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]:70846] from originator [xpcservice<com.apple.extensionkitservice([osservice<com.apple.chronod>:62764])>{vt hash: 0}:65977:65977] with description <RBSAssertionDescriptor| "Taking assertion for pid 70846" ID:62340-65977-726 target:70846 attributes:[
+	<RBSDomainAttribute| domain:"com.apple.extensionkit" name:"BackgroundAppExtension" sourceEnvironment:"(null)">,
+	<RBSDomainAttribute| domain:"com.apple.extensionkit" name:"HandleMessage" sourceEnvironment:"(null)">
+	]>
+2026-12-31 17:24:55.558 Df runningboardd[62340:2d998] [com.apple.runningboard:ttl] Assertion 62340-65977-726 (target:[xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]:70846]) will be created as active
+2026-12-31 17:24:55.559 Df runningboardd[62340:2c6eb] [com.apple.runningboard:monitor] Calculated state for xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]: running-active (role: UserInteractiveNonFocal) (endowments: (null))
+2026-12-31 17:24:55.559 Df runningboardd[62340:2d998] [com.apple.runningboard:ttl] [xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]:70846] Resuming task.
+2026-12-31 17:24:55.560 Df SpringBoard[62336:2cff0] [com.apple.runningboard:monitor] Received state update for 70846 (xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E], running-active-NotVisible
+2026-12-31 17:24:55.563 E  runningboardd[62340:2d998] [com.apple.runningboard:process] [xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]:70846] pid_resume() returned error 1: Operation not permitted
+2026-12-31 17:24:55.563 Df runningboardd[62340:2d998] [com.apple.runningboard:process] [xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]:70846] Result 45 setting darwin role to UserInteractiveNonFocal: Operation not supported, falling back to setting priority
+2026-12-31 17:24:55.564 Df runningboardd[62340:2d998] [com.apple.runningboard:ttl] [xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]:70846] Set darwin priority to: PRIO_DEFAULT
+2026-12-31 17:24:55.565 Df runningboardd[62340:2d070] [com.apple.runningboard:ttl] Invalidating assertion 62340-65977-726 (target:[xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]:70846]) from originator [xpcservice<com.apple.extensionkitservice([osservice<com.apple.chronod>:62764])>{vt hash: 0}:65977:65977]
+2026-12-31 17:24:55.567 Df runningboardd[62340:2d070] [com.apple.runningboard:ttl] Acquiring assertion targeting [xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]:70846] from originator [osservice<com.apple.chronod>:62764] with description <RBSAssertionDescriptor| "Taking assertion for pid 70846" ID:62340-62764-727 target:70846 attributes:[
+	<RBSDomainAttribute| domain:"com.apple.extensionkit" name:"BackgroundAppExtension" sourceEnvironment:"(null)">,
+	<RBSDomainAttribute| domain:"com.apple.extensionkit" name:"HandleMessage" sourceEnvironment:"(null)">
+	]>
+2026-12-31 17:24:55.567 Df runningboardd[62340:2d070] [com.apple.runningboard:ttl] Assertion 62340-62764-727 (target:[xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]:70846]) will be created as active
+2026-12-31 17:24:55.571 Df runningboardd[62340:2d150] [com.apple.runningboard:ttl] Acquiring assertion targeting [xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]:70846] from originator [osservice<com.apple.chronod>:62764] with description <RBSAssertionDescriptor| "[xemtivi.lich-561740DC5694]" ID:62340-62764-728 target:70846 attributes:[
+	<RBSDomainAttribute| domain:"com.apple.chronod" name:"WidgetExtensionRun" sourceEnvironment:"(null)">
+	]>
+2026-12-31 17:24:55.571 Df runningboardd[62340:2d150] [com.apple.runningboard:ttl] Assertion 62340-62764-728 (target:[xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]:70846]) will be created as active
+2026-12-31 17:24:55.572 Df runningboardd[62340:2d1fe] [com.apple.runningboard:monitor] Calculated state for xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]: running-active (role: UserInteractiveNonFocal) (endowments: (null))
+2026-12-31 17:24:55.572 Df runningboardd[62340:2c6eb] [com.apple.runningboard:ttl] Attempting to rename power assertion 33630 for target xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E] to xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E];62340-62764-725:[xemtivi.lich-A2EDDAE936A2];62340-62764-728:[xemtivi.lich-561740DC5694]
+2026-12-31 17:24:55.661 Df SpringBoard[62336:2cff0] [com.apple.runningboard:monitor] Received state update for 70846 (xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E], running-active-NotVisible
+2026-12-31 17:24:56.014 Df SpringBoard[62336:2e0d7] [com.apple.duetexpertd.atx:general] -[ATXWidgetDescriptorCache _mergeNewDescriptorsWithCachedMetadataOnInternalQueue:descriptors:]: added new widget descriptor to cache: <CHSWidgetDescriptor: 0x600000277a80> {
+    extensionIdentity = com.trantan.xemtivi::com.trantan.xemtivi.lich;
+    kind = TiendoPhim;
+    displayName = "Ti\M-a\M-:\M-?n \M-D\M^Q\M-a\M-;\M^Y phim";
+    intentType = 0x0;
+    version = 1;
+    preferredBackgroundStyle = 0;
+    supportsVibrantContent = NO;
+    enablesMultipleTapTargets = NO;
+    backgroundRemovable = YES;
+    sdkVersion = 26.2;
+    platform = 3;
+    hasDefaultIntent = NO;
+    supportedFamilies = "(systemSmall, systemMedium)";
+    widgetDescription = "Phim \M-D\M^Qang l\M-C\240m, vi\M-a\M-;\M^Gc \M-D\M^Qang l\M-C\240m, th\M-a\M-;\M^]i gian \M-D\M^Q\M-C\M-# ch\M-a\M-:\M-!y v\M-C\240 gi\M-a\M-;\M^] d\M-a\M-;\M-1 ki\M-a\M-:\M-?n xong.";
+    widgetVisibility = default;
+    localeToken = CWNc6q2bbtzXBg+C4bFAdVIyLsY=;
+    eventMachServiceName = 0x0;
+}
+2026-12-31 17:24:56.014 Df SpringBoard[62336:2e0d7] [com.apple.duetexpertd.atx:general] -[ATXWidgetDescriptorCache _mergeNewDescriptorsWithCachedMetadataOnInternalQueue:descriptors:]: added new widget descriptor to cache: <CHSWidgetDescriptor: 0x600000277e40> {
+    extensionIdentity = com.trantan.xemtivi::com.trantan.xemtivi.lich;
+    kind = LichViet;
+    displayName = "L\M-a\M-;\M^Kch Vi\M-a\M-;\M^Gt";
+    intentType = 0x0;
+    version = 1;
+    preferredBackgroundStyle = 0;
+    supportsVibrantContent = NO;
+    enablesMultipleTapTargets = NO;
+    backgroundRemovable = YES;
+    sdkVersion = 26.2;
+    platform = 3;
+    hasDefaultIntent = NO;
+    supportedFamilies = (systemLarge);
+    widgetDescription = "L\M-a\M-;\M^Kch th\M-C\M-!ng \M-C\M-"m v\M-C\240 d\M-F\M-0\M-F\M-!ng.";
+    widgetVisibility = default;
+    localeToken = CWNc6q2bbtzXBg+C4bFAdVIyLsY=;
+    eventMachServiceName = 0x0;
+}
+2026-12-31 17:24:56.685 Df runningboardd[62340:2c6eb] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.trantan.xemtivi((null))>:70081] from originator [app<com.trantan.xemtivi((null))>:70081] with description <RBSAssertionDescriptor| "com.apple.CFNetwork.StorageDB" ID:62340-70081-730 target:70081 attributes:[
+	<RBSDomainAttribute| domain:"com.apple.common" name:"FinishTaskUninterruptable" sourceEnvironment:"(null)">,
+	<RBSAcquisitionCompletionAttribute| policy:AfterApplication>
+	]>
+2026-12-31 17:24:56.686 Df runningboardd[62340:2c6eb] [com.apple.runningboard:ttl] Assertion 62340-70081-730 (target:[app<com.trantan.xemtivi((null))>:70081]) will be created as inactive as start-time-defining assertions exist
+2026-12-31 17:24:56.688 Df runningboardd[62340:2c6eb] [com.apple.runningboard:assertion] Assertion did invalidate due to timeout: 62340-62764-725 (target:[xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]:70846])
+2026-12-31 17:24:57.160 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] outSwitcherOrientation: portrait (1), outElementsOrientations: {
+    "sceneID:com.trantan.xemtivi-default" = 1;
+}
+2026-12-31 17:24:57.167 Df runningboardd[62340:2d1fe] [com.apple.runningboard:monitor] Calculated state for xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]: running-active (role: UserInteractiveNonFocal) (endowments: (null))
+2026-12-31 17:24:57.169 Df SpringBoard[62336:2d99a] [com.apple.runningboard:monitor] Received state update for 70846 (xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E], running-active-NotVisible
+2026-12-31 17:24:57.184 Df runningboardd[62340:2d150] [com.apple.runningboard:ttl] Attempting to rename power assertion 33630 for target xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E] to xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]62340-62764-728:[xemtivi.lich-561740DC5694]
+2026-12-31 17:24:57.762 Df runningboardd[62340:2d070] [com.apple.runningboard:ttl] Invalidating assertion 62340-70081-730 (target:[app<com.trantan.xemtivi((null))>:70081]) from originator [app<com.trantan.xemtivi((null))>:70081]
+2026-12-31 17:24:58.289 E  XemTivi[70081:2df93] [com.apple.network:boringssl] boringssl_context_handle_fatal_alert(2072) [C11.1.1.2:2][0x7fb892922880] write alert, level: fatal, description: certificate unknown
+2026-12-31 17:24:58.290 E  XemTivi[70081:2df93] [com.apple.network:boringssl] boringssl_context_error_print(2062) [C11.1.1.2:2][0x7fb892922880] Error: 140430709272496:error:1000007d:SSL routines:OPENSSL_internal:CERTIFICATE_VERIFY_FAILED:/Library/Caches/com.apple.xbs/Sources/boringssl_Sim/ssl/handshake.cc:419:
+2026-12-31 17:24:58.292 E  XemTivi[70081:2df93] [com.apple.network:boringssl] boringssl_session_handshake_incomplete(210) [C11.1.1.2:2][0x7fb892922880] SSL library error
+2026-12-31 17:24:58.293 E  XemTivi[70081:2df93] [com.apple.network:boringssl] boringssl_session_handshake_error_print(44) [C11.1.1.2:2][0x7fb892922880] Error: 140430709272496:error:1000007d:SSL routines:OPENSSL_internal:CERTIFICATE_VERIFY_FAILED:/Library/Caches/com.apple.xbs/Sources/boringssl_Sim/ssl/handshake.cc:419:
+2026-12-31 17:24:58.293 E  XemTivi[70081:2df93] [com.apple.network:boringssl] nw_protocol_boringssl_handshake_negotiate_proceed(779) [C11.1.1.2:2][0x7fb892922880] handshake failed at state 12288: not completed
+2026-12-31 17:24:58.313 Df runningboardd[62340:2d1fe] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.trantan.xemtivi((null))>:70081] from originator [app<com.trantan.xemtivi((null))>:70081] with description <RBSAssertionDescriptor| "com.apple.CFNetwork.StorageDB" ID:62340-70081-737 target:70081 attributes:[
+	<RBSDomainAttribute| domain:"com.apple.common" name:"FinishTaskUninterruptable" sourceEnvironment:"(null)">,
+	<RBSAcquisitionCompletionAttribute| policy:AfterApplication>
+	]>
+2026-12-31 17:24:58.313 Df runningboardd[62340:2d1fe] [com.apple.runningboard:ttl] Assertion 62340-70081-737 (target:[app<com.trantan.xemtivi((null))>:70081]) will be created as inactive as start-time-defining assertions exist
+2026-12-31 17:24:59.315 Df runningboardd[62340:2d070] [com.apple.runningboard:ttl] Invalidating assertion 62340-70081-737 (target:[app<com.trantan.xemtivi((null))>:70081]) from originator [app<com.trantan.xemtivi((null))>:70081]
+2026-12-31 17:24:59.378 Df runningboardd[62340:2d1fe] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.trantan.xemtivi((null))>:70081] from originator [app<com.trantan.xemtivi((null))>:70081] with description <RBSAssertionDescriptor| "com.apple.CFNetwork.StorageDB" ID:62340-70081-740 target:70081 attributes:[
+	<RBSDomainAttribute| domain:"com.apple.common" name:"FinishTaskUninterruptable" sourceEnvironment:"(null)">,
+	<RBSAcquisitionCompletionAttribute| policy:AfterApplication>
+	]>
+2026-12-31 17:24:59.378 Df runningboardd[62340:2d1fe] [com.apple.runningboard:ttl] Assertion 62340-70081-740 (target:[app<com.trantan.xemtivi((null))>:70081]) will be created as inactive as start-time-defining assertions exist
+2026-12-31 17:25:00.431 Df SpringBoard[62336:2d332] [com.apple.FrontBoard:Process] Asked to bootstrap a new process for handle: [xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]:70846]
+2026-12-31 17:25:00.431 Df SpringBoard[62336:2d332] [com.apple.FrontBoard:Process] Creating process (sync=true) for handle: [xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]:70846]
+2026-12-31 17:25:00.433 Df SpringBoard[62336:2d332] [com.apple.FrontBoard:ProcessWorkspace] [xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]:70846] Registering event dispatcher at init
+2026-12-31 17:25:00.433 Df SpringBoard[62336:2d332] [com.apple.FrontBoard:ProcessWorkspace] Created <FBWorkspace: 0x6000000c4630; xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]>
+2026-12-31 17:25:00.433 Df SpringBoard[62336:2d332] [com.apple.FrontBoard:Process] Bootstrapping xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]
+2026-12-31 17:25:00.434 Df SpringBoard[62336:2d332] [com.apple.FrontBoard:Process] [xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]:70846] Bootstrap success!
+2026-12-31 17:25:00.435 Df SpringBoard[62336:2d332] [com.apple.runningboard:process] Starting death monitoring for handle [xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]:70846]
+2026-12-31 17:25:00.436 Df SpringBoard[62336:2d332] [com.apple.FrontBoard:Process] Adding: <FBExtensionProcess: 0x7fcdd2d4f4a0; "xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]:70846(v22B43)">
+2026-12-31 17:25:00.496 Df runningboardd[62340:2d070] [com.apple.runningboard:ttl] Invalidating assertion 62340-70081-740 (target:[app<com.trantan.xemtivi((null))>:70081]) from originator [app<com.trantan.xemtivi((null))>:70081]
+2026-12-31 17:25:00.862 E  XemTivi[70081:2df94] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:25:00.863 E  XemTivi[70081:2df94] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:25:01.838 Df SpringBoard[62336:2e0d7] [com.apple.FrontBoard:ProcessWorkspace] [app<com.trantan.xemtivi((null))>:70081] Workspace connection invalidated.
+2026-12-31 17:25:01.838 Df SpringBoard[62336:2e0d7] [com.apple.FrontBoard:Process] [app<com.trantan.xemtivi((null))>:70081] Now flagged as pending exit for reason: workspace client connection invalidated
+2026-12-31 17:25:01.843 E  SpringBoard[62336:2d99a] [com.apple.UIKit:KeyboardArbiter] Advisor: No handle found for currently focused PID: 70081; sceneIdentity: @com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default
+2026-12-31 17:25:01.920 Df runningboardd[62340:2d070] [com.apple.runningboard:ttl] [app<com.trantan.xemtivi((null))>:70081] termination reported by launchd (2, 11, 11)
+2026-12-31 17:25:01.920 Df runningboardd[62340:2d070] [com.apple.runningboard:process] Removing process: [app<com.trantan.xemtivi((null))>:70081]
+2026-12-31 17:25:01.920 Df runningboardd[62340:2d070] [com.apple.runningboard:job] Removing launch job for: [app<com.trantan.xemtivi((null))>:70081]
+2026-12-31 17:25:01.921 Df runningboardd[62340:2d070] [com.apple.runningboard:job] Removed job for [app<com.trantan.xemtivi((null))>:70081]
+2026-12-31 17:25:01.921 Df runningboardd[62340:2d070] [com.apple.runningboard:process] Removing assertions for terminated process: [app<com.trantan.xemtivi((null))>:70081]
+2026-12-31 17:25:01.921 Df runningboardd[62340:2d070] [com.apple.runningboard:assertion] Removed last relative-start-date-defining assertion for process app<com.trantan.xemtivi((null))>
+2026-12-31 17:25:01.924 Df runningboardd[62340:2a3e9] [com.apple.runningboard:process] Notifying connection [osservice<com.apple.SpringBoard>:62336] that process [app<com.trantan.xemtivi((null))>:70081] exited with context <RBSProcessExitContext| specific, status:<RBSProcessExitStatus| domain:signal(2) code:SIGSEGV(11)>>
+2026-12-31 17:25:01.924 Df runningboardd[62340:2d998] [com.apple.runningboard:monitor] Calculated state for app<com.trantan.xemtivi((null))>: none (role: None) (endowments: (null))
+2026-12-31 17:25:01.924 Df runningboardd[62340:2d150] [com.apple.runningboard:connection] Queued lost inheritances: {(
+    <RBSInheritance| environment:UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default name:com.apple.frontboard.visibility origID:62340-62336-713 payload 16608101663812911827>,
+    <RBSInheritance| environment:(none) name:com.apple.frontboard.visibility origID:62340-62336-703 0>
+)}
+2026-12-31 17:25:01.924 Df runningboardd[62340:2d998] [com.apple.runningboard:monitor] Calculated state for app<com.trantan.xemtivi((null))>: none (role: None) (endowments: (null))
+2026-12-31 17:25:01.924 Df runningboardd[62340:2d150] [com.apple.runningboard:connection] Inheritance changeset: <RBSInheritanceChangeSet| gained:(null) lost:{(
+    <RBSInheritance| environment:UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default name:com.apple.frontboard.visibility origID:62340-62336-713 payload 16608101663812911827>,
+    <RBSInheritance| environment:(none) name:com.apple.frontboard.visibility origID:62340-62336-703 0>
+)}>
+2026-12-31 17:25:01.924 Df SpringBoard[62336:2cff0] [com.apple.runningboard:process] Calling process death completion block for handle [app<com.trantan.xemtivi((null))>:70081]
+2026-12-31 17:25:01.925 Df SpringBoard[62336:2cff0] [com.apple.FrontBoard:Process] [app<com.trantan.xemtivi((null))>:70081] Process exited: <RBSProcessExitContext| specific, status:<RBSProcessExitStatus| domain:signal(2) code:SIGSEGV(11)>>.
+2026-12-31 17:25:01.925 Df SpringBoard[62336:2cff0] [com.apple.FrontBoard:Process] [app<com.trantan.xemtivi((null))>:70081] Setting process task state to: Not Running
+2026-12-31 17:25:01.925 Df SpringBoard[62336:2cff0] [com.apple.FrontBoard:Process] [app<com.trantan.xemtivi((null))>:70081] Setting process visibility to: Unknown
+2026-12-31 17:25:01.925 Df runningboardd[62340:2d150] [com.apple.runningboard:connection] Process: [app<com.trantan.xemtivi((null))>:70081]: Sending inheritance changeset: <RBSInheritanceChangeSet| gained:(null) lost:{(
+    <RBSInheritance| environment:UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default name:com.apple.frontboard.visibility origID:62340-62336-713 payload 16608101663812911827>,
+    <RBSInheritance| environment:(none) name:com.apple.frontboard.visibility origID:62340-62336-703 0>
+)}>
+2026-12-31 17:25:01.925 Df SpringBoard[62336:2d332] [com.apple.FrontBoard:ProcessWorkspace] [app<com.trantan.xemtivi((null))>:70081] Invalidating workspace.
+2026-12-31 17:25:01.926 Df SpringBoard[62336:2d332] [com.apple.FrontBoard:ProcessWorkspace] Removing source registration for processHandle: [app<com.trantan.xemtivi((null))>:70081]
+2026-12-31 17:25:01.926 Df SpringBoard[62336:2d332] [com.apple.FrontBoard:ProcessScene] [0x600000c40680:(FBSceneManager):sceneID:com.trantan.xemtivi-default] Invalidated for workspace: 0x6000000fc8f0.
+2026-12-31 17:25:01.927 Df SpringBoard[62336:2d332] [com.apple.FrontBoard:Process] Removing: <FBApplicationProcess: 0x7fcdd1f9e330; app<com.trantan.xemtivi((null))>:70081(v2255E)>
+2026-12-31 17:25:01.927 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Workspace] Process exited: <FBApplicationProcess: 0x7fcdd1f9e330; app<com.trantan.xemtivi((null))>:70081(v2255E)> -> <RBSProcessExitContext| specific, status:<RBSProcessExitStatus| domain:signal(2) code:SIGSEGV(11)>>
+2026-12-31 17:25:01.929 Df SpringBoard[62336:2b82d] [com.apple.runningboard:monitor] Received state update for 70081 (app<com.trantan.xemtivi((null))>, none-NotVisible
+2026-12-31 17:25:01.929 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Common] Application process state changed for com.trantan.xemtivi: (null)
+2026-12-31 17:25:01.930 Df runningboardd[62340:2d1fe] [com.apple.runningboard:process] XPC connection invalidated: [app<com.trantan.xemtivi((null))>:70081]
+2026-12-31 17:25:01.948 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:KeyboardFocus] didRemoveExternalForegroundApplicationSceneHandle pid:70081 scene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default now:<empty>
+2026-12-31 17:25:01.949 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:KeyboardFocus] rules: target changed from:<pid=70081 token=@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default> to (null)
+2026-12-31 17:25:01.968 Df SpringBoard[62336:27e89] [com.apple.UIKit:SceneDeactivation] No longer tracking: <FBScene: 0x60000024e100; FBSceneManager:sceneID:com.trantan.xemtivi-default>
+2026-12-31 17:25:01.979 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:SceneSnapshots] <SBSceneSnapshotRequestor: 0x6000039812f0; debugName: LCD> [sceneID:com.trantan.xemtivi-default] Requesting 2 snapshot(s) because the scene actually moved to the background
+2026-12-31 17:25:01.983 Df SpringBoard[62336:27e89] [com.apple.FrontBoard:Common] Created: <FBSceneSnapshotAction: 0x6000018feb80; sceneID:com.trantan.xemtivi-default>
+2026-12-31 17:25:01.983 Df runningboardd[62340:2d1fe] [com.apple.runningboard:process] XPC connection invalidated: [app<com.trantan.xemtivi((null))>:70081]
+2026-12-31 17:25:01.983 Df runningboardd[62340:2d1fe] [com.apple.runningboard:ttl] Acquiring assertion targeting 70081 from originator [osservice<com.apple.SpringBoard>:62336] with description <RBSAssertionDescriptor| "FBSceneSnapshotAction:sceneID:com.trantan.xemtivi-default" ID:62340-62336-747 target:70081 attributes:[
+	<RBSDomainAttribute| domain:"com.apple.frontboard" name:"SceneSnapshotAction" sourceEnvironment:"(null)">,
+	<RBSDurationAttribute| invalidationDuration:5.00 warningDuration:0.00 startPolicy:Fixed endPolicy:Invalidate>
+	]>
+2026-12-31 17:25:01.985 Df SpringBoard[62336:27e89] [com.apple.FrontBoard:Scene] [(FBSceneManager):sceneID:com.trantan.xemtivi-default] scene content state changed: notReady
+2026-12-31 17:25:02.030 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:AppSwitcher] <SBFullScreenSwitcherLiveContentOverlayCoordinator: 0x60000136bc00> Removing SwitcherScene overlay for: <SBAppLayout: 0x6000019c9400; primary: com.trantan.xemtivi:default; environment: main>, animated: NO
+2026-12-31 17:25:02.046 Df SpringBoard[62336:27e89] [com.apple.FrontBoard:Scene] Client provider invalidated: <FBWorkspace: 0x6000000fc8f0; app<com.trantan.xemtivi((null))>>
+2026-12-31 17:25:02.047 Df SpringBoard[62336:27e89] [com.apple.FrontBoard:Scene] Invalidating scene: sceneID:com.trantan.xemtivi-default
+2026-12-31 17:25:02.047 Df SpringBoard[62336:27e89] [com.apple.FrontBoard:Common] Invalidating: <FBSceneSnapshotAction: 0x6000018feb80; sceneID:com.trantan.xemtivi-default>
+2026-12-31 17:25:02.048 Df SpringBoard[62336:27e89] [com.apple.FrontBoard:Scene] [(FBSceneManager):sceneID:com.trantan.xemtivi-default][1] Scene invalidated.
+2026-12-31 17:25:02.048 Df SpringBoard[62336:2d99a] [com.apple.FrontBoard:Common] Got response for <FBSceneSnapshotAction: 0x6000018feb80; sceneID:com.trantan.xemtivi-default>: <NSError: 0x6000038427f0; domain: BSActionErrorDomain; code: 6 ("anulled")>
+2026-12-31 17:25:02.101 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:KeyboardFocus] keyboardFocus environment target removed from scene: sceneID:com.trantan.xemtivi-default
+2026-12-31 17:25:02.101 E  SpringBoard[62336:27e89] [com.apple.FrontBoard:Scene] Ignoring update for invalidated scene: (FBSceneManager):sceneID:com.trantan.xemtivi-default
+2026-12-31 17:25:02.296 E  SpringBoard[62336:27e89] [com.apple.FrontBoard:Scene] Scene FBSceneManager/sceneID:com.trantan.xemtivi-default update failed: <NSError: 0x6000038fe400; domain: FBSceneErrorDomain; code: 1 ("operation-failed"); "Scene update failed."> {
+    NSUnderlyingError = <NSError: 0x6000038b0c00; domain: FBWorkspace; code: 1; "Scene client is invalid.">;
+}
+2026-12-31 17:25:02.600 E  runningboardd[62340:2c6eb] [com.apple.runningboard:general] RBSStateCapture remove item called for untracked item <RBConnectionClient| 70081 name:app<com.trantan.xemtivi((null))> entitlements:<RBEntitlements| [
+			
+			]> inheritanceManager:<RBClientInheritanceManager| >>
+2026-12-31 17:25:03.510 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:StatusBarish] Verify background audio activity for com.trantan.xemtivi, Recording: 0
+2026-12-31 17:25:07.218 Df runningboardd[62340:2d1fe] [com.apple.runningboard:ttl] Acquiring assertion targeting [xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]:70846] from originator [osservice<com.apple.chronod>:62764] with description <RBSAssertionDescriptor| "[xemtivi.lich-561740DC5694]" ID:62340-62764-750 target:70846 attributes:[
+	<RBSDomainAttribute| domain:"com.apple.chronod" name:"WaitForWidgetSuspension" sourceEnvironment:"(null)">
+	]>
+2026-12-31 17:25:07.218 Df runningboardd[62340:2d1fe] [com.apple.runningboard:ttl] Assertion 62340-62764-750 (target:[xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]:70846]) will be created as active
+2026-12-31 17:25:07.219 Df runningboardd[62340:2d1fe] [com.apple.runningboard:monitor] Calculated state for xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]: running-active (role: UserInteractiveNonFocal) (endowments: (null))
+2026-12-31 17:25:07.219 Df runningboardd[62340:2d070] [com.apple.runningboard:ttl] Attempting to rename power assertion 33630 for target xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E] to xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E];62340-62764-728:[xemtivi.lich-561740DC5694];62340-62764-750:[xemtivi.lich-561740DC5694]
+2026-12-31 17:25:07.221 Df SpringBoard[62336:2d333] [com.apple.runningboard:monitor] Received state update for 70846 (xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E], running-active-NotVisible
+2026-12-31 17:25:07.221 Df runningboardd[62340:2d070] [com.apple.runningboard:ttl] Invalidating assertion 62340-62764-728 (target:[xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]:70846]) from originator [osservice<com.apple.chronod>:62764]
+2026-12-31 17:25:07.230 Df runningboardd[62340:2d1fe] [com.apple.runningboard:ttl] Invalidating assertion 62340-62764-727 (target:[xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]:70846]) from originator [osservice<com.apple.chronod>:62764]
+2026-12-31 17:25:07.373 Df runningboardd[62340:2d070] [com.apple.runningboard:assertion] Removed last relative-start-date-defining assertion for process xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]
+2026-12-31 17:25:07.375 Df runningboardd[62340:2d070] [com.apple.runningboard:ttl] Attempting to rename power assertion 33630 for target xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E] to xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]62340-62764-750:[xemtivi.lich-561740DC5694]
+2026-12-31 17:25:07.375 Df runningboardd[62340:2c6eb] [com.apple.runningboard:monitor] Calculated state for xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]: running-suspended (role: None) (endowments: (null))
+2026-12-31 17:25:07.375 Df runningboardd[62340:2c6eb] [com.apple.runningboard:ttl] [xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]:70846] Suspending task.
+2026-12-31 17:25:07.376 Df SpringBoard[62336:2e3e2] [com.apple.runningboard:monitor] Received state update for 70846 (xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E], running-suspended-NotVisible
+2026-12-31 17:25:07.380 E  runningboardd[62340:2c6eb] [com.apple.runningboard:process] [xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]:70846] pid_suspend() failed with error 1: Operation not permitted
+2026-12-31 17:25:07.381 Df runningboardd[62340:2c6eb] [com.apple.runningboard:process] [xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]:70846] Result 45 setting darwin role to None: Operation not supported, falling back to setting priority
+2026-12-31 17:25:07.381 Df runningboardd[62340:2c6eb] [com.apple.runningboard:ttl] [xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]:70846] Set darwin priority to: PRIO_DARWIN_BG
+2026-12-31 17:25:07.383 Df SpringBoard[62336:2d333] [com.apple.FrontBoard:Process] [xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]:70846] Setting process task state to: Suspended
+2026-12-31 17:25:10.430 Df runningboardd[62340:2d070] [com.apple.runningboard:assertion] Assertion did invalidate due to timeout: 62340-62764-750 (target:[xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]:70846])
+2026-12-31 17:25:10.522 Df runningboardd[62340:2c6eb] [com.apple.runningboard:monitor] Calculated state for xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E]: running-suspended (role: None) (endowments: (null))
+2026-12-31 17:25:10.525 Df SpringBoard[62336:2e3e2] [com.apple.runningboard:monitor] Received state update for 70846 (xpcservice<com.trantan.xemtivi.lich([osservice<com.apple.chronod>:62764])>{vt hash: 172586307}[uuid:A8D27E58-82A5-49A0-BD63-61BDDF9CBA4E], running-suspended-NotVisible
+2026-12-31 17:25:13.844 Df SpringBoard[62336:2d333] [com.apple.SplashBoard:SnapshotReaper] <XBApplicationSnapshotManifestImpl: 0x6000019ebe00> [com.trantan.xemtivi] Reaping invalid snapshot <XBApplicationSnapshot: 0x7fcdd2d12a90; \M-b\M^@\M-&F7BA569521DF> [com.trantan.xemtivi]
+ invalidReason: expired. expirationDate: 2026-12-31 17:25:06 +0000; how long ago (seconds): 6.869083
+2026-12-31 17:25:13.844 Df SpringBoard[62336:2d333] [com.apple.SplashBoard:FileManifest] <XBApplicationSnapshotManifestImpl: 0x6000019ebe00> [com.trantan.xemtivi] Deleting snapshot <XBApplicationSnapshot: 0x7fcdd2d12a90; \M-b\M^@\M-&F7BA569521DF> [com.trantan.xemtivi] for reason: _contentType: SceneContent(0)
+2026-12-31 17:25:13.845 Df SpringBoard[62336:2d333] [com.apple.SplashBoard:FileManifest] <XBApplicationSnapshotManifestImpl: 0x6000019ebe00> [com.trantan.xemtivi] We don't have any snapshots, so we're clearing our manifest data.
+2026-12-31 17:25:14.909 Df SpringBoard[62336:2d332] [com.apple.SplashBoard:FileManifest] <XBApplicationSnapshotManifestImpl: 0x6000019ebe00> [com.trantan.xemtivi] We don't have any snapshots, so we're clearing our manifest data.
+2026-12-31 17:25:43.961 Df SpringBoard[62336:2e3e2] [com.apple.FrontBoard:Common] [FBSystemService] Request received from CoreSimulatorBr.62365 to terminate application com.trantan.xemtivi: "Termination requested by simulator host"
+2026-12-31 17:25:52.047 Df SpringBoard[62336:2b82d] [com.apple.FrontBoard:Common] [FBSystemService][0xaee0] Received request to open "com.trantan.xemtivi" from CoreSimulatorBr:62365.
+2026-12-31 17:25:52.047 Df SpringBoard[62336:2b82d] [com.apple.FrontBoard:Common] [FBSystemService][0xaee0] Activation request for com.trantan.xemtivi contained LSCacheGUID 2844A6C1-79C9-4F31-9D38-80BEB654736E and LSSequenceNumber 560.
+2026-12-31 17:25:52.047 Df SpringBoard[62336:27e89] [com.apple.FrontBoard:Common] [FBSystemService][0xaee0] Activation request for com.trantan.xemtivi will wait 10.00s for app availability, with retry every 2.00s.
+2026-12-31 17:25:52.047 Df SpringBoard[62336:27e89] [com.apple.FrontBoard:Common] [FBSystemService][0xaee0] Attempting activation of com.trantan.xemtivi with {UUID: 2844A6C1-79C9-4F31-9D38-80BEB654736E, Sequence: 560} vs {UUID: 2844A6C1-79C9-4F31-9D38-80BEB654736E, Sequence: 560}
+2026-12-31 17:25:52.047 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Workspace] Received trusted open application request for "com.trantan.xemtivi" from <FBProcess: 0x7fcdd1f57ef0; osservice<com.apple.CoreSimulator.bridge>:62365(v1E88C)>.
+2026-12-31 17:25:52.049 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Common] SBWorkspaceTerminateApplication: com.trantan.xemtivi: "terminate for debugging launch request"
+2026-12-31 17:25:52.049 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Common] Executing request: <SBMainWorkspaceTransitionRequest: 0x6000006c8460; eventLabel: OpenApplication(sceneID:com.trantan.xemtivi-default)ForRequester(CoreSimulatorBr.62365); display: Main; source: FBSystemService>
+2026-12-31 17:25:52.049 Df SpringBoard[62336:27e89] [com.apple.FrontBoard:Common] [FBWorkspaceEvent] Executing: <FBWorkspaceEvent: 0x6000037b3540; OpenApplication(sceneID:com.trantan.xemtivi-default)ForRequester(CoreSimulatorBr.62365)>
+2026-12-31 17:25:52.053 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] outSwitcherOrientation: portrait (1), outElementsOrientations: {
+    "sceneID:com.trantan.xemtivi-default" = 1;
+}
+2026-12-31 17:25:52.054 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Transaction] Running <SBAppToAppWorkspaceTransaction: 0x7fcdd1fe3c80> for transition request:
+<SBMainWorkspaceTransitionRequest: 0x6000006c8460; eventLabel: OpenApplication(sceneID:com.trantan.xemtivi-default)ForRequester(CoreSimulatorBr.62365); display: Main; source: FBSystemService> {
+    applicationContext = <SBWorkspaceApplicationSceneTransitionContext: 0x600000bb9b00; background: NO> entities = {
+        SBLayoutRolePrimary = <SBDeviceApplicationSceneEntity: 0x6000022c7580; ID: sceneID:com.trantan.xemtivi-default; layoutRole: primary>;
+    };
+}
+2026-12-31 17:25:52.056 Df SpringBoard[62336:2f278] [com.apple.FrontBoard:Process] Asked to bootstrap a new process with identity: app<com.trantan.xemtivi((null))>
+2026-12-31 17:25:52.056 Df SpringBoard[62336:2f278] [com.apple.FrontBoard:Process] Creating process (sync=true) with identity: app<com.trantan.xemtivi((null))>
+2026-12-31 17:25:52.057 Df SpringBoard[62336:2f278] [com.apple.FrontBoard:ProcessWorkspace] Created <FBWorkspace: 0x6000000c49a0; app<com.trantan.xemtivi((null))>>
+2026-12-31 17:25:52.058 Df SpringBoard[62336:2f278] [com.apple.FrontBoard:Process] Bootstrapping app<com.trantan.xemtivi((null))> with intent foreground-interactive
+2026-12-31 17:25:52.060 Df runningboardd[62340:2f32e] [com.apple.runningboard:ttl] Acquiring assertion targeting app<com.trantan.xemtivi((null))> from originator [osservice<com.apple.SpringBoard>:62336] with description <RBSAssertionDescriptor| "FBApplicationProcess" ID:62340-62336-797 target:app<com.trantan.xemtivi((null))> attributes:[
+	<RBSDomainAttribute| domain:"com.apple.frontboard" name:"Bootstrap-Foreground" sourceEnvironment:"(null)">,
+	<RBSDomainAttribute| domain:"com.apple.frontboard" name:"Visibility" sourceEnvironment:"(null)">
+	]>
+2026-12-31 17:25:52.060 Df runningboardd[62340:2f32e] [com.apple.runningboard:ttl] Assertion 62340-62336-797 (target:app<com.trantan.xemtivi((null))>) will be created as active
+2026-12-31 17:25:52.062 Df runningboardd[62340:2c6eb] [com.apple.runningboard:process] Executing launch request for app<com.trantan.xemtivi((null))> (FBApplicationProcess)
+2026-12-31 17:25:52.062 Df runningboardd[62340:2c6eb] [com.apple.runningboard:job] Creating and launching job for: app<com.trantan.xemtivi((null))>
+2026-12-31 17:25:52.063 Df runningboardd[62340:2c6eb] [com.apple.runningboard:general] _mutateContextIfNeeded called for com.trantan.xemtivi
+2026-12-31 17:25:52.066 Df runningboardd[62340:2c6eb] [com.apple.runningboard:job] 'app<com.trantan.xemtivi((null))>' Skipping container path lookup because containerization was prevented (<RBSLaunchContext: 0x7fbb5c215cf0>)
+2026-12-31 17:25:52.067 Df runningboardd[62340:2f4e9] [com.apple.runningboard:job_oversize] 'app<com.trantan.xemtivi((null))>' Constructed job description:
+<dictionary: 0x600003266b20> { count = 22, transaction: 0, voucher = 0x0, contents =
+	"ProcessType" => <string: 0x600001874bd0> { length = 3, contents = "App" }
+	"EnableTransactions" => <bool: 0x114888e80>: false
+	"_ManagedBy" => <string: 0x600001877f30> { length = 22, contents = "com.apple.runningboard" }
+	"RootedSimulatorPath" => <bool: 0x114888e60>: true
+	"StandardOutPath" => <string: 0x600001877c90> { length = 15, contents = "/tmp/kq/mo2.log" }
+	"CFBundleIdentifier" => <string: 0x600001876f40> { length = 19, contents = "com.trantan.xemtivi" }
+	"_ResourceCoalition" => <string: 0x600001874ab0> { length = 32, contents = "app<com.trantan.xemtivi((null))>" }
+	"ThrottleInterval" => <int64: 0x9b9dfd2f651b46ef>: 2147483647
+	"StandardErrorPath" => <string: 0x600001877570> { length = 15, contents = "/tmp/kq/mo2.log" }
+	"MachServices" => <dictionary: 0x600003266040> { count = 0, transaction: 0, voucher = 0x0, contents =
+	}
+	"EnablePressuredExit" => <bool: 0x114888e80>: false
+	"InitialTaskRole" => <int64: 0x9b9dfd2f1ae4b911>: 1
+	"UserName" => <string: 0x600001877420> { length = 6, contents = "mobile" }
+	"EnvironmentVariables" => <dictionary: 0x600003265b00> { count = 4, transaction: 0, voucher = 0x0, contents =
+		"CLASSIC_OVERRIDE" => <string: 0x6000018774e0> { length = 1, contents = "0" }
+		"TMPDIR" => <string: 0x600001874180> { length = 164, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/1038F8AE-6EC6-4DD1-84B6-4B0A52E734E8/data/Containers/Data/Application/1FA601B6-DC4C-4981-98B8-568E01D35143/tmp" }
+		"HOME" => <string: 0x600001876010> { length = 160, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/1038F8AE-6EC6-4DD1-84B6-4B0A52E734E8/data/Containers/Data/Application/1FA601B6-DC4C-4981-98B8-568E01D35143" }
+		"CFFIXED_USER_HOME" => <string: 0x600001876fa0> { length = 160, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/1038F8AE-6EC6-4DD1-84B6-4B0A52E734E8/data/Containers/Data/Application/1FA601B6-DC4C-4981-98B8-568E01D35143" }
+	}
+	"_AdditionalProperties" => <dictionary: 0x600003267ae0> { count = 1, transaction: 0, voucher = 0x0, contents =
+		"RunningBoard" => <dictionary: 0x600003267840> { count = 3, transaction: 0, voucher = 0x0, contents =
+			"Managed" => <bool: 0x114888e60>: true
+			"RunningBoardLaunchedIdentity" => <dictionary: 0x600003267d80> { count = 2, transaction: 0, voucher = 0x0, contents =
+				"TYPE" => <int64: 0x9b9dfd2f1ae4b912>: 2
+				"EAI" => <string: 0x6000018764f0> { length = 19, contents = "com.trantan.xemtivi" }
+			}
+			"RunningBoardLaunched" => <bool: 0x114888e60>: true
+		}
+	}
+	"ExitTimeOut" => <int64: 0x9b9dfd2f1ae4b911>: 1
+	"Label" => <string: 0x600001877d50> { length = 53, contents = "UIKitApplication:com.trantan.xemtivi[d557][rb-legacy]" }
+	"WaitForDebugger" => <bool: 0x114888e60>: true
+	"MaterializeDatalessFiles" => <bool: 0x114888e60>: true
+	"_LaunchType" => <int64: 0x9b9dfd2f1ae4b913>: 3
+	"ProgramArguments" => <array: 0x600001875050> { count = 1, capacity = 8, contents =
+		0: <string: 0x600001874b40> { length = 182, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/1038F8AE-6EC6-4DD1-84B6-4B0A52E734E8/data/Containers/Bundle/Application/CF6F36D7-2318-4138-BB69-1E14FCE0453F/XemTivi.app/XemTivi" }
+	}
+	"Program" => <string: 0x600001877210> { length = 182, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/1038F8AE-6EC6-4DD1-84B6-4B0A52E734E8/data/Containers/Bundle/Application/CF6F36D7-2318-4138-BB69-1E14FCE0453F/XemTivi.app/XemTivi" }
+}
+2026-12-31 17:25:52.072 E  SpringBoard[62336:27e89] [com.apple.SplashBoard:Capture] Snapshot generation request for bundleID: com.trantan.xemtivi rejected due to the app being denylisted.
+2026-12-31 17:25:52.094 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:AppSwitcher] <SBFullScreenSwitcherLiveContentOverlayCoordinator: 0x60000136bc00> Adding SwitcherScene overlay for: <SBAppLayout: 0x6000019c9400; primary: com.trantan.xemtivi:default; environment: main>, animated: NO
+2026-12-31 17:25:52.122 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:SystemApertureController] Invalidating promoted elements with coversheet suppression NO liquid detection suppression NO proximity reader suppression NO system chrome suppression NO bundleIDs {(
+    "com.trantan.xemtivi"
+)} sceneIds {(
+    "sceneID:com.trantan.xemtivi-default"
+)}
+2026-12-31 17:25:52.123 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:TraitsArbiter] [DeviceSceneHandle] Did set interfaceOrientation[1] on scene with identifier[sceneID:com.trantan.xemtivi-default]
+2026-12-31 17:25:52.130 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:AppSwitcher] [Main] dispatch event:
+<SBSceneReadySwitcherModifierEvent: 0x6000037bd2a0; type: SceneReady; appLayout: <SBAppLayout: 0x6000019c9400; primary: com.trantan.xemtivi:default; environment: main> {
+    configuration = full;
+    itemsToLayoutAttributes = {
+        sceneID:com.trantan.xemtivi-default = <SBDisplayItemLayoutAttributes: 0x600000c211e0; contentOrientation: "portrait (1)"; lastInteractionTime: 2; sizingPolicy: maximized; size: unspecified; center: unspecified; occlusionState: unknown; userConfiguredSizeBeforeOverlapping: unspecified; unoccludedPeekingCenter: unspecified>;
+    }
+    environment = main;
+    centerConfiguration = undefined;
+    preferredDisplayOrdinal = 0;
+    continuousExposeIdentifier = com.trantan.xemtivi;
+    layoutItems = {
+        primary = <SBDisplayItem: 0x600003911410; type: App; bundleIdentifier: com.trantan.xemtivi; uniqueIdentifier: sceneID:com.trantan.xemtivi-default>;
+    }
+}>
+2026-12-31 17:25:52.132 Df SpringBoard[62336:27e89] [com.apple.FrontBoard:Process] Asked to bootstrap a new process with identity: app<com.trantan.xemtivi((null))>
+2026-12-31 17:25:52.132 Df SpringBoard[62336:27e89] [com.apple.FrontBoard:Process] Did not create create a new process: A pending process for app<com.trantan.xemtivi((null))> already exists.
+2026-12-31 17:25:55.416 Df runningboardd[62340:2c6eb] [com.apple.runningboard:general] Full encoding handle [app<com.trantan.xemtivi((null))>:72800], with data f0cd742400011c60, and pid 72800
+2026-12-31 17:25:55.416 Df runningboardd[62340:2c6eb] [com.apple.runningboard:process] [app<com.trantan.xemtivi((null))>:72800] Memory Limits: active 0 inactive 0
+ <RBJetsamProperties| tasklimit=0
+(null)>
+2026-12-31 17:25:55.416 Df runningboardd[62340:2c6eb] [com.apple.runningboard:process] [app<com.trantan.xemtivi((null))>:72800] This process will be managed.
+2026-12-31 17:25:55.416 E  runningboardd[62340:2c6eb] [com.apple.runningboard:process] [app<com.trantan.xemtivi((null))>:72800] Memorystatus failed with unexpected error: Operation not permitted (1)
+2026-12-31 17:25:55.416 E  runningboardd[62340:2c6eb] [com.apple.runningboard:process] [app<com.trantan.xemtivi((null))>:72800] Memorystatus failed with unexpected error: Operation not permitted (1)
+2026-12-31 17:25:55.417 Df runningboardd[62340:2c6eb] [com.apple.runningboard:ttl] Now tracking process: [app<com.trantan.xemtivi((null))>:72800]
+2026-12-31 17:25:55.418 Df runningboardd[62340:2c6eb] [com.apple.runningboard:assertion] [app<com.trantan.xemtivi((null))>:72800]: applying persistent assertion '62340-62336-797 (target:app<com.trantan.xemtivi((null))>)'
+2026-12-31 17:25:55.419 Df runningboardd[62340:2f34d] [com.apple.runningboard:monitor] Calculated state for app<com.trantan.xemtivi((null))>: running-active (role: UserInteractiveFocal) (endowments: {(
+    <RBSProcessEndowmentInfo| namespace:com.apple.frontboard.visibility env:(null)  0>
+)})
+2026-12-31 17:25:55.420 Df runningboardd[62340:2c6eb] [com.apple.runningboard:assertion] Using default underlying assertion for app: [app<com.trantan.xemtivi((null))>:72800]
+2026-12-31 17:25:55.420 Df runningboardd[62340:2c6eb] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.trantan.xemtivi((null))>:72800] from originator [app<com.trantan.xemtivi((null))>:72800] with description <RBSAssertionDescriptor| "RB Underlying Assertion" ID:62340-62340-800 target:72800 attributes:[
+	<RBSDomainAttribute| domain:"com.apple.underlying" name:"defaultUnderlyingAppAssertion" sourceEnvironment:"(null)">,
+	<RBSAcquisitionCompletionAttribute| policy:AfterApplication>
+	]>
+2026-12-31 17:25:55.421 Df runningboardd[62340:2c6eb] [com.apple.runningboard:ttl] Assertion 62340-62340-800 (target:[app<com.trantan.xemtivi((null))>:72800]) will be created as active
+2026-12-31 17:25:55.422 Df SpringBoard[62336:2f278] [com.apple.FrontBoard:Process] [app<com.trantan.xemtivi((null))>:72800] Bootstrap success!
+2026-12-31 17:25:55.422 Df runningboardd[62340:2d070] [com.apple.runningboard:ttl] [app<com.trantan.xemtivi((null))>:72800] Resuming task.
+2026-12-31 17:25:55.423 Df SpringBoard[62336:2b82d] [com.apple.runningboard:process] Hit the server for a process handle 10cd742400011c60 that resolved to: [app<com.trantan.xemtivi((null))>:72800]
+2026-12-31 17:25:55.423 Df SpringBoard[62336:2b82d] [com.apple.runningboard:monitor] Received state update for 72800 (app<com.trantan.xemtivi((null))>, running-active-Visible
+2026-12-31 17:25:55.424 Df SpringBoard[62336:2f278] [com.apple.FrontBoard:Process] [app<com.trantan.xemtivi((null))>:72800] Setting process task state to: Running
+2026-12-31 17:25:55.424 Df SpringBoard[62336:2f278] [com.apple.FrontBoard:Process] [app<com.trantan.xemtivi((null))>:72800] Setting process visibility to: Foreground
+2026-12-31 17:25:55.424 Df SpringBoard[62336:2f278] [com.apple.FrontBoard:Process] [app<com.trantan.xemtivi((null))>:72800] Setting process debug state to: YES
+2026-12-31 17:25:55.424 Df SpringBoard[62336:2f278] [com.apple.FrontBoard:ProcessWorkspace] [app<com.trantan.xemtivi((null))>:72800] Registering event dispatcher at connect
+2026-12-31 17:25:55.427 Df runningboardd[62340:2f1bb] [com.apple.runningboard:general] [app<com.trantan.xemtivi((null))>:72800] reported to RB as running
+2026-12-31 17:25:55.427 Df SpringBoard[62336:2f278] [com.apple.FrontBoard:ProcessWorkspace] [app<com.trantan.xemtivi((null))>:72800] Initial launch assertion state: ForegroundFocal.
+2026-12-31 17:25:55.427 Df SpringBoard[62336:2f278] [com.apple.runningboard:process] Starting death monitoring for handle [app<com.trantan.xemtivi((null))>:72800]
+2026-12-31 17:25:55.428 Df SpringBoard[62336:2f278] [com.apple.FrontBoard:Process] Adding: <FBApplicationProcess: 0x7fcdd2b6df80; app<com.trantan.xemtivi((null))>:72800(v23BBC)>
+2026-12-31 17:25:55.433 Df runningboardd[62340:2f32e] [com.apple.runningboard:monitor] Calculated state for app<com.trantan.xemtivi((null))>: running-active (role: UserInteractiveFocal) (endowments: {(
+    <RBSProcessEndowmentInfo| namespace:com.apple.frontboard.visibility env:(null)  0>
+)})
+2026-12-31 17:25:55.434 Df runningboardd[62340:2d070] [com.apple.runningboard:ttl] [app<com.trantan.xemtivi((null))>:72800] Set darwin role to: UserInteractiveFocal
+2026-12-31 17:25:55.435 Df runningboardd[62340:2d070] [com.apple.runningboard:ttl] [app<com.trantan.xemtivi((null))>:72800] visiblity is yes
+2026-12-31 17:25:55.448 Df runningboardd[62340:2f1bb] [com.apple.runningboard:assertion] Successfully acquired underlying assertion for [app<com.trantan.xemtivi((null))>:72800]
+2026-12-31 17:25:55.482 Df SpringBoard[62336:27e89] [com.apple.FrontBoard:ProcessScene] [0x600000c596c0:(FBSceneManager):sceneID:com.trantan.xemtivi-default] Initialized with workspace: 0x6000000c49a0.
+2026-12-31 17:25:55.484 Df SpringBoard[62336:27e89] [com.apple.FrontBoard:ProcessWorkspace] [app<com.trantan.xemtivi((null))>:72800] Registered new scene: <FBUIApplicationWorkspaceScene: 0x600000c596c0; (FBSceneManager):sceneID:com.trantan.xemtivi-default> (fromRemnant = 0)
+2026-12-31 17:25:55.484 Df SpringBoard[62336:27e89] [com.apple.FrontBoard:Scene] [(FBSceneManager):sceneID:com.trantan.xemtivi-default][1] Scene activated.
+2026-12-31 17:25:55.484 Df SpringBoard[62336:2f330] [com.apple.FrontBoard:ProcessWorkspace] [app<com.trantan.xemtivi((null))>:72800] Workspace interruption policy did change: reconnect
+2026-12-31 17:25:55.488 Df SpringBoard[62336:27e89] [com.apple.UIKit:SceneDeactivation] Now tracking: <FBScene: 0x60000024ad00; FBSceneManager:sceneID:com.trantan.xemtivi-default>
+2026-12-31 17:25:55.492 Df SpringBoard[62336:27e89] [com.apple.UIKit:SceneDeactivation] [sceneID:com.trantan.xemtivi-default] Setting deactivation reasons to: 'systemAnimation' for reason: scene settings update - settings are eligible for deactivation reasons.
+2026-12-31 17:25:55.502 Df runningboardd[62340:2f34d] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.trantan.xemtivi((null))>:72800] from originator [osservice<com.apple.SpringBoard>:62336] with description <RBSAssertionDescriptor| "com.apple.frontboard.after-life.interrupted" ID:62340-62336-802 target:72800 attributes:[
+	<RBSDomainAttribute| domain:"com.apple.frontboard" name:"AfterLife-Interrupted" sourceEnvironment:"(null)">
+	]>
+2026-12-31 17:25:55.504 Df runningboardd[62340:2f34d] [com.apple.runningboard:ttl] Assertion 62340-62336-802 (target:[app<com.trantan.xemtivi((null))>:72800]) will be created as inactive as originator process has not exited
+2026-12-31 17:25:55.521 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:KeyboardFocus] didAddExternalForegroundApplicationSceneHandle pid:72800 scene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default now:<recentPIDs: [72800]; recentSceneIdentityTokensByPID: {72800: [@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default]}>
+2026-12-31 17:25:55.523 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:KeyboardFocus] policy: MRU target:<pid=72800 token=@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default>
+2026-12-31 17:25:55.588 Df SpringBoard[62336:2b82d] [com.apple.runningboard:monitor] Received state update for 72800 (app<com.trantan.xemtivi((null))>, running-active-Visible
+2026-12-31 17:25:55.622 Df SpringBoard[62336:2f332] [com.apple.UserNotifications:Settings] [com.trantan.xemtivi] Foreground app will not request ephemeral notifications isAppClip: NO wantsEphemeral notifications: NO
+2026-12-31 17:25:55.628 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:KeyboardFocus] policy: now generation: 9; keyboardFocusTarget: <token: @com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default; pid: 72800>; recentlyUsedScenes: <recentPIDs: [72800]; recentSceneIdentityTokensByPID: {72800: [@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default]}>; selectionPolicy: KeyboardArbiter; shouldSuppressRemoteDeferring: 0
+2026-12-31 17:25:55.648 Df SpringBoard[62336:27e89] [com.apple.FrontBoard:Scene] [(FBSceneManager):sceneID:com.trantan.xemtivi-default] scene content state changed: preparing
+2026-12-31 17:25:55.648 Df SpringBoard[62336:2b82d] [com.apple.FrontBoard:ProcessScene] [0x600000c596c0:(FBSceneManager):sceneID:com.trantan.xemtivi-default] Scene lifecycle state did change: Foreground
+2026-12-31 17:25:55.648 Df SpringBoard[62336:2b82d] [com.apple.FrontBoard:ProcessScene] [0x600000c596c0:(FBSceneManager):sceneID:com.trantan.xemtivi-default] Scene assertion state did change: ForegroundFocal.
+2026-12-31 17:25:55.648 Df SpringBoard[62336:2b82d] [com.apple.FrontBoard:ProcessWorkspace] [app<com.trantan.xemtivi((null))>:72800] Launch assertion supersedes update of workspace assertion to ForegroundFocal.
+2026-12-31 17:25:55.648 Df SpringBoard[62336:2b82d] [com.apple.FrontBoard:ProcessWorkspace] [app<com.trantan.xemtivi((null))>:72800] Workspace assertion state did change: ForegroundFocal (acquireAssertion = NO).
+2026-12-31 17:25:55.670 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:AppSwitcher] [Main] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x7fcdd1fc4ac0; type: MainTransition; transitionID: FF16796A-7024-4A03-8048-A55B38F58A84; phase: Prepare; animated: YES; fromAppLayout: 0x0; toAppLayout: <SBAppLayout: 0x6000019c9400; primary: com.trantan.xemtivi:default; environment: main>; fromEnvironmentMode: home-screen; toEnvironmentMode: application; fromSpaceConfiguration: undefined; toSpaceConfiguration: full; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined>
+2026-12-31 17:25:55.672 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:AppSwitcher] [Main] handle response:
+<SBSwitcherModifierEventResponse: 0x600003845380> {
+    <SBSwitcherModifierEventResponse: 0x6000038459e0> {
+	    <SBTimerEventSwitcherEventResponse: 0x6000038454a0; delay: 0.300000; reason: kSBTransitionModifierInvalidateAsyncRenderingReason>;
+	    <SBInvalidateAdjustedAppLayoutsSwitcherEventResponse: 0x600003844900>;
+	};
+    <SBSwitcherModifierEventResponse: 0x600003845020> {
+	    <SBUpdateLayoutSwitcherEventResponse: 0x60000223af80; updateVisibleItems; layout; style; mode: None>;
+	    <SBRequestFolderSnapshotsSwitcherEventResponse: 0x6000038457d0; snapshotRequested: YES>;
+	    <SBIconOverlayVisibilitySwitcherEventResponse: 0x6000022391c0; visible: YES; appLayout: <SBAppLayout: 0x6000019c9400; primary: com.trantan.xemtivi:default; environment: main>>;
+	    <SBIconViewVisibilitySwitcherEventResponse: 0x60000140ed50; visible: NO; animationSettings: 0x0; appLayout: <SBAppLayout: 0x6000019c9400; primary: com.trantan.xemtivi:default; environment: main>>;
+	    <SBTimerEventSwitcherEventResponse
+2026-12-31 17:25:55.686 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:KeyboardFocus] policy: MRU target:<pid=72800 token=@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default>
+2026-12-31 17:25:55.687 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:KeyboardFocus] rules: target changed from:(null) to <pid=72800 token=@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default>
+2026-12-31 17:25:55.687 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:KeyboardFocus] rules: defer (@com.apple.frontboard.systemappservices/FBSceneManager:com.apple.springboard) -> <pid=72800 token=@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default>
+2026-12-31 17:25:55.700 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:AppSwitcher] [Main] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x7fcdd3b176e0; type: MainTransition; transitionID: FF16796A-7024-4A03-8048-A55B38F58A84; phase: Animate; animated: YES; fromAppLayout: 0x0; toAppLayout: <SBAppLayout: 0x6000019c9400; primary: com.trantan.xemtivi:default; environment: main>; fromEnvironmentMode: home-screen; toEnvironmentMode: application; fromSpaceConfiguration: undefined; toSpaceConfiguration: full; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined>
+2026-12-31 17:25:55.733 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Common] Application process state changed for com.trantan.xemtivi: <SBApplicationProcessState: 0x600003758a20; pid: 72800; taskState: Running; visibility: Foreground>
+2026-12-31 17:25:56.191 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:KeyboardFocus] keyboardFocus environment target added to scene: sceneID:com.trantan.xemtivi-default
+2026-12-31 17:25:56.194 Df SpringBoard[62336:27e89] [com.apple.UIKit:SceneDeactivation] [sceneID:com.trantan.xemtivi-default] Setting deactivation reasons to: '(none)' for reason: updateAllScenesForBand - Assertion removed.
+2026-12-31 17:25:56.400 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:AppSwitcher] [Main] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x7fcdd2c7ec90; type: MainTransition; transitionID: FF16796A-7024-4A03-8048-A55B38F58A84; phase: Complete; animated: YES; fromAppLayout: 0x0; toAppLayout: <SBAppLayout: 0x6000019c9400; primary: com.trantan.xemtivi:default; environment: main>; fromEnvironmentMode: home-screen; toEnvironmentMode: application; fromSpaceConfiguration: undefined; toSpaceConfiguration: full; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined>
+2026-12-31 17:25:56.401 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:AppSwitcher] [Main] handle response:
+<SBSwitcherModifierEventResponse: 0x6000038475a0> {
+    <SBPreemptAnimationSwitcherEventResponse: 0x6000038458f0>;
+    <SBSwitcherModifierEventResponse: 0x600003844c60> {
+	    <SBInvalidateAdjustedAppLayoutsSwitcherEventResponse: 0x600003847cf0>;
+	    <SBSwitcherModifierEventResponse: 0x600003845740> {
+		    <SBRequestFolderSnapshotsSwitcherEventResponse: 0x6000038448d0; snapshotRequested: NO>;
+		    <SBIconOverlayVisibilitySwitcherEventResponse: 0x600002de8f40; visible: NO; appLayout: <SBAppLayout: 0x6000019c9400; primary: com.trantan.xemtivi:default; environment: main>>;
+		    <SBIconViewVisibilitySwitcherEventResponse: 0x60000140c320; visible: YES; animationSettings: 0x0; appLayout: <SBAppLayout: 0x6000019c9400; primary: com.trantan.xemtivi:default; environment: main>>;
+		    <SBMatchMoveToIconViewSwitcherEventResponse: 0x600002de9540; active: NO; appLayout: <SBAppLayout: 0x6000019c9400; primary: com.trantan.xemtivi:default; environment: main>>;
+		};
+	};
+}
+2026-12-31 17:26:00.276 Df SpringBoard[62336:2f332] [com.apple.SplashBoard:SnapshotReaper] <XBApplicationSnapshotManifestImpl: 0x6000019ebe00> [com.trantan.xemtivi] Reaping invalid snapshot <XBApplicationSnapshot: 0x7fcdd1fc5470; \M-b\M^@\M-&0BB0C46610D5> [com.trantan.xemtivi]
+ invalidReason: expired. expirationDate: 0001-01-01 00:00:00 +0000; how long ago (seconds): 63934507560.276093
+2026-12-31 17:26:00.276 Df SpringBoard[62336:2f332] [com.apple.SplashBoard:FileManifest] <XBApplicationSnapshotManifestImpl: 0x6000019ebe00> [com.trantan.xemtivi] Deleting snapshot <XBApplicationSnapshot: 0x7fcdd1fc5470; \M-b\M^@\M-&0BB0C46610D5> [com.trantan.xemtivi] for reason: _contentType: GeneratedDefault(1)
+2026-12-31 17:26:00.276 Df SpringBoard[62336:2f332] [com.apple.SplashBoard:FileManifest] <XBApplicationSnapshotManifestImpl: 0x6000019ebe00> [com.trantan.xemtivi] We don't have any snapshots, so we're clearing our manifest data.
+2026-12-31 17:26:01.417 Df SpringBoard[62336:2f278] [com.apple.SplashBoard:FileManifest] <XBApplicationSnapshotManifestImpl: 0x6000019ebe00> [com.trantan.xemtivi] We don't have any snapshots, so we're clearing our manifest data.
+2026-12-31 17:27:15.584 Df runningboardd[62340:30ecc] [com.apple.runningboard:connection] Setting client for [app<com.trantan.xemtivi((null))>:72800] as ready
+2026-12-31 17:27:15.586 Df runningboardd[62340:30ecc] [com.apple.runningboard:connection] Process: [app<com.trantan.xemtivi((null))>:72800]: Sending inheritance changeset: <RBSInheritanceChangeSet| gained:{(
+    <RBSInheritance| environment:(none) name:com.apple.frontboard.visibility origID:62340-62336-797 0>
+)} lost:{(
+)}>
+2026-12-31 17:27:15.588 Df runningboardd[62340:2feae] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.trantan.xemtivi((null))>:72800] from originator [app<com.trantan.xemtivi((null))>:72800] with description <RBSAssertionDescriptor| "Shared Background Assertion 0 for com.trantan.xemtivi" ID:62340-72800-848 target:72800 attributes:[
+	<RBSLegacyAttribute| requestedReason:FinishTask reason:FinishTask flags:( PreventTaskSuspend )>,
+	<RBSAcquisitionCompletionAttribute| policy:AfterValidation>
+	]>
+2026-12-31 17:27:15.589 Df runningboardd[62340:2feae] [com.apple.runningboard:ttl] Assertion 62340-72800-848 (target:[app<com.trantan.xemtivi((null))>:72800]) will be created as inactive as start-time-defining assertions exist
+2026-12-31 17:27:15.678 E  XemTivi[72800:0] [com.apple.os_debug_log:] assertion failed: 24H241 21F79: libxpc.dylib + 63934 [0CBE521F-0D3D-3B0D-8151-A5BFA37CFD5F]: 0x7d
+2026-12-31 17:27:15.682 Df SpringBoard[62336:2b82d] [com.apple.FrontBoard:ProcessWorkspace] [app<com.trantan.xemtivi((null))>:72800] Connection established.
+2026-12-31 17:27:15.682 Df SpringBoard[62336:2f675] [com.apple.FrontBoard:Process] [app<com.trantan.xemtivi((null))>:72800] Connection to remote process established!
+2026-12-31 17:27:15.683 Df SpringBoard[62336:2f675] [com.apple.FrontBoard:ProcessScene] [0x600000c596c0:(FBSceneManager):sceneID:com.trantan.xemtivi-default] Sending scene action [Logical Activate][0xc1fc] to process 0x7fcdd2b6df80 (watchdog: 519.74s)
+2026-12-31 17:27:15.683 Df SpringBoard[62336:2f675] [com.apple.FrontBoard:ProcessScene] [0x600000c596c0:(FBSceneManager):sceneID:com.trantan.xemtivi-default] Sending scene create.
+2026-12-31 17:27:15.684 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Common] Application process state changed for com.trantan.xemtivi: <SBApplicationProcessState: 0x600003743240; pid: 72800; taskState: Running; visibility: Foreground>
+2026-12-31 17:27:15.685 Df SpringBoard[62336:2f675] [com.apple.FrontBoard:ProcessWorkspace] received handshake : process=<FBApplicationProcess: 0x7fcdd2b6df80; app<com.trantan.xemtivi((null))>:72800(v23BBC); taskState: Running; visibility: Foreground> remote=<BSProcessHandle: 0x6000039765e0; XemTivi:72800; valid: YES> remnants=0
+2026-12-31 17:27:15.685 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Common] SceneWorkspaceDelegate[0x6000037bc540-com.apple.SpringBoard.SceneWorkspace.DruidUI] client did connect with handshake: <FBSceneClientHandshake:0x6000036e8c40; [app<com.trantan.xemtivi((null))>:72800] remnants=0>
+2026-12-31 17:27:15.686 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Common] SceneWorkspaceDelegate[0x6000037bbb40-com.apple.SpringBoard.SceneWorkspace.FullKeyboardAccessUI] client did connect with handshake: <FBSceneClientHandshake:0x60000376eea0; [app<com.trantan.xemtivi((null))>:72800] remnants=0>
+2026-12-31 17:27:15.686 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Common] SceneWorkspaceDelegate[0x6000037a3e80-com.apple.SpringBoard.SceneWorkspace.PerfPowerHUD] client did connect with handshake: <FBSceneClientHandshake:0x60000376eea0; [app<com.trantan.xemtivi((null))>:72800] remnants=0>
+2026-12-31 17:27:15.686 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Common] SceneWorkspaceDelegate[0x6000037b0480-com.apple.SpringBoard.SceneWorkspace.InputUI] client did connect with handshake: <FBSceneClientHandshake:0x60000376eea0; [app<com.trantan.xemtivi((null))>:72800] remnants=0>
+2026-12-31 17:27:15.686 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Common] SceneWorkspaceDelegate[0x6000037bb980-com.apple.SpringBoard.SceneWorkspace.AssistiveTouchUI] client did connect with handshake: <FBSceneClientHandshake:0x6000036eaac0; [app<com.trantan.xemtivi((null))>:72800] remnants=0>
+2026-12-31 17:27:15.687 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Common] SceneWorkspaceDelegate[0x6000037b0000-com.apple.SpringBoard.SceneWorkspace.OverlayUI] client did connect with handshake: <FBSceneClientHandshake:0x600003742180; [app<com.trantan.xemtivi((null))>:72800] remnants=0>
+2026-12-31 17:27:15.687 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Common] SceneWorkspaceDelegate[0x6000037b0840-com.apple.SpringBoard.SceneWorkspace.VoiceControlUI] client did connect with handshake: <FBSceneClientHandshake:0x600003742180; [app<com.trantan.xemtivi((null))>:72800] remnants=0>
+2026-12-31 17:27:15.687 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Common] SceneWorkspaceDelegate[0x6000037bbe20-com.apple.SpringBoard.SceneWorkspace.EyedropperUI] client did connect with handshake: <FBSceneClientHandshake:0x60000376c600; [app<com.trantan.xemtivi((null))>:72800] remnants=0>
+2026-12-31 17:27:15.687 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Common] SceneWorkspaceDelegate[0x6000037aada0-com.apple.SpringBoard.SceneWorkspace.InternalPerfPowerHUD] client did connect with handshake: <FBSceneClientHandshake:0x60000376c600; [app<com.trantan.xemtivi((null))>:72800] remnants=0>
+2026-12-31 17:27:15.687 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Common] SceneWorkspaceDelegate[0x6000037bbfc0-com.apple.SpringBoard.SceneWorkspace.Moments] client did connect with handshake: <FBSceneClientHandshake:0x60000376c600; [app<com.trantan.xemtivi((null))>:72800] remnants=0>
+2026-12-31 17:27:15.687 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Common] SceneWorkspaceDelegate[0x6000037b0a00-com.apple.SpringBoard.SceneWorkspace.AccessibilityUIServerUI] client did connect with handshake: <FBSceneClientHandshake:0x60000376c600; [app<com.trantan.xemtivi((null))>:72800] remnants=0>
+2026-12-31 17:27:15.688 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Common] SceneWorkspaceDelegate[0x6000037bbc40-com.apple.SpringBoard.SceneWorkspace.LiveTranscriptionUI] client did connect with handshake: <FBSceneClientHandshake:0x6000036e80e0; [app<com.trantan.xemtivi((null))>:72800] remnants=0>
+2026-12-31 17:27:15.732 E  XemTivi[72800:2f670] (CFNetwork) BackgroundSession <5D481A79-26D0-451B-ADBB-7655D0F745C6> an error occurred on the xpc connection to setup the background session: Error Domain=NSCocoaErrorDomain Code=4097 "connection to service named com.apple.nsurlsessiond" UserInfo={NSDebugDescription=connection to service named com.apple.nsurlsessiond}
+2026-12-31 17:27:15.742 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:IdleTimer] Scene <FBScene: 0x60000024ad00; FBSceneManager:sceneID:com.trantan.xemtivi-default> is setting idleTimerDisabled to: NO
+2026-12-31 17:27:16.151 E  XemTivi[72800:31524] [com.apple.containermanager:unspecified] container_create_or_lookup_app_group_path_by_app_group_identifier: error = ((container_error_t)98) NOT_CODESIGNED
+2026-12-31 17:27:16.193 E  XemTivi[72800:314c6] (CFNetwork) BackgroundSession <5D481A79-26D0-451B-ADBB-7655D0F745C6> an error occurred on the xpc connection to setup the background session: Error Domain=NSCocoaErrorDomain Code=4097 "connection to service named com.apple.nsurlsessiond" UserInfo={NSDebugDescription=connection to service named com.apple.nsurlsessiond}
+2026-12-31 17:27:16.203 Df SpringBoard[62336:314e2] [com.apple.FrontBoard:ProcessScene] [0x600000c596c0:(FBSceneManager):sceneID:com.trantan.xemtivi-default] Scene action [Logical Activate][0xc1fc] completed with success: 1
+2026-12-31 17:27:16.203 Df SpringBoard[62336:27e89] [com.apple.FrontBoard:Scene] [(FBSceneManager):sceneID:com.trantan.xemtivi-default] scene content state changed: ready
+2026-12-31 17:27:16.205 Df runningboardd[62340:30ecc] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.trantan.xemtivi((null))>:72800](UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default) from originator [osservice<com.apple.SpringBoard>:62336] with description <RBSAssertionDescriptor| "injecting inherited from "UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:com.apple.springboard" to 72800<UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default>" ID:62340-62336-849 target:72800<UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default> attributes:[
+	<RBSHereditaryGrant| endowmentNamespace:com.apple.boardservices.endpoint-injection UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:com.apple.springboard>,
+	<RBSHereditaryGrant| endowmentNamespace:com.apple.frontboard.visibility UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:com.apple.springboard>
+	]>
+2026-12-31 17:27:16.205 Df runningboardd[62340:30ecc] [com.apple.runningboard:ttl] Assertion 62340-62336-849 (target:[app<com.trantan.xemtivi((null))>:72800](UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default)) will be created as active
+2026-12-31 17:27:16.206 Df runningboardd[62340:2feae] [com.apple.runningboard:monitor] Calculated state for app<com.trantan.xemtivi((null))>: running-active (role: UserInteractiveFocal) (endowments: {(
+    <RBSProcessEndowmentInfo| namespace:com.apple.frontboard.visibility env:UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default payload: 16608101663812911827>,
+    <RBSProcessEndowmentInfo| namespace:com.apple.frontboard.visibility env:(null)  0>
+)})
+2026-12-31 17:27:16.207 Df runningboardd[62340:308ce] [com.apple.runningboard:ttl] Invalidating assertion 62340-62336-849 (target:[app<com.trantan.xemtivi((null))>:72800](UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default)) from originator [osservice<com.apple.SpringBoard>:62336]
+2026-12-31 17:27:16.207 Df runningboardd[62340:30ecc] [com.apple.runningboard:connection] Queued gained inheritances: {(
+    <RBSInheritance| environment:UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default name:com.apple.frontboard.visibility origID:62340-62336-849 payload 16608101663812911827>
+)}
+2026-12-31 17:27:16.207 Df runningboardd[62340:30ecc] [com.apple.runningboard:connection] Inheritance changeset: <RBSInheritanceChangeSet| gained:{(
+    <RBSInheritance| environment:UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default name:com.apple.frontboard.visibility origID:62340-62336-849 payload 16608101663812911827>
+)} lost:{(
+)}>
+2026-12-31 17:27:16.208 Df runningboardd[62340:308ce] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.trantan.xemtivi((null))>:72800](UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default) from originator [osservice<com.apple.SpringBoard>:62336] with description <RBSAssertionDescriptor| "injecting inherited from "UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:com.apple.springboard" to 72800<UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default>" ID:62340-62336-850 target:72800<UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default> attributes:[
+	<RBSHereditaryGrant| endowmentNamespace:com.apple.boardservices.endpoint-injection UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:com.apple.springboard>,
+	<RBSHereditaryGrant| endowmentNamespace:com.apple.frontboard.visibility UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:com.apple.springboard>
+	]>
+2026-12-31 17:27:16.208 Df runningboardd[62340:30ecc] [com.apple.runningboard:connection] Process: [app<com.trantan.xemtivi((null))>:72800]: Sending inheritance changeset: <RBSInheritanceChangeSet| gained:{(
+    <RBSInheritance| environment:UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default name:com.apple.frontboard.visibility origID:62340-62336-849 payload 16608101663812911827>
+)} lost:{(
+)}>
+2026-12-31 17:27:16.208 Df runningboardd[62340:308ce] [com.apple.runningboard:ttl] Assertion 62340-62336-850 (target:[app<com.trantan.xemtivi((null))>:72800](UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default)) will be created as active
+2026-12-31 17:27:16.210 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:AppSwitcher] [Main] dispatch event:
+<SBSceneReadySwitcherModifierEvent: 0x600003744280; type: SceneReady; appLayout: <SBAppLayout: 0x6000019c9400; primary: com.trantan.xemtivi:default; environment: main> {
+    configuration = full;
+    itemsToLayoutAttributes = {
+        sceneID:com.trantan.xemtivi-default = <SBDisplayItemLayoutAttributes: 0x600000c211e0; contentOrientation: "portrait (1)"; lastInteractionTime: 2; sizingPolicy: maximized; size: unspecified; center: unspecified; occlusionState: unknown; userConfiguredSizeBeforeOverlapping: unspecified; unoccludedPeekingCenter: unspecified>;
+    }
+    environment = main;
+    centerConfiguration = undefined;
+    preferredDisplayOrdinal = 0;
+    continuousExposeIdentifier = com.trantan.xemtivi;
+    layoutItems = {
+        primary = <SBDisplayItem: 0x600003911410; type: App; bundleIdentifier: com.trantan.xemtivi; uniqueIdentifier: sceneID:com.trantan.xemtivi-default>;
+    }
+}>
+2026-12-31 17:27:16.210 Df SpringBoard[62336:314e2] [com.apple.runningboard:monitor] Received state update for 72800 (app<com.trantan.xemtivi((null))>, running-active-Visible
+2026-12-31 17:27:16.212 Df runningboardd[62340:30ecc] [com.apple.runningboard:connection] Queued gained inheritances: {(
+    <RBSInheritance| environment:UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default name:com.apple.frontboard.visibility origID:62340-62336-850 payload 16608101663812911827>
+)}
+2026-12-31 17:27:16.212 Df runningboardd[62340:30ecc] [com.apple.runningboard:connection] Inheritance changeset: <RBSInheritanceChangeSet| gained:{(
+    <RBSInheritance| environment:UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default name:com.apple.frontboard.visibility origID:62340-62336-850 payload 16608101663812911827>
+)} lost:{(
+)}>
+2026-12-31 17:27:16.212 Df runningboardd[62340:30ecc] [com.apple.runningboard:connection] Process: [app<com.trantan.xemtivi((null))>:72800]: Sending inheritance changeset: <RBSInheritanceChangeSet| gained:{(
+    <RBSInheritance| environment:UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default name:com.apple.frontboard.visibility origID:62340-62336-850 payload 16608101663812911827>
+)} lost:{(
+)}>
+2026-12-31 17:27:16.219 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Common] Front display did change: <SBApplication: 0x6000008ce670; com.trantan.xemtivi>
+2026-12-31 17:27:16.245 Df runningboardd[62340:30ecc] [com.apple.runningboard:ttl] Invalidating assertion 62340-72800-848 (target:[app<com.trantan.xemtivi((null))>:72800]) from originator [app<com.trantan.xemtivi((null))>:72800]
+2026-12-31 17:27:16.263 Df SpringBoard[62336:3156e] [com.apple.runningboard:monitor] Received state update for 72800 (app<com.trantan.xemtivi((null))>, running-active-Visible
+2026-12-31 17:27:16.263 Df SpringBoard[62336:2b82d] [com.apple.SpringBoard:KeyboardFocus] advisor: gen:9 arbiter spec pid 72800 / @com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default
+2026-12-31 17:27:16.264 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:KeyboardFocus] advisor: target (from arbiter advice (normal path)): <pid=72800 token=@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default>
+2026-12-31 17:27:16.266 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:KeyboardFocus] policy: input target:<pid=72800 token=@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default>
+2026-12-31 17:27:16.312 Df runningboardd[62340:308ce] [com.apple.runningboard:connection] Queued lost inheritances: {(
+    <RBSInheritance| environment:UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default name:com.apple.frontboard.visibility origID:62340-62336-849 payload 16608101663812911827>
+)}
+2026-12-31 17:27:16.312 Df runningboardd[62340:308ce] [com.apple.runningboard:connection] Inheritance changeset: <RBSInheritanceChangeSet| gained:{(
+)} lost:{(
+    <RBSInheritance| environment:UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default name:com.apple.frontboard.visibility origID:62340-62336-849 payload 16608101663812911827>
+)}>
+2026-12-31 17:27:16.313 Df runningboardd[62340:308ce] [com.apple.runningboard:connection] Process: [app<com.trantan.xemtivi((null))>:72800]: Sending inheritance changeset: <RBSInheritanceChangeSet| gained:{(
+)} lost:{(
+    <RBSInheritance| environment:UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default name:com.apple.frontboard.visibility origID:62340-62336-849 payload 16608101663812911827>
+)}>
+2026-12-31 17:27:16.732 Df SpringBoard[62336:31571] [com.apple.FrontBoard:ProcessWorkspace] [app<com.trantan.xemtivi((null))>:72800] Now acquiring workspace assertion with state: ForegroundFocal.
+2026-12-31 17:27:16.735 Df runningboardd[62340:30ecc] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.trantan.xemtivi((null))>:72800] from originator [osservice<com.apple.SpringBoard>:62336] with description <RBSAssertionDescriptor| "FBWorkspace (ForegroundFocal)" ID:62340-62336-851 target:72800 attributes:[
+	<RBSDomainAttribute| domain:"com.apple.frontboard" name:"Workspace-ForegroundFocal" sourceEnvironment:"(null)">,
+	<RBSAcquisitionCompletionAttribute| policy:AfterApplication>,
+	<RBSDomainAttribute| domain:"com.apple.frontboard" name:"Visibility" sourceEnvironment:"(null)">
+	]>
+2026-12-31 17:27:16.735 Df runningboardd[62340:30ecc] [com.apple.runningboard:ttl] Assertion 62340-62336-851 (target:[app<com.trantan.xemtivi((null))>:72800]) will be created as active
+2026-12-31 17:27:16.738 Df runningboardd[62340:2feae] [com.apple.runningboard:monitor] Calculated state for app<com.trantan.xemtivi((null))>: running-active (role: UserInteractiveFocal) (endowments: {(
+    <RBSProcessEndowmentInfo| namespace:com.apple.frontboard.visibility env:UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default payload: 16608101663812911827>,
+    <RBSProcessEndowmentInfo| namespace:com.apple.frontboard.visibility env:(null)  0>
+)})
+2026-12-31 17:27:16.739 Df runningboardd[62340:308cd] [com.apple.runningboard:connection] Process: [app<com.trantan.xemtivi((null))>:72800]: Sending inheritance changeset: <RBSInheritanceChangeSet| gained:{(
+    <RBSInheritance| environment:(none) name:com.apple.frontboard.visibility origID:62340-62336-851 0>
+)} lost:{(
+)}>
+2026-12-31 17:27:16.740 Df SpringBoard[62336:31571] [com.apple.FrontBoard:ProcessWorkspace] [app<com.trantan.xemtivi((null))>:72800] Dropping launch assertion.
+2026-12-31 17:27:16.741 Df SpringBoard[62336:2f675] [com.apple.runningboard:monitor] Received state update for 72800 (app<com.trantan.xemtivi((null))>, running-active-Visible
+2026-12-31 17:27:16.741 Df runningboardd[62340:2feae] [com.apple.runningboard:ttl] Invalidating assertion 62340-62336-797 (target:app<com.trantan.xemtivi((null))>) from originator [osservice<com.apple.SpringBoard>:62336]
+2026-12-31 17:27:16.850 Df runningboardd[62340:2feae] [com.apple.runningboard:monitor] Calculated state for app<com.trantan.xemtivi((null))>: running-active (role: UserInteractiveFocal) (endowments: {(
+    <RBSProcessEndowmentInfo| namespace:com.apple.frontboard.visibility env:UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default payload: 16608101663812911827>,
+    <RBSProcessEndowmentInfo| namespace:com.apple.frontboard.visibility env:(null)  0>
+)})
+2026-12-31 17:27:16.853 Df SpringBoard[62336:3156f] [com.apple.runningboard:monitor] Received state update for 72800 (app<com.trantan.xemtivi((null))>, running-active-Visible
+2026-12-31 17:27:21.276 E  SpringBoard[62336:3156f] [com.apple.UIKit:KeyboardArbiter] [<_UIKeyboardArbiterClientHandle: 0x600000c380d0; [app<com.trantan.xemtivi((null))>:72800] <<UIKBArbiterClientFocusContext: 0x6000037b0ac0; contextID = 44d66c82; sceneIdentity = @com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default >>; hosting PIDs {(
+)}; level 0.000000; active NO [wants NO]; suppression 0; iav 0.000000; on screen NO; isAcquiringFocus: YES>] Acquiring focus timer elapsed, clearing acquiring focus state
+2026-12-31 17:28:13.178 Df runningboardd[62340:32940] [com.apple.runningboard:connection] Process: [app<com.trantan.xemtivi((null))>:72800]: Sending inheritance changeset: <RBSInheritanceChangeSet| gained:{(
+)} lost:{(
+    <RBSInheritance| environment:(none) name:com.apple.frontboard.visibility origID:62340-62336-797 0>
+)}>
+2026-12-31 17:28:13.377 E  XemTivi[72800:314ca] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:13.378 E  XemTivi[72800:314ca] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:13.500 E  XemTivi[72800:314ca] [com.apple.CFBundle:plugin] AddInstanceForFactory: No factory registered for id <CFUUID 0x60000116ff60> F8BB1C28-BAE8-11D6-9C31-00039315CD46
+2026-12-31 17:28:13.587 E  XemTivi[72800:314ca] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:13.587 E  XemTivi[72800:314ca] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:13.587 E  XemTivi[72800:314ca] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:13.587 E  XemTivi[72800:314ca] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:13.587 E  XemTivi[72800:314ca] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:13.587 E  XemTivi[72800:314ca] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:13.587 E  XemTivi[72800:314ca] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:13.587 E  XemTivi[72800:314ca] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:13.587 E  XemTivi[72800:314ca] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:13.588 E  XemTivi[72800:314ca] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:13.588 E  XemTivi[72800:314ca] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:13.588 E  XemTivi[72800:314ca] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:13.588 E  XemTivi[72800:314ca] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:13.588 E  XemTivi[72800:314ca] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:13.589 E  XemTivi[72800:314ca] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:13.589 E  XemTivi[72800:314ca] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:13.589 E  XemTivi[72800:314ca] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:13.589 E  XemTivi[72800:314ca] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:13.590 E  XemTivi[72800:314ca] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:13.590 E  XemTivi[72800:314ca] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:13.590 E  XemTivi[72800:314ca] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:13.590 E  XemTivi[72800:314ca] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:14.119 E  XemTivi[72800:314c6] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:14.119 E  XemTivi[72800:314c6] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:14.127 E  XemTivi[72800:314c7] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:14.127 E  XemTivi[72800:314c7] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:14.144 E  XemTivi[72800:314c7] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:14.144 E  XemTivi[72800:314c7] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:14.150 E  XemTivi[72800:314b3] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:14.150 E  XemTivi[72800:314b3] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:14.174 E  XemTivi[72800:2f670] [com.apple.UIKit:UIFocus] RCTScrollViewComponentView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-31 17:28:14.177 E  XemTivi[72800:2f670] [com.apple.UIKit:UIFocus] RCTScrollViewComponentView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-31 17:28:14.178 E  XemTivi[72800:2f670] [com.apple.UIKit:UIFocus] RCTScrollViewComponentView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-31 17:28:15.610 E  XemTivi[72800:314b3] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:15.610 E  XemTivi[72800:314b3] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:15.610 E  XemTivi[72800:314b3] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:15.610 E  XemTivi[72800:314b3] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:15.623 Df SpringBoard[62336:3156f] [com.apple.FrontBoard:Common] [FBServiceFacilityServer] Client app<com.trantan.xemtivi((null))>:72800 connected to service com.apple.springboardservices.application
+2026-12-31 17:28:15.642 E  XemTivi[72800:314b3] [com.apple.containermanager:unspecified] container_query_get_single_result: error = 2\M-b\M^F\M^R(98) NOT_CODESIGNED
+2026-12-31 17:28:15.643 E  XemTivi[72800:314b3] [com.apple.containermanager:unspecified] container_system_group_path_for_identifier: error = ((container_error_t)98) NOT_CODESIGNED
+2026-12-31 17:28:15.655 Df runningboardd[62340:3284a] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.trantan.xemtivi((null))>:72800] from originator [app<com.trantan.xemtivi((null))>:72800] with description <RBSAssertionDescriptor| "com.apple.CFNetwork.StorageDB" ID:62340-72800-918 target:72800 attributes:[
+	<RBSDomainAttribute| domain:"com.apple.common" name:"FinishTaskUninterruptable" sourceEnvironment:"(null)">,
+	<RBSAcquisitionCompletionAttribute| policy:AfterApplication>
+	]>
+2026-12-31 17:28:15.655 Df runningboardd[62340:3284a] [com.apple.runningboard:ttl] Assertion 62340-72800-918 (target:[app<com.trantan.xemtivi((null))>:72800]) will be created as inactive as start-time-defining assertions exist
+2026-12-31 17:28:15.781 Df runningboardd[62340:3284a] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.trantan.xemtivi((null))>:72800] from originator [app<com.trantan.xemtivi((null))>:72800] with description <RBSAssertionDescriptor| "systemAnimationFence" ID:62340-72800-919 target:72800 attributes:[
+	<RBSLegacyAttribute| requestedReason:FinishTask reason:FinishTask flags:( AllowIdleSleep PreventTaskSuspend PreventTaskThrottleDown )>,
+	<RBSAcquisitionCompletionAttribute| policy:AfterValidation>
+	]>
+2026-12-31 17:28:15.781 Df runningboardd[62340:3284a] [com.apple.runningboard:ttl] Assertion 62340-72800-919 (target:[app<com.trantan.xemtivi((null))>:72800]) will be created as inactive as start-time-defining assertions exist
+2026-12-31 17:28:15.838 Df runningboardd[62340:3284a] [com.apple.runningboard:ttl] Invalidating assertion 62340-72800-919 (target:[app<com.trantan.xemtivi((null))>:72800]) from originator [app<com.trantan.xemtivi((null))>:72800]
+2026-12-31 17:28:16.658 Df runningboardd[62340:2feae] [com.apple.runningboard:ttl] Invalidating assertion 62340-72800-918 (target:[app<com.trantan.xemtivi((null))>:72800]) from originator [app<com.trantan.xemtivi((null))>:72800]
+2026-12-31 17:28:17.082 Df runningboardd[62340:32940] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.trantan.xemtivi((null))>:72800] from originator [app<com.trantan.xemtivi((null))>:72800] with description <RBSAssertionDescriptor| "com.apple.CFNetwork.StorageDB" ID:62340-72800-920 target:72800 attributes:[
+	<RBSDomainAttribute| domain:"com.apple.common" name:"FinishTaskUninterruptable" sourceEnvironment:"(null)">,
+	<RBSAcquisitionCompletionAttribute| policy:AfterApplication>
+	]>
+2026-12-31 17:28:17.082 Df runningboardd[62340:32940] [com.apple.runningboard:ttl] Assertion 62340-72800-920 (target:[app<com.trantan.xemtivi((null))>:72800]) will be created as inactive as start-time-defining assertions exist
+2026-12-31 17:28:18.139 Df runningboardd[62340:32849] [com.apple.runningboard:ttl] Invalidating assertion 62340-72800-920 (target:[app<com.trantan.xemtivi((null))>:72800]) from originator [app<com.trantan.xemtivi((null))>:72800]
+2026-12-31 17:28:18.663 E  XemTivi[72800:314cb] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:18.664 E  XemTivi[72800:314cb] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:18.791 Df runningboardd[62340:2feae] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.trantan.xemtivi((null))>:72800] from originator [app<com.trantan.xemtivi((null))>:72800] with description <RBSAssertionDescriptor| "com.apple.CFNetwork.StorageDB" ID:62340-72800-921 target:72800 attributes:[
+	<RBSDomainAttribute| domain:"com.apple.common" name:"FinishTaskUninterruptable" sourceEnvironment:"(null)">,
+	<RBSAcquisitionCompletionAttribute| policy:AfterApplication>
+	]>
+2026-12-31 17:28:18.791 Df runningboardd[62340:2feae] [com.apple.runningboard:ttl] Assertion 62340-72800-921 (target:[app<com.trantan.xemtivi((null))>:72800]) will be created as inactive as start-time-defining assertions exist
+2026-12-31 17:28:19.828 Df runningboardd[62340:32849] [com.apple.runningboard:ttl] Invalidating assertion 62340-72800-921 (target:[app<com.trantan.xemtivi((null))>:72800]) from originator [app<com.trantan.xemtivi((null))>:72800]
+2026-12-31 17:28:20.044 Df SpringBoard[62336:31571] [com.apple.FrontBoard:ProcessWorkspace] [app<com.trantan.xemtivi((null))>:72800] Workspace connection invalidated.
+2026-12-31 17:28:20.044 Df SpringBoard[62336:31571] [com.apple.FrontBoard:Process] [app<com.trantan.xemtivi((null))>:72800] Now flagged as pending exit for reason: workspace client connection invalidated
+2026-12-31 17:28:20.047 E  SpringBoard[62336:3156f] [com.apple.UIKit:KeyboardArbiter] Advisor: No handle found for currently focused PID: 72800; sceneIdentity: @com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default
+2026-12-31 17:28:20.064 Df runningboardd[62340:32849] [com.apple.runningboard:ttl] [app<com.trantan.xemtivi((null))>:72800] termination reported by launchd (2, 11, 11)
+2026-12-31 17:28:20.065 Df runningboardd[62340:32849] [com.apple.runningboard:process] Removing process: [app<com.trantan.xemtivi((null))>:72800]
+2026-12-31 17:28:20.066 Df runningboardd[62340:32849] [com.apple.runningboard:job] Removing launch job for: [app<com.trantan.xemtivi((null))>:72800]
+2026-12-31 17:28:20.067 Df runningboardd[62340:32849] [com.apple.runningboard:job] Removed job for [app<com.trantan.xemtivi((null))>:72800]
+2026-12-31 17:28:20.067 Df runningboardd[62340:32849] [com.apple.runningboard:process] Removing assertions for terminated process: [app<com.trantan.xemtivi((null))>:72800]
+2026-12-31 17:28:20.067 Df runningboardd[62340:32849] [com.apple.runningboard:assertion] Removed last relative-start-date-defining assertion for process app<com.trantan.xemtivi((null))>
+2026-12-31 17:28:20.069 Df runningboardd[62340:32940] [com.apple.runningboard:process] Notifying connection [osservice<com.apple.SpringBoard>:62336] that process [app<com.trantan.xemtivi((null))>:72800] exited with context <RBSProcessExitContext| specific, status:<RBSProcessExitStatus| domain:signal(2) code:SIGSEGV(11)>>
+2026-12-31 17:28:20.069 Df runningboardd[62340:3284a] [com.apple.runningboard:monitor] Calculated state for app<com.trantan.xemtivi((null))>: none (role: None) (endowments: (null))
+2026-12-31 17:28:20.069 Df runningboardd[62340:32c9e] [com.apple.runningboard:connection] Queued lost inheritances: {(
+    <RBSInheritance| environment:(none) name:com.apple.frontboard.visibility origID:62340-62336-851 0>,
+    <RBSInheritance| environment:UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default name:com.apple.frontboard.visibility origID:62340-62336-850 payload 16608101663812911827>
+)}
+2026-12-31 17:28:20.070 Df runningboardd[62340:32940] [com.apple.runningboard:monitor] Calculated state for app<com.trantan.xemtivi((null))>: none (role: None) (endowments: (null))
+2026-12-31 17:28:20.070 Df runningboardd[62340:32c9e] [com.apple.runningboard:connection] Inheritance changeset: <RBSInheritanceChangeSet| gained:(null) lost:{(
+    <RBSInheritance| environment:UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default name:com.apple.frontboard.visibility origID:62340-62336-850 payload 16608101663812911827>,
+    <RBSInheritance| environment:(none) name:com.apple.frontboard.visibility origID:62340-62336-851 0>
+)}>
+2026-12-31 17:28:20.070 Df SpringBoard[62336:3156f] [com.apple.runningboard:process] Calling process death completion block for handle [app<com.trantan.xemtivi((null))>:72800]
+2026-12-31 17:28:20.070 Df SpringBoard[62336:3156f] [com.apple.FrontBoard:Process] [app<com.trantan.xemtivi((null))>:72800] Process exited: <RBSProcessExitContext| specific, status:<RBSProcessExitStatus| domain:signal(2) code:SIGSEGV(11)>>.
+2026-12-31 17:28:20.070 Df SpringBoard[62336:3156f] [com.apple.FrontBoard:Process] [app<com.trantan.xemtivi((null))>:72800] Setting process task state to: Not Running
+2026-12-31 17:28:20.070 Df runningboardd[62340:32c9e] [com.apple.runningboard:connection] Process: [app<com.trantan.xemtivi((null))>:72800]: Sending inheritance changeset: <RBSInheritanceChangeSet| gained:(null) lost:{(
+    <RBSInheritance| environment:UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default name:com.apple.frontboard.visibility origID:62340-62336-850 payload 16608101663812911827>,
+    <RBSInheritance| environment:(none) name:com.apple.frontboard.visibility origID:62340-62336-851 0>
+)}>
+2026-12-31 17:28:20.070 Df SpringBoard[62336:31b21] [com.apple.runningboard:monitor] Received state update for 72800 (app<com.trantan.xemtivi((null))>, none-NotVisible
+2026-12-31 17:28:20.070 Df SpringBoard[62336:3156f] [com.apple.FrontBoard:Process] [app<com.trantan.xemtivi((null))>:72800] Setting process visibility to: Unknown
+2026-12-31 17:28:20.071 Df SpringBoard[62336:3156f] [com.apple.FrontBoard:ProcessWorkspace] [app<com.trantan.xemtivi((null))>:72800] Invalidating workspace.
+2026-12-31 17:28:20.071 Df SpringBoard[62336:3156f] [com.apple.FrontBoard:ProcessWorkspace] Removing source registration for processHandle: [app<com.trantan.xemtivi((null))>:72800]
+2026-12-31 17:28:20.072 Df SpringBoard[62336:3156f] [com.apple.FrontBoard:ProcessScene] [0x600000c596c0:(FBSceneManager):sceneID:com.trantan.xemtivi-default] Invalidated for workspace: 0x6000000c49a0.
+2026-12-31 17:28:20.072 Df SpringBoard[62336:3156f] [com.apple.FrontBoard:Process] Removing: <FBApplicationProcess: 0x7fcdd2b6df80; app<com.trantan.xemtivi((null))>:72800(v23BBC)>
+2026-12-31 17:28:20.073 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Workspace] Process exited: <FBApplicationProcess: 0x7fcdd2b6df80; app<com.trantan.xemtivi((null))>:72800(v23BBC)> -> <RBSProcessExitContext| specific, status:<RBSProcessExitStatus| domain:signal(2) code:SIGSEGV(11)>>
+2026-12-31 17:28:20.074 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Common] Application process state changed for com.trantan.xemtivi: (null)
+2026-12-31 17:28:20.074 Df runningboardd[62340:2feae] [com.apple.runningboard:process] XPC connection invalidated: [app<com.trantan.xemtivi((null))>:72800]
+2026-12-31 17:28:20.075 Df SpringBoard[62336:31b21] [com.apple.runningboard:monitor] Received state update for 72800 (app<com.trantan.xemtivi((null))>, none-NotVisible
+2026-12-31 17:28:20.092 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:KeyboardFocus] didRemoveExternalForegroundApplicationSceneHandle pid:72800 scene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default now:<empty>
+2026-12-31 17:28:20.092 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:KeyboardFocus] rules: target changed from:<pid=72800 token=@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default> to (null)
+2026-12-31 17:28:20.106 Df SpringBoard[62336:27e89] [com.apple.UIKit:SceneDeactivation] No longer tracking: <FBScene: 0x60000024ad00; FBSceneManager:sceneID:com.trantan.xemtivi-default>
+2026-12-31 17:28:20.109 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:SceneSnapshots] <SBSceneSnapshotRequestor: 0x6000039812f0; debugName: LCD> [sceneID:com.trantan.xemtivi-default] Requesting 2 snapshot(s) because the scene actually moved to the background
+2026-12-31 17:28:20.109 Df SpringBoard[62336:27e89] [com.apple.FrontBoard:Common] Created: <FBSceneSnapshotAction: 0x60000191fc80; sceneID:com.trantan.xemtivi-default>
+2026-12-31 17:28:20.110 Df runningboardd[62340:2feae] [com.apple.runningboard:process] XPC connection invalidated: [app<com.trantan.xemtivi((null))>:72800]
+2026-12-31 17:28:20.111 Df runningboardd[62340:2feae] [com.apple.runningboard:ttl] Acquiring assertion targeting 72800 from originator [osservice<com.apple.SpringBoard>:62336] with description <RBSAssertionDescriptor| "FBSceneSnapshotAction:sceneID:com.trantan.xemtivi-default" ID:62340-62336-922 target:72800 attributes:[
+	<RBSDomainAttribute| domain:"com.apple.frontboard" name:"SceneSnapshotAction" sourceEnvironment:"(null)">,
+	<RBSDurationAttribute| invalidationDuration:5.00 warningDuration:0.00 startPolicy:Fixed endPolicy:Invalidate>
+	]>
+2026-12-31 17:28:20.112 Df SpringBoard[62336:27e89] [com.apple.FrontBoard:Scene] [(FBSceneManager):sceneID:com.trantan.xemtivi-default] scene content state changed: notReady
+2026-12-31 17:28:20.165 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:AppSwitcher] <SBFullScreenSwitcherLiveContentOverlayCoordinator: 0x60000136bc00> Removing SwitcherScene overlay for: <SBAppLayout: 0x6000019c9400; primary: com.trantan.xemtivi:default; environment: main>, animated: NO
+2026-12-31 17:28:20.198 Df SpringBoard[62336:27e89] [com.apple.FrontBoard:Scene] Client provider invalidated: <FBWorkspace: 0x6000000c49a0; app<com.trantan.xemtivi((null))>>
+2026-12-31 17:28:20.198 Df SpringBoard[62336:27e89] [com.apple.FrontBoard:Scene] Invalidating scene: sceneID:com.trantan.xemtivi-default
+2026-12-31 17:28:20.198 Df SpringBoard[62336:27e89] [com.apple.FrontBoard:Common] Invalidating: <FBSceneSnapshotAction: 0x60000191fc80; sceneID:com.trantan.xemtivi-default>
+2026-12-31 17:28:20.198 Df SpringBoard[62336:32ca0] [com.apple.FrontBoard:Common] Got response for <FBSceneSnapshotAction: 0x60000191fc80; sceneID:com.trantan.xemtivi-default>: <NSError: 0x600003859a40; domain: BSActionErrorDomain; code: 6 ("anulled")>
+2026-12-31 17:28:20.198 Df SpringBoard[62336:27e89] [com.apple.FrontBoard:Scene] [(FBSceneManager):sceneID:com.trantan.xemtivi-default][1] Scene invalidated.
+2026-12-31 17:28:20.199 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:KeyboardFocus] keyboardFocus environment target removed from scene: sceneID:com.trantan.xemtivi-default
+2026-12-31 17:28:20.199 E  SpringBoard[62336:27e89] [com.apple.FrontBoard:Scene] Ignoring update for invalidated scene: (FBSceneManager):sceneID:com.trantan.xemtivi-default
+2026-12-31 17:28:20.219 E  SpringBoard[62336:27e89] [com.apple.FrontBoard:Scene] Scene FBSceneManager/sceneID:com.trantan.xemtivi-default update failed: <NSError: 0x6000038448a0; domain: FBSceneErrorDomain; code: 1 ("operation-failed"); "Scene update failed."> {
+    NSUnderlyingError = <NSError: 0x600003859770; domain: FBWorkspace; code: 1; "Scene client is invalid.">;
+}
+2026-12-31 17:28:20.333 E  runningboardd[62340:3284a] [com.apple.runningboard:general] RBSStateCapture remove item called for untracked item <RBConnectionClient| 72800 name:app<com.trantan.xemtivi((null))> entitlements:<RBEntitlements| [
+			
+			]> inheritanceManager:<RBClientInheritanceManager| >>
+2026-12-31 17:28:20.333 E  runningboardd[62340:3284a] [com.apple.runningboard:general] RBSStateCapture remove item called for untracked item 62340-72800-921 (target:[app<com.trantan.xemtivi((null))>:72800])
+2026-12-31 17:28:21.610 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:StatusBarish] Verify background audio activity for com.trantan.xemtivi, Recording: 0
+2026-12-31 17:28:31.062 Df SpringBoard[62336:3156f] [com.apple.FrontBoard:Common] [FBSystemService] Request received from CoreSimulatorBr.62365 to terminate application com.trantan.xemtivi: "Termination requested by simulator host"
+2026-12-31 17:28:31.843 Df SpringBoard[62336:32c9b] [com.apple.SplashBoard:SnapshotReaper] <XBApplicationSnapshotManifestImpl: 0x6000019ebe00> [com.trantan.xemtivi] Reaping invalid snapshot <XBApplicationSnapshot: 0x7fcdd2b45270; \M-b\M^@\M-&5138BFF7B139> [com.trantan.xemtivi]
+ invalidReason: expired. expirationDate: 2026-12-31 17:28:25 +0000; how long ago (seconds): 6.736144
+2026-12-31 17:28:31.844 Df SpringBoard[62336:32c9b] [com.apple.SplashBoard:FileManifest] <XBApplicationSnapshotManifestImpl: 0x6000019ebe00> [com.trantan.xemtivi] Deleting snapshot <XBApplicationSnapshot: 0x7fcdd2b45270; \M-b\M^@\M-&5138BFF7B139> [com.trantan.xemtivi] for reason: _contentType: SceneContent(0)
+2026-12-31 17:28:31.846 Df SpringBoard[62336:32c9b] [com.apple.SplashBoard:FileManifest] <XBApplicationSnapshotManifestImpl: 0x6000019ebe00> [com.trantan.xemtivi] We don't have any snapshots, so we're clearing our manifest data.
+2026-12-31 17:28:32.944 Df SpringBoard[62336:3156f] [com.apple.SplashBoard:FileManifest] <XBApplicationSnapshotManifestImpl: 0x6000019ebe00> [com.trantan.xemtivi] We don't have any snapshots, so we're clearing our manifest data.
+2026-12-31 17:28:37.417 Df SpringBoard[62336:32c9b] [com.apple.FrontBoard:Common] [FBSystemService][0x9749] Received request to open "com.trantan.xemtivi" from CoreSimulatorBr:62365.
+2026-12-31 17:28:37.417 Df SpringBoard[62336:32c9b] [com.apple.FrontBoard:Common] [FBSystemService][0x9749] Activation request for com.trantan.xemtivi contained LSCacheGUID 2844A6C1-79C9-4F31-9D38-80BEB654736E and LSSequenceNumber 560.
+2026-12-31 17:28:37.417 Df SpringBoard[62336:27e89] [com.apple.FrontBoard:Common] [FBSystemService][0x9749] Activation request for com.trantan.xemtivi will wait 10.00s for app availability, with retry every 2.00s.
+2026-12-31 17:28:37.418 Df SpringBoard[62336:27e89] [com.apple.FrontBoard:Common] [FBSystemService][0x9749] Attempting activation of com.trantan.xemtivi with {UUID: 2844A6C1-79C9-4F31-9D38-80BEB654736E, Sequence: 560} vs {UUID: 2844A6C1-79C9-4F31-9D38-80BEB654736E, Sequence: 560}
+2026-12-31 17:28:37.418 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Workspace] Received trusted open application request for "com.trantan.xemtivi" from <FBProcess: 0x7fcdd1f57ef0; osservice<com.apple.CoreSimulator.bridge>:62365(v1E88C)>.
+2026-12-31 17:28:37.419 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Common] Executing request: <SBMainWorkspaceTransitionRequest: 0x6000006ffc00; eventLabel: OpenApplication(sceneID:com.trantan.xemtivi-default)ForRequester(CoreSimulatorBr.62365); display: Main; source: FBSystemService>
+2026-12-31 17:28:37.420 Df SpringBoard[62336:27e89] [com.apple.FrontBoard:Common] [FBWorkspaceEvent] Executing: <FBWorkspaceEvent: 0x6000037d9540; OpenApplication(sceneID:com.trantan.xemtivi-default)ForRequester(CoreSimulatorBr.62365)>
+2026-12-31 17:28:37.423 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:TraitsArbiter] [SwitcherOrientation] outSwitcherOrientation: portrait (1), outElementsOrientations: {
+    "sceneID:com.trantan.xemtivi-default" = 1;
+}
+2026-12-31 17:28:37.424 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Transaction] Running <SBAppToAppWorkspaceTransaction: 0x7fcdd2c3e7e0> for transition request:
+<SBMainWorkspaceTransitionRequest: 0x6000006ffc00; eventLabel: OpenApplication(sceneID:com.trantan.xemtivi-default)ForRequester(CoreSimulatorBr.62365); display: Main; source: FBSystemService> {
+    applicationContext = <SBWorkspaceApplicationSceneTransitionContext: 0x600000b41600; background: NO> entities = {
+        SBLayoutRolePrimary = <SBDeviceApplicationSceneEntity: 0x600002de2e00; ID: sceneID:com.trantan.xemtivi-default; layoutRole: primary>;
+    };
+}
+2026-12-31 17:28:37.425 Df SpringBoard[62336:32c9b] [com.apple.FrontBoard:Process] Asked to bootstrap a new process with identity: app<com.trantan.xemtivi((null))>
+2026-12-31 17:28:37.425 Df SpringBoard[62336:32c9b] [com.apple.FrontBoard:Process] Creating process (sync=true) with identity: app<com.trantan.xemtivi((null))>
+2026-12-31 17:28:37.425 Df SpringBoard[62336:32c9b] [com.apple.FrontBoard:ProcessWorkspace] Created <FBWorkspace: 0x6000000c1ad0; app<com.trantan.xemtivi((null))>>
+2026-12-31 17:28:37.425 Df SpringBoard[62336:32c9b] [com.apple.FrontBoard:Process] Bootstrapping app<com.trantan.xemtivi((null))> with intent foreground-interactive
+2026-12-31 17:28:37.427 Df runningboardd[62340:32849] [com.apple.runningboard:ttl] Acquiring assertion targeting app<com.trantan.xemtivi((null))> from originator [osservice<com.apple.SpringBoard>:62336] with description <RBSAssertionDescriptor| "FBApplicationProcess" ID:62340-62336-928 target:app<com.trantan.xemtivi((null))> attributes:[
+	<RBSDomainAttribute| domain:"com.apple.frontboard" name:"Bootstrap-Foreground" sourceEnvironment:"(null)">,
+	<RBSDomainAttribute| domain:"com.apple.frontboard" name:"Visibility" sourceEnvironment:"(null)">
+	]>
+2026-12-31 17:28:37.427 Df runningboardd[62340:32849] [com.apple.runningboard:ttl] Assertion 62340-62336-928 (target:app<com.trantan.xemtivi((null))>) will be created as active
+2026-12-31 17:28:37.428 Df runningboardd[62340:32c9f] [com.apple.runningboard:process] Executing launch request for app<com.trantan.xemtivi((null))> (FBApplicationProcess)
+2026-12-31 17:28:37.428 Df runningboardd[62340:32c9f] [com.apple.runningboard:job] Creating and launching job for: app<com.trantan.xemtivi((null))>
+2026-12-31 17:28:37.428 Df runningboardd[62340:32c9f] [com.apple.runningboard:general] _mutateContextIfNeeded called for com.trantan.xemtivi
+2026-12-31 17:28:37.432 Df runningboardd[62340:32c9f] [com.apple.runningboard:job] 'app<com.trantan.xemtivi((null))>' Skipping container path lookup because containerization was prevented (<RBSLaunchContext: 0x7fbb5c318500>)
+2026-12-31 17:28:37.432 Df runningboardd[62340:32849] [com.apple.runningboard:job_oversize] 'app<com.trantan.xemtivi((null))>' Constructed job description:
+<dictionary: 0x60000327d3e0> { count = 21, transaction: 0, voucher = 0x0, contents =
+	"ProcessType" => <string: 0x600001878030> { length = 3, contents = "App" }
+	"EnableTransactions" => <bool: 0x114888e80>: false
+	"_ManagedBy" => <string: 0x60000187ba80> { length = 22, contents = "com.apple.runningboard" }
+	"RootedSimulatorPath" => <bool: 0x114888e60>: true
+	"StandardOutPath" => <string: 0x60000187bc60> { length = 15, contents = "/tmp/kq/mo3.log" }
+	"CFBundleIdentifier" => <string: 0x600001879920> { length = 19, contents = "com.trantan.xemtivi" }
+	"_ResourceCoalition" => <string: 0x600001878db0> { length = 32, contents = "app<com.trantan.xemtivi((null))>" }
+	"ThrottleInterval" => <int64: 0x9b9dfd2f651b46ef>: 2147483647
+	"StandardErrorPath" => <string: 0x60000187bf90> { length = 15, contents = "/tmp/kq/mo3.log" }
+	"MachServices" => <dictionary: 0x60000327d080> { count = 0, transaction: 0, voucher = 0x0, contents =
+	}
+	"EnablePressuredExit" => <bool: 0x114888e80>: false
+	"InitialTaskRole" => <int64: 0x9b9dfd2f1ae4b911>: 1
+	"UserName" => <string: 0x600001879770> { length = 6, contents = "mobile" }
+	"EnvironmentVariables" => <dictionary: 0x60000327c120> { count = 4, transaction: 0, voucher = 0x0, contents =
+		"CLASSIC_OVERRIDE" => <string: 0x600001878d80> { length = 1, contents = "0" }
+		"TMPDIR" => <string: 0x60000187adf0> { length = 164, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/1038F8AE-6EC6-4DD1-84B6-4B0A52E734E8/data/Containers/Data/Application/1FA601B6-DC4C-4981-98B8-568E01D35143/tmp" }
+		"HOME" => <string: 0x60000187bfc0> { length = 160, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/1038F8AE-6EC6-4DD1-84B6-4B0A52E734E8/data/Containers/Data/Application/1FA601B6-DC4C-4981-98B8-568E01D35143" }
+		"CFFIXED_USER_HOME" => <string: 0x60000187b210> { length = 160, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/1038F8AE-6EC6-4DD1-84B6-4B0A52E734E8/data/Containers/Data/Application/1FA601B6-DC4C-4981-98B8-568E01D35143" }
+	}
+	"_AdditionalProperties" => <dictionary: 0x60000327d260> { count = 1, transaction: 0, voucher = 0x0, contents =
+		"RunningBoard" => <dictionary: 0x60000327cf60> { count = 3, transaction: 0, voucher = 0x0, contents =
+			"Managed" => <bool: 0x114888e60>: true
+			"RunningBoardLaunchedIdentity" => <dictionary: 0x60000327d440> { count = 2, transaction: 0, voucher = 0x0, contents =
+				"TYPE" => <int64: 0x9b9dfd2f1ae4b912>: 2
+				"EAI" => <string: 0x600001879140> { length = 19, contents = "com.trantan.xemtivi" }
+			}
+			"RunningBoardLaunched" => <bool: 0x114888e60>: true
+		}
+	}
+	"ExitTimeOut" => <int64: 0x9b9dfd2f1ae4b911>: 1
+	"Label" => <string: 0x60000187bb40> { length = 53, contents = "UIKitApplication:com.trantan.xemtivi[a6ee][rb-legacy]" }
+	"MaterializeDatalessFiles" => <bool: 0x114888e60>: true
+	"_LaunchType" => <int64: 0x9b9dfd2f1ae4b913>: 3
+	"ProgramArguments" => <array: 0x60000187a1c0> { count = 1, capacity = 8, contents =
+		0: <string: 0x600001879800> { length = 182, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/1038F8AE-6EC6-4DD1-84B6-4B0A52E734E8/data/Containers/Bundle/Application/CF6F36D7-2318-4138-BB69-1E14FCE0453F/XemTivi.app/XemTivi" }
+	}
+	"Program" => <string: 0x6000018793b0> { length = 182, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/1038F8AE-6EC6-4DD1-84B6-4B0A52E734E8/data/Containers/Bundle/Application/CF6F36D7-2318-4138-BB69-1E14FCE0453F/XemTivi.app/XemTivi" }
+}
+2026-12-31 17:28:37.439 E  SpringBoard[62336:27e89] [com.apple.SplashBoard:Capture] Snapshot generation request for bundleID: com.trantan.xemtivi rejected due to the app being denylisted.
+2026-12-31 17:28:37.459 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:AppSwitcher] <SBFullScreenSwitcherLiveContentOverlayCoordinator: 0x60000136bc00> Adding SwitcherScene overlay for: <SBAppLayout: 0x6000019c9400; primary: com.trantan.xemtivi:default; environment: main>, animated: NO
+2026-12-31 17:28:37.479 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:SystemApertureController] Invalidating promoted elements with coversheet suppression NO liquid detection suppression NO proximity reader suppression NO system chrome suppression NO bundleIDs {(
+    "com.trantan.xemtivi"
+)} sceneIds {(
+    "sceneID:com.trantan.xemtivi-default"
+)}
+2026-12-31 17:28:37.509 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:TraitsArbiter] [DeviceSceneHandle] Did set interfaceOrientation[1] on scene with identifier[sceneID:com.trantan.xemtivi-default]
+2026-12-31 17:28:37.518 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:AppSwitcher] [Main] dispatch event:
+<SBSceneReadySwitcherModifierEvent: 0x6000037aae20; type: SceneReady; appLayout: <SBAppLayout: 0x6000019c9400; primary: com.trantan.xemtivi:default; environment: main> {
+    configuration = full;
+    itemsToLayoutAttributes = {
+        sceneID:com.trantan.xemtivi-default = <SBDisplayItemLayoutAttributes: 0x600000c384e0; contentOrientation: "portrait (1)"; lastInteractionTime: 3; sizingPolicy: maximized; size: unspecified; center: unspecified; occlusionState: unknown; userConfiguredSizeBeforeOverlapping: unspecified; unoccludedPeekingCenter: unspecified>;
+    }
+    environment = main;
+    centerConfiguration = undefined;
+    preferredDisplayOrdinal = 0;
+    continuousExposeIdentifier = com.trantan.xemtivi;
+    layoutItems = {
+        primary = <SBDisplayItem: 0x600003911410; type: App; bundleIdentifier: com.trantan.xemtivi; uniqueIdentifier: sceneID:com.trantan.xemtivi-default>;
+    }
+}>
+2026-12-31 17:28:37.526 Df SpringBoard[62336:27e89] [com.apple.FrontBoard:Process] Asked to bootstrap a new process with identity: app<com.trantan.xemtivi((null))>
+2026-12-31 17:28:37.536 Df SpringBoard[62336:27e89] [com.apple.FrontBoard:Process] Did not create create a new process: A pending process for app<com.trantan.xemtivi((null))> already exists.
+2026-12-31 17:28:37.545 Df runningboardd[62340:32c9f] [com.apple.runningboard:general] Full encoding handle [app<com.trantan.xemtivi((null))>:79616], with data edf842b800013700, and pid 79616
+2026-12-31 17:28:37.545 Df runningboardd[62340:32c9f] [com.apple.runningboard:process] [app<com.trantan.xemtivi((null))>:79616] Memory Limits: active 0 inactive 0
+ <RBJetsamProperties| tasklimit=0
+(null)>
+2026-12-31 17:28:37.545 Df runningboardd[62340:32c9f] [com.apple.runningboard:process] [app<com.trantan.xemtivi((null))>:79616] This process will be managed.
+2026-12-31 17:28:37.545 E  runningboardd[62340:32c9f] [com.apple.runningboard:process] [app<com.trantan.xemtivi((null))>:79616] Memorystatus failed with unexpected error: Operation not permitted (1)
+2026-12-31 17:28:37.545 E  runningboardd[62340:32c9f] [com.apple.runningboard:process] [app<com.trantan.xemtivi((null))>:79616] Memorystatus failed with unexpected error: Operation not permitted (1)
+2026-12-31 17:28:37.545 Df runningboardd[62340:32c9f] [com.apple.runningboard:ttl] Now tracking process: [app<com.trantan.xemtivi((null))>:79616]
+2026-12-31 17:28:37.546 Df runningboardd[62340:32c9f] [com.apple.runningboard:assertion] [app<com.trantan.xemtivi((null))>:79616]: applying persistent assertion '62340-62336-928 (target:app<com.trantan.xemtivi((null))>)'
+2026-12-31 17:28:37.547 Df runningboardd[62340:32849] [com.apple.runningboard:monitor] Calculated state for app<com.trantan.xemtivi((null))>: running-active (role: UserInteractiveFocal) (endowments: {(
+    <RBSProcessEndowmentInfo| namespace:com.apple.frontboard.visibility env:(null)  0>
+)})
+2026-12-31 17:28:37.548 Df runningboardd[62340:32c9f] [com.apple.runningboard:assertion] Using default underlying assertion for app: [app<com.trantan.xemtivi((null))>:79616]
+2026-12-31 17:28:37.552 Df runningboardd[62340:32c9f] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.trantan.xemtivi((null))>:79616] from originator [app<com.trantan.xemtivi((null))>:79616] with description <RBSAssertionDescriptor| "RB Underlying Assertion" ID:62340-62340-929 target:79616 attributes:[
+	<RBSDomainAttribute| domain:"com.apple.underlying" name:"defaultUnderlyingAppAssertion" sourceEnvironment:"(null)">,
+	<RBSAcquisitionCompletionAttribute| policy:AfterApplication>
+	]>
+2026-12-31 17:28:37.553 Df runningboardd[62340:32c9f] [com.apple.runningboard:ttl] Assertion 62340-62340-929 (target:[app<com.trantan.xemtivi((null))>:79616]) will be created as active
+2026-12-31 17:28:37.554 Df SpringBoard[62336:31b21] [com.apple.runningboard:process] Hit the server for a process handle df842b800013700 that resolved to: [app<com.trantan.xemtivi((null))>:79616]
+2026-12-31 17:28:37.554 Df SpringBoard[62336:32c9b] [com.apple.FrontBoard:Process] [app<com.trantan.xemtivi((null))>:79616] Bootstrap success!
+2026-12-31 17:28:37.554 Df SpringBoard[62336:31b21] [com.apple.runningboard:monitor] Received state update for 79616 (app<com.trantan.xemtivi((null))>, running-active-Visible
+2026-12-31 17:28:37.556 Df SpringBoard[62336:32c9b] [com.apple.FrontBoard:Process] [app<com.trantan.xemtivi((null))>:79616] Setting process task state to: Running
+2026-12-31 17:28:37.556 Df SpringBoard[62336:32c9b] [com.apple.FrontBoard:Process] [app<com.trantan.xemtivi((null))>:79616] Setting process visibility to: Foreground
+2026-12-31 17:28:37.557 Df SpringBoard[62336:32c9b] [com.apple.FrontBoard:ProcessWorkspace] [app<com.trantan.xemtivi((null))>:79616] Registering event dispatcher at connect
+2026-12-31 17:28:37.558 Df SpringBoard[62336:32c9b] [com.apple.FrontBoard:ProcessWorkspace] [app<com.trantan.xemtivi((null))>:79616] Initial launch assertion state: ForegroundFocal.
+2026-12-31 17:28:37.558 Df SpringBoard[62336:32c9b] [com.apple.runningboard:process] Starting death monitoring for handle [app<com.trantan.xemtivi((null))>:79616]
+2026-12-31 17:28:37.560 Df SpringBoard[62336:32c9b] [com.apple.FrontBoard:Process] Adding: <FBApplicationProcess: 0x7fcdd2dce170; app<com.trantan.xemtivi((null))>:79616(v26F7B)>
+2026-12-31 17:28:37.561 Df runningboardd[62340:32c9f] [com.apple.runningboard:ttl] [app<com.trantan.xemtivi((null))>:79616] Resuming task.
+2026-12-31 17:28:37.561 Df runningboardd[62340:32849] [com.apple.runningboard:general] [app<com.trantan.xemtivi((null))>:79616] reported to RB as running
+2026-12-31 17:28:37.563 Df runningboardd[62340:331ff] [com.apple.runningboard:monitor] Calculated state for app<com.trantan.xemtivi((null))>: running-active (role: UserInteractiveFocal) (endowments: {(
+    <RBSProcessEndowmentInfo| namespace:com.apple.frontboard.visibility env:(null)  0>
+)})
+2026-12-31 17:28:37.566 Df runningboardd[62340:32c9f] [com.apple.runningboard:ttl] [app<com.trantan.xemtivi((null))>:79616] Set darwin role to: UserInteractiveFocal
+2026-12-31 17:28:37.567 Df runningboardd[62340:32c9f] [com.apple.runningboard:ttl] [app<com.trantan.xemtivi((null))>:79616] visiblity is yes
+2026-12-31 17:28:37.567 Df runningboardd[62340:32849] [com.apple.runningboard:assertion] Successfully acquired underlying assertion for [app<com.trantan.xemtivi((null))>:79616]
+2026-12-31 17:28:37.597 Df SpringBoard[62336:27e89] [com.apple.FrontBoard:ProcessScene] [0x600000c2c1a0:(FBSceneManager):sceneID:com.trantan.xemtivi-default] Initialized with workspace: 0x6000000c1ad0.
+2026-12-31 17:28:37.597 Df SpringBoard[62336:27e89] [com.apple.FrontBoard:ProcessWorkspace] [app<com.trantan.xemtivi((null))>:79616] Registered new scene: <FBUIApplicationWorkspaceScene: 0x600000c2c1a0; (FBSceneManager):sceneID:com.trantan.xemtivi-default> (fromRemnant = 0)
+2026-12-31 17:28:37.597 Df SpringBoard[62336:27e89] [com.apple.FrontBoard:Scene] [(FBSceneManager):sceneID:com.trantan.xemtivi-default][1] Scene activated.
+2026-12-31 17:28:37.598 Df SpringBoard[62336:33511] [com.apple.FrontBoard:ProcessWorkspace] [app<com.trantan.xemtivi((null))>:79616] Workspace interruption policy did change: reconnect
+2026-12-31 17:28:37.598 Df runningboardd[62340:331ff] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.trantan.xemtivi((null))>:79616] from originator [osservice<com.apple.SpringBoard>:62336] with description <RBSAssertionDescriptor| "com.apple.frontboard.after-life.interrupted" ID:62340-62336-930 target:79616 attributes:[
+	<RBSDomainAttribute| domain:"com.apple.frontboard" name:"AfterLife-Interrupted" sourceEnvironment:"(null)">
+	]>
+2026-12-31 17:28:37.598 Df runningboardd[62340:331ff] [com.apple.runningboard:ttl] Assertion 62340-62336-930 (target:[app<com.trantan.xemtivi((null))>:79616]) will be created as inactive as originator process has not exited
+2026-12-31 17:28:37.598 Df SpringBoard[62336:27e89] [com.apple.UIKit:SceneDeactivation] Now tracking: <FBScene: 0x600000295140; FBSceneManager:sceneID:com.trantan.xemtivi-default>
+2026-12-31 17:28:37.599 Df SpringBoard[62336:27e89] [com.apple.UIKit:SceneDeactivation] [sceneID:com.trantan.xemtivi-default] Setting deactivation reasons to: 'systemAnimation' for reason: scene settings update - settings are eligible for deactivation reasons.
+2026-12-31 17:28:37.601 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:KeyboardFocus] didAddExternalForegroundApplicationSceneHandle pid:79616 scene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default now:<recentPIDs: [79616]; recentSceneIdentityTokensByPID: {79616: [@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default]}>
+2026-12-31 17:28:37.602 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:KeyboardFocus] policy: MRU target:<pid=79616 token=@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default>
+2026-12-31 17:28:37.602 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:KeyboardFocus] policy: now generation: 14; keyboardFocusTarget: <token: @com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default; pid: 79616>; recentlyUsedScenes: <recentPIDs: [79616]; recentSceneIdentityTokensByPID: {79616: [@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default]}>; selectionPolicy: KeyboardArbiter; shouldSuppressRemoteDeferring: 0
+2026-12-31 17:28:37.603 Df SpringBoard[62336:27e89] [com.apple.FrontBoard:Scene] [(FBSceneManager):sceneID:com.trantan.xemtivi-default] scene content state changed: preparing
+2026-12-31 17:28:37.603 Df SpringBoard[62336:3350d] [com.apple.FrontBoard:ProcessScene] [0x600000c2c1a0:(FBSceneManager):sceneID:com.trantan.xemtivi-default] Scene lifecycle state did change: Foreground
+2026-12-31 17:28:37.603 Df SpringBoard[62336:3350d] [com.apple.FrontBoard:ProcessScene] [0x600000c2c1a0:(FBSceneManager):sceneID:com.trantan.xemtivi-default] Scene assertion state did change: ForegroundFocal.
+2026-12-31 17:28:37.603 Df SpringBoard[62336:3350d] [com.apple.FrontBoard:ProcessWorkspace] [app<com.trantan.xemtivi((null))>:79616] Launch assertion supersedes update of workspace assertion to ForegroundFocal.
+2026-12-31 17:28:37.604 Df SpringBoard[62336:3350d] [com.apple.FrontBoard:ProcessWorkspace] [app<com.trantan.xemtivi((null))>:79616] Workspace assertion state did change: ForegroundFocal (acquireAssertion = NO).
+2026-12-31 17:28:37.610 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:AppSwitcher] [Main] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x7fcdd2c414c0; type: MainTransition; transitionID: 607C1098-5C10-4DC7-86B3-C739B0C85713; phase: Prepare; animated: YES; fromAppLayout: 0x0; toAppLayout: <SBAppLayout: 0x6000019c9400; primary: com.trantan.xemtivi:default; environment: main>; fromEnvironmentMode: home-screen; toEnvironmentMode: application; fromSpaceConfiguration: undefined; toSpaceConfiguration: full; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined>
+2026-12-31 17:28:37.664 Df SpringBoard[62336:3350d] [com.apple.runningboard:monitor] Received state update for 79616 (app<com.trantan.xemtivi((null))>, running-active-Visible
+2026-12-31 17:28:37.687 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:AppSwitcher] [Main] handle response:
+<SBSwitcherModifierEventResponse: 0x600003865560> {
+    <SBSwitcherModifierEventResponse: 0x6000038d4870> {
+	    <SBTimerEventSwitcherEventResponse: 0x600003884300; delay: 0.300000; reason: kSBTransitionModifierInvalidateAsyncRenderingReason>;
+	    <SBInvalidateAdjustedAppLayoutsSwitcherEventResponse: 0x6000038d4f30>;
+	};
+    <SBSwitcherModifierEventResponse: 0x600003895200> {
+	    <SBUpdateLayoutSwitcherEventResponse: 0x600002252e80; updateVisibleItems; layout; style; mode: None>;
+	    <SBRequestFolderSnapshotsSwitcherEventResponse: 0x600003862a90; snapshotRequested: YES>;
+	    <SBIconOverlayVisibilitySwitcherEventResponse: 0x6000022509c0; visible: YES; appLayout: <SBAppLayout: 0x6000019c9400; primary: com.trantan.xemtivi:default; environment: main>>;
+	    <SBIconViewVisibilitySwitcherEventResponse: 0x60000141d9f0; visible: NO; animationSettings: 0x0; appLayout: <SBAppLayout: 0x6000019c9400; primary: com.trantan.xemtivi:default; environment: main>>;
+	    <SBTimerEventSwitcherEventResponse
+2026-12-31 17:28:37.776 Df SpringBoard[62336:3350e] [com.apple.UserNotifications:Settings] [com.trantan.xemtivi] Foreground app will not request ephemeral notifications isAppClip: NO wantsEphemeral notifications: NO
+2026-12-31 17:28:37.807 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:KeyboardFocus] policy: MRU target:<pid=79616 token=@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default>
+2026-12-31 17:28:37.809 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:KeyboardFocus] rules: target changed from:(null) to <pid=79616 token=@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default>
+2026-12-31 17:28:37.809 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:KeyboardFocus] rules: defer (@com.apple.frontboard.systemappservices/FBSceneManager:com.apple.springboard) -> <pid=79616 token=@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default>
+2026-12-31 17:28:37.827 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:AppSwitcher] [Main] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x7fcdd1ff4d20; type: MainTransition; transitionID: 607C1098-5C10-4DC7-86B3-C739B0C85713; phase: Animate; animated: YES; fromAppLayout: 0x0; toAppLayout: <SBAppLayout: 0x6000019c9400; primary: com.trantan.xemtivi:default; environment: main>; fromEnvironmentMode: home-screen; toEnvironmentMode: application; fromSpaceConfiguration: undefined; toSpaceConfiguration: full; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined>
+2026-12-31 17:28:37.866 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Common] Application process state changed for com.trantan.xemtivi: <SBApplicationProcessState: 0x6000036f5520; pid: 79616; taskState: Running; visibility: Foreground>
+2026-12-31 17:28:37.891 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:KeyboardFocus] keyboardFocus environment target added to scene: sceneID:com.trantan.xemtivi-default
+2026-12-31 17:28:37.995 Df SpringBoard[62336:27e89] [com.apple.UIKit:SceneDeactivation] [sceneID:com.trantan.xemtivi-default] Setting deactivation reasons to: '(none)' for reason: updateAllScenesForBand - Assertion removed.
+2026-12-31 17:28:38.517 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:AppSwitcher] [Main] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x7fcdd2b75b40; type: MainTransition; transitionID: 607C1098-5C10-4DC7-86B3-C739B0C85713; phase: Complete; animated: YES; fromAppLayout: 0x0; toAppLayout: <SBAppLayout: 0x6000019c9400; primary: com.trantan.xemtivi:default; environment: main>; fromEnvironmentMode: home-screen; toEnvironmentMode: application; fromSpaceConfiguration: undefined; toSpaceConfiguration: full; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined>
+2026-12-31 17:28:38.520 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:AppSwitcher] [Main] handle response:
+<SBSwitcherModifierEventResponse: 0x6000038b4120> {
+    <SBPreemptAnimationSwitcherEventResponse: 0x600003889500>;
+    <SBSwitcherModifierEventResponse: 0x600003889e00> {
+	    <SBInvalidateAdjustedAppLayoutsSwitcherEventResponse: 0x60000388aeb0>;
+	    <SBSwitcherModifierEventResponse: 0x60000388af10> {
+		    <SBRequestFolderSnapshotsSwitcherEventResponse: 0x60000388a700; snapshotRequested: NO>;
+		    <SBIconOverlayVisibilitySwitcherEventResponse: 0x60000220ea00; visible: NO; appLayout: <SBAppLayout: 0x6000019c9400; primary: com.trantan.xemtivi:default; environment: main>>;
+		    <SBIconViewVisibilitySwitcherEventResponse: 0x60000141d090; visible: YES; animationSettings: 0x0; appLayout: <SBAppLayout: 0x6000019c9400; primary: com.trantan.xemtivi:default; environment: main>>;
+		    <SBMatchMoveToIconViewSwitcherEventResponse: 0x60000220e440; active: NO; appLayout: <SBAppLayout: 0x6000019c9400; primary: com.trantan.xemtivi:default; environment: main>>;
+		};
+	};
+}
+2026-12-31 17:28:41.681 Df runningboardd[62340:3284a] [com.apple.runningboard:connection] Setting client for [app<com.trantan.xemtivi((null))>:79616] as ready
+2026-12-31 17:28:41.683 Df runningboardd[62340:3284a] [com.apple.runningboard:connection] Process: [app<com.trantan.xemtivi((null))>:79616]: Sending inheritance changeset: <RBSInheritanceChangeSet| gained:{(
+    <RBSInheritance| environment:(none) name:com.apple.frontboard.visibility origID:62340-62336-928 0>
+)} lost:{(
+)}>
+2026-12-31 17:28:41.687 Df runningboardd[62340:3284a] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.trantan.xemtivi((null))>:79616] from originator [app<com.trantan.xemtivi((null))>:79616] with description <RBSAssertionDescriptor| "Shared Background Assertion 0 for com.trantan.xemtivi" ID:62340-79616-932 target:79616 attributes:[
+	<RBSLegacyAttribute| requestedReason:FinishTask reason:FinishTask flags:( PreventTaskSuspend )>,
+	<RBSAcquisitionCompletionAttribute| policy:AfterValidation>
+	]>
+2026-12-31 17:28:41.687 Df runningboardd[62340:3284a] [com.apple.runningboard:ttl] Assertion 62340-79616-932 (target:[app<com.trantan.xemtivi((null))>:79616]) will be created as inactive as start-time-defining assertions exist
+2026-12-31 17:28:41.749 E  XemTivi[79616:0] [com.apple.os_debug_log:] assertion failed: 24H241 21F79: libxpc.dylib + 63934 [0CBE521F-0D3D-3B0D-8151-A5BFA37CFD5F]: 0x7d
+2026-12-31 17:28:41.755 Df SpringBoard[62336:3350e] [com.apple.FrontBoard:ProcessWorkspace] [app<com.trantan.xemtivi((null))>:79616] Connection established.
+2026-12-31 17:28:41.755 Df SpringBoard[62336:3350d] [com.apple.FrontBoard:Process] [app<com.trantan.xemtivi((null))>:79616] Connection to remote process established!
+2026-12-31 17:28:41.757 Df SpringBoard[62336:3350d] [com.apple.FrontBoard:ProcessScene] [0x600000c2c1a0:(FBSceneManager):sceneID:com.trantan.xemtivi-default] Sending scene action [Logical Activate][0x5e81] to process 0x7fcdd2dce170 (watchdog: 595.80s)
+2026-12-31 17:28:41.757 Df SpringBoard[62336:3350d] [com.apple.FrontBoard:ProcessScene] [0x600000c2c1a0:(FBSceneManager):sceneID:com.trantan.xemtivi-default] Sending scene create.
+2026-12-31 17:28:41.758 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Common] Application process state changed for com.trantan.xemtivi: <SBApplicationProcessState: 0x600003796840; pid: 79616; taskState: Running; visibility: Foreground>
+2026-12-31 17:28:41.760 Df SpringBoard[62336:3350e] [com.apple.FrontBoard:ProcessWorkspace] received handshake : process=<FBApplicationProcess: 0x7fcdd2dce170; app<com.trantan.xemtivi((null))>:79616(v26F7B); taskState: Running; visibility: Foreground> remote=<BSProcessHandle: 0x600003835e30; XemTivi:79616; valid: YES> remnants=0
+2026-12-31 17:28:41.760 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Common] SceneWorkspaceDelegate[0x6000037bc540-com.apple.SpringBoard.SceneWorkspace.DruidUI] client did connect with handshake: <FBSceneClientHandshake:0x60000378c200; [app<com.trantan.xemtivi((null))>:79616] remnants=0>
+2026-12-31 17:28:41.760 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Common] SceneWorkspaceDelegate[0x6000037bbb40-com.apple.SpringBoard.SceneWorkspace.FullKeyboardAccessUI] client did connect with handshake: <FBSceneClientHandshake:0x60000378c200; [app<com.trantan.xemtivi((null))>:79616] remnants=0>
+2026-12-31 17:28:41.760 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Common] SceneWorkspaceDelegate[0x6000037a3e80-com.apple.SpringBoard.SceneWorkspace.PerfPowerHUD] client did connect with handshake: <FBSceneClientHandshake:0x60000378c200; [app<com.trantan.xemtivi((null))>:79616] remnants=0>
+2026-12-31 17:28:41.760 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Common] SceneWorkspaceDelegate[0x6000037b0480-com.apple.SpringBoard.SceneWorkspace.InputUI] client did connect with handshake: <FBSceneClientHandshake:0x60000378c200; [app<com.trantan.xemtivi((null))>:79616] remnants=0>
+2026-12-31 17:28:41.760 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Common] SceneWorkspaceDelegate[0x6000037bb980-com.apple.SpringBoard.SceneWorkspace.AssistiveTouchUI] client did connect with handshake: <FBSceneClientHandshake:0x60000378c200; [app<com.trantan.xemtivi((null))>:79616] remnants=0>
+2026-12-31 17:28:41.761 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Common] SceneWorkspaceDelegate[0x6000037b0000-com.apple.SpringBoard.SceneWorkspace.OverlayUI] client did connect with handshake: <FBSceneClientHandshake:0x60000378c200; [app<com.trantan.xemtivi((null))>:79616] remnants=0>
+2026-12-31 17:28:41.761 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Common] SceneWorkspaceDelegate[0x6000037b0840-com.apple.SpringBoard.SceneWorkspace.VoiceControlUI] client did connect with handshake: <FBSceneClientHandshake:0x60000378c200; [app<com.trantan.xemtivi((null))>:79616] remnants=0>
+2026-12-31 17:28:41.761 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Common] SceneWorkspaceDelegate[0x6000037bbe20-com.apple.SpringBoard.SceneWorkspace.EyedropperUI] client did connect with handshake: <FBSceneClientHandshake:0x6000036ee160; [app<com.trantan.xemtivi((null))>:79616] remnants=0>
+2026-12-31 17:28:41.761 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Common] SceneWorkspaceDelegate[0x6000037aada0-com.apple.SpringBoard.SceneWorkspace.InternalPerfPowerHUD] client did connect with handshake: <FBSceneClientHandshake:0x6000036ee160; [app<com.trantan.xemtivi((null))>:79616] remnants=0>
+2026-12-31 17:28:41.761 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Common] SceneWorkspaceDelegate[0x6000037bbfc0-com.apple.SpringBoard.SceneWorkspace.Moments] client did connect with handshake: <FBSceneClientHandshake:0x6000036ee160; [app<com.trantan.xemtivi((null))>:79616] remnants=0>
+2026-12-31 17:28:41.761 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Common] SceneWorkspaceDelegate[0x6000037b0a00-com.apple.SpringBoard.SceneWorkspace.AccessibilityUIServerUI] client did connect with handshake: <FBSceneClientHandshake:0x6000036ee160; [app<com.trantan.xemtivi((null))>:79616] remnants=0>
+2026-12-31 17:28:41.761 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Common] SceneWorkspaceDelegate[0x6000037bbc40-com.apple.SpringBoard.SceneWorkspace.LiveTranscriptionUI] client did connect with handshake: <FBSceneClientHandshake:0x6000036ee160; [app<com.trantan.xemtivi((null))>:79616] remnants=0>
+2026-12-31 17:28:41.815 E  XemTivi[79616:3350c] (CFNetwork) BackgroundSession <EA8FBAF0-B393-4091-A0B5-2906A50458B4> an error occurred on the xpc connection to setup the background session: Error Domain=NSCocoaErrorDomain Code=4099 "The connection to service named com.apple.nsurlsessiond was invalidated from this process." UserInfo={NSDebugDescription=The connection to service named com.apple.nsurlsessiond was invalidated from this process.}
+2026-12-31 17:28:41.823 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:IdleTimer] Scene <FBScene: 0x600000295140; FBSceneManager:sceneID:com.trantan.xemtivi-default> is setting idleTimerDisabled to: NO
+2026-12-31 17:28:42.014 E  XemTivi[79616:3361a] [com.apple.containermanager:unspecified] container_create_or_lookup_app_group_path_by_app_group_identifier: error = ((container_error_t)98) NOT_CODESIGNED
+2026-12-31 17:28:42.056 E  XemTivi[79616:3360b] (CFNetwork) BackgroundSession <EA8FBAF0-B393-4091-A0B5-2906A50458B4> an error occurred on the xpc connection to setup the background session: Error Domain=NSCocoaErrorDomain Code=4097 "connection to service named com.apple.nsurlsessiond" UserInfo={NSDebugDescription=connection to service named com.apple.nsurlsessiond}
+2026-12-31 17:28:42.069 Df SpringBoard[62336:3350d] [com.apple.FrontBoard:ProcessScene] [0x600000c2c1a0:(FBSceneManager):sceneID:com.trantan.xemtivi-default] Scene action [Logical Activate][0x5e81] completed with success: 1
+2026-12-31 17:28:42.070 Df SpringBoard[62336:27e89] [com.apple.FrontBoard:Scene] [(FBSceneManager):sceneID:com.trantan.xemtivi-default] scene content state changed: ready
+2026-12-31 17:28:42.071 Df runningboardd[62340:331ff] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.trantan.xemtivi((null))>:79616](UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default) from originator [osservice<com.apple.SpringBoard>:62336] with description <RBSAssertionDescriptor| "injecting inherited from "UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:com.apple.springboard" to 79616<UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default>" ID:62340-62336-933 target:79616<UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default> attributes:[
+	<RBSHereditaryGrant| endowmentNamespace:com.apple.boardservices.endpoint-injection UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:com.apple.springboard>,
+	<RBSHereditaryGrant| endowmentNamespace:com.apple.frontboard.visibility UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:com.apple.springboard>
+	]>
+2026-12-31 17:28:42.072 Df runningboardd[62340:331ff] [com.apple.runningboard:ttl] Assertion 62340-62336-933 (target:[app<com.trantan.xemtivi((null))>:79616](UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default)) will be created as active
+2026-12-31 17:28:42.073 Df runningboardd[62340:32849] [com.apple.runningboard:monitor] Calculated state for app<com.trantan.xemtivi((null))>: running-active (role: UserInteractiveFocal) (endowments: {(
+    <RBSProcessEndowmentInfo| namespace:com.apple.frontboard.visibility env:UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default payload: 16608101663812911827>,
+    <RBSProcessEndowmentInfo| namespace:com.apple.frontboard.visibility env:(null)  0>
+)})
+2026-12-31 17:28:42.075 Df runningboardd[62340:331ff] [com.apple.runningboard:connection] Queued gained inheritances: {(
+    <RBSInheritance| environment:UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default name:com.apple.frontboard.visibility origID:62340-62336-933 payload 16608101663812911827>
+)}
+2026-12-31 17:28:42.075 Df runningboardd[62340:331fd] [com.apple.runningboard:ttl] Invalidating assertion 62340-62336-933 (target:[app<com.trantan.xemtivi((null))>:79616](UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default)) from originator [osservice<com.apple.SpringBoard>:62336]
+2026-12-31 17:28:42.075 Df runningboardd[62340:331ff] [com.apple.runningboard:connection] Inheritance changeset: <RBSInheritanceChangeSet| gained:{(
+    <RBSInheritance| environment:UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default name:com.apple.frontboard.visibility origID:62340-62336-933 payload 16608101663812911827>
+)} lost:{(
+)}>
+2026-12-31 17:28:42.077 Df runningboardd[62340:331ff] [com.apple.runningboard:connection] Process: [app<com.trantan.xemtivi((null))>:79616]: Sending inheritance changeset: <RBSInheritanceChangeSet| gained:{(
+    <RBSInheritance| environment:UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default name:com.apple.frontboard.visibility origID:62340-62336-933 payload 16608101663812911827>
+)} lost:{(
+)}>
+2026-12-31 17:28:42.078 Df runningboardd[62340:331fd] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.trantan.xemtivi((null))>:79616](UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default) from originator [osservice<com.apple.SpringBoard>:62336] with description <RBSAssertionDescriptor| "injecting inherited from "UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:com.apple.springboard" to 79616<UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default>" ID:62340-62336-934 target:79616<UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default> attributes:[
+	<RBSHereditaryGrant| endowmentNamespace:com.apple.boardservices.endpoint-injection UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:com.apple.springboard>,
+	<RBSHereditaryGrant| endowmentNamespace:com.apple.frontboard.visibility UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:com.apple.springboard>
+	]>
+2026-12-31 17:28:42.080 Df runningboardd[62340:331fd] [com.apple.runningboard:ttl] Assertion 62340-62336-934 (target:[app<com.trantan.xemtivi((null))>:79616](UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default)) will be created as active
+2026-12-31 17:28:42.081 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:AppSwitcher] [Main] dispatch event:
+<SBSceneReadySwitcherModifierEvent: 0x6000037a7000; type: SceneReady; appLayout: <SBAppLayout: 0x6000019c9400; primary: com.trantan.xemtivi:default; environment: main> {
+    configuration = full;
+    itemsToLayoutAttributes = {
+        sceneID:com.trantan.xemtivi-default = <SBDisplayItemLayoutAttributes: 0x600000c384e0; contentOrientation: "portrait (1)"; lastInteractionTime: 3; sizingPolicy: maximized; size: unspecified; center: unspecified; occlusionState: unknown; userConfiguredSizeBeforeOverlapping: unspecified; unoccludedPeekingCenter: unspecified>;
+    }
+    environment = main;
+    centerConfiguration = undefined;
+    preferredDisplayOrdinal = 0;
+    continuousExposeIdentifier = com.trantan.xemtivi;
+    layoutItems = {
+        primary = <SBDisplayItem: 0x600003911410; type: App; bundleIdentifier: com.trantan.xemtivi; uniqueIdentifier: sceneID:com.trantan.xemtivi-default>;
+    }
+}>
+2026-12-31 17:28:42.082 Df SpringBoard[62336:33511] [com.apple.runningboard:monitor] Received state update for 79616 (app<com.trantan.xemtivi((null))>, running-active-Visible
+2026-12-31 17:28:42.085 Df runningboardd[62340:32849] [com.apple.runningboard:connection] Queued gained inheritances: {(
+    <RBSInheritance| environment:UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default name:com.apple.frontboard.visibility origID:62340-62336-934 payload 16608101663812911827>
+)}
+2026-12-31 17:28:42.086 Df runningboardd[62340:32849] [com.apple.runningboard:connection] Inheritance changeset: <RBSInheritanceChangeSet| gained:{(
+    <RBSInheritance| environment:UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default name:com.apple.frontboard.visibility origID:62340-62336-934 payload 16608101663812911827>
+)} lost:{(
+)}>
+2026-12-31 17:28:42.087 Df runningboardd[62340:32849] [com.apple.runningboard:connection] Process: [app<com.trantan.xemtivi((null))>:79616]: Sending inheritance changeset: <RBSInheritanceChangeSet| gained:{(
+    <RBSInheritance| environment:UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default name:com.apple.frontboard.visibility origID:62340-62336-934 payload 16608101663812911827>
+)} lost:{(
+)}>
+2026-12-31 17:28:42.095 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Common] Front display did change: <SBApplication: 0x6000008ce670; com.trantan.xemtivi>
+2026-12-31 17:28:42.095 Df runningboardd[62340:32849] [com.apple.runningboard:ttl] Invalidating assertion 62340-79616-932 (target:[app<com.trantan.xemtivi((null))>:79616]) from originator [app<com.trantan.xemtivi((null))>:79616]
+2026-12-31 17:28:42.112 Df SpringBoard[62336:3350e] [com.apple.SpringBoard:KeyboardFocus] advisor: gen:14 arbiter spec pid 79616 / @com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default
+2026-12-31 17:28:42.122 Df SpringBoard[62336:31b21] [com.apple.runningboard:monitor] Received state update for 79616 (app<com.trantan.xemtivi((null))>, running-active-Visible
+2026-12-31 17:28:42.128 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:KeyboardFocus] advisor: target (from arbiter advice (normal path)): <pid=79616 token=@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default>
+2026-12-31 17:28:42.128 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:KeyboardFocus] policy: input target:<pid=79616 token=@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default>
+2026-12-31 17:28:42.180 Df runningboardd[62340:331fd] [com.apple.runningboard:connection] Queued lost inheritances: {(
+    <RBSInheritance| environment:UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default name:com.apple.frontboard.visibility origID:62340-62336-933 payload 16608101663812911827>
+)}
+2026-12-31 17:28:42.180 Df runningboardd[62340:331fd] [com.apple.runningboard:connection] Inheritance changeset: <RBSInheritanceChangeSet| gained:{(
+)} lost:{(
+    <RBSInheritance| environment:UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default name:com.apple.frontboard.visibility origID:62340-62336-933 payload 16608101663812911827>
+)}>
+2026-12-31 17:28:42.181 Df runningboardd[62340:331fd] [com.apple.runningboard:connection] Process: [app<com.trantan.xemtivi((null))>:79616]: Sending inheritance changeset: <RBSInheritanceChangeSet| gained:{(
+)} lost:{(
+    <RBSInheritance| environment:UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default name:com.apple.frontboard.visibility origID:62340-62336-933 payload 16608101663812911827>
+)}>
+2026-12-31 17:28:42.642 E  XemTivi[79616:33603] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:42.642 E  XemTivi[79616:33603] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:42.766 E  XemTivi[79616:33603] [com.apple.CFBundle:plugin] AddInstanceForFactory: No factory registered for id <CFUUID 0x60000204b700> F8BB1C28-BAE8-11D6-9C31-00039315CD46
+2026-12-31 17:28:42.777 Df SpringBoard[62336:3156f] [com.apple.FrontBoard:ProcessWorkspace] [app<com.trantan.xemtivi((null))>:79616] Now acquiring workspace assertion with state: ForegroundFocal.
+2026-12-31 17:28:42.778 Df runningboardd[62340:331fd] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.trantan.xemtivi((null))>:79616] from originator [osservice<com.apple.SpringBoard>:62336] with description <RBSAssertionDescriptor| "FBWorkspace (ForegroundFocal)" ID:62340-62336-935 target:79616 attributes:[
+	<RBSDomainAttribute| domain:"com.apple.frontboard" name:"Workspace-ForegroundFocal" sourceEnvironment:"(null)">,
+	<RBSAcquisitionCompletionAttribute| policy:AfterApplication>,
+	<RBSDomainAttribute| domain:"com.apple.frontboard" name:"Visibility" sourceEnvironment:"(null)">
+	]>
+2026-12-31 17:28:42.778 Df runningboardd[62340:331fd] [com.apple.runningboard:ttl] Assertion 62340-62336-935 (target:[app<com.trantan.xemtivi((null))>:79616]) will be created as active
+2026-12-31 17:28:42.779 Df runningboardd[62340:32849] [com.apple.runningboard:monitor] Calculated state for app<com.trantan.xemtivi((null))>: running-active (role: UserInteractiveFocal) (endowments: {(
+    <RBSProcessEndowmentInfo| namespace:com.apple.frontboard.visibility env:UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default payload: 16608101663812911827>,
+    <RBSProcessEndowmentInfo| namespace:com.apple.frontboard.visibility env:(null)  0>
+)})
+2026-12-31 17:28:42.781 Df runningboardd[62340:331ff] [com.apple.runningboard:connection] Process: [app<com.trantan.xemtivi((null))>:79616]: Sending inheritance changeset: <RBSInheritanceChangeSet| gained:{(
+    <RBSInheritance| environment:(none) name:com.apple.frontboard.visibility origID:62340-62336-935 0>
+)} lost:{(
+)}>
+2026-12-31 17:28:42.782 Df SpringBoard[62336:3350d] [com.apple.runningboard:monitor] Received state update for 79616 (app<com.trantan.xemtivi((null))>, running-active-Visible
+2026-12-31 17:28:42.783 Df SpringBoard[62336:3156f] [com.apple.FrontBoard:ProcessWorkspace] [app<com.trantan.xemtivi((null))>:79616] Dropping launch assertion.
+2026-12-31 17:28:42.784 Df runningboardd[62340:331ff] [com.apple.runningboard:ttl] Invalidating assertion 62340-62336-928 (target:app<com.trantan.xemtivi((null))>) from originator [osservice<com.apple.SpringBoard>:62336]
+2026-12-31 17:28:42.893 Df runningboardd[62340:331fd] [com.apple.runningboard:monitor] Calculated state for app<com.trantan.xemtivi((null))>: running-active (role: UserInteractiveFocal) (endowments: {(
+    <RBSProcessEndowmentInfo| namespace:com.apple.frontboard.visibility env:UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default payload: 16608101663812911827>,
+    <RBSProcessEndowmentInfo| namespace:com.apple.frontboard.visibility env:(null)  0>
+)})
+2026-12-31 17:28:42.899 Df SpringBoard[62336:3156f] [com.apple.runningboard:monitor] Received state update for 79616 (app<com.trantan.xemtivi((null))>, running-active-Visible
+2026-12-31 17:28:42.902 Df runningboardd[62340:3284a] [com.apple.runningboard:connection] Process: [app<com.trantan.xemtivi((null))>:79616]: Sending inheritance changeset: <RBSInheritanceChangeSet| gained:{(
+)} lost:{(
+    <RBSInheritance| environment:(none) name:com.apple.frontboard.visibility origID:62340-62336-928 0>
+)}>
+2026-12-31 17:28:42.912 E  XemTivi[79616:33603] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:42.912 E  XemTivi[79616:33603] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:42.912 E  XemTivi[79616:33603] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:42.912 E  XemTivi[79616:33603] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:42.912 E  XemTivi[79616:33603] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:42.912 E  XemTivi[79616:33603] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:42.912 E  XemTivi[79616:33603] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:42.913 E  XemTivi[79616:33603] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:42.913 E  XemTivi[79616:33603] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:42.914 E  XemTivi[79616:33603] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:42.915 E  XemTivi[79616:33603] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:42.915 E  XemTivi[79616:33603] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:42.916 E  XemTivi[79616:33603] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:42.916 E  XemTivi[79616:33603] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:42.916 E  XemTivi[79616:33603] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:42.916 E  XemTivi[79616:33603] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:42.917 E  XemTivi[79616:33603] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:42.917 E  XemTivi[79616:33603] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:42.918 E  XemTivi[79616:33603] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:42.919 E  XemTivi[79616:33603] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:42.919 E  XemTivi[79616:33603] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:42.919 E  XemTivi[79616:33603] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:43.554 E  XemTivi[79616:3360a] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:43.554 E  XemTivi[79616:3360a] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:43.571 E  XemTivi[79616:33608] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:43.571 E  XemTivi[79616:33608] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:43.588 E  XemTivi[79616:3360a] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:43.588 E  XemTivi[79616:3360a] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:43.591 E  XemTivi[79616:3360a] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:43.591 E  XemTivi[79616:3360a] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:43.614 E  XemTivi[79616:3350c] [com.apple.UIKit:UIFocus] RCTScrollViewComponentView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-31 17:28:43.617 E  XemTivi[79616:3350c] [com.apple.UIKit:UIFocus] RCTScrollViewComponentView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-31 17:28:43.619 E  XemTivi[79616:3350c] [com.apple.UIKit:UIFocus] RCTScrollViewComponentView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-31 17:28:45.045 E  XemTivi[79616:3360b] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:45.045 E  XemTivi[79616:3360b] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:45.045 E  XemTivi[79616:3360b] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:45.045 E  XemTivi[79616:3360b] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:45.057 Df SpringBoard[62336:31b21] [com.apple.FrontBoard:Common] [FBServiceFacilityServer] Client app<com.trantan.xemtivi((null))>:79616 connected to service com.apple.springboardservices.application
+2026-12-31 17:28:45.080 E  XemTivi[79616:3360a] [com.apple.containermanager:unspecified] container_query_get_single_result: error = 2\M-b\M^F\M^R(98) NOT_CODESIGNED
+2026-12-31 17:28:45.081 E  XemTivi[79616:3360a] [com.apple.containermanager:unspecified] container_system_group_path_for_identifier: error = ((container_error_t)98) NOT_CODESIGNED
+2026-12-31 17:28:45.092 Df runningboardd[62340:331ff] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.trantan.xemtivi((null))>:79616] from originator [app<com.trantan.xemtivi((null))>:79616] with description <RBSAssertionDescriptor| "com.apple.CFNetwork.StorageDB" ID:62340-79616-936 target:79616 attributes:[
+	<RBSDomainAttribute| domain:"com.apple.common" name:"FinishTaskUninterruptable" sourceEnvironment:"(null)">,
+	<RBSAcquisitionCompletionAttribute| policy:AfterApplication>
+	]>
+2026-12-31 17:28:45.092 Df runningboardd[62340:331ff] [com.apple.runningboard:ttl] Assertion 62340-79616-936 (target:[app<com.trantan.xemtivi((null))>:79616]) will be created as inactive as start-time-defining assertions exist
+2026-12-31 17:28:45.283 Df runningboardd[62340:331ff] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.trantan.xemtivi((null))>:79616] from originator [app<com.trantan.xemtivi((null))>:79616] with description <RBSAssertionDescriptor| "systemAnimationFence" ID:62340-79616-937 target:79616 attributes:[
+	<RBSLegacyAttribute| requestedReason:FinishTask reason:FinishTask flags:( AllowIdleSleep PreventTaskSuspend PreventTaskThrottleDown )>,
+	<RBSAcquisitionCompletionAttribute| policy:AfterValidation>
+	]>
+2026-12-31 17:28:45.283 Df runningboardd[62340:331ff] [com.apple.runningboard:ttl] Assertion 62340-79616-937 (target:[app<com.trantan.xemtivi((null))>:79616]) will be created as inactive as start-time-defining assertions exist
+2026-12-31 17:28:45.367 Df runningboardd[62340:331ff] [com.apple.runningboard:ttl] Invalidating assertion 62340-79616-937 (target:[app<com.trantan.xemtivi((null))>:79616]) from originator [app<com.trantan.xemtivi((null))>:79616]
+2026-12-31 17:28:45.611 Df SpringBoard[62336:31b21] [com.apple.SplashBoard:SnapshotReaper] <XBApplicationSnapshotManifestImpl: 0x6000019ebe00> [com.trantan.xemtivi] Reaping invalid snapshot <XBApplicationSnapshot: 0x7fcdd1fe5370; \M-b\M^@\M-&8A3B8937B2AA> [com.trantan.xemtivi]
+ invalidReason: expired. expirationDate: 0001-01-01 00:00:00 +0000; how long ago (seconds): 63934507725.610847
+2026-12-31 17:28:45.611 Df SpringBoard[62336:31b21] [com.apple.SplashBoard:FileManifest] <XBApplicationSnapshotManifestImpl: 0x6000019ebe00> [com.trantan.xemtivi] Deleting snapshot <XBApplicationSnapshot: 0x7fcdd1fe5370; \M-b\M^@\M-&8A3B8937B2AA> [com.trantan.xemtivi] for reason: _contentType: GeneratedDefault(1)
+2026-12-31 17:28:45.617 Df SpringBoard[62336:31b21] [com.apple.SplashBoard:FileManifest] <XBApplicationSnapshotManifestImpl: 0x6000019ebe00> [com.trantan.xemtivi] We don't have any snapshots, so we're clearing our manifest data.
+2026-12-31 17:28:46.097 Df runningboardd[62340:32849] [com.apple.runningboard:ttl] Invalidating assertion 62340-79616-936 (target:[app<com.trantan.xemtivi((null))>:79616]) from originator [app<com.trantan.xemtivi((null))>:79616]
+2026-12-31 17:28:46.691 Df runningboardd[62340:32849] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.trantan.xemtivi((null))>:79616] from originator [app<com.trantan.xemtivi((null))>:79616] with description <RBSAssertionDescriptor| "com.apple.CFNetwork.StorageDB" ID:62340-79616-938 target:79616 attributes:[
+	<RBSDomainAttribute| domain:"com.apple.common" name:"FinishTaskUninterruptable" sourceEnvironment:"(null)">,
+	<RBSAcquisitionCompletionAttribute| policy:AfterApplication>
+	]>
+2026-12-31 17:28:46.691 Df runningboardd[62340:32849] [com.apple.runningboard:ttl] Assertion 62340-79616-938 (target:[app<com.trantan.xemtivi((null))>:79616]) will be created as inactive as start-time-defining assertions exist
+2026-12-31 17:28:46.747 Df SpringBoard[62336:33511] [com.apple.SplashBoard:FileManifest] <XBApplicationSnapshotManifestImpl: 0x6000019ebe00> [com.trantan.xemtivi] We don't have any snapshots, so we're clearing our manifest data.
+2026-12-31 17:28:47.162 E  SpringBoard[62336:31b21] [com.apple.UIKit:KeyboardArbiter] [<_UIKeyboardArbiterClientHandle: 0x600000c2f9b0; [app<com.trantan.xemtivi((null))>:79616] <<UIKBArbiterClientFocusContext: 0x600003782300; contextID = d09cbe49; sceneIdentity = @com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default >>; hosting PIDs {(
+)}; level 0.000000; active NO [wants NO]; suppression 0; iav 0.000000; on screen NO; isAcquiringFocus: YES>] Acquiring focus timer elapsed, clearing acquiring focus state
+2026-12-31 17:28:47.734 Df runningboardd[62340:3284a] [com.apple.runningboard:ttl] Invalidating assertion 62340-79616-938 (target:[app<com.trantan.xemtivi((null))>:79616]) from originator [app<com.trantan.xemtivi((null))>:79616]
+2026-12-31 17:28:47.856 Df runningboardd[62340:331ff] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.trantan.xemtivi((null))>:79616] from originator [app<com.trantan.xemtivi((null))>:79616] with description <RBSAssertionDescriptor| "com.apple.CFNetwork.StorageDB" ID:62340-79616-939 target:79616 attributes:[
+	<RBSDomainAttribute| domain:"com.apple.common" name:"FinishTaskUninterruptable" sourceEnvironment:"(null)">,
+	<RBSAcquisitionCompletionAttribute| policy:AfterApplication>
+	]>
+2026-12-31 17:28:47.856 Df runningboardd[62340:331ff] [com.apple.runningboard:ttl] Assertion 62340-79616-939 (target:[app<com.trantan.xemtivi((null))>:79616]) will be created as inactive as start-time-defining assertions exist
+2026-12-31 17:28:48.576 E  XemTivi[79616:33609] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:48.576 E  XemTivi[79616:33609] [com.apple.coreaudio:as_client]     AVAudioSession_iOS.mm:1192  AudioSessionGetProperty (temp_kMXSessionProperty_HasEchoCancelledInput) failed with error: -50
+2026-12-31 17:28:48.904 Df runningboardd[62340:331ff] [com.apple.runningboard:ttl] Invalidating assertion 62340-79616-939 (target:[app<com.trantan.xemtivi((null))>:79616]) from originator [app<com.trantan.xemtivi((null))>:79616]
+2026-12-31 17:28:50.149 Df SpringBoard[62336:31b21] [com.apple.FrontBoard:ProcessWorkspace] [app<com.trantan.xemtivi((null))>:79616] Workspace connection invalidated.
+2026-12-31 17:28:50.149 Df SpringBoard[62336:31b21] [com.apple.FrontBoard:Process] [app<com.trantan.xemtivi((null))>:79616] Now flagged as pending exit for reason: workspace client connection invalidated
+2026-12-31 17:28:50.156 E  SpringBoard[62336:33510] [com.apple.UIKit:KeyboardArbiter] Advisor: No handle found for currently focused PID: 79616; sceneIdentity: @com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default
+2026-12-31 17:28:50.422 Df runningboardd[62340:32849] [com.apple.runningboard:process] XPC connection invalidated: [app<com.trantan.xemtivi((null))>:79616]
+2026-12-31 17:28:50.425 Df runningboardd[62340:32849] [com.apple.runningboard:process] XPC connection invalidated: [app<com.trantan.xemtivi((null))>:79616]
+2026-12-31 17:28:50.425 Df runningboardd[62340:32c9f] [com.apple.runningboard:ttl] [app<com.trantan.xemtivi((null))>:79616] termination reported by launchd (2, 11, 11)
+2026-12-31 17:28:50.425 E  runningboardd[62340:32849] [com.apple.runningboard:general] RBSStateCapture remove item called for untracked item <RBConnectionClient| 79616 name:app<com.trantan.xemtivi((null))> entitlements:<RBEntitlements| [
+			
+			]> inheritanceManager:<RBClientInheritanceManager|  inheritances:[
+	<RBSInheritance| environment:(none) name:com.apple.frontboard.visibility origID:62340-62336-935 0>,
+	<RBSInheritance| environment:UIScene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default name:com.apple.frontboard.visibility origID:62340-62336-934 payload 16608101663812911827>
+	]>>
+2026-12-31 17:28:50.425 Df runningboardd[62340:32c9f] [com.apple.runningboard:process] Removing process: [app<com.trantan.xemtivi((null))>:79616]
+2026-12-31 17:28:50.726 Df runningboardd[62340:32c9f] [com.apple.runningboard:job] Removing launch job for: [app<com.trantan.xemtivi((null))>:79616]
+2026-12-31 17:28:50.742 Df runningboardd[62340:32c9f] [com.apple.runningboard:job] Removed job for [app<com.trantan.xemtivi((null))>:79616]
+2026-12-31 17:28:50.742 Df runningboardd[62340:32c9f] [com.apple.runningboard:process] Removing assertions for terminated process: [app<com.trantan.xemtivi((null))>:79616]
+2026-12-31 17:28:50.742 Df runningboardd[62340:32c9f] [com.apple.runningboard:assertion] Removed last relative-start-date-defining assertion for process app<com.trantan.xemtivi((null))>
+2026-12-31 17:28:50.775 Df runningboardd[62340:32849] [com.apple.runningboard:monitor] Calculated state for app<com.trantan.xemtivi((null))>: none (role: None) (endowments: (null))
+2026-12-31 17:28:50.776 Df SpringBoard[62336:339bc] [com.apple.runningboard:monitor] Received state update for 79616 (app<com.trantan.xemtivi((null))>, none-NotVisible
+2026-12-31 17:28:50.777 Df runningboardd[62340:32c9f] [com.apple.runningboard:process] Notifying connection [osservice<com.apple.SpringBoard>:62336] that process [app<com.trantan.xemtivi((null))>:79616] exited with context <RBSProcessExitContext| specific, status:<RBSProcessExitStatus| domain:signal(2) code:SIGSEGV(11)>>
+2026-12-31 17:28:50.777 Df runningboardd[62340:331ff] [com.apple.runningboard:monitor] Calculated state for app<com.trantan.xemtivi((null))>: none (role: None) (endowments: (null))
+2026-12-31 17:28:50.778 Df SpringBoard[62336:32c9b] [com.apple.runningboard:monitor] Received state update for 79616 (app<com.trantan.xemtivi((null))>, none-NotVisible
+2026-12-31 17:28:50.778 Df SpringBoard[62336:3156f] [com.apple.runningboard:process] Calling process death completion block for handle [app<com.trantan.xemtivi((null))>:79616]
+2026-12-31 17:28:50.778 Df SpringBoard[62336:3156f] [com.apple.FrontBoard:Process] [app<com.trantan.xemtivi((null))>:79616] Process exited: <RBSProcessExitContext| specific, status:<RBSProcessExitStatus| domain:signal(2) code:SIGSEGV(11)>>.
+2026-12-31 17:28:50.779 Df SpringBoard[62336:3156f] [com.apple.FrontBoard:Process] [app<com.trantan.xemtivi((null))>:79616] Setting process task state to: Not Running
+2026-12-31 17:28:50.779 Df SpringBoard[62336:3156f] [com.apple.FrontBoard:Process] [app<com.trantan.xemtivi((null))>:79616] Setting process visibility to: Unknown
+2026-12-31 17:28:50.780 Df SpringBoard[62336:339bc] [com.apple.FrontBoard:ProcessWorkspace] [app<com.trantan.xemtivi((null))>:79616] Invalidating workspace.
+2026-12-31 17:28:50.780 Df SpringBoard[62336:339bc] [com.apple.FrontBoard:ProcessWorkspace] Removing source registration for processHandle: [app<com.trantan.xemtivi((null))>:79616]
+2026-12-31 17:28:50.781 Df SpringBoard[62336:339bc] [com.apple.FrontBoard:ProcessScene] [0x600000c2c1a0:(FBSceneManager):sceneID:com.trantan.xemtivi-default] Invalidated for workspace: 0x6000000c1ad0.
+2026-12-31 17:28:50.781 Df SpringBoard[62336:339bc] [com.apple.FrontBoard:Process] Removing: <FBApplicationProcess: 0x7fcdd2dce170; app<com.trantan.xemtivi((null))>:79616(v26F7B)>
+2026-12-31 17:28:50.781 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Workspace] Process exited: <FBApplicationProcess: 0x7fcdd2dce170; app<com.trantan.xemtivi((null))>:79616(v26F7B)> -> <RBSProcessExitContext| specific, status:<RBSProcessExitStatus| domain:signal(2) code:SIGSEGV(11)>>
+2026-12-31 17:28:50.782 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:Common] Application process state changed for com.trantan.xemtivi: (null)
+2026-12-31 17:28:50.796 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:KeyboardFocus] didRemoveExternalForegroundApplicationSceneHandle pid:79616 scene:@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default now:<empty>
+2026-12-31 17:28:50.796 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:KeyboardFocus] rules: target changed from:<pid=79616 token=@com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.trantan.xemtivi-default> to (null)
+2026-12-31 17:28:50.811 Df SpringBoard[62336:27e89] [com.apple.UIKit:SceneDeactivation] No longer tracking: <FBScene: 0x600000295140; FBSceneManager:sceneID:com.trantan.xemtivi-default>
+2026-12-31 17:28:50.812 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:SceneSnapshots] <SBSceneSnapshotRequestor: 0x6000039812f0; debugName: LCD> [sceneID:com.trantan.xemtivi-default] Requesting 2 snapshot(s) because the scene actually moved to the background
+2026-12-31 17:28:50.812 Df SpringBoard[62336:27e89] [com.apple.FrontBoard:Common] Created: <FBSceneSnapshotAction: 0x6000018e5000; sceneID:com.trantan.xemtivi-default>
+2026-12-31 17:28:50.813 Df runningboardd[62340:32c9f] [com.apple.runningboard:ttl] Acquiring assertion targeting 79616 from originator [osservice<com.apple.SpringBoard>:62336] with description <RBSAssertionDescriptor| "FBSceneSnapshotAction:sceneID:com.trantan.xemtivi-default" ID:62340-62336-942 target:79616 attributes:[
+	<RBSDomainAttribute| domain:"com.apple.frontboard" name:"SceneSnapshotAction" sourceEnvironment:"(null)">,
+	<RBSDurationAttribute| invalidationDuration:5.00 warningDuration:0.00 startPolicy:Fixed endPolicy:Invalidate>
+	]>
+2026-12-31 17:28:50.813 Df SpringBoard[62336:27e89] [com.apple.FrontBoard:Scene] [(FBSceneManager):sceneID:com.trantan.xemtivi-default] scene content state changed: notReady
+2026-12-31 17:28:50.863 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:AppSwitcher] <SBFullScreenSwitcherLiveContentOverlayCoordinator: 0x60000136bc00> Removing SwitcherScene overlay for: <SBAppLayout: 0x6000019c9400; primary: com.trantan.xemtivi:default; environment: main>, animated: NO
+2026-12-31 17:28:50.902 Df SpringBoard[62336:27e89] [com.apple.FrontBoard:Scene] Client provider invalidated: <FBWorkspace: 0x6000000c1ad0; app<com.trantan.xemtivi((null))>>
+2026-12-31 17:28:50.903 Df SpringBoard[62336:27e89] [com.apple.FrontBoard:Scene] Invalidating scene: sceneID:com.trantan.xemtivi-default
+2026-12-31 17:28:50.903 Df SpringBoard[62336:27e89] [com.apple.FrontBoard:Common] Invalidating: <FBSceneSnapshotAction: 0x6000018e5000; sceneID:com.trantan.xemtivi-default>
+2026-12-31 17:28:50.903 Df SpringBoard[62336:27e89] [com.apple.FrontBoard:Scene] [(FBSceneManager):sceneID:com.trantan.xemtivi-default][1] Scene invalidated.
+2026-12-31 17:28:50.903 Df SpringBoard[62336:32c9b] [com.apple.FrontBoard:Common] Got response for <FBSceneSnapshotAction: 0x6000018e5000; sceneID:com.trantan.xemtivi-default>: <NSError: 0x60000383a820; domain: BSActionErrorDomain; code: 6 ("anulled")>
+2026-12-31 17:28:50.904 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:KeyboardFocus] keyboardFocus environment target removed from scene: sceneID:com.trantan.xemtivi-default
+2026-12-31 17:28:50.904 E  SpringBoard[62336:27e89] [com.apple.FrontBoard:Scene] Ignoring update for invalidated scene: (FBSceneManager):sceneID:com.trantan.xemtivi-default
+2026-12-31 17:28:50.959 E  SpringBoard[62336:27e89] [com.apple.FrontBoard:Scene] Scene FBSceneManager/sceneID:com.trantan.xemtivi-default update failed: <NSError: 0x60000383be70; domain: FBSceneErrorDomain; code: 1 ("operation-failed"); "Scene update failed."> {
+    NSUnderlyingError = <NSError: 0x6000038c1710; domain: FBWorkspace; code: 1; "Scene client is invalid.">;
+}
+2026-12-31 17:28:52.355 Df SpringBoard[62336:27e89] [com.apple.SpringBoard:StatusBarish] Verify background audio activity for com.trantan.xemtivi, Recording: 0

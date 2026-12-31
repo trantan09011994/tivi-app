@@ -1,0 +1,3 @@
+HONG mở lần 1: văng sau 19 giây
+HONG mở lần 2 (lldb): văng sau 139 giây
+HONG mở lần 3: văng sau 15 giây
