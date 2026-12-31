@@ -47,6 +47,6 @@ while time.time()-t<1200 and app.poll() is None:
     time.sleep(.4)
 if app.poll() is not None: ghi('app không văng',False)
 s=doc(); ghi('chạy hết kịch bản','THU js HET' in s)
-for l in re.findall(r'THU js ((?:KHO|PHAT|TIENG|PHUDE|TUA|DONG|LOIJS) .*)',s): kq.append(l.strip()[:1500])
+for l in re.findall(r'THU js ((?:KHO|PHAT|HINH|TIENG|PHUDE|TUA|DONG|LOIJS) .*)',s): kq.append(l.strip()[:1500])
 open(R+'/ketqua.txt','w').write('\n'.join(kq)+'\n'); print('\n'.join(kq))
 app.terminate()
