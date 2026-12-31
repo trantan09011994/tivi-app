@@ -15,7 +15,7 @@ jobs:
       fail-fast: false
       matrix:
         # cu: 4.11.1 đang chạy tốt trên máy người dùng (để đối chiếu). goc: 4.12.1 đã gửi. sua: bản sửa. phim: bản sửa kèm kịch bản phát phim.
-        ban: [cu, goc, sua, phim]
+        ban: [sua, phim]
     runs-on: macos-15-intel
     timeout-minutes: 120
     steps:
@@ -54,6 +54,11 @@ jobs:
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > /tmp/build.log 2>&1 || { grep -E "error:|Undefined|ld: " /tmp/build.log | sort -u | head -150 > /tmp/kq/loi.txt; tail -120 /tmp/build.log > /tmp/kq/cuoi.txt; cat /tmp/kq/loi.txt; exit 1; }
           grep -E "xem-phim/ios.*warning:" /tmp/build.log | sort -u | head -60 > /tmp/kq/canhbao.txt || true
           du -sh build/Build/Products/Release-iphonesimulator/XemTivi.app > /tmp/kq/dungluong.txt; ls build/Build/Products/Release-iphonesimulator/XemTivi.app/Frameworks >> /tmp/kq/dungluong.txt
+      - name: Kiem ham trung ten Swift 5 va Swift 6
+        run: |
+          B=build/Build/Products/Release-iphonesimulator/XemTivi.app/XemTivi
+          xcrun otool -tV "$B" | awk '/^_\$s.*Tz_:$/{f=$0} /^_/&&!/Tz_:$/{f=""} f!=""&&/(sScC6resume|swift_continuation_)/{print f, $NF, $0}' | cut -c1-260 | sort -u > /tmp/kq/noi.txt || true
+          grep -c sScC6resume /tmp/kq/noi.txt || true
       - name: Chay tren may ao
         run: |
           for i in 1 2 3; do
@@ -76,6 +81,6 @@ jobs:
           cd /tmp/kq || exit 0
           echo "${{ job.status }} $GITHUB_SHA" > trangthai.txt
           sips -Z 1200 *.png >/dev/null 2>&1 || true
-          git init -q -b ketqua2-ios17-${{ matrix.ban }} && git add -A
+          git init -q -b ketqua3-ios17-${{ matrix.ban }} && git add -A
           git -c user.name=github-actions -c user.email=github-actions@github.com commit -qm "ket qua thu xem phim" || exit 0
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ketqua2-ios17-${{ matrix.ban }}
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ketqua3-ios17-${{ matrix.ban }}

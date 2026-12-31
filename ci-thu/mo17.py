@@ -14,7 +14,7 @@ def nhatky(lan):
     d=open(f'{R}/nhatky{lan}.txt',errors='replace').read()[-400000:]; open(f'{R}/nhatky{lan}.txt','w').write(d)
 def chay(lan,lldb,giay):
     f=f'{R}/mo{lan}.log'; open(f,'w').close()
-    r=sm('launch',*(['--wait-for-debugger'] if lldb else []),f'--stdout={f}',f'--stderr={f}',U,ID)
+    r=sm('launch',*(['--wait-for-debugger'] if lldb else []),f'--stdout={f}',f'--stderr={f}',U,ID,t=400)
     m=re.search(r': (\d+)',r.stdout if r else ''); 
     if not m: kq.append(f'HONG lần {lan} không mở được {r and r.stdout}'); return
     p=int(m[1]); d=None
@@ -38,7 +38,7 @@ def chay(lan,lldb,giay):
     if not ok: nhatky(lan)
     sm('terminate',U,ID); time.sleep(5)
     open(R+'/ketqua-mo.txt','w').write('\n'.join(kq)+'\n')
-chay(1,False,120); chay(2,True,150); chay(3,False,120)
+chay(1,False,180); chay(2,False,150); chay(3,False,150)
 time.sleep(30)
 for f in glob.glob(os.path.expanduser('~/Library/Logs/DiagnosticReports/**/*.ips'),recursive=True)+glob.glob('/Library/Logs/DiagnosticReports/**/*.ips',recursive=True):
     if 'XemTivi' in f: shutil.copy(f,R)
