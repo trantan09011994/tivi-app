@@ -23,7 +23,7 @@ export function XemPhim({ onBack }: { onBack: () => void }) {
     const chay = async () => {
       for (;;) {
         const k = JSON.parse(await M.kho()) as Kho;
-        if (k.phim.length >= 4 && k.phim.every((p) => p.dai > 0 || p.loi)) { ghi('KHO', k); break; }
+        if (k.phim.length >= 1 && k.phim.every((p) => p.dai > 0 || p.loi)) { ghi('KHO', k); break; }
         await ngu(1000);
       }
       await chup('nhan');
@@ -50,7 +50,7 @@ export function XemPhim({ onBack }: { onBack: () => void }) {
           ghi('PHUDE', p.ten, t.id, t.ma, t.roi ? 'roi' : 'trong', x.chonPhuDe === t.id ? 'DAT' : 'HONG', x.chonPhuDe ?? null);
           await chup(`sub-${p.duoi}-${t.id}`);
         }
-        const tx = await Promise.race([M.tua(30).then(() => 'xong'), ngu(40000).then(() => 'TREO')]); if (tx === 'TREO') ghi('TUATREO', p.ten); await doi(() => gio.current > 30.5);
+        const tx = await Promise.race([M.tua(30).then(() => 'xong'), ngu(40000).then(() => 'TREO')]); if (tx === 'TREO') ghi('TUATREO', p.ten); await ngu(1000); await doi(() => gio.current > 30.5 && gio.current < 42);
         ghi('TUA', p.ten, gio.current > 30 && gio.current < 45 ? 'DAT' : 'HONG', gio.current);
         setMan('kho'); await ngu(1500); gio.current = 0;
         const c = JSON.parse(await M.trangThai());

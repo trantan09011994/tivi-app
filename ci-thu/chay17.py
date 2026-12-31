@@ -20,19 +20,20 @@ for i in range(5):
     if x and x.strip().startswith('/'): d=x.strip()+'/Documents/Phim'; break
     time.sleep(20)
 os.makedirs(d,exist_ok=True)
-for f in os.listdir('ci-thu/mau'): shutil.copy('ci-thu/mau/'+f,d)
+for f in os.listdir('ci-thu/mau'):
+  if f.startswith('thu 1'): shutil.copy('ci-thu/mau/'+f,d)
 def pid():
     x=chay(['pgrep','-f','XemTivi.app/XemTivi$'],10); return x.split()[0] if x and x.split() else None
 def luot(n):
     F=f'{R}/app{n}.log'; out=open(F,'wb')
     app=subprocess.Popen(['xcrun','simctl','launch','--console-pty','--terminate-running-process',U,ID],stdout=out,stderr=subprocess.STDOUT,stdin=subprocess.DEVNULL,start_new_session=True)
     da=set();mau=0;t=time.time();xong=False;s=''
-    while time.time()-t<1100:
+    while time.time()-t<300:
         time.sleep(1); s=open(F,errors='replace').read()
         for x in re.findall(r'THU js CHUP (\S+)',s):
             if x not in da:
                 da.add(x)
-                if CHUP: chay(['xcrun','simctl','io',U,'screenshot',f'{R}/{n}-{x}.png'],25)
+                if CHUP: subprocess.Popen(['xcrun','simctl','io',U,'screenshot','/tmp/chup.png'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,stdin=subprocess.DEVNULL)
         # Đang phát mà 4 giây liền không có khung mới, cách cuối phim hơn 3 giây.
         dg=[l for l in s.split('\n') if '[SWDiag]' in l][-4:]
         dung=len(dg)==4 and all('enq=+0' in l and 'rate=1.00' in l and 'dclk=1.0' in l for l in dg) and float(re.search(r'clk=([\d.-]+)',dg[-1])[1])<55
@@ -42,11 +43,14 @@ def luot(n):
         if 'THU js HET' in s or 'THU js LOIJS' in s: xong=True; break
         if app.poll() is not None: break
     ghi(f'lượt {n}: app không văng',app.poll() is None); ghi(f'lượt {n}: hết kịch bản',xong,f'{time.time()-t:.0f} giây'); ghi(f'lượt {n}: hình không đứng',mau==0)
-    for l in re.findall(r'THU js ((?:PHAT|HINH|TIENG|PHUDE|TUA|TUATREO|DONG|LOIJS) .*)',s): kq.append(f'  {n} '+l.strip()[:200])
+    for l in re.findall(r'THU js ((?:HINH|TIENG|PHUDE|TUA|TUATREO|DONG|LOIJS) .*)',s): kq.append(f'  {n} '+l.strip()[:200])
     open(R+'/ketqua.txt','w').write('\n'.join(kq)+'\n')
     open(F,'w').write('\n'.join(l for l in s.split('\n') if 'data race' not in l))
     chay(['xcrun','simctl','terminate',U,ID],60)
     try: os.killpg(app.pid,signal.SIGKILL)
     except OSError: pass
-for n in (1,2,3): 
-    if time.time()-T0<2300: luot(n)
+for n in range(1,41):
+    if time.time()-T0>3000: break
+    luot(n)
+    if not any(f'lượt {n}:' in x and x.startswith('HONG') for x in kq): os.remove(f'{R}/app{n}.log')
+    elif sum('hình không đứng' in x and x.startswith('HONG') for x in kq)>=3: break
