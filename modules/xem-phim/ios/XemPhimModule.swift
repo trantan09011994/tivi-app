@@ -13,26 +13,32 @@ public final class XemPhimModule: Module {
     (try? JSONSerialization.jsonObject(with: Data(s.utf8))) as? [String: Any] ?? [:]
   }
 
+  private var daSanSang = false
+  /// Chỉ chuẩn bị (font, thư mục, đường báo) khi vào mục Xem phim lần đầu: mở app để xem tivi thì không chạy gì của mục này.
+  @MainActor
+  private func sanSang() {
+    guard !daSanSang else { return }
+    daSanSang = true
+    FontPhuDe.dangKy()
+    _ = FontPhuDe.rieng()
+    KhoPhim.shared.bao = { [weak self] _ in self?.sendEvent("kho", [:]) }
+    CongPhim.shared.bao = { [weak self] e in self?.sendEvent("cong", ["json": Self.json(e)]) }
+    BoPhat.shared.bao = { [weak self] ten, d in self?.sendEvent(ten, ["json": Self.json(d)]) }
+  }
+
   public func definition() -> ModuleDefinition {
     Name("XemPhim")
     Events("trangThai", "gio", "ghep", "kho", "cong")
 
-    OnCreate {
-      FontPhuDe.dangKy()
-      _ = FontPhuDe.rieng()
-      KhoPhim.shared.bao = { [weak self] _ in self?.sendEvent("kho", [:]) }
-      CongPhim.shared.bao = { [weak self] e in self?.sendEvent("cong", ["json": Self.json(e)]) }
-      Task { @MainActor [weak self] in
-        BoPhat.shared.bao = { ten, d in self?.sendEvent(ten, ["json": Self.json(d)]) }
-      }
-    }
     OnDestroy {
+      guard self.daSanSang else { return }
       CongPhim.shared.tat()
       Task { @MainActor in BoPhat.shared.dong() }
     }
 
     // Thư viện
-    AsyncFunction("kho") { () -> String in
+    AsyncFunction("kho") { () async -> String in
+      await self.sanSang()
       KhoPhim.shared.doThongTin()
       return Self.json(KhoPhim.shared.danhSach())
     }
@@ -49,6 +55,7 @@ public final class XemPhimModule: Module {
 
     // Phát
     AsyncFunction("mo") { (id: String, tuyChon: String) async throws in
+      await self.sanSang()
       let d = Self.doc(tuyChon)
       var o = BoPhat.TuyChon()
       o.tu = (d["tu"] as? NSNumber)?.doubleValue ?? 0
@@ -97,7 +104,10 @@ public final class XemPhimModule: Module {
     }
 
     // Cổng nhận phim
-    AsyncFunction("moCong") { () -> String in Self.json(CongPhim.shared.bat()) }
+    AsyncFunction("moCong") { () async -> String in
+      await self.sanSang()
+      return Self.json(CongPhim.shared.bat())
+    }
     AsyncFunction("dongCong") { CongPhim.shared.tat() }
 
     View(KhungPhim.self) {
