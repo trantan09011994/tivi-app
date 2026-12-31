@@ -188,6 +188,7 @@ static void donSot(void) {
     if (song) { dongTT(nil); return; }
     nhatKy(@"Lần đổi trước chưa được giữ, trả về như trước"); traCu(t, NO);
 }
+static void tachRa(NSString *lenh);
 /// Đặt đúng một mức: tắt mọi nhãn trong a, bật lại những nhãn app từng tắt mà không có trong a.
 static void datMuc(NSString *ma, NSArray *a) {
     donSot(); NSDictionary *tep = tepNhan(); NSSet *n = dangNap();
