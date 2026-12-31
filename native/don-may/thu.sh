@@ -36,5 +36,18 @@ dat "không bấm Giữ thì tự bật lại" "[ $a -le $((N/10)) ] && [ $c = 0
 g tat $X > /dev/null; g giu > /dev/null; sleep 25; read a b c d < <(g trangthai | con); echo "đã bấm Giữ: tắt $a, đã giữ $d"
 dat "bấm Giữ thì vẫn tắt, không tự sống lại" "[ $a -ge $((N*9/10)) ] && [ $c = 0 ]"
 g bat > "$R/t2.json"; read a b c d < <(con < "$R/t2.json"); echo "bật lại tất cả: còn tắt $a"; dat "bật lại tất cả" "[ $a -le $((N/10)) ] && [ $d = 0 ]"
+echo "== đặt đúng mức"; A=$(echo $X | cut -d' ' -f1-40); B=$(echo $X | cut -d' ' -f1-15); na=$(echo $A | wc -w | tr -d ' '); nb=$(echo $B | wc -w | tr -d ' ')
+ma() { python3 -c "import json,sys;print(json.load(sys.stdin)['ma'])"; }
+g dat "0|Nhóm A" $A > /dev/null; g giu > "$R/m1.json"; read a b c d < <(con < "$R/m1.json"); echo "mức A: tắt $a/$na, giữ $d, mã $(ma < "$R/m1.json")"
+dat "đặt mức và giữ" "[ $a = $na ] && [ $d = $na ] && [ $c = 0 ]"
+HAN=15; g dat 2 $X > "$R/m2.json"; read a b c d < <(con < "$R/m2.json"); echo "lên mức cao: tắt $a/$N, chờ giữ $c, đã giữ $d"
+dat "lên mức cao" "[ $a = $N ] && [ $d = $na ] && [ $c = $((N-na)) ]"
+sleep 45; HAN=; g trangthai > "$R/m3.json"; read a b c d < <(con < "$R/m3.json"); echo "không giữ: còn tắt $a, đã giữ $d, mã $(ma < "$R/m3.json")"
+dat "không giữ thì về đúng mức cũ" "[ $a = $na ] && [ $d = $na ] && [ $c = 0 ] && [ \"\$(ma < $R/m3.json)\" = '0|Nhóm A' ]"
+g dat 0 $B > "$R/m4.json"; read a b c d < <(con < "$R/m4.json"); echo "xuống mức thấp: tắt $a/$nb, còn $b giây, đã giữ $d"
+dat "xuống mức thấp tự bật phần dư, khỏi xác nhận" "[ $a = $nb ] && [ $b = 0 ] && [ $c = 0 ] && [ $d = $nb ]"
+C=$(echo $X | cut -d' ' -f10-50); g dat 1 $C > /dev/null; g tra > "$R/m5.json"; read a b c d < <(con < "$R/m5.json"); echo "bấm trả về: tắt $a/$nb, đã giữ $d"
+dat "bấm Trả về mức cũ" "[ $a = $nb ] && [ $c = 0 ] && [ $d = $nb ] && python3 -c \"import json;assert set(json.load(open('$R/m5.json'))['tat'])==set('$B'.split())\""
+g dat -1 > "$R/m6.json"; read a b c d < <(con < "$R/m6.json"); dat "mức không tắt gì" "[ $a = 0 ] && [ $d = 0 ] && [ $c = 0 ]"
 g nhatky | tail -30
 exit $L

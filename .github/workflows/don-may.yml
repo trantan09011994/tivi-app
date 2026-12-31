@@ -30,7 +30,7 @@ jobs:
           ldid -Snative/don-may/quyen-goc.plist Payload/DonMay6s.app/goc
           ldid -Snative/don-may/quyen-app.plist Payload/DonMay6s.app/DonMay6s
           ldid -e Payload/DonMay6s.app/goc; ls -la Payload/DonMay6s.app
-          zip -qry out/DonMay6s-1.0.2.ipa Payload
+          zip -qry out/DonMay6s-1.0.3.ipa Payload
       - name: Try on a simulator
         run: |
           set -o pipefail
@@ -47,6 +47,9 @@ jobs:
           SIMCTL_CHILD_THE=0 xcrun simctl launch --terminate-running-process "$U" $I; sleep 12; chup 1-tong-quan
           SIMCTL_CHILD_THE=1 SIMCTL_CHILD_THU_QUET=1 xcrun simctl launch --terminate-running-process "$U" $I; sleep 14; chup 2-don-rac
           for K in 0 1 2; do SIMCTL_CHILD_THE=2 SIMCTL_CHILD_KIEU=$K xcrun simctl launch --terminate-running-process "$U" $I; sleep 8; chup 3-tien-trinh-$K; done
+          SIMCTL_CHILD_THE=2 SIMCTL_CHILD_THU_LUU=2 xcrun simctl launch --terminate-running-process "$U" $I; sleep 25; chup 5-luu
+          SIMCTL_CHILD_THE=2 SIMCTL_CHILD_THU_GIU=1 xcrun simctl launch --terminate-running-process "$U" $I; sleep 12; chup 6-da-luu
+          SIMCTL_CHILD_THE=2 SIMCTL_CHILD_THU_LUU=-1 xcrun simctl launch --terminate-running-process "$U" $I; sleep 25; chup 7-khong-tat
           SIMCTL_CHILD_THE=3 SIMCTL_CHILD_THU_DO=1 xcrun simctl launch --terminate-running-process "$U" $I; sleep 18; chup 4-do-may
           xcrun simctl spawn "$U" launchctl list | grep donmay6s || { echo "APP KHÔNG CÒN CHẠY" | tee -a out/thu.txt; R=1; }
           cp /tmp/don-thu.log out/app.log; if ! grep -q quet out/app.log || grep -q LỖI out/app.log; then echo "APP KHÔNG ĐỌC ĐƯỢC PHẦN GOC" | tee -a out/thu.txt; R=1; fi

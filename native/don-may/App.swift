@@ -83,6 +83,8 @@ struct Man: View {
             await m.moi()
             let e = ProcessInfo.processInfo.environment // chỉ dùng khi thử trên máy ảo
             if e["THU_QUET"] != nil { m.quet() }
+            if let k = e["THU_LUU"].flatMap({ Int($0) }) { m.muc = k; m.luu() }
+            if e["THU_GIU"] != nil { m.giu() }
             if e["THU_DO"] != nil { m.batDauDo(); try? await Task.sleep(nanoseconds: 5_000_000_000); m.xongDo() }
         }
     }
@@ -95,8 +97,8 @@ struct XacNhan: View {
         TimelineView(.periodic(from: Date(), by: 1)) { t in
             let c = max(0, Int(han.timeIntervalSince(t.date)))
             VStack(spacing: 9) {
-                Text("Máy vẫn ổn chứ? Thử Wi-Fi, Camera rồi bấm Giữ. Còn \(c / 60):\(String(format: "%02d", c % 60)) là tự bật lại.").font(.system(size: 14)).foregroundColor(.white).frame(maxWidth: .infinity, alignment: .leading)
-                HStack { Nut("Vẫn ổn, giữ") { m.giu() }; Nut("Bật lại", phu: true) { m.bat(m.tt.choGiu) } }
+                Text("Máy vẫn ổn chứ? Thử Wi-Fi, Camera rồi bấm Giữ. Còn \(c / 60):\(String(format: "%02d", c % 60)) là app tự trả về như trước.").font(.system(size: 14)).foregroundColor(.white).frame(maxWidth: .infinity, alignment: .leading)
+                HStack { Nut("Vẫn ổn, giữ") { m.giu() }; Nut("Trả về mức cũ", phu: true) { m.tra() } }
             }.padding(13).background(Color.the).onChange(of: c) { if $0 == 0 { Task { for _ in 0..<3 { try? await Task.sleep(nanoseconds: 7_000_000_000); await m.moi() } } } }
         }
     }
@@ -221,29 +223,31 @@ struct FileLon: View {
 struct TienTrinh: View {
     @EnvironmentObject var m: May
     @State private var kieu = Int(ProcessInfo.processInfo.environment["KIEU"] ?? "") ?? 0
-    @State private var muc = 1
     @State private var xem = false
     @State private var mo = Set<String>()
-    /// Mỗi mức gồm luôn các mức trước.
-    private var nhom: [Nhom] { May.ds.prefix(muc + 1).flatMap { $0.nhom } }
     var body: some View {
         Khung("Tiến trình") {
             Picker("", selection: $kieu) { Text("Mức tắt").tag(0); Text("Soi máy").tag(1); Text("Từng cái").tag(2) }.pickerStyle(.segmented)
             if kieu == 0 { mucTat } else if kieu == 1 { soi } else { tungCai }
-        }.sheet(isPresented: $xem) { XemTat(nhom: nhom, tat: { m.tat($0) }).environmentObject(m) }
+        }.sheet(isPresented: $xem) { ChonNhom().environmentObject(m) }
     }
-    private var can: Int { nhom.flatMap { $0.nhan }.filter { m.tt.co.contains($0) && !m.tt.tat.contains($0) }.count }
+    private func dau(_ i: Int) -> some View {
+        HStack(spacing: 8) { if m.tt.jb && m.tenDangLuu == i { Text(m.han != nil ? "Đang thử" : m.tt.tat.isEmpty && i >= 0 ? "Đã lưu" : "Đang dùng").font(.system(size: 13)) }; Dau(bat: m.muc == i) }
+    }
     @ViewBuilder private var mucTat: some View {
         let ghi = ["Siri, phân tích ảnh, cập nhật iOS, số liệu Apple, Game Center, Mẹo, in, Watch", "Thêm iCloud, App Store, Spotlight, gợi ý thông minh, Sức khỏe, Nhà, Bản đồ, AirDrop, Ví", "Thêm iMessage, FaceTime, cuộc gọi, thông báo đẩy, Bluetooth. Máy chỉ còn làm camera", "Thêm phần ghi lỗi. Chỉ chọn khi Camera đã chạy ổn, vì không còn nhật ký để tìm lỗi"]
-        The("Chọn mức") { ForEach(Array(["Nhẹ", "Sâu", "Tối đa", "Tối đa, tắt cả nhật ký"].enumerated()), id: \.0) { i, t in
-            if i > 0 { Ke() }
-            Hang(t, ghi[i]) { Dau(bat: muc == i) }.onTapGesture { muc = i }
-        } }
-        Nut(can == 0 ? "Mức này đã tắt xong" : "Tắt mức này: \(can) tiến trình") { xem = true }.disabled(!m.tt.jb || can == 0)
-        if m.tt.jb { Chu(m.tt.tat.isEmpty ? "Hiện chưa tắt gì. Bấm nút trên để xem danh sách rồi tắt." : "Hiện đang tắt \(m.tt.tat.count) tiến trình.") }
-        if !m.tt.jb { Chu("Chưa jailbreak nên chưa tắt được. Mở Dopamine bấm Jailbreak rồi quay lại.") }
-        Nut("Bật lại tất cả", phu: true) { m.bat([]) }.disabled(!m.tt.jb || m.tt.tat.isEmpty)
-        if muc >= 2 { Chu("Muốn tắt luôn sóng di động: bật Chế độ máy bay trong Trung tâm điều khiển rồi bật lại Wi-Fi.") }
+        let l = m.lech, dung = l.tat == 0 && l.bat == 0, chon = m.boNhom.intersection(m.nhomMuc.map(\.ten)).count
+        The("Chọn mức") {
+            Hang("Không tắt gì") { dau(-1) }.onTapGesture { m.muc = -1 }
+            ForEach(0..<4) { i in Ke(); Hang(May.tenMuc[i], ghi[i]) { dau(i) }.onTapGesture { m.muc = i } }
+            if m.muc >= 0 { Ke(); Hang("Bỏ bớt nhóm còn dùng") { HStack(spacing: 6) { Text("\(chon) nhóm"); Image(systemName: "chevron.right") } }.onTapGesture { xem = true } }
+        }
+        The { Hang("Tự tắt lại sau khi jailbreak", "Theo đúng mức đã lưu") { Toggle("", isOn: Binding(get: { m.tt.tuJB }, set: { m.tuJB($0) })).labelsHidden().tint(.green).disabled(!m.tt.jb) } }
+        VStack(spacing: 8) {
+            Nut(dung ? "Đang chạy đúng mức này" : l.tat == 0 ? "Lưu và bật lại ngay" : "Lưu và tắt ngay", phu: dung) { m.luu() }.disabled(!m.tt.jb || dung)
+            Chu(m.tt.jb ? m.loiLech : "Chưa jailbreak nên chưa tắt được. Mở Dopamine bấm Jailbreak rồi quay lại.")
+        }
+        if m.muc >= 2 { Chu("Muốn tắt luôn sóng di động: bật Chế độ máy bay trong Trung tâm điều khiển rồi bật lại Wi-Fi.") }
         The("Luôn khóa, không tắt được") { Hang("Máy ảnh, tiếng, Wi-Fi, màn hình") { EmptyView() }; Ke(); Hang("Sạc, chống nóng, bảo mật, Tìm iPhone") { EmptyView() }; Ke(); Hang("Cài app, jailbreak, tự canh Camera") { EmptyView() } }
         The("Giao diện nhẹ hơn, tự bật trong Cài đặt") {
             Hang("Giảm chuyển động", UIAccessibility.isReduceMotionEnabled ? "Đang bật" : "Đang tắt", ghiChu: "Trợ năng, Chuyển động"); Ke()
@@ -281,18 +285,14 @@ struct TienTrinh: View {
     }
 }
 
-struct XemTat: View {
+/// Bỏ dấu nhóm nào thì nhóm đó vẫn chạy.
+struct ChonNhom: View {
     @EnvironmentObject var m: May
-    @Environment(\.dismiss) private var dong
-    var nhom: [Nhom], tat: ([String]) -> Void
-    @State private var bo = Set<String>()
     var body: some View {
-        let l = nhom.filter { !bo.contains($0.ten) }.flatMap { $0.nhan }.filter { m.tt.co.contains($0) && !m.tt.tat.contains($0) }
-        Trang("Sẽ tắt \(l.count) tiến trình") {
-            Chu("Bỏ dấu nhóm nào bạn còn dùng. Sau khi tắt có 2 phút để thử máy, không bấm Giữ thì app tự bật lại. Khởi động lại máy là về như cũ.")
-            Nut("Tắt \(l.count) tiến trình") { dong(); tat(l) }.disabled(l.isEmpty)
-            The { ForEach(nhom, id: \.self) { n in
-                Hang(n.ten, n.mat) { Dau(bat: !bo.contains(n.ten)) }.onTapGesture { if bo.contains(n.ten) { bo.remove(n.ten) } else { bo.insert(n.ten) } }
+        Trang("Nhóm sẽ tắt") {
+            Chu("Bỏ dấu nhóm nào bạn còn dùng, bấm Xong, rồi bấm Lưu.")
+            The { ForEach(m.nhomMuc, id: \.self) { n in
+                Hang(n.ten, n.mat) { Dau(bat: !m.boNhom.contains(n.ten)) }.onTapGesture { if m.boNhom.contains(n.ten) { m.boNhom.remove(n.ten) } else { m.boNhom.insert(n.ten) } }
                 Ke()
             } }
         }

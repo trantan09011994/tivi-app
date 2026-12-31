@@ -155,7 +155,7 @@ static void traTT(void) {
     for (NSString *x in choPhep()) if (tep[x]) { BOOL chayDo = [n containsObject:x]; if (!n || chayDo || [cua containsObject:x]) [co addObject:x]; if (n && !chayDo && [cua containsObject:x]) [tat addObject:x]; }
     double han = [t[@"han"] doubleValue], con = han ? MAX(0, han - NSDate.date.timeIntervalSince1970) : 0;
     ra(@{@"jb": n ? @YES : @NO, @"root": getuid() == 0 ? @YES : @NO, @"co": co, @"tat": tat, @"choGiu": t[@"choGiu"] ?: @[], @"daGiu": t[@"daGiu"] ?: @[],
-         @"con": @((int)con), @"tuJB": @([FM fileExistsAtPath:PLIST_JB]), @"choXoa": @([FM fileExistsAtPath:CHO])});
+         @"con": @((int)con), @"ma": t[@"ma"] ?: @"", @"tuJB": @([FM fileExistsAtPath:PLIST_JB]), @"choXoa": @([FM fileExistsAtPath:CHO])});
 }
 /// Chờ launchd gỡ hoặc nạp xong, tối đa 8 giây.
 static void choXong(NSArray *nhan, BOOL conNap) {
@@ -166,14 +166,59 @@ static void choXong(NSArray *nhan, BOOL conNap) {
         if (xong) return;
     }
 }
+/// Quên mốc để trả về, khi đã giữ hoặc đã trả xong.
+static void boMoc(NSMutableDictionary *t) { [t removeObjectsForKeys:@[@"han", @"cuTat", @"cuGiu", @"cuMa"]]; }
+/// Trả máy về như trước lần đổi chưa được giữ. Nhận t đang khóa, tự mở khóa. tatLai: tắt lại cả những cái mức cũ có tắt.
+static void traCu(NSMutableDictionary *t, BOOL tatLai) {
+    NSArray *c = t[@"choGiu"] ?: @[], *cu = t[@"cuTat"];
+    NSArray *bat = bo(c, cu), *tat = !tatLai ? @[] : [cu filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(id x, id _) { return [choPhep() containsObject:x]; }]] ?: @[];
+    if (t[@"cuGiu"]) t[@"daGiu"] = t[@"cuGiu"];
+    if (t[@"cuMa"]) t[@"ma"] = t[@"cuMa"];
+    t[@"choGiu"] = @[]; boMoc(t); dongTT(t);
+    nap(bat); if (tat.count) go(tat);
+    choXong(bat, YES); if (tat.count) choXong(tat, NO);
+}
+/// Tiến trình canh giữ khóa này suốt đời nó.
+static int moKhoaCanh(void) { return open([KHO stringByAppendingPathComponent:@"canh"].fileSystemRepresentation, O_CREAT | O_RDWR | O_CLOEXEC, 0600); }
+/// Hết hạn mà không còn ai canh (máy khởi động lại giữa chừng, canh bị iOS đóng): bật lại phần chưa giữ, nhớ lại mức cũ.
+static void donSot(void) {
+    NSMutableDictionary *t = moTT(); double h = [t[@"han"] doubleValue];
+    if (!h || h > NSDate.date.timeIntervalSince1970) { dongTT(nil); return; }
+    int k = moKhoaCanh(); BOOL song = k >= 0 && flock(k, LOCK_EX | LOCK_NB) != 0; if (k >= 0) close(k);
+    if (song) { dongTT(nil); return; }
+    nhatKy(@"Lần đổi trước chưa được giữ, trả về như trước"); traCu(t, NO);
+}
+/// Đặt đúng một mức: tắt mọi nhãn trong a, bật lại những nhãn app từng tắt mà không có trong a.
+static void datMuc(NSString *ma, NSArray *a) {
+    donSot(); NSDictionary *tep = tepNhan(); NSSet *n = dangNap();
+    NSMutableDictionary *t = moTT();
+    if (!n) { dongTT(nil); return; }
+    NSPredicate *dangTat = [NSPredicate predicateWithBlock:^BOOL(id x, id _) { return tep[x] && ![n containsObject:x]; }];
+    NSPredicate *dangChay = [NSPredicate predicateWithBlock:^BOOL(id x, id _) { return tep[x] && [n containsObject:x]; }];
+    NSArray *tat = [cuaMinh(t) filteredArrayUsingPredicate:dangTat], *can = [a filteredArrayUsingPredicate:dangChay], *thua = bo(tat, a);
+    if (!t[@"cuTat"]) { t[@"cuTat"] = bo(tat, t[@"choGiu"]); t[@"cuGiu"] = t[@"daGiu"] ?: @[]; t[@"cuMa"] = t[@"ma"] ?: @""; }
+    NSArray *dich = hop(can, bo(tat, thua)); // những cái sẽ tắt khi xong
+    t[@"daTat"] = hop(t[@"daTat"], hop(tat, can));
+    NSArray *giuSan = bo(bo(t[@"daGiu"], can), bo(t[@"daGiu"], dich));
+    t[@"daGiu"] = giuSan; t[@"choGiu"] = bo(dich, giuSan); t[@"ma"] = ma;
+    BOOL cho = [t[@"choGiu"] count] > 0;
+    if (cho) t[@"han"] = @(NSDate.date.timeIntervalSince1970 + 3600); else boMoc(t);
+    dongTT(t);
+    if (cho) tachRa(@"canh");
+    nap(thua); go(can); choXong(thua, YES); choXong(can, NO);
+    if (!cho) return;
+    NSString *giay = bien("DON_HAN"); t = moTT();
+    if (t[@"han"]) t[@"han"] = @(NSDate.date.timeIntervalSince1970 + (giay.length ? giay.doubleValue : 120));
+    dongTT(t);
+}
 static void canh(void) {
+    [FM createDirectoryAtPath:KHO withIntermediateDirectories:YES attributes:nil error:nil]; flock(moKhoaCanh(), LOCK_EX);
     for (;;) {
         sleep(1);
         NSMutableDictionary *t = moTT(); double h = [t[@"han"] doubleValue]; NSArray *c = t[@"choGiu"];
         if (!h || !c.count) { dongTT(nil); return; }
         if (NSDate.date.timeIntervalSince1970 < h) { dongTT(nil); continue; }
-        [t removeObjectForKey:@"han"]; t[@"choGiu"] = @[]; dongTT(t);
-        nhatKy(@"Không ai bấm Máy vẫn ổn, tự bật lại"); nap(c); return;
+        nhatKy(@"Không ai bấm Máy vẫn ổn, trả về như trước"); traCu(t, YES); return;
     }
 }
 static void tachRa(NSString *lenh) {
@@ -368,12 +413,11 @@ int main(int argc, char **argv) { @autoreleasepool {
     NSString *l = @(argv[1]); NSMutableArray *a = [NSMutableArray array];
     for (int i = 2; i < argc; i++) [a addObject:@(argv[i])];
     if ([l isEqual:@"soi"]) soi();
-    else if ([l isEqual:@"trangthai"]) traTT();
+    else if ([l isEqual:@"trangthai"]) { donSot(); traTT(); }
     else if ([l isEqual:@"tat"]) {
         NSSet *p = choPhep(); [a filterUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(id x, id _) { return [p containsObject:x]; }]];
         if (!launchctl() || !a.count) { traTT(); return 0; }
-        NSMutableDictionary *t = moTT();
-        if ([t[@"han"] doubleValue] < NSDate.date.timeIntervalSince1970) t[@"choGiu"] = @[]; // sót từ trước khi khởi động lại
+        donSot(); NSMutableDictionary *t = moTT();
         t[@"choGiu"] = hop(t[@"choGiu"], bo(a, t[@"daGiu"]));
         // Cái đã giữ từ trước mà máy vừa khởi động lại thì cũng phải xác nhận lại.
         NSSet *n = dangNap(); for (NSString *x in a) if ([n containsObject:x]) { t[@"choGiu"] = hop(t[@"choGiu"], @[x]); t[@"daTat"] = hop(t[@"daTat"], @[x]); }
@@ -383,14 +427,24 @@ int main(int argc, char **argv) { @autoreleasepool {
         traTT();
     }
     else if ([l isEqual:@"giu"]) {
-        NSMutableDictionary *t = moTT(); t[@"daGiu"] = hop(t[@"daGiu"], t[@"choGiu"]); t[@"choGiu"] = @[]; [t removeObjectForKey:@"han"]; dongTT(t); traTT();
+        NSMutableDictionary *t = moTT(); t[@"daGiu"] = hop(t[@"daGiu"], t[@"choGiu"]); t[@"choGiu"] = @[]; boMoc(t); dongTT(t); traTT();
     }
     else if ([l isEqual:@"bat"]) {
-        NSMutableDictionary *t = moTT(); if (!a.count) a = [cuaMinh(t) mutableCopy];
+        NSMutableDictionary *t = moTT(); if (!a.count) { a = [cuaMinh(t) mutableCopy]; t[@"ma"] = @""; }
+        if (t[@"cuTat"]) t[@"cuTat"] = bo(t[@"cuTat"], a);
         t[@"daTat"] = hop(t[@"daTat"], hop(t[@"daGiu"], t[@"choGiu"]));
-        t[@"daGiu"] = bo(t[@"daGiu"], a); t[@"choGiu"] = bo(t[@"choGiu"], a); if (![t[@"choGiu"] count]) [t removeObjectForKey:@"han"]; dongTT(t);
+        t[@"daGiu"] = bo(t[@"daGiu"], a); t[@"choGiu"] = bo(t[@"choGiu"], a); if (![t[@"choGiu"] count]) boMoc(t); dongTT(t);
         NSSet *p = choPhep(); [a filterUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(id x, id _) { return [p containsObject:x]; }]];
         nap(a); choXong(a, YES); traTT();
+    }
+    else if ([l isEqual:@"dat"]) { // dat <mã mức> [nhãn...]
+        NSString *ma = a.firstObject ?: @""; if (a.count) [a removeObjectAtIndex:0];
+        NSSet *p = choPhep(); [a filterUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(id x, id _) { return [p containsObject:x]; }]];
+        datMuc(ma, a); traTT();
+    }
+    else if ([l isEqual:@"tra"]) {
+        NSMutableDictionary *t = moTT(); if ([t[@"han"] doubleValue] && [t[@"choGiu"] count]) traCu(t, YES); else dongTT(nil);
+        traTT();
     }
     else if ([l isEqual:@"canh"]) canh();
     else if ([l isEqual:@"tu-jb"]) {
@@ -404,7 +458,7 @@ int main(int argc, char **argv) { @autoreleasepool {
             nhatKy(@"Lần trước máy khởi động lại khi vừa tắt xong, ngưng tự tắt"); [FM removeItemAtPath:PLIST_JB error:nil]; [FM removeItemAtPath:DAU_JB error:nil]; return 0;
         }
         sleep(60); [@"1" writeToFile:DAU_JB atomically:YES encoding:NSUTF8StringEncoding error:nil];
-        NSDictionary *t = moTT(); dongTT(nil); NSSet *p = choPhep();
+        donSot(); NSDictionary *t = moTT(); dongTT(nil); NSSet *p = choPhep();
         go([t[@"daGiu"] ?: @[] filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(id x, id _) { return [p containsObject:x]; }]]);
         nhatKy(@"Đã tắt lại sau jailbreak"); sleep(180); [FM removeItemAtPath:DAU_JB error:nil];
     }

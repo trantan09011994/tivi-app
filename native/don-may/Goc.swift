@@ -3,7 +3,7 @@ import UIKit
 
 struct Nhom: Decodable, Hashable { let ten, mat: String; let nhan: [String] }
 struct Muc: Decodable, Hashable { let ten: String; let nhom: [Nhom] }
-struct TrangThai: Decodable { var jb = false, root = false, co: [String] = [], tat: [String] = [], choGiu: [String] = [], daGiu: [String] = [], con = 0, tuJB = false, choXoa = false }
+struct TrangThai: Decodable { var jb = false, root = false, co: [String] = [], tat: [String] = [], choGiu: [String] = [], daGiu: [String] = [], con = 0, ma = "", tuJB = false, choXoa = false }
 struct TT: Codable { let pid: Int, duong: String, moc: String, doc: Bool, cpu, ram, thuc: Double }
 struct Anh: Codable { let luc, ban, ram: Double, tt: [TT] }
 struct Rac: Decodable { struct App: Decodable, Hashable { let id, ten: String, co: Double, so: Int, tep: [String] }; let muc: [String: [App]], goi: [String], cho: Double }
@@ -106,6 +106,10 @@ struct SoPin {
     @Published var tin: String?
     @Published var viecDo: ViecDo?
     @Published var banDo: [BanDo] = []
+    /// Mức đang chọn trên màn hình: -1 là không tắt gì. boNhom là các nhóm người dùng muốn giữ chạy.
+    @Published var muc = 1
+    @Published var boNhom = Set<String>()
+    private var maCu: String?
     private var tenNhan: [String: String] = [:]
     private let kho = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
 
@@ -118,6 +122,7 @@ struct SoPin {
 
     private func nhan(_ t: TrangThai?) {
         guard let t = t else { tin = "Không chạy được phần quyền root. Cài app bằng TrollStore rồi thử lại. (mã \(Goc.loi))"; return }
+        if maCu != t.ma { maCu = t.ma; docMa(t) }
         tt = t; han = t.con > 0 && !t.choGiu.isEmpty ? Date().addingTimeInterval(Double(t.con)) : nil
     }
     func moi() async { pin = SoPin.doc(); nhan(await Goc.hoi("trangthai")); anh = await Goc.hoi("soi") }
@@ -135,6 +140,43 @@ struct SoPin {
         let hong = l.isEmpty ? tt.tat : l.filter(tt.tat.contains)
         if !hong.isEmpty { tin = "Chưa bật lại được \(hong.count) tiến trình: \(hong.map(gon).sorted().joined(separator: ", ")). Khởi động lại máy là chúng chạy lại." }
     } }
+    private func docMa(_ t: TrangThai) {
+        let p = t.ma.components(separatedBy: "|")
+        if let k = Int(p[0]), (-1..<Self.ds.count).contains(k) { muc = k; boNhom = Set(p.dropFirst()); return }
+        // Bản cũ chưa lưu mức: lấy mức cao nhất có thứ đang giữ tắt.
+        let co = Set(t.daGiu + t.choGiu)
+        muc = co.isEmpty ? 1 : Self.ds.lastIndex { $0.nhom.contains { !co.isDisjoint(with: $0.nhan) } } ?? 1; boNhom = []
+    }
+    var nhomMuc: [Nhom] { Self.ds.prefix(muc + 1).flatMap { $0.nhom } }
+    private var nhanMuc: [String] { nhomMuc.filter { !boNhom.contains($0.ten) }.flatMap { $0.nhan } }
+    /// Còn phải tắt thêm và bật lại bao nhiêu để đúng mức đang chọn.
+    var lech: (tat: Int, bat: Int) {
+        let d = Set(nhanMuc).intersection(tt.co), t = Set(tt.tat)
+        return (d.subtracting(t).count, t.subtracting(d).count)
+    }
+    var loiLech: String {
+        let l = lech
+        if l.tat == 0 && l.bat == 0 { return tt.tat.isEmpty ? "Hiện không tắt gì." : "Đang tắt \(tt.tat.count) tiến trình." }
+        var s: [String] = []
+        if l.tat > 0 { s.append("tắt thêm \(l.tat)") }
+        if l.bat > 0 { s.append("bật lại \(l.bat)") }
+        return "Hiện đang tắt \(tt.tat.count). Bấm nút trên thì \(s.joined(separator: ", ")) tiến trình."
+    }
+    static let tenMuc = ["Nhẹ", "Sâu", "Tối đa", "Tối đa, tắt cả nhật ký"]
+    var tenDangLuu: Int? { tt.ma.components(separatedBy: "|").first.flatMap { Int($0) } }
+    func luu() { lam { [self] in
+        let dich = nhanMuc, ma = ([String(muc)] + boNhom.intersection(nhomMuc.map(\.ten)).sorted()).joined(separator: "|")
+        nhan(await Goc.chay(["dat", ma] + dich).giai()); anh = await Goc.hoi("soi")
+        let d = Set(dich).intersection(tt.co), hong = d.subtracting(tt.tat), sot = Set(tt.tat).subtracting(d)
+        if !tt.jb { tin = "Chưa thấy launchctl của jailbreak. Mở Dopamine bấm Jailbreak rồi thử lại." }
+        else if !hong.isEmpty || !sot.isEmpty {
+            var s: [String] = []
+            if !hong.isEmpty { s.append("Không tắt được: " + hong.map(gon).sorted().joined(separator: ", ")) }
+            if !sot.isEmpty { s.append("Chưa bật lại được: " + sot.map(gon).sorted().joined(separator: ", ")) }
+            tin = s.joined(separator: "\n")
+        }
+    } }
+    func tra() { lam { [self] in nhan(await Goc.hoi("tra")); anh = await Goc.hoi("soi") } }
     func giu() { lam { [self] in nhan(await Goc.hoi("giu")) } }
     func tuJB(_ b: Bool) { lam { [self] in nhan(await Goc.hoi("tu-jb", b ? "1" : "0")); if b && !tt.tuJB { tin = "Không ghi được vào thư mục jailbreak." } } }
 
