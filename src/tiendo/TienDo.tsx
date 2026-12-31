@@ -330,8 +330,8 @@ export function TienDo({ onBack }: { onBack?: () => void } = {}) {
   useEffect(() => {
     AsyncStorage.getItem(CHO)
       .then((v) => {
-        const o = JSON.parse(v || '{}') as { chat?: boolean; film?: string | null; xem?: string | null; sec?: Sec; duan?: string };
-        if (o.chat === false) (chatX.setValue(1), setChat(false));
+        const o = JSON.parse(v || '{}') as { film?: string | null; xem?: string | null; sec?: Sec; duan?: string };
+        // Claude 1.3 anh: "mở xong vào thẳng chat": luôn mở trang Chat; phim, dự án, mục đang mở bên Tiến độ vẫn nhớ
         if (o.duan) setDuan(o.duan);
         if (o.film) setFilmId(o.film);
         if (o.xem) setXemId(o.xem);
@@ -341,8 +341,8 @@ export function TienDo({ onBack }: { onBack?: () => void } = {}) {
       .finally(() => setDaNap(true));
   }, []);
   useEffect(() => {
-    if (daNap) AsyncStorage.setItem(CHO, JSON.stringify({ chat, film: filmId, xem: xemId, sec: sec === 'luong' ? 'buoc' : sec, duan })).catch(() => {});
-  }, [daNap, chat, filmId, xemId, sec, duan]);
+    if (daNap) AsyncStorage.setItem(CHO, JSON.stringify({ film: filmId, xem: xemId, sec: sec === 'luong' ? 'buoc' : sec, duan })).catch(() => {});
+  }, [daNap, filmId, xemId, sec, duan]);
   const cat = (id: string) => {
     thud();
     setPrefs({ cat: [...getPrefs().cat.filter((x) => x !== id), id].slice(-100) });
