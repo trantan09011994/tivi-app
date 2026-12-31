@@ -17,7 +17,7 @@ import Svg, { Path as SvgPath, Rect as SvgRect } from 'react-native-svg';
 
 import { AGENT, readPost, type Post } from './caption';
 import { channelOf, channelScript, channelUrl, PAGES, scanScript, videoUrl, type ChanInfo, type ChanMessage, type ChanVideo } from './channel';
-import { readDirect } from './direct';
+import { readDirect, type Direct } from './direct';
 import { pageScript, pickScript, type Gate, type Option, type PageMessage } from './inject';
 import { heightLabel, mbText, useLan, ytFile, ytInfo, ytStart, ytStatus, type LanState, type YtInfo, type YtStatus } from './lan';
 import { findLink, platformOf, ytThumb, type Platform } from './platforms';
@@ -61,6 +61,10 @@ type Job = {
   count: number;
   /** Đã có hình, đang chờ file tiếng cho mục này. */
   audioFor?: string;
+  /** File đọc thẳng được, nhỏ hơn 1080p. Giữ lại để dùng khi trang tải không đưa được bản 1080p. */
+  lite?: Direct;
+  /** Đang hỏi: tải ngay bản nhỏ, hay chờ bản 1080p. */
+  ask?: boolean;
   /** Tên kênh TikTok khi video nằm trong một lượt tải cả kênh. */
   batch?: string;
 };
@@ -452,20 +456,6 @@ export function TaiVideo({ onBack }: { onBack: () => void }) {
 
   const closeJob = useCallback((id: string) => setJobs((old) => old.filter((j) => j.id !== id)), []);
 
-  const nextSource = useCallback((from: Job, reason: string) => {
-    const at = state.current.jobs[0];
-    if (!at || at.id !== from.id || at.index !== from.index) return;
-    if (!from.audioFor && from.index + 1 < from.platform.sources.length) {
-      setJobs((old) => old.map((j) => (j.id === from.id ? { ...j, index: from.index + 1 } : j)));
-      return;
-    }
-    if (!from.audioFor) {
-      setBroken((old) => [...old, { ...at, error: reason }]);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
-    }
-    setJobs((old) => old.filter((j) => j.id !== from.id));
-  }, []);
-
   const onFile = useCallback(
     (from: Job, m: Extract<PageMessage, { t: 'url' }>, post?: { title?: string; thumb?: string; referer: string }) => {
       const at = state.current.jobs[0];
@@ -510,6 +500,31 @@ export function TaiVideo({ onBack }: { onBack: () => void }) {
     [addItem, closeJob],
   );
 
+  /** Tải file đọc thẳng được từ trang của bài đăng. */
+  const onLite = useCallback(
+    (from: Job, d: Direct) => {
+      const [best, ...rest] = d.files;
+      onFile(from, { t: 'url', url: best.url, ua: d.ua, quality: best.side ? heightLabel(best.side) : undefined, fallbacks: rest.map((f) => f.url) }, d);
+    },
+    [onFile],
+  );
+
+  const nextSource = useCallback((from: Job, reason: string) => {
+    const at = state.current.jobs[0];
+    if (!at || at.id !== from.id || at.index !== from.index) return;
+    // Không lấy được bản 1080p: vẫn còn bản nhỏ đã đọc được từ trước.
+    if (at.lite) return onLite(at, at.lite);
+    if (!from.audioFor && from.index + 1 < from.platform.sources.length) {
+      setJobs((old) => old.map((j) => (j.id === from.id ? { ...j, index: from.index + 1 } : j)));
+      return;
+    }
+    if (!from.audioFor) {
+      setBroken((old) => [...old, { ...at, error: reason }]);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+    }
+    setJobs((old) => old.filter((j) => j.id !== from.id));
+  }, [onLite]);
+
   // Trang đọc thẳng được: không mở trang tải nào, chỉ một hai giây là có file.
   useEffect(() => {
     if (!job || source?.kind !== 'direct') return;
@@ -518,8 +533,11 @@ export function TaiVideo({ onBack }: { onBack: () => void }) {
     readDirect(job.platform.id, job.link)
       .then((d) => {
         if (!live) return;
-        const [best, ...rest] = d.files;
-        onFile(job, { t: 'url', url: best.url, ua: d.ua, quality: best.side ? heightLabel(best.side) : undefined, fallbacks: rest.map((f) => f.url) }, d);
+        // Video gốc từ 1080p mà đọc thẳng chỉ có bản nhỏ hơn: hỏi. App ở nền thì không có ai để chọn, lấy bản có ngay.
+        const more = (d.full ?? 0) >= 1000 && d.files[0].side < 1000 && job.index + 1 < job.platform.sources.length;
+        if (!more || AppState.currentState === 'background') return onLite(job, d);
+        setJobs((old) => old.map((j) => (j.id === job.id ? { ...j, lite: d, ask: true, title: j.title || d.title || undefined, thumb: j.thumb ?? d.thumb } : j)));
+        Haptics.selectionAsync().catch(() => {});
       })
       .catch((e: unknown) => {
         const text = e instanceof Error ? e.message : String(e);
@@ -541,7 +559,8 @@ export function TaiVideo({ onBack }: { onBack: () => void }) {
         setJobs((old) =>
           old.map((j) => (j.id === at.id ? { ...j, title: j.named ? j.title : m.title || j.title, thumb: m.thumb || j.thumb } : j)),
         );
-      } else if (m.t === 'choose') {
+      } else if (m.t === 'choose' && at.lite) nextSource(from, 'Không có bản 1080p.');
+      else if (m.t === 'choose') {
         if (AppState.currentState === 'background') {
           // Không có ai để chọn: lấy bản cao nhất đang có.
           web.current?.injectJavaScript(pickScript(0));
@@ -565,7 +584,7 @@ export function TaiVideo({ onBack }: { onBack: () => void }) {
   );
 
   useEffect(() => {
-    if (!job || showPage || options) return;
+    if (!job || showPage || options || job.ask) return;
     const timer = setTimeout(() => nextSource(job, 'Trang tải phản hồi quá lâu.'), PAGE_TIMEOUT);
     return () => clearTimeout(timer);
     // step.text đổi nghĩa là trang vẫn đang làm việc: đếm lại từ đầu.
@@ -890,6 +909,13 @@ export function TaiVideo({ onBack }: { onBack: () => void }) {
         hint: 'Tải qua loader.to',
       };
     }
+    if (job?.ask) {
+      return {
+        stage: { id: job.id, p: 0, phase: 'choose', text: 'Bạn muốn tải bản nào?', platform: job.platform, title: job.title, thumb: job.thumb },
+        buttons: [],
+        hint: 'Nếu không có bản 1080p, app sẽ tải bản nhỏ hơn',
+      };
+    }
     if (pcJob && !focus) {
       const info = pcJob.info;
       const choosing = pcStep === 'choose' && info;
@@ -1100,6 +1126,18 @@ export function TaiVideo({ onBack }: { onBack: () => void }) {
         </Pressable>
       </View>
     ) : chan ? undefined
+    : job?.ask && view.stage.id === job.id && view.stage.phase === 'choose' ? (
+      <View style={styles.choices}>
+        <Button strong label={`${heightLabel(job.lite!.files[0].side)} · tải ngay`} onPress={() => onLite(job, job.lite!)} />
+        <Button
+          label="1080p · chờ khoảng 1 phút"
+          onPress={() => setJobs((old) => old.map((j) => (j.id === job.id ? { ...j, ask: false, index: j.index + 1 } : j)))}
+        />
+        <Pressable accessibilityRole="button" onPress={() => closeJob(job.id)} style={({ pressed }) => [styles.later, pressed && styles.pressed]}>
+          <Text style={styles.laterText}>Bỏ qua</Text>
+        </Pressable>
+      </View>
+    )
     : job && inline ? (
       <View style={styles.slot}>
         <View style={styles.tap}>
