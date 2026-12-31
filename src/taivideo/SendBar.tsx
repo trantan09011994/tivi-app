@@ -4,6 +4,7 @@ import { Animated, KeyboardAvoidingView, Modal, Pressable, StyleSheet, View } fr
 import { Text, TextInput } from './T';
 import Svg, { Circle, Path } from 'react-native-svg';
 
+import { BASE, Glass, type Look } from './Glass';
 import { type LanState, mbText } from './lan';
 
 export type SendBarProps = {
@@ -11,11 +12,13 @@ export type SendBarProps = {
   onSend: () => void;
   onCancel: () => void;
   onName: (name: string) => void;
+  /** Màu theo nền tảng đang tải. */
+  look?: Look;
 };
 
 export const BAR_HEIGHT = 58;
 
-function Logo({ busy }: { busy: boolean }) {
+function Logo({ busy, look }: { busy: boolean; look: Look }) {
   const spin = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (!busy) return void spin.setValue(0);
@@ -26,7 +29,7 @@ function Logo({ busy }: { busy: boolean }) {
   const scale = spin.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.07, 1] });
   return (
     <Animated.View style={[styles.logo, { transform: [{ scale }] }]}>
-      <LinearGradient colors={['#2FE6D0', '#3A7BFF']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={look.glow} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
       <View style={styles.logoMark}>
         <Svg width={20} height={20} viewBox="0 0 24 24">
           <Path d="M4 8h14l-4-4M20 16H6l4 4" stroke="#FFFFFF" strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
@@ -94,7 +97,7 @@ function NameSheet({ name, onClose, onSave }: { name: string; onClose: () => voi
 }
 
 /** Khu gửi nhận file nhanh với máy tính cùng Wi-Fi. Luôn cao đúng BAR_HEIGHT để màn hình không nhảy. */
-export function SendBar({ lan, onSend, onCancel, onName }: SendBarProps) {
+export function SendBar({ lan, onSend, onCancel, onName, look = BASE }: SendBarProps) {
   const [editing, setEditing] = useState(false);
   const [now, setNow] = useState(Date.now());
   const t = lan.transfer;
@@ -135,7 +138,8 @@ export function SendBar({ lan, onSend, onCancel, onName }: SendBarProps) {
 
   return (
     <View style={styles.bar}>
-      <Logo busy={moving || !peer} />
+      <Glass look={look} />
+      <Logo busy={moving || !peer} look={look} />
       <View style={styles.body}>
         <Text style={styles.title} numberOfLines={1}>
           {peer ? peer.name : 'Gửi nhanh với máy tính'}
@@ -175,9 +179,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+    overflow: 'hidden',
     backgroundColor: '#FFFFFF14',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: '#FFFFFF33',
+    borderWidth: 1,
+    borderColor: '#FFFFFF59',
   },
   logo: { width: 36, height: 36, borderRadius: 12, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   logoMark: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },

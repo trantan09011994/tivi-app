@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 
+import { BASE, Glass, type Look } from './Glass';
 import type { Platform } from './platforms';
 import { useAppActive } from '../apps/active';
 import { Text } from './T';
@@ -28,11 +29,6 @@ export type StageProps = {
 const BAR = 310;
 const TRACK = 12;
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
-const BASE = {
-  colors: ['#2B3242', '#171B24', '#0A0C11'] as [string, string, string],
-  glow: ['#2FE6D0', '#4C7DFF'] as [string, string],
-  accent: '#2FE6D0',
-};
 
 function useStill() {
   const [still, setStill] = useState(false); // người dùng bật "Giảm chuyển động"
@@ -178,7 +174,7 @@ function wavePath(w: number, h: number, high: number) {
 export function Stage({ id, p, text, sub: more, phase, platform, title, thumb, quality, tags = [] }: StageProps) {
   const { height } = useWindowDimensions();
   const still = useStill();
-  const look = platform ?? BASE;
+  const look: Look = platform ?? BASE;
   const big = height >= 740;
   const W = big ? 126 : 108;
   const H = big ? 168 : 142;
@@ -275,13 +271,13 @@ export function Stage({ id, p, text, sub: more, phase, platform, title, thumb, q
               width: W,
               height: H,
               backgroundColor: look.colors[2],
-              shadowColor: look.accent,
+              shadowColor: look.dark ? '#6B707C' : look.accent,
             },
           ]}
         >
           <View style={styles.clip}>
             <LinearGradient
-              colors={[look.glow[1], look.colors[0], look.colors[2]]}
+              colors={look.dark ? ['#4A4D58', '#1A1B20', '#000000'] : [look.glow[1], look.colors[0], look.colors[2]]}
               style={StyleSheet.absoluteFill}
             />
             {picture && (
@@ -296,8 +292,9 @@ export function Stage({ id, p, text, sub: more, phase, platform, title, thumb, q
               />
             )}
             <View style={[StyleSheet.absoluteFill, { backgroundColor: '#00000038' }]} />
-            {wave(waveB, look.glow[0] + '70', 8, true)}
-            {wave(waveA, look.accent + 'A8', 6, false)}
+            {wave(waveB, look.dark ? '#A9AEBB80' : look.glow[0] + '70', 8, true)}
+            {wave(waveA, look.dark ? '#08080BE6' : look.accent + 'A8', 6, false)}
+            <Glass clear />
             {phase !== 'failed' && (
               <Animated.View
                 style={[
@@ -332,6 +329,7 @@ export function Stage({ id, p, text, sub: more, phase, platform, title, thumb, q
       <View style={styles.tags}>
         {platform && (
           <View style={styles.chip}>
+            <Glass look={look} />
             <View style={[styles.dot, { backgroundColor: look.accent }]} />
             <Text style={styles.chipText}>{platform.name}</Text>
           </View>
@@ -343,6 +341,7 @@ export function Stage({ id, p, text, sub: more, phase, platform, title, thumb, q
         )}
         {tags.map((t) => (
           <View key={t} style={styles.chip}>
+            <Glass look={look} />
             <Text style={styles.chipText}>{t}</Text>
           </View>
         ))}
@@ -432,7 +431,7 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     overflow: 'hidden',
     borderWidth: 1.5,
-    borderColor: '#FFFFFF66',
+    borderColor: '#FFFFFF99',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -480,7 +479,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
-    backgroundColor: '#FFFFFF26',
+    backgroundColor: '#FFFFFF14',
+    borderWidth: 1,
+    borderColor: '#FFFFFF59',
+    overflow: 'hidden',
     borderRadius: 15,
     paddingHorizontal: 12,
     height: 30,
@@ -505,7 +507,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   more: { color: '#FFFFFFC8', fontSize: 13, lineHeight: 18, fontVariant: ['tabular-nums'] },
-  gold: { backgroundColor: '#FFD166' },
+  gold: { backgroundColor: '#FFD166', borderColor: '#FFE7AE' },
   goldText: { color: '#3A1505' },
   error: { fontSize: 17, lineHeight: 25, fontWeight: '600' },
 });

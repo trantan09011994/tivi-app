@@ -3,27 +3,29 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from './T';
 
+import { Glass, type Look } from './Glass';
 import type { Option } from './inject';
 import { platformOf } from './platforms';
 
-export function Button({ label, onPress, strong }: { label: string; onPress: () => void; strong?: boolean }) {
+export function Button({ label, onPress, strong, look }: { label: string; onPress: () => void; strong?: boolean; look?: Look }) {
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => [styles.button, strong && styles.strong, pressed && styles.pressed]}
     >
+      {!strong && <Glass look={look} />}
       <Text style={[styles.buttonText, strong && styles.strongText]}>{label}</Text>
     </Pressable>
   );
 }
 
 /** Chỉ hiện khi video không có bản 1080p trở lên. */
-export function Chooser({ options, onPick }: { options: Option[]; onPick: (index: number) => void }) {
+export function Chooser({ options, onPick, look }: { options: Option[]; onPick: (index: number) => void; look?: Look }) {
   return (
     <View style={styles.buttons}>
       {options.map((o, i) => (
-        <Button key={i} strong={i === 0} label={o.size ? `${o.label} · ${o.size}` : o.label} onPress={() => onPick(i)} />
+        <Button key={i} look={look} strong={i === 0} label={o.size ? `${o.label} · ${o.size}` : o.label} onPress={() => onPick(i)} />
       ))}
     </View>
   );
@@ -67,6 +69,7 @@ function Line({ row }: { row: Row }) {
         },
       ]}
     >
+      <Glass look={platform} />
       <View style={styles.thumb}>
         <LinearGradient
           colors={[platform?.accent ?? '#D6261B', platform?.colors[1] ?? '#7A0F0A']}
@@ -144,9 +147,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 26,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FFFFFF2B',
+    overflow: 'hidden',
+    backgroundColor: '#FFFFFF14',
     borderWidth: 1,
-    borderColor: '#FFFFFF55',
+    borderColor: '#FFFFFF66',
   },
   strong: { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
   pressed: { opacity: 0.6 },
@@ -169,9 +173,10 @@ const styles = StyleSheet.create({
     minHeight: 68,
     borderRadius: 18,
     padding: 8,
-    backgroundColor: '#FFFFFF12',
+    overflow: 'hidden',
+    backgroundColor: '#0000002E',
     borderWidth: 1,
-    borderColor: '#FFFFFF1F',
+    borderColor: '#FFFFFF4D',
   },
   thumb: {
     width: 42,

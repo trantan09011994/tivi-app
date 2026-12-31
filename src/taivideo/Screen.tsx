@@ -30,15 +30,15 @@ export function Screen({ stage, options, onPick, buttons, hint, slot, rowsTitle,
     <View style={StyleSheet.absoluteFill}>
       <Backdrop platform={stage.platform} />
       <View style={[styles.column, { paddingTop: 56 }]}>
-        <SendBar {...bar} />
+        <SendBar {...bar} look={stage.platform} />
         <View style={{ height: height >= 740 ? 6 : 0 }} />
         <Stage {...stage} />
-        {options && <Chooser options={options} onPick={onPick} />}
+        {options && <Chooser options={options} onPick={onPick} look={stage.platform} />}
         {slot}
         {buttons.length > 0 && (
           <View style={styles.buttons}>
             {buttons.map((b, i) => (
-              <Button key={b.label} label={b.label} onPress={b.run} strong={i === 0} />
+              <Button key={b.label} label={b.label} onPress={b.run} strong={i === 0} look={stage.platform} />
             ))}
           </View>
         )}
