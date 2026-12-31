@@ -11,6 +11,11 @@ concurrency:
   cancel-in-progress: true
 jobs:
   thu:
+    strategy:
+      fail-fast: false
+      matrix:
+        # goc: mã 4.12.1 đúng như đã gửi. sua: bản sửa, kèm kịch bản phát phim. Cả hai chạy trên iOS 17.5.
+        ban: [goc, sua]
     runs-on: macos-15-intel
     timeout-minutes: 120
     steps:
@@ -20,6 +25,11 @@ jobs:
           echo "DEVELOPER_DIR=$X/Contents/Developer" >> "$GITHUB_ENV"
           mkdir -p /tmp/kq
       - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - if: matrix.ban == 'goc'
+        run: |
+          git rm -rqf modules/xem-phim src scripts
+          git checkout ef57f3b -- modules src scripts App.tsx app.json package.json package-lock.json plugins
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -30,7 +40,8 @@ jobs:
           F=node_modules/expo-modules-jsi/apple/Sources/ExpoModulesJSI/Runtime/Values/JavaScriptObject.swift
           perl -0pi -e 's/(\n(\s*)try runtime\._withUnsafeGuaranteedRef \{ runtime in)/\n$2let boxedSlot = UncheckedSendable(slot)$1/; s/JavaScriptValue\.Slot\(slot\), runtime\)/JavaScriptValue.Slot(boxedSlot.value), runtime)/' "$F"
           grep -q 'JavaScriptValue.Slot(boxedSlot.value), runtime)' "$F"
-      - run: python3 ci-thu/sua.py
+      - if: matrix.ban == 'sua'
+        run: python3 ci-thu/sua.py
       - run: npx expo prebuild --platform ios 2>&1 | tee /tmp/kq/pod.log; test -d ios/XemTivi.xcworkspace
         env:
           CI: '1'
@@ -44,20 +55,22 @@ jobs:
           du -sh build/Build/Products/Release-iphonesimulator/XemTivi.app > /tmp/kq/dungluong.txt; ls build/Build/Products/Release-iphonesimulator/XemTivi.app/Frameworks >> /tmp/kq/dungluong.txt
       - name: Chay tren may ao
         run: |
-          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next(x['udid'] for k,v in sorted(d.items(),reverse=True) if 'iOS' in k for x in v if 'Pro Max' in x['name']))")
+          xcodebuild -downloadPlatform iOS -buildVersion 17.5 > /tmp/tai17.txt 2>&1 || { tail -5 /tmp/tai17.txt; exit 1; }
+          xcrun simctl list runtimes | tee /tmp/kq/runtimes.txt
+          UDID=$(xcrun simctl create thu17 com.apple.CoreSimulator.SimDeviceType.iPhone-15-Pro-Max com.apple.CoreSimulator.SimRuntime.iOS-17-5)
           export UDID
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" build/Build/Products/Release-iphonesimulator/XemTivi.app
           sleep 90 # máy ảo vừa mở còn bận lập chỉ mục, ổ đĩa rất chậm
-          python3 ci-thu/chay.py
-          cp ~/Library/Logs/DiagnosticReports/XemTivi*.ips /tmp/kq/ 2>/dev/null || true
+          if [ ${{ matrix.ban }} = goc ]; then python3 ci-thu/mo17.py; else python3 ci-thu/chay.py; fi
+          sleep 10; cp ~/Library/Logs/DiagnosticReports/XemTivi*.ips /tmp/kq/ 2>/dev/null || true
       - name: Luu ket qua
         if: always()
         run: |
           cd /tmp/kq || exit 0
           echo "${{ job.status }} $GITHUB_SHA" > trangthai.txt
           sips -Z 1200 *.png >/dev/null 2>&1 || true
-          git init -q -b ketqua-xem-phim && git add -A
+          git init -q -b ketqua-ios17-${{ matrix.ban }} && git add -A
           git -c user.name=github-actions -c user.email=github-actions@github.com commit -qm "ket qua thu xem phim" || exit 0
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ketqua-xem-phim
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ketqua-ios17-${{ matrix.ban }}
