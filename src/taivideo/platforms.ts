@@ -45,7 +45,7 @@ export const PLATFORMS: Platform[] = [
       fdown('tiktok-downloader', 'tk'),
       { name: 'snaptik.vn', url: 'https://snaptik.vn/', kind: 'tikwm', prefix: 'snaptik' },
     ],
-    colors: ['#14323A', '#121217', '#43101F'],
+    colors: ['#1E1F24', '#0D0D10', '#000000'], // anh: "tiktok đen"
     glow: ['#25F4EE', '#FE2C55'],
     accent: '#FE2C55',
   },

@@ -18,7 +18,7 @@ import Svg, { Path as SvgPath, Rect as SvgRect } from 'react-native-svg';
 import { AGENT, readPost, type Post } from './caption';
 import { channelOf, channelScript, channelUrl, PAGES, scanScript, videoUrl, type ChanInfo, type ChanMessage, type ChanVideo } from './channel';
 import { readDirect, type Direct } from './direct';
-import { pageScript, pickScript, type Gate, type Option, type PageMessage } from './inject';
+import { pageScript, pickScript, TICK, type Gate, type Option, type PageMessage } from './inject';
 import { heightLabel, mbText, useLan, ytFile, ytInfo, ytStart, ytStatus, type LanState, type YtInfo, type YtStatus } from './lan';
 import { findLink, platformOf, ytThumb, type Platform } from './platforms';
 import { isActive, partOf, readItems, statusOf, VideoQueue, type QueueItem } from './queue';
@@ -324,6 +324,20 @@ export function TaiVideo({ onBack }: { onBack: () => void }) {
     return () => VideoQueue?.endGrace();
   }, [resolving]);
 
+  // Đang chờ bản 1080p: người dùng sang app khác thì vẫn chờ tiếp rồi tải. iOS chỉ cho sẵn khoảng 30 giây, mà dựng mất cả phút.
+  const longWait = !!job?.lite && !job.ask;
+  useEffect(() => {
+    if (!longWait) return;
+    VideoQueue?.holdAwake();
+    const beat = setInterval(() => {
+      if (AppState.currentState !== 'active') web.current?.injectJavaScript(TICK);
+    }, 1000);
+    return () => {
+      clearInterval(beat);
+      VideoQueue?.releaseAwake();
+    };
+  }, [longWait]);
+
   const addItem = useCallback((item: QueueItem) => {
     VideoQueue?.add(JSON.stringify(item));
     if (cameFrom.current) sent.current.add(item.id);
@@ -457,7 +471,7 @@ export function TaiVideo({ onBack }: { onBack: () => void }) {
   const closeJob = useCallback((id: string) => setJobs((old) => old.filter((j) => j.id !== id)), []);
 
   const onFile = useCallback(
-    (from: Job, m: Extract<PageMessage, { t: 'url' }>, post?: { title?: string; thumb?: string; referer: string }) => {
+    (from: Job, m: Extract<PageMessage, { t: 'url' }>, post?: { title?: string; thumb?: string; referer: string; note?: string }) => {
       const at = state.current.jobs[0];
       if (!at || at.id !== from.id) return;
       if (at.audioFor) {
@@ -477,6 +491,7 @@ export function TaiVideo({ onBack }: { onBack: () => void }) {
         userAgent: m.ua,
         referer: post?.referer ?? at.platform.sources[at.index].url,
         fallbacks: m.fallbacks,
+        note: post?.note,
         state: 'loading',
         written: 0,
         total: 0,
@@ -502,9 +517,9 @@ export function TaiVideo({ onBack }: { onBack: () => void }) {
 
   /** Tải file đọc thẳng được từ trang của bài đăng. */
   const onLite = useCallback(
-    (from: Job, d: Direct) => {
+    (from: Job, d: Direct, note?: string) => {
       const [best, ...rest] = d.files;
-      onFile(from, { t: 'url', url: best.url, ua: d.ua, quality: best.side ? heightLabel(best.side) : undefined, fallbacks: rest.map((f) => f.url) }, d);
+      onFile(from, { t: 'url', url: best.url, ua: d.ua, quality: best.side ? heightLabel(best.side) : undefined, fallbacks: rest.map((f) => f.url) }, { ...d, note });
     },
     [onFile],
   );
@@ -513,7 +528,7 @@ export function TaiVideo({ onBack }: { onBack: () => void }) {
     const at = state.current.jobs[0];
     if (!at || at.id !== from.id || at.index !== from.index) return;
     // Không lấy được bản 1080p: vẫn còn bản nhỏ đã đọc được từ trước.
-    if (at.lite) return onLite(at, at.lite);
+    if (at.lite) return onLite(at, at.lite, `Không lấy được 1080p, đã tải ${heightLabel(at.lite.files[0].side)}`);
     if (!from.audioFor && from.index + 1 < from.platform.sources.length) {
       setJobs((old) => old.map((j) => (j.id === from.id ? { ...j, index: from.index + 1 } : j)));
       return;
@@ -945,7 +960,7 @@ export function TaiVideo({ onBack }: { onBack: () => void }) {
         },
         options,
         buttons: [],
-        hint: batchLeft > 1 ? `Kênh @${batchName}: còn ${batchLeft} video` : cameFrom.current && !options ? `Nhận link xong sẽ quay lại ${cameFrom.current.name}.` : undefined,
+        hint: longWait ? 'Sang app khác vẫn tải tiếp, đừng vuốt tắt Xem Tivi' : batchLeft > 1 ? `Kênh @${batchName}: còn ${batchLeft} video` : cameFrom.current && !options ? `Nhận link xong sẽ quay lại ${cameFrom.current.name}.` : undefined,
       };
     }
     if (focus) {

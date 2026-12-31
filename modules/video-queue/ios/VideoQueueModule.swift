@@ -92,6 +92,15 @@ public final class VideoQueueModule: Module {
       DispatchQueue.main.async { self.endGrace() }
     }
 
+    // Chờ bản 1080p lâu hơn 30 giây: giữ app chạy khi người dùng sang app khác.
+    Function("holdAwake") {
+      DispatchQueue.main.async { Awake.shared.hold() }
+    }
+
+    Function("releaseAwake") {
+      DispatchQueue.main.async { Awake.shared.release() }
+    }
+
     // iOS không có API chính thức để app tự đóng. Cách này thu app về màn hình chính
     // rồi mới kết thúc. Chỉ dùng cho app cài riêng: App Store không chấp nhận.
     Function("close") {

@@ -20,6 +20,9 @@ export function pageScript(source: Source, link: string): string {
   return `(${RUN})(${JSON.stringify(source.kind)}, ${JSON.stringify(source.prefix ?? '')}, ${JSON.stringify(link)}); true;`;
 }
 
+/** App ở nền: gọi đều để iOS không cho trang ngủ, và để trang báo tiến độ ngay. */
+export const TICK = 'window.__tick && window.__tick(); true;';
+
 export const pickScript = (index: number) => `window.__pick && window.__pick(${index}); true;`;
 
 // Để dạng chuỗi vì Hermes không giữ mã nguồn của hàm.
@@ -285,7 +288,7 @@ const RUN = String.raw`function (kind, prefix, link) {
     button.click();
 
     var decided = false;
-    var timer = setInterval(function () {
+    var tick = w.__tick = function () {
       if (done) { clearInterval(timer); return; }
       if (kind === 'tikwm') {
         // snaptik.vn chỉ đòi xác minh khi nguồn chính của nó lỗi.
@@ -311,7 +314,8 @@ const RUN = String.raw`function (kind, prefix, link) {
       if (!options.length) { finish({ t: 'error', text: 'Link này không có video.' }); return; }
       decided = true;
       decide(options);
-    }, 250);
+    };
+    var timer = setInterval(tick, 250);
   }
 
   document.addEventListener('DOMContentLoaded', function () { setTimeout(start, 400); });

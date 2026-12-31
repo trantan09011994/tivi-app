@@ -39,6 +39,9 @@ type Native = {
   askNotifications(): Promise<boolean>;
   beginGrace(): void;
   endGrace(): void;
+  /** Giữ app chạy ở nền trong lúc chờ trang tải dựng bản 1080p, tối đa 15 phút. */
+  holdAwake(): void;
+  releaseAwake(): void;
   /** Về màn hình chính rồi tắt app. */
   close(): void;
   /** Mở lại app nguồn (không được thì về màn hình chính), app này ở lại nền để tải tiếp. */
