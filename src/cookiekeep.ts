@@ -7,11 +7,11 @@ import { AppState, Platform } from 'react-native';
 // Cách sửa: lúc app vào nền, chép cookie của đúng 2 trang này vào Keychain của iPhone; lúc mở app, cookie nào bị mất
 // thì đặt lại vào kho WebView (cookie phiên được giữ 30 ngày). Chỉ nằm trên máy, không gửi đi đâu, không chạm mật khẩu/OTP.
 // 4.7.1: thêm claude.ai cho thẻ Chat của Tiến độ phim (anh dặn: đăng nhập rồi không tự thoát)
-const SITES = ['https://accounts.google.com', 'https://claude.ai'];
+const SITES = ['https://vtvgo.vn', 'https://accounts.google.com', 'https://claude.ai'];
 const KEY = (u: string) => `ck.${u.replace(/^https:\/\//, '').replace(/[^a-z0-9]/gi, '_')}`;
 const PART = 1800;
 // Nạp mô-đun cookie lúc cần, bọc try: nếu bản dựng thiếu mô-đun gốc thì chỉ bỏ qua tính năng, không làm app thoát.
-type CM = { get: (u: string, w?: boolean) => Promise<Cookies>; set: (u: string, c: Cookie, w?: boolean) => Promise<boolean> };
+type CM = { clearByName: (u: string, n: string, w?: boolean) => Promise<boolean>; get: (u: string, w?: boolean) => Promise<Cookies>; set: (u: string, c: Cookie, w?: boolean) => Promise<boolean> };
 let cm: CM | null | undefined;
 const CookieManager = new Proxy({} as CM, {
   get: (_t, k: keyof CM) => {
@@ -72,6 +72,12 @@ export async function restoreCookies() {
 }
 
 export async function forgetCookies(u = 'https://vtvgo.vn') {
+  // xóa cả cookie phiên trong kho WebView, không chỉ bản chép: còn cookie thì trang vẫn đang đăng nhập
+  if (Platform.OS === 'ios')
+    for (const n of ['vtvgo.auth2.token', 'vtvgo.auth2.dataStore'])
+      try {
+        await CookieManager.clearByName(u, n, true);
+      } catch {}
   try {
     await put(KEY(u), '[]');
   } catch {}

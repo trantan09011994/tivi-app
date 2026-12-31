@@ -1,6 +1,6 @@
-// Tiến độ phim 1.0 (2026-12-25): tách từ ngăn ứng dụng "Claude" của Xem Tivi 4.8.4 theo lời anh
-// ("Tách riêng claude tiến độ ra 1 app riêng đặt v1.0 cập nhật cái ô cpu mới").
-// Mở app là vào Tiến độ phim (đổi được ở Cài đặt > Mở app vào); vuốt từ mép phải sang trái (hay chạm tay nắm "‹") là trang Claude.
+// Claude 1.1 (2026-12-31): tách hẳn khỏi Xem Tivi 4.10.2 theo lời anh ("Bỏ app claude ra thành 1 app riêng ... đem tag chat ra đầu.
+// Kéo qua mới trang tiến độ"). Mở app là trang Chat; vuốt sang phải là trang Tiến độ; ở Tiến độ vuốt từ mép phải sang trái là về Chat.
+// Link widget / thông báo phim (tiendophim://tiendo?film=...) mở thẳng Tiến độ đúng phim.
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Alert, Linking, View } from 'react-native';

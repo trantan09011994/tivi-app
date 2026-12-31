@@ -63,18 +63,22 @@ export type Film = {
   giu?: string[]; // phim này đang được ưu tiên nên các phim kia bị giữ lại
   dk?: { dung: boolean; uu: boolean; cho: string; sat?: boolean }; // tạm dừng, ưu tiên, đang nhường phim nào
   nhac?: { cho: string; bam: number; toi: number }; // 4.6.3: việc kế phiên ghi, lúc bấm Nhắc làm, lúc lời nhắc tới phiên
+  frame?: { k: number; n: number; v: number; at: number; canh: number[]; eta?: number } | null; // 4.10.1: frame render xong / tổng, tốc độ frame/giây
   claude?: { s: 'lam' | 'cho' | 'nghi' | 'tat' | ''; last: number };
+  ghim?: number; // 4.9.5 anh: phim đã ghim (số thứ tự ghim): luôn hiện, đứng đầu, widget chỉ theo phim ghim
   vga?: boolean; // 4.8.0: phim đang có Blender chạy (dùng card VGA)
 };
 export type Status = {
   v: number;
   at: number;
   local?: boolean;
-  pc: { gpu?: { name: string; use: number; mem: number; memTotal: number; temp: number }; blender?: number; ffmpeg?: number; diskFreeGB?: number; diskTotalGB?: number; cpu?: number; ram?: [number, number]; url?: string | null; key?: string; zip?: string | null; wol?: { mac: string } };
+  pc: { gpu?: { name: string; use: number; mem: number; memTotal: number; temp: number }; blender?: number; ffmpeg?: number; diskFreeGB?: number; diskTotalGB?: number; cpu?: number; ram?: [number, number]; url?: string | null; key?: string; zip?: string | null; wol?: { mac: string }; tat?: { bat: boolean; con?: number | null; ly?: string; da_tat?: number } };
   screen?: string;
   screenAt: number;
   live: boolean;
   films: Film[];
+  ghim?: string[]; // 4.9.5: mã các phim đã ghim, theo thứ tự ghim (lưu trên PC, tiendo\phim_tay.json)
+  ungVien?: { id: string; title: string; at: number }[]; // 4.9.5: phim có bảng cảnh trên PC mà app chưa hiện (để anh tự Thêm)
   nghi?: Film[]; // 4.8.1: phim đứng yên quá 12 giờ (PC không đưa vào danh sách chính), chỉ hiện trong menu tên phim
   topics?: TopicSet[];
   idea?: Idea | null;
@@ -90,18 +94,19 @@ const TOKEN = 'tiendo-token';
 const REPO = 'tiendo:repo';
 // bấm vào thông báo: xemtivi://tiendo?film=<mã phim> mở đúng phim đó
 let wantFilm = '';
-let coLink = false; // vừa mở bằng link widget/thông báo: vào Tiến độ phim, không vào trang Claude
-export const moTuLink = () => coLink;
 const wantSubs = new Set<() => void>();
+// 4.9.3 anh (Phím tắt): xemtivi://claude mở thẳng trang chat Claude
+let wantChat = false;
 export function filmLink(u?: string | null) {
-  const m = u?.match(/^(?:xemtivi|tiendophim):\/\/tiendo\/?(?:\?film=([a-z0-9_-]{1,40}))?$/i);
+  const m = u?.match(/^(?:xemtivi|tiendophim):\/\/(tiendo|claude)\/?(?:\?film=([a-z0-9_-]{1,40}))?$/i);
   if (!m) return false;
-  wantFilm = m[1] ?? '';
-  coLink = true;
+  wantFilm = m[2] ?? '';
+  wantChat = m[1].toLowerCase() === 'claude';
   wantSubs.forEach((f) => f());
   return true;
 }
 export const takeFilm = () => { const f = wantFilm; wantFilm = ''; return f; };
+export const takeChat = () => { const c = wantChat; wantChat = false; return c; };
 export const onFilmLink = (f: () => void) => (wantSubs.add(f), () => void wantSubs.delete(f));
 
 export const DEF_REPO = 'trantan09011994/phim-tiendo';
@@ -197,7 +202,7 @@ export async function driveFiles(s?: Status | null): Promise<DriveFile[]> {
     return [];
   }
 }
-// Tiến độ phim 1.0 (2026-12-25): app mới cài chưa biết địa chỉ và khóa PC. Ghép lần đầu bằng link
+// Claude 1.1 (tách từ Xem Tivi 4.10.2): app mới cài chưa biết địa chỉ và khóa PC. Ghép lần đầu bằng link
 // tiendophim://noi?u=<địa chỉ PC>&m=<mã dùng một lần> (PC tạo bằng tao_ma_ghep.py, hết hạn 30 phút). Khóa chính không nằm trong link.
 export function laLinkGhep(u?: string | null) {
   return !!u && /^tiendophim:\/\/noi\?/i.test(u);
@@ -258,7 +263,6 @@ export async function loadStatus(repo: string, token: string): Promise<{ s: Stat
       }
     } catch {}
   }
-  if (!token && !known) throw new Error('App chưa ghép với PC. Nhắn Claude: "tạo link ghép app Tiến độ phim", rồi bấm link đó trên iPhone này.');
   if (!token) throw new Error('PC đang tắt hoặc chưa nối được. Phim xong vẫn xem và tải được từ Google Drive.');
   const s = await fromGithub(repo, token);
   const pc = s.pc.url && s.pc.key ? { url: s.pc.url.replace(/\/$/, ''), key: s.pc.key } : null;
@@ -355,14 +359,13 @@ export type Prefs = {
   tab: 'phim' | 'chat'; // thẻ đang mở (nhớ lần trước; menu giữ biểu tượng "Claude" mở thẳng thẻ chat)
   seenVids?: string[]; // 4.7.1: video đã báo ở đầu app (phim xong, bản nháp sửa)
   autoFrom?: number; // 4.7.1: phim xong từ lúc này trở đi thì tự tải về Ảnh
-  moVao?: 'claude' | 'phim'; // Tiến độ phim 1.0 (app tên Claude): mở app vào Tiến độ phim (mặc định) hay trang Claude
 };
 const PREFS = 'tiendo:prefs';
 export const DEF_PREFS: Prefs = { model: '', proj: '', lastProj: '', font: 'vua', video: 'goc', autoSave: false, rung: true, savedVids: [], cat: [], screen: 'live', tab: 'chat' };
 let prefs: Prefs = DEF_PREFS;
 const subs = new Set<(p: Prefs) => void>();
-export const prefsReady = AsyncStorage.getItem(PREFS)
-  .then((t) => { if (t) (prefs = { ...DEF_PREFS, ...JSON.parse(t) }), subs.forEach((f) => f(prefs)); })
+AsyncStorage.getItem(PREFS)
+  .then((t) => t && ((prefs = { ...DEF_PREFS, ...JSON.parse(t) }), subs.forEach((f) => f(prefs))))
   .catch(() => {});
 export const getPrefs = () => prefs;
 // 4.7.1: loại video để báo ở đầu app: phim xong (_share.mp4) hay bản nháp đã sửa (tên có "nhap")

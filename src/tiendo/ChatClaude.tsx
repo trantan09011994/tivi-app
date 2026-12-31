@@ -5,16 +5,19 @@ import * as ImagePicker from 'expo-image-picker';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import * as FS from 'expo-file-system/legacy';
 import * as Photos from 'expo-media-library/legacy';
-import { ActivityIndicator, Alert, Animated, Image, Keyboard, PanResponder, Platform, ScrollView, Share, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, Image, Keyboard, Linking, PanResponder, Platform, ScrollView, Share, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 
 import { C } from '../apps/kit';
 import { keepCookies } from '../cookiekeep';
 import { Press, tap } from '../ui';
-import { getPrefs, setPrefs } from './api';
+import { getPrefs, setPrefs, usePrefs } from './api';
 import { basePx, Text } from './fs';
 import { ua } from '../ua';
+import { requireOptionalNativeModule } from 'expo';
+
+const VQ = requireOptionalNativeModule<{ chonAnh?: (toiDa: number) => Promise<string[] | null> }>('TdNative');
 
 // 4.7.1: thẻ Chat = trang chat thật của claude.ai (dự án "3D MỚI Làm Phim"), anh nhắn và nhận đúng trong cuộc chat đó.
 // - Đăng nhập một lần (Cài đặt > Đăng nhập Claude); cookie của claude.ai được chép vào Keychain như VTVgo (cookiekeep.ts)
@@ -29,9 +32,23 @@ const UA = ua('XTWeb', 'XTPop');
 // 4.7.8 anh: gửi được ảnh (trước chặn chọn tệp nên bấm gửi ảnh báo lỗi), cỡ chữ đổi được thật, bớt giật.
 // - Bỏ hẳn phần chặn đính kèm và MutationObserver quét mọi nút mỗi lần trang đổi (trả lời đang chạy là trang đổi liên tục: gây giật).
 // - Cỡ chữ: claude.ai đo chữ theo rem nên đổi cỡ chữ gốc của <html> (text-size-adjust không ăn trong WKWebView).
-const CHI_CHU = `(function(){
+export const CHI_CHU = `(function(){
   if (window.__xtChat) { window.__xtCoSet && window.__xtCoSet(window.__xtCo || 100); return; }
   window.__xtChat = true;
+  // 4.9.3: trang claude.ai chỉ cuộn trong khung chat; iOS tự cuộn cả window lên khi bàn phím mở làm ô chat lệch khỏi mép phím.
+  // Khung WebView đã thu lên trên bàn phím, nên window luôn giữ ở mép trên.
+  // 4.9.5 anh: "bấm vô cái nó chạy lên rồi từ từ mới xuống": app thu khung trang lên trên bàn phím, mà trang claude.ai cũng tự né
+  // bàn phím theo visualViewport (đệm thêm đúng chiều cao phím) nên ô nhập bị đẩy hai lần, hở một khoảng đen, rồi trang mới tự sửa.
+  // Giờ trang luôn thấy vùng nhìn bằng đúng khung (khung đã nằm trên phím), chỉ app né bàn phím.
+  try {
+    var VV = window.VisualViewport && window.VisualViewport.prototype;
+    if (VV && (location.hostname === 'claude.ai' || window.__xtThu)) {
+      Object.defineProperty(VV, 'height', { configurable: true, get: function(){ return window.innerHeight; } });
+      Object.defineProperty(VV, 'offsetTop', { configurable: true, get: function(){ return 0; } });
+      Object.defineProperty(VV, 'pageTop', { configurable: true, get: function(){ return 0; } });
+    }
+  } catch (e) {}
+  if (location.hostname === 'claude.ai' || window.__xtThu) window.addEventListener('scroll', function(){ if (window.scrollY || window.scrollX) window.scrollTo(0,0); }, { passive: true });
   var mau = document.createElement('style');
   mau.textContent = ':root,[data-mode=dark],.dark{--bg-000:210 5% 7.5%!important;--bg-100:0 0% 0%!important;--bg-200:210 5% 4%!important;--bg-300:210 5% 9%!important;--bg-400:210 5% 11%!important;--bg-500:210 5% 13%!important}'
     + 'html,body{background:#000!important}'
@@ -44,17 +61,81 @@ const CHI_CHU = `(function(){
     + 'html,body,button,input,textarea,select,p,span,div,a,li,h1,h2,h3,h4,h5,h6,td,th,label,blockquote,strong,em{font-family:-apple-system,system-ui,sans-serif!important}'
     + 'pre,code,kbd,samp,pre *,code *{font-family:ui-monospace,Menlo,monospace!important}';
   // chạm ô nhập có chữ nhỏ hơn 16px là iPhone tự phóng trang to lên rồi không thu lại: khóa tỷ lệ 1
+  var dangVe = false;
   function khoaZoom(){
+    if (dangVe) return;
     var m = document.querySelector('meta[name=viewport]');
     if (!m) { m = document.createElement('meta'); m.name = 'viewport'; (document.head || document.documentElement).appendChild(m); }
-    var c = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
+    var c = window.__xtXem ? 'width=device-width, initial-scale=1, maximum-scale=5, user-scalable=yes, viewport-fit=cover'
+      : 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
     if (m.getAttribute('content') !== c) m.setAttribute('content', c);
   }
   khoaZoom(); document.addEventListener('DOMContentLoaded', khoaZoom); setTimeout(khoaZoom, 1500); setInterval(khoaZoom, 3000);
+  // 4.9.4 anh: "lâu lâu tự phóng to ra". Trang thay thẻ viewport giữa 2 lần kiểm (3 giây) mà đúng lúc chạm ô nhập là iPhone phóng.
+  // Giờ: trang đổi thẻ là đặt lại ngay; ô nhập luôn chữ >= 16px (iPhone chỉ tự phóng khi chữ ô nhập dưới 16px);
+  // chặn chụm hai ngón, chạm đúp; lỡ đã phóng (tỷ lệ > 1) thì đưa về 1 liền.
+  // chỉ theo dõi phần <head> (thẻ viewport nằm đó); theo dõi cả trang thì lúc Claude đang trả lời hàm này chạy liên tục, gây giật
+  var theoHead = null;
+  function soiHead(){
+    var h = document.head; if (!h || h === theoHead) return; theoHead = h;
+    try { new MutationObserver(khoaZoom).observe(h, { childList: true, subtree: true, attributes: true, attributeFilter: ['content'] }); } catch (e) {}
+  }
+  soiHead(); document.addEventListener('DOMContentLoaded', function(){ soiHead(); khoaZoom(); });
+  try { new MutationObserver(soiHead).observe(document.documentElement, { childList: true }); } catch (e) {}
+  var khoa = document.createElement('style'); khoa.id = 'xt-khoa';
+  var KHOA = 'html,body{touch-action:pan-x pan-y!important}textarea,input,select,[contenteditable=true],[contenteditable=""],.ProseMirror{font-size:max(16px,1em)!important}';
+  // 4.9.5 anh: ảnh ngang trong khung xem tệp bị cắt mép phải: ảnh không rộng quá khung
+  var VUA = 'img,video{max-width:100%!important}';
+  khoa.textContent = KHOA + VUA;
+  var veMot = function(){
+    var vv = window.visualViewport; if (!vv || vv.scale <= 1.01) return;
+    var m = document.querySelector('meta[name=viewport]'); if (!m) return;
+    // đặt tạm 1.01 rồi về 1: iPhone mới chịu vẽ lại về tỷ lệ 1 (đặt thẳng 1 khi thẻ đã là 1 thì nó bỏ qua)
+    dangVe = true;
+    m.setAttribute('content', 'width=device-width, initial-scale=1.01, maximum-scale=1.01, user-scalable=no, viewport-fit=cover');
+    setTimeout(function(){ dangVe = false; khoaZoom(); }, 30);
+  };
+  window.__xtVeMot = veMot;
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', veMot);
+  document.addEventListener('gesturestart', function(e){ if (!window.__xtXem) e.preventDefault(); }, { passive: false });
+  // 4.9.5 anh: chạm ảnh trong chat mở khung xem tệp của trang ("← Luồng", "2/21", nút tải), không biết cách ra.
+  // App nhận ra khung này: vuốt từ mép trái là đóng khung (bấm nút quay lại của trang, hay lùi trang), về đúng chỗ đang đọc;
+  // trong khung được chụm hai ngón phóng ảnh; đóng khung là trang về cỡ thường và khóa lại.
+  var nutVe = function(){
+    var ds = document.querySelectorAll('a,button');
+    for (var i = 0; i < ds.length; i++) {
+      var e = ds[i], l = (e.getAttribute('aria-label') || '').trim();
+      if (/^(back|go back|quay lại|trở về|trở lại)\\b/i.test(l) || /^\\s*←/.test(e.textContent || '')) return e;
+    }
+    return null;
+  };
+  var coTai = function(){ return !!document.querySelector('button[aria-label*="ownload" i],a[download],button[aria-label*="Tải" i]'); };
+  var dongXem = function(){
+    return document.querySelector('[role=dialog] button[aria-label*="lose" i],[role=dialog] button[aria-label*="Đóng" i],[aria-modal=true] button[aria-label*="lose" i]');
+  };
+  var laXem = function(){
+    // 4.9.6: chỉ ảnh lớn trong hộp (ảnh xem to); ảnh nhỏ đính kèm trong khung luồng không tính
+    var im = document.querySelectorAll('[role=dialog] img,[aria-modal=true] img');
+    for (var i = 0; i < im.length; i++) { var r = im[i].getBoundingClientRect(); if (r.width >= innerWidth * 0.5 || r.height >= innerHeight * 0.35) return true; }
+    return !!nutVe() && coTai();
+  };
+  window.__xtXem = false;
+  setInterval(function(){
+    var co = laXem(); if (co === window.__xtXem) return;
+    window.__xtXem = co; bao({ t: 'xem', co: co });
+    khoa.textContent = co ? VUA : KHOA + VUA;
+    khoaZoom(); if (!co) setTimeout(veMot, 80);
+  }, 700);
+  window.__xtVe = function(){
+    var x = dongXem(); if (x) return x.click();
+    var b = nutVe(); if (b) return b.click();
+    history.back();
+  };
+  document.addEventListener('focusin', function(){ khoaZoom(); setTimeout(veMot, 350); }, true);
   var co = document.createElement('style'); co.id = 'xt-co';
   window.__xtCoSet = function(n){ window.__xtCo = n; co.textContent = 'html{font-size:' + n + '%!important;-webkit-text-size-adjust:100%!important}'; };
   window.__xtCoSet(window.__xtCo || 100);
-  function gan(){ var h = document.head || document.documentElement; if (!co.isConnected) h.appendChild(co); if (!mau.isConnected) h.appendChild(mau); }
+  function gan(){ var h = document.head || document.documentElement; if (!co.isConnected) h.appendChild(co); if (!mau.isConnected) h.appendChild(mau); if (!khoa.isConnected) h.appendChild(khoa); }
   gan(); document.addEventListener('DOMContentLoaded', gan); setTimeout(gan, 1500);
   // 4.7.9 anh: ô nhập do app tự vẽ (mượt như app gốc), nội dung chat vẫn là trang claude.ai.
   // App chỉ đưa chữ/ảnh anh gõ vào ô chat của trang rồi bấm nút Gửi của trang, như anh tự bấm. Không đọc gì gửi đi đâu khác.
@@ -98,16 +179,57 @@ const CHI_CHU = `(function(){
   // 4.8.4 anh: "đính kèm hình ảnh vào thẳng menu photo". Trang bấm mở ô chọn tệp thì app mở thẳng thư viện Ảnh,
   // ảnh chọn xong đưa vào đúng ô chọn tệp đó như khi chọn bằng menu iPhone. Muốn tệp khác (PDF...) hay chụp ảnh:
   // đóng thư viện Ảnh không chọn gì thì lần bấm đính kèm kế (30 giây) đi qua menu iPhone như cũ. Máy không có DataTransfer thì cũng để menu cũ.
+  // 4.9.5 anh: "Vô thẳng photos, bấm vô lúc thì vô lúc thì menu này" (bảng Photo Library / Take Photo / Choose Files của iPhone).
+  // Nguyên nhân: (1) đóng thư viện Ảnh không chọn thì 30 giây sau bấm + là cố ý đi qua bảng iPhone; (2) ô chọn tệp của trang có
+  // accept ghi theo đuôi tệp (.png,.jpg...) không có chữ "image" thì app để bảng iPhone hiện; (3) nhấn hơi lâu (0,45 giây) là ra
+  // bảng của trang; (4) trang luồng có nhiều ô chọn tệp, app lấy nhầm ô đầu trang. Giờ: bỏ cả 3 lối ra bảng, luôn mở thẳng Ảnh,
+  // ảnh vào đúng ô chọn tệp của khung chat có nút + vừa bấm. Chỉ ô nào không nhận ảnh (chỉ PDF...) mới để bảng iPhone.
+  var nhanAnh = function(inp){
+    var ac = (inp.getAttribute('accept') || '').toLowerCase();
+    return !ac || /image|\\*\\/\\*|\\.(png|jpe?g|gif|webp|heic|heif)\\b/.test(ac);
+  };
+  var tepGan = function(b){
+    for (var p = b, i = 0; p && i < 9; p = p.parentElement, i++) { var x = p.querySelector && p.querySelector('input[type=file]'); if (x) return x; }
+    return document.querySelector('input[type=file]');
+  };
   var tepCho = null;
   document.addEventListener('click', function(e){
     var inp = e.target; if (!inp || inp.tagName !== 'INPUT' || inp.type !== 'file') return;
-    if (window.__xtTepCu && Date.now() < window.__xtTepCu) { window.__xtTepCu = 0; return; }
-    if (typeof DataTransfer === 'undefined') return;
-    var ac = (inp.getAttribute('accept') || '').toLowerCase();
-    if (ac && ac.indexOf('image') < 0 && ac.indexOf('*/*') < 0) return; // ô chỉ nhận PDF... thì để menu iPhone
+    if (typeof DataTransfer === 'undefined' || !nhanAnh(inp)) return;
     e.preventDefault(); e.stopImmediatePropagation();
     tepCho = inp; bao({ t: 'chonanh', nhieu: !!inp.multiple });
   }, true);
+  // nút + của ô chat: chạm là mở thẳng Ảnh (qua ô chọn tệp ở trên). Không thấy ô chọn tệp (trang đổi giao diện) thì để trang tự làm.
+  var laCong = function(b){
+    if (!b || b.tagName !== 'BUTTON') return false;
+    var t = ((b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('data-testid') || '')).toLowerCase();
+    // 4.9.5 anh: "bấm vô hình xong nút X lại là nút thêm ảnh": nút đóng ảnh xem lớn có nhãn kiểu "Close file preview" (có chữ file)
+    // nên bị nhận nhầm là nút +. Giờ loại nút đóng/xóa/xem, nút trong bảng nổi (dialog), và nút phải nằm sát ô nhập (cùng khung soạn tin).
+    if (/send|gửi|stop|model|opus|sonnet|haiku|fable|voice|mic|close|đóng|remove|xóa|xoá|delete|preview|xem|download|tải về|copy|sao chép|dismiss|cancel|hủy|huỷ|back|quay|next|prev/.test(t)) return false;
+    if (!/plus|attach|add|upload|đính kèm|thêm|tải lên|tệp|file/.test(t)) return false;
+    if (b.closest('[role=dialog],[aria-modal=true],[role=menu]')) return false;
+    for (var p = b.parentElement, i = 0; p && i < 5; p = p.parentElement, i++) {
+      if (p.querySelector('[contenteditable=true],textarea')) return !p.querySelector('[role=dialog],[aria-modal=true]') && p.querySelectorAll('[contenteditable=true],textarea').length <= 2;
+    }
+    return false;
+  };
+  var congT = 0;
+  var moAnh = function(e){
+    var b = e.target && e.target.closest && e.target.closest('button'); if (!laCong(b)) return false;
+    var inp = tepGan(b);
+    if (!inp || typeof DataTransfer === 'undefined' || !nhanAnh(inp)) return false;
+    e.preventDefault(); e.stopImmediatePropagation();
+    return inp;
+  };
+  document.addEventListener('pointerdown', function(e){ if (moAnh(e)) congT = Date.now(); }, true);
+  document.addEventListener('pointerup', function(e){
+    var inp = moAnh(e); if (!inp) return;
+    if (Date.now() - congT > 5000) return;
+    congT = Date.now();
+    tepCho = inp; bao({ t: 'chonanh', nhieu: !!inp.multiple });
+  }, true);
+  // click của chính lần chạm đó (và mọi click lên nút +) không cho trang mở bảng 3 mục
+  document.addEventListener('click', function(e){ moAnh(e); }, true);
   window.__xtAnhVao = function(anh){
     var inp = tepCho && tepCho.isConnected ? tepCho : document.querySelector('input[type=file]'); tepCho = null;
     if (!inp || !anh || !anh.length) return;
@@ -148,7 +270,15 @@ const CHI_CHU = `(function(){
 const CO = [88, 100, 112, 125, 140];
 /** Cài đặt > Tải lại trang Claude (4.8.4: bỏ nút Aa, khung trang không kéo được nên không có kéo xuống để tải lại). */
 export const taiLaiChat = new Set<() => void>();
-const coJs = (n: number) => `window.__xtCo=${n};window.__xtCoSet&&window.__xtCoSet(${n});true;`;
+// 4.9.6: 4.9.5 hỏng cả đoạn mã chèn vì một dấu \\ trong chuỗi mẫu (regex /image|\\*/ lỗi cú pháp): mất cỡ chữ, font, nút +, khóa phóng...
+// Giờ chạy đoạn mã qua new Function trong try: lỗi (kể cả lỗi cú pháp) không làm hỏng trang, báo về app; cỡ chữ và font có
+// phần dự phòng riêng ở ngoài. scripts/kiem-chen.js kiểm cú pháp CHI_CHU mỗi lần npm install / build.
+const DU_PHONG = `(function(){try{var s=document.getElementById('xt-co0')||document.createElement('style');s.id='xt-co0';s.textContent='html{font-size:'+(window.__xtCo||100)+'%!important;-webkit-text-size-adjust:100%!important}html,body,button,input,textarea,p,span,div,a,li{font-family:-apple-system,system-ui,sans-serif!important}';var g=function(){var h=document.head||document.documentElement;if(h&&!s.isConnected)h.appendChild(s)};g();document.addEventListener('DOMContentLoaded',g);}catch(e){}})();`;
+// Lúc đầu trang: dự phòng cỡ chữ + font chạy trước (luôn chạy), rồi mã chính qua new Function trong try (claude.ai cho 'unsafe-eval',
+// lỗi cú pháp cũng không làm hỏng phần dự phòng). Lúc trang nạp xong: mã chính chạy thẳng (không cần eval, phòng trang chặn eval);
+// đã chạy lúc đầu thì __xtChat chặn chạy lại.
+export const CHEN_DAU = `${DU_PHONG}try{(new Function(${JSON.stringify(CHI_CHU)}))();}catch(e){try{window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({t:'loiChen',m:String(e&&e.message||e)}));}catch(x){}}true;`;
+const coJs = (n: number) => `window.__xtCo=${n};window.__xtCoSet&&window.__xtCoSet(${n});var _s=document.getElementById('xt-co0');if(_s)_s.textContent=_s.textContent.replace(/font-size:[0-9]+%/,'font-size:${n}%');true;`;
 export const ChatClaude = memo(function ChatClaude({ close, login, open = true, pos }: { close: () => void; login?: boolean; open?: boolean; pos?: Animated.Value }) {
   const insets = useSafeAreaInsets();
   const { width: W } = useWindowDimensions();
@@ -160,7 +290,10 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
     return () => void taiLaiChat.delete(f);
   }, []);
   // 4.8.0 anh: chữ mặc định to bằng chữ của app (Cài đặt > Cỡ chữ của Tiến độ phim): cỡ chính 16 = 112 % trang claude.ai.
-  const coApp = Math.round(Math.min(170, Math.max(90, basePx(getPrefs()) * 7)));
+  // 4.9.7 anh: "size font chat cauld vẫn chưa chỉnh đồng bộ với cài đặt size trong app": trước đọc getPrefs() một lần lúc vẽ, mà trang
+  // chat giữ nguyên không vẽ lại nên đổi Cỡ chữ trong Cài đặt không tới trang. Giờ theo dõi cài đặt (usePrefs), đổi là áp ngay.
+  const pr = usePrefs();
+  const coApp = Math.round(Math.min(170, Math.max(90, basePx(pr) * 7)));
   // 4.8.4 anh: bỏ nút Aa ("size chữ bằng app trong cài đặt là được rồi"): cỡ chữ trang Claude luôn theo Cài đặt > Cỡ chữ
   const co = coApp;
   const web = useRef<WebView<object>>(null);
@@ -173,7 +306,7 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
   useEffect(() => {
     Animated.spring(x, { toValue: open ? 0 : 1, useNativeDriver: true, damping: 26, stiffness: 260, mass: 0.9, overshootClamping: true }).start();
   }, [open]);
-  const fns = useRef({ close, blur: () => {} });
+  const fns = useRef({ close, blur: () => {}, xem: false, ve: () => {} });
   fns.current.close = close;
   // Vuốt sang phải từ mép trái của trang chat: kéo theo tay, quá 1/4 màn (hay vuốt nhanh) thì về Tiến độ phim.
   const pan = useRef(
@@ -183,8 +316,14 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
       onPanResponderTerminationRequest: () => false,
       // bắt đầu vuốt về là cất bàn phím (cả ô nhập trong web: Keyboard.dismiss chỉ cất ô nhập của app), khỏi kéo theo qua trang đầu
       onPanResponderGrant: () => (Keyboard.dismiss(), fns.current.blur()),
-      onPanResponderMove: (_e, g) => x.setValue(Math.max(0, g.dx) / W),
+      onPanResponderMove: (_e, g) => x.setValue(Math.max(0, g.dx) / W / (fns.current.xem ? 4 : 1)),
       onPanResponderRelease: (_e, g) => {
+        // 4.9.5: đang mở khung xem ảnh, tệp của trang thì vuốt là đóng khung đó (về chỗ đang đọc), không rời trang Claude
+        if (fns.current.xem && (g.dx > W / 5 || g.vx > 0.4)) {
+          tap(); fns.current.ve();
+          Animated.spring(x, { toValue: 0, useNativeDriver: true, damping: 26, stiffness: 260, overshootClamping: true }).start();
+          return;
+        }
         if (g.dx > W / 4 || g.vx > 0.5) tap(), fns.current.close();
         else Animated.spring(x, { toValue: 0, useNativeDriver: true, damping: 26, stiffness: 260, overshootClamping: true }).start();
       },
@@ -201,17 +340,23 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
   const [dangGui, setDangGui] = useState(false);
   const [loi, setLoi] = useState('');
   const [kb, setKb] = useState(0);
+  const kbRef = useRef(0);
   useEffect(() => {
-    const a = Keyboard.addListener('keyboardWillShow', (e) => setKb(e.endCoordinates.height));
+    const a = Keyboard.addListener('keyboardWillShow', (e) => ((kbRef.current = e.endCoordinates.height), setKb(e.endCoordinates.height)));
+    // 4.9.3 anh: thêm/bỏ ảnh lúc bàn phím mở thì ô chat tụt sau bàn phím (4.9.2 vá theo thời điểm không đủ). Cách mới: lúc phím mở,
+    // khung trang thu lên đúng mép trên bàn phím (paddingBottom = chiều cao phím), trang claude.ai tự xếp ô chat sát đáy khung
+    // như màn hình thấp; không còn để iOS cuộn cả trang lên. Trang giữ window ở mép trên (CHI_CHU: cuộn window là đưa về 0).
+    const d = Keyboard.addListener('keyboardDidShow', () => web.current?.injectJavaScript('window.scrollTo(0,0);window.__xtVeMot&&window.__xtVeMot();true;'));
     // 4.8.4 anh: thanh trên của trang bị cắt nửa, lẹm dưới vùng giờ. Lúc phím mở, iPhone cuộn cả trang web lên cho thấy ô nhập,
     // phím đóng thì không cuộn về. Phím đóng xong là đưa trang về đúng mép trên (trang claude.ai chỉ cuộn trong khung chat).
-    const b = Keyboard.addListener('keyboardWillHide', () => setKb(0));
-    const c = Keyboard.addListener('keyboardDidHide', () => web.current?.injectJavaScript('window.scrollTo(0,0);true;'));
-    return () => (a.remove(), b.remove(), c.remove());
+    const b = Keyboard.addListener('keyboardWillHide', () => ((kbRef.current = 0), setKb(0)));
+    const c = Keyboard.addListener('keyboardDidHide', () => setTimeout(() => { if (!kbRef.current) web.current?.injectJavaScript('window.scrollTo(0,0);window.__xtVeMot&&window.__xtVeMot();true;'); }, 400));
+    return () => (a.remove(), b.remove(), c.remove(), d.remove());
   }, []);
   // 4.8.4 anh: đang gõ ở trang Claude mà vuốt về Tiến độ phim thì bàn phím dính theo qua trang đầu. Rời trang Claude
   // (vuốt về, về Tivi, mở app khác) là đóng bàn phím ngay; chỉ bỏ con trỏ khỏi ô nhập nên chữ đang gõ dở vẫn còn.
   const hien = useAppActive();
+  fns.current.ve = () => web.current?.injectJavaScript('window.__xtVe&&window.__xtVe();true;');
   fns.current.blur = () => web.current?.injectJavaScript('(function(){var a=document.activeElement;if(a&&a.blur)a.blur();})();true;');
   useEffect(() => {
     if (open && hien) return void web.current?.injectJavaScript('window.scrollTo(0,0);true;');
@@ -256,12 +401,21 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
   // ảnh đưa thẳng vào trang: thu về cạnh dài 2048 px (đủ nét cho Claude đọc, nhẹ máy), JPEG 0.8, tối đa 10 ảnh
   const [goiY, setGoiY] = useState('');
   const chonAnhWeb = async (nhieu: boolean) => {
-    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: nhieu, selectionLimit: nhieu ? 10 : 1, quality: 1, exif: false });
+    // 4.9.7 anh: "to quá hông có nút gửi được": bảng Ảnh riêng của app (Hủy / Thêm (n) luôn thấy, nửa màn). Máy iOS 16 dùng bảng cũ.
+    const bang = (await VQ?.chonAnh?.(nhieu ? 10 : 1).catch(() => null)) ?? null;
+    if (bang) {
+      const ds: { ten: string; loai: string; b64: string }[] = [];
+      for (const [i, u] of bang.entries()) {
+        const b64 = await FS.readAsStringAsync(u, { encoding: FS.EncodingType.Base64 }).catch(() => ''); // đã là JPEG ≤ 2048 từ BangAnh.swift
+        if (b64) ds.push({ ten: `anh-${i + 1}.jpg`, loai: 'image/jpeg', b64 });
+        void FS.deleteAsync(u, { idempotent: true }).catch(() => {});
+      }
+      if (ds.length) web.current?.injectJavaScript(`window.__xtAnhVao&&window.__xtAnhVao(${JSON.stringify(ds)});true;`);
+      return;
+    }
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: nhieu, selectionLimit: nhieu ? 10 : 1, quality: 1, exif: false, presentationStyle: ImagePicker.UIImagePickerPresentationStyle.PAGE_SHEET }); // 4.9.5: nửa màn dưới, vuốt lên là lớn (scripts/patch-native.js)
     if (r.canceled || !r.assets?.length) {
-      // đóng thư viện Ảnh mà không chọn: lần bấm đính kèm kế (trong 30 giây) mở menu iPhone để chọn tệp khác hay chụp ảnh
-      web.current?.injectJavaScript('window.__xtTepCu=Date.now()+30000;true;');
-      setGoiY('Muốn chọn tệp khác hay chụp ảnh: bấm đính kèm lần nữa.');
-      setTimeout(() => setGoiY(''), 4000);
+      // 4.9.5 anh: đóng thư viện Ảnh không chọn thì thôi, lần bấm + sau vẫn mở thẳng Ảnh (bỏ lối 30 giây ra bảng iPhone)
       return;
     }
     const ds: { ten: string; loai: string; b64: string }[] = [];
@@ -281,6 +435,8 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
       return;
     }
     if (m.t === 'nhap') (setCoO(!!m.co), setBan(!!m.ban));
+    if (m.t === 'xem') fns.current.xem = !!m.co;
+    if (m.t === 'loiChen') console.warn('ChatClaude: mã chèn lỗi', (m as { m?: string }).m);
     if (m.t === 'chonanh') void chonAnhWeb(!!(m as { nhieu?: boolean }).nhieu);
     if (m.t === 'chonanh_loi') Alert.alert('Chưa đưa được ảnh vào trang', 'Bấm đính kèm, đóng thư viện Ảnh, rồi bấm đính kèm lần nữa để chọn bằng menu iPhone.');
     if (m.t === 'tep') void luuTep(m as { loi?: string; ten?: string; loai?: string; b64?: string });
@@ -301,7 +457,7 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
       sharedCookiesEnabled
       incognito={false}
       applicationNameForUserAgent={UA}
-      injectedJavaScriptBeforeContentLoaded={`window.__xtCo=${co};window.__xtNhap='${login ? 'web' : nhap}';` + CHI_CHU}
+      injectedJavaScriptBeforeContentLoaded={`window.__xtCo=${co};window.__xtNhap='${login ? 'web' : nhap}';` + CHEN_DAU}
       injectedJavaScript={`window.__xtCo=${co};window.__xtNhap='${login ? 'web' : nhap}';` + CHI_CHU}
       onMessage={(e) => nhan(e.nativeEvent.data)}
       allowsInlineMediaPlayback
@@ -319,7 +475,14 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
         // nhớ trang chat / dự án đang mở; trang đăng nhập thì không nhớ
         if (/^https:\/\/claude\.ai\/(project|chat|code)/.test(n.url)) setPrefs({ chatUrl: n.url });
       }}
-      onShouldStartLoadWithRequest={(r) => !/^https?:/.test(r.url) ? false : true}
+      onShouldStartLoadWithRequest={(r) => {
+        if (!/^https?:/.test(r.url)) return false;
+        // 4.9.4 rà lỗi: chạm liên kết ra trang khác trong câu trả lời (github, trang báo...) là cả khung chat bị thay bằng trang đó,
+        // không có nút quay về. Giờ liên kết ngoài claude.ai mở bằng Safari, khung chat đứng yên. Lúc đăng nhập thì để trang tự đi.
+        const ngoai = !login && r.isTopFrame !== false && r.navigationType === 'click' && !/^https:\/\/([a-z0-9-]+\.)*(claude\.ai|anthropic\.com)(\/|$)/i.test(r.url);
+        if (ngoai) { Linking.openURL(r.url).catch(() => {}); return false; }
+        return true;
+      }}
       // 4.8.1 anh: trang Claude luôn sẵn chữ. iOS thiếu bộ nhớ mà gỡ trang thì nạp lại ngầm ngay (đúng cuộc chat gần nhất), không đợi anh vuốt qua mới nạp.
       onContentProcessDidTerminate={() => setKey((k) => k + 1)}
     />
@@ -344,7 +507,7 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
       {/* 4.8.4 anh: bàn phím che nửa dưới ô nhập web (mất hàng chọn mô hình). Trước đây khung trang cao thêm đúng lúc phím mở
           (bỏ phần chừa vạch vuốt), WKWebView tính phần bị phím che theo khung cũ nên ô nhập tụt xuống dưới phím đúng bằng phần đó.
           Giờ phần chừa dưới giữ nguyên khi phím mở/đóng: phần đó nằm dưới bàn phím, WebView tự đẩy ô nhập lên sát mép phím. */}
-      <View style={{ flex: 1, paddingBottom: dungApp ? 0 : insets.bottom }}>{page}</View>
+      <View style={{ flex: 1, paddingBottom: dungApp ? 0 : kb || insets.bottom }}>{page}</View>
       {dungApp && (
         <View style={[ct.day, { paddingBottom: kb ? kb + 6 : Math.max(insets.bottom, 8) }]}>
           {!!loi && <Text style={ct.loi}>{loi}</Text>}

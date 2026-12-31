@@ -12,7 +12,7 @@ import { C, TiviBack } from '../apps/kit';
 import { G } from '../glass';
 import { Press, tap, thud, Text as FixText } from '../ui';
 import { AM, basePx, getPc, Scale, scaled, Text, useScale } from './fs';
-import { CACHE, FONT, vidKind, vidKey, getPrefs, setPrefs, usePrefs, prefsReady, moTuLink, type Conn, DEF_REPO, type Film, type Gate, getRepo, getToken, loadStatus, onFilmLink, takeFilm, type Msg, type Pic, picSource, screenSource, send, setRepo, setToken, type Status, type Video, videoSource } from './api';
+import { CACHE, FONT, vidKind, vidKey, getPrefs, setPrefs, usePrefs, type Conn, DEF_REPO, type Film, type Gate, getRepo, getToken, loadStatus, onFilmLink, takeChat, takeFilm, type Msg, type Pic, picSource, screenSource, send, setRepo, setToken, type Status, type Video, videoSource } from './api';
 import * as Network from 'expo-network';
 
 import { KbView } from './kb';
@@ -20,16 +20,17 @@ import { guiWidget } from './widget';
 import { Md } from './md';
 import { Settings } from './CaiDat';
 import { ChatClaude } from './ChatClaude';
+import { CHU_NUT, Ico, NUT } from './ico';
 import { DangChay, DieuKhien, NhacLam } from './DangChay';
 import { TuMoPhim } from './GoiY';
 import { BangCanh } from './BangCanh';
 import { DemNguoc, TuDuyet } from './TuDuyet';
 import { KhungHinh } from './KhungHinh';
-import { DanhSachLoi, DoanHang, useLoi } from './DoanPhim';
 import { rungKhiCoViec } from './rung';
 import { BatPcNut } from './BatPc';
 import { ThanhMay } from './ThanhMay';
-import { BaO, MenuPhim, nhom, type Nhom, OPhim, tenNgan } from './OPhim';
+import { MenuPhim, nhom, type Nhom, OPhim, tenNgan } from './OPhim';
+import { TimLuong } from './TimLuong';
 import { keepMac } from './wolkey';
 import { coTrong, datTai, taiLuu } from './luuanh';
 
@@ -64,7 +65,7 @@ const nameOf = (x: Pic | string) => (typeof x === 'string' ? x.split('/').pop() 
 // 4.7.6: Claude được giữ sống khi ẩn (ngăn ứng dụng): lúc ẩn thì thôi hỏi PC, hiện lại là hỏi ngay.
 let dangHien = true;
 const onNow = () => dangHien;
-// Tiến độ phim 1.0: app riêng, không còn nút về Xem Tivi (onBack bỏ trống).
+// Claude 1.1 (2026-12-31 anh): app riêng, mở lên là Chat, kéo qua (vuốt sang phải) mới tới trang Tiến độ; không còn nút về Xem Tivi.
 export function TienDo({ onBack }: { onBack?: () => void } = {}) {
   const hien = useAppActive();
   dangHien = hien;
@@ -72,11 +73,11 @@ export function TienDo({ onBack }: { onBack?: () => void } = {}) {
   // 4.5.3: Luồng là một trang riêng toàn màn hình, chỉ có nút Trở về
   const [luong, setLuong] = useState<string | null>(null);
   // 4.7.4: dựng sẵn trang chat ẩn sau 1,5 giây để bấm Chat là hiện liền
-  const [chatOn, setChatOn] = useState(false);
-  const [chat, setChat] = useState(false);
+  const [chatOn, setChatOn] = useState(true);
+  const [chat, setChat] = useState(true);
   // 4.7.9 anh: vuốt qua mượt như app gốc: trang Claude chạy theo ngón tay từ lúc bắt đầu vuốt (trước chỉ hiện khi nhấc tay).
   const { width } = useWindowDimensions();
-  const chatX = useRef(new Animated.Value(1)).current;
+  const chatX = useRef(new Animated.Value(0)).current;
   const dongChat = useRef(() => setChat(false)).current; // 0 = trang Claude đang hiện, 1 = nằm ngoài mép phải
   const wRef = useRef(width);
   wRef.current = width;
@@ -98,11 +99,7 @@ export function TienDo({ onBack }: { onBack?: () => void } = {}) {
   useEffect(() => {
     // 4.8.1 anh: vào app Claude là nạp trang chat liền (ngầm), kéo qua là có chữ. Đang xem tivi thì app này chưa mở nên không nạp gì.
     const t = setTimeout(() => setChatOn(true), 0);
-    // Tiến độ phim 1.0 (anh: "Icon Claude tên Claude bấm là vô"): mở app vào Tiến độ phim (anh chốt 13:43: "Vô là tiến độ kéo qua mới Claude"); Cài đặt chọn Claude thì vào thẳng trang Claude, trừ khi
-    // app được mở từ widget / link phim. Đợi một nhịp để link mở app (nếu có) kịp đọc.
-    let huy = false;
-    void prefsReady.then(() => setTimeout(() => { if (!huy && getPrefs().moVao === 'claude' && !moTuLink()) (chatX.setValue(0), setChat(true)); }, 60));
-    return () => ((huy = true), clearTimeout(t));
+    return () => clearTimeout(t);
   }, []);
   const [token, setTok] = useState<string | null | undefined>(undefined);
   const [repo, setRep] = useState(DEF_REPO);
@@ -124,6 +121,7 @@ export function TienDo({ onBack }: { onBack?: () => void } = {}) {
   const lastGh = useRef(0);
   const lastOk = useRef(0); // 4.8.2: lần cuối hỏi thẳng PC được (chấm PC xanh theo cái này, không theo giờ PC ghi file)
   const saving = useRef(false);
+  const dangTai = useRef(''); // tên video đang tải (tự tải hay bấm Tải về)
   const [filmId, setFilmId] = useState<string | null>(null);
   const [xemId, setXemId] = useState<string | null>(null); // phim đã cất mà anh đang mở xem lại
   const prefs = usePrefs();
@@ -148,8 +146,18 @@ export function TienDo({ onBack }: { onBack?: () => void } = {}) {
     return f ? nameFilm(f) : v.name.replace(/_share\.mp4$/i, '');
   };
   const saveVid = async (v: Video) => {
-    if (saving.current) return (datTai(v.name, { st: 'loi', pt: 0 }), setSent('Đang tải một video khác, chờ chút rồi bấm lại'));
+    // 4.9.5 (ảnh anh: 2 phim mới nhất hiện "Thử lại"): app đang tự tải phim mới về Ảnh mà anh bấm Tải về phim khác thì trước báo lỗi
+    // ngay. Giờ: đúng phim đang tự tải thì nút hiện % của lần tải đó; phim khác thì xếp hàng, tải xong phim trước là tải tiếp.
+    if (dangTai.current === v.name) return;
+    if (saving.current) {
+      datTai(v.name, { st: 'tai', pt: 0 });
+      setSent(`Chờ tải xong ${dangTai.current ? tenV({ name: dangTai.current } as Video) : 'video trước'} rồi tải ${tenV(v)}`);
+      const t0 = Date.now();
+      while (saving.current && Date.now() - t0 < 30 * 60_000) await new Promise((r) => setTimeout(r, 700));
+      if (saving.current) return (datTai(v.name, { st: 'loi', pt: 0 }), setSent('Video trước tải quá lâu, bấm lại sau'));
+    }
     saving.current = true;
+    dangTai.current = v.name;
     datTai(v.name, { st: 'tai', pt: 0 });
     setSent(`Đang tải ${tenV(v)}…`);
     try {
@@ -168,29 +176,38 @@ export function TienDo({ onBack }: { onBack?: () => void } = {}) {
       setSent(`Mất mạng, chưa tải xong ${tenV(v)}. Bấm lại`);
     } finally {
       saving.current = false;
+      dangTai.current = '';
     }
   };
 
   const autoSave = async (st: Status, c: Conn) => {
     const p = getPrefs();
-    if (saving.current) return;
+    // 4.10.0 anh: "tôi hông bật tự lưu file vào đt mà nó cự lưu", "bật mới tự tải tự lưu": công tắc tắt thì không tự tải gì cả,
+    // kể cả phim xong (trước phim xong luôn tự tải theo lệnh 4.7.1)
+    if (saving.current || !p.autoSave) return;
     const from = p.autoFrom ?? (setPrefs({ autoFrom: Date.now() / 1000 - 12 * 3600 }), Date.now() / 1000 - 12 * 3600);
     const v = st.films.flatMap((f) => f.videos ?? []).find((x) => !coTrong(p.savedVids, x) &&
-      ((p.autoSave && !!c.pc) || (vidKind(x) === 'xong' && x.at > from && (!!c.pc || !!x.drive))));
+      (!!c.pc || (vidKind(x) === 'xong' && x.at > from && (!!c.pc || !!x.drive))));
     if (!v) return;
     saving.current = true;
+    dangTai.current = v.name;
     try {
       if (!(await Photos.requestPermissionsAsync(true)).granted) return;
       const src = videoSource({ ...c, light: false }, v);
       if (!src) return;
-      const r = await taiLuu(src.uri, v.name, src.headers);
+      // tự tải cũng hiện % trên nút của phim đó ở mục Google Drive (trước nút vẫn ghi Tải về, bấm vào là báo lỗi)
+      let lan = -1;
+      const r = await taiLuu(src.uri, v.name, src.headers, (pt) => { if (pt !== lan) (lan = pt, datTai(v.name, { st: 'tai', pt })); });
       if (r === 'luu' || r === 'co') {
+        datTai(v.name, { st: r === 'co' ? 'co' : 'xong', pt: 100 });
         if (r === 'luu') setSent(`Đã tự lưu Ảnh: ${tenV(v, st)}`);
         setPrefs({ savedVids: [...getPrefs().savedVids, v.name].slice(-200) });
-      } else setSent(`Chưa tải được ${tenV(v, st)}, sẽ thử lại`);
+      } else (datTai(v.name, { st: 'loi', pt: 0 }), setSent(`Chưa tải được ${tenV(v, st)}, sẽ thử lại`));
     } catch {
+      datTai(v.name, { st: 'loi', pt: 0 });
     } finally {
       saving.current = false;
+      dangTai.current = '';
     }
   };
 
@@ -268,21 +285,27 @@ export function TienDo({ onBack }: { onBack?: () => void } = {}) {
 
   // 4.4.9: anh bỏ phần chat; ngăn này chỉ còn xem trước ảnh, video và duyệt cảnh.
   // thứ tự cố định theo lúc bắt đầu (PC xếp theo lần sửa cuối, để vậy thì trang tiêu đề nhảy chỗ khi đang kéo)
-  const all = [...(st?.films ?? []), ...(st?.nghi ?? []).filter((x) => xemId === x.id || filmId === x.id)].sort((a, b) => b.started - a.started || a.id.localeCompare(b.id));
+  // 4.9.5 anh: phim ghim luôn đứng đầu (mở app là vào phim ghim đầu); còn lại như cũ, mới làm trước
+  const all = [...(st?.films ?? []), ...(st?.nghi ?? []).filter((x) => xemId === x.id || filmId === x.id)].sort((a, b) => (a.ghim || 999) - (b.ghim || 999) || b.started - a.started || a.id.localeCompare(b.id));
   // 4.6.2: phim đã cất không hiện trên tiêu đề nữa.
   // 4.8.0 anh: cất được cả phim đang làm (nút Cất ở mỗi dòng dự án). Cất chỉ là ẩn trong app: việc trên PC vẫn chạy, file vẫn còn.
   // Phim đã cất mà cần duyệt hay đang chạy VGA thì mục Đã cất ghi một dòng nhỏ, không tự nhảy lại danh sách.
-  const isCat = (x: Film) => prefs.cat.includes(x.id);
+  const isCat = (x: Film) => prefs.cat.includes(x.id) && !x.ghim; // 4.9.5: phim ghim không bị cất
   const films = all.filter((x) => !isCat(x));
   const xongs = all.filter(isCat);
   // 4.8.1 anh: luôn chỉ 3 ô phim (VGA trước, rồi phim đang đợi); phim thứ 4 trở đi và phim đã cất vào mục "Phim khác"
   const nhoms = nhom(films);
   const khac = [...nhoms.slice(3).flatMap((x) => x.films), ...xongs];
-  const f = all.find((x) => x.id === filmId && (!isCat(x) || xemId === x.id)) ?? nhoms[0]?.main ?? films[0];
-  // 4.5.2: phim tự chọn lúc mở thì giữ luôn, duyệt xong không bị nhảy sang phim khác
+  // 4.9.5 anh: "bấm vô ra cái khác, nhảy lung tung phim". Trước: phim đang xem mà một lần làm mới PC chưa gửi (bị gộp, quá giờ ẩn...)
+  // là app chọn phim đầu danh sách và ghi đè luôn phim anh chọn. Giờ phim anh chọn giữ theo mã: lỡ một lần làm mới thiếu thì vẫn hiện
+  // bản lần trước, có lại là cập nhật tiếp; chỉ khi chưa chọn phim nào app mới tự chọn.
+  const daThay = useRef<Record<string, Film>>({});
+  for (const x of all) daThay.current[x.id] = x;
+  const chon = filmId ? all.find((x) => x.id === filmId && (!isCat(x) || xemId === x.id)) ?? (prefs.cat.includes(filmId) && xemId !== filmId ? undefined : daThay.current[filmId]) : undefined;
+  const f = chon ?? nhoms[0]?.main ?? films[0];
   useEffect(() => {
-    if (f && f.id !== filmId) setFilmId(f.id);
-  }, [f?.id]);
+    if (f && !filmId) setFilmId(f.id);
+  }, [f?.id, filmId]);
   // 4.5.6: thẻ đang mở (giữ khi đổi phim), và phim vừa ra lệnh làm: PC thêm xong là chuyển sang luôn
   const [sec, setSec] = useState<Sec>('buoc');
   const [newFilm, setNewFilm] = useState<string | null>(null);
@@ -291,6 +314,7 @@ export function TienDo({ onBack }: { onBack?: () => void } = {}) {
   }, [newFilm, films.map((x) => x.id).join()]);
   const [moXong, setMoXong] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [timL, setTimL] = useState(false); // 4.10.0 bảng Tìm luồng đang làm
   const cat = (id: string) => {
     thud();
     setPrefs({ cat: [...getPrefs().cat.filter((x) => x !== id), id].slice(-100) });
@@ -303,7 +327,7 @@ export function TienDo({ onBack }: { onBack?: () => void } = {}) {
   const xemCat = !!f && isCat(f);
   // 4.5.7: mở từ thông báo thì sang đúng phim đó
   useEffect(() => {
-    const go = () => { const x = takeFilm(); if (moTuLink()) setChat(false); if (x) (setXemId(x), setFilmId(x), setSec('buoc')); };
+    const go = () => { const x = takeFilm(); if (x) (setChat(false), setXemId(x), setFilmId(x), setSec('buoc')); if (takeChat()) (setChatOn(true), setChat(true)); };
     go();
     return onFilmLink(go);
   }, []);
@@ -361,9 +385,9 @@ export function TienDo({ onBack }: { onBack?: () => void } = {}) {
               {/* Bản sau 4.8.4 anh: thanh máy kiểu mẫu v4 cách A (ThanhMay.tsx). Bỏ 2 hàng 6 số cũ. */}
               <ThanhMay pc={st.pc} hien={hien} tuoi={conn?.pc ? (Date.now() - lastOk.current) / 1000 : Date.now() / 1000 - st.at}
                 mat={conn?.pc ? Date.now() - lastOk.current > 15_000 : !online}
-                duoi={st.pc.diskFreeGB != null ? <OCung free={st.pc.diskFreeGB} total={st.pc.diskTotalGB} cmd={cmd} /> : null} />
+                duoi={st.pc.diskFreeGB != null ? <OCung free={st.pc.diskFreeGB} total={st.pc.diskTotalGB} tat={st.pc.tat} cmd={cmd} /> : null} />
             </View>
-            {nhoms.length > 0 && <BaO ds={nhoms} cur={f?.id} pick={(id) => (setXemId(null), setFilmId(id))} cat={(ids) => ids.forEach(cat)} ten={nameFilm} />}
+            {/* 4.9.2 anh: "bỏ 3 ô phim dưới mỗi lần coi 1 phim đang làm thôi": đổi phim ở tên phim trên cùng (▾) */}
             {f && xemCat && (
               <View style={{ flexDirection: 'row', gap: 10 }}>
                 {films.length > 0 && (
@@ -417,7 +441,11 @@ export function TienDo({ onBack }: { onBack?: () => void } = {}) {
         FilmsView()
       )}
       <MenuPhim shown={menu} close={() => setMenu(false)} ds={nhoms} cats={xongs} nghi={(st?.nghi ?? []).filter((x) => !films.some((y) => y.id === x.id) && !isCat(x))} cur={f?.id} ten={nameFilm} cat={(ids) => ids.forEach(cat)} boCat={boCat}
-        pick={(id, daCat) => (setXemId(daCat ? id : null), setFilmId(id), setSec('buoc'))} />
+        pick={(id, daCat) => (setXemId(daCat ? id : null), setFilmId(id), setSec('buoc'))}
+        ghim={st?.ghim} onGhim={(id, on) => void cmd({ type: 'phim_ghim', film: id, on }, on ? `Đã ghim ${nameFilm(all.find((x) => x.id === id) ?? ({ id } as Film))}.` : 'Đã bỏ ghim.').then(() => on && (setXemId(null), setFilmId(id))).catch(() => {})}
+        them={st?.ungVien} onThem={(id, t) => void cmd({ type: 'phim_them', film: id, title: t }, `Đã thêm ${t || id}, PC đưa vào danh sách trong ít giây`).then(() => setNewFilm(id)).catch(() => {})}
+        onTimLuong={() => setTimL(true)} />
+      <TimLuong shown={timL} close={() => setTimL(false)} conn={conn} />
       {conn && <Gallery g={gal} conn={conn} screen={st?.screen} close={() => setGal(null)} />}
       {conn && <VideoBox v={vid} conn={conn} close={() => setVid(null)} />}
       <Settings
@@ -557,35 +585,63 @@ function muc(v: number, vang: number, doo: number) {
 }
 
 // 4.8.2 anh: ổ cứng gọn thành 1 hàng 3 ô như GPU/Nhiệt/VRAM: "Ổ đĩa 91%" | vạch | Nhắc dọn.
-function OCung({ free, total, cmd }: { free: number; total?: number; cmd: (c: Record<string, unknown>, done: string) => Promise<void> }) {
+// 4.9.3 anh: "2 nút 2 bên cân đối", nút phải "Tắt máy khi xong", bấm đổi màu, bấm lại là hủy.
+// PC tắt khi render xong, CPU nghỉ, rồi đủ 10 phút không có việc (10 phút đó là đếm ngược hiện trên nút).
+function OCung({ free, total, tat, cmd }: { free: number; total?: number; tat?: Status['pc']['tat']; cmd: (c: Record<string, unknown>, done: string) => Promise<void> }) {
   const [gui, setGui] = useState(false);
+  const [moi, setMoi] = useState<{ bat: boolean; at: number } | null>(null); // bấm rồi, chờ PC báo lại
   const used = total ? Math.max(0, Math.min(1, 1 - free / total)) : 0;
   const pct = Math.round(used * 100);
   const mucO = pct >= 90 || free < 40 ? 'do' : pct >= 80 || free < 80 ? 'vang' : 'ok';
   const mau = mucO === 'do' ? C.red : mucO === 'vang' ? AM : C.accent;
+  const bat = moi && Date.now() - moi.at < 15000 ? moi.bat : !!tat?.bat;
+  const con = bat && tat?.bat && tat.con != null ? tat.con : null;
+  const demNguoc = con != null;
+  const mauTat = demNguoc ? C.red : AM;
+  const nut = (on: boolean, col: string) => [ct2.nut, on && { backgroundColor: col, borderColor: col }];
+  const bamTat = () => {
+    tap();
+    const b = !bat;
+    setMoi({ bat: b, at: Date.now() });
+    cmd({ type: 'tat_khi_xong', bat: b }, b ? 'PC sẽ tắt khi render xong 10 phút.' : 'Đã hủy tắt máy.').catch(() => setMoi(null));
+  };
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 5 }}>
-        <FixText numberOfLines={1} style={{ fontSize: 12, color: C.grey }}>Ổ đĩa</FixText>
-        <FixText numberOfLines={1} style={{ fontSize: 13, fontWeight: '700', color: mau, fontVariant: ['tabular-nums'] }}>{`${pct}%`}</FixText>
-      </View>
-      <View style={{ flex: 1, alignItems: 'center' }}>
-        <View style={{ width: '80%', height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}>
-          <View style={{ width: `${pct}%`, height: '100%', backgroundColor: mau }} />
+    <View style={{ gap: 5 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Press label={mucO === 'ok' ? 'Nhắc dọn ổ' : 'Ổ sắp đầy, nhắc dọn ổ'} onPress={() => (tap(), setGui(true), cmd({ type: 'don' }, 'Đã nhắc phiên làm phim dọn ổ.').catch(() => setGui(false)))}
+          style={[ct2.nut, { borderColor: mucO === 'ok' ? C.line : mau }]}>
+          <FixText numberOfLines={1} style={{ ...CHU_NUT, color: mucO === 'ok' ? C.text : mau }}>{gui ? '✓ Đã nhắc' : 'Nhắc dọn'}</FixText>
+        </Press>
+        <View style={{ flex: 1.15, alignItems: 'center', gap: 3, marginTop: -6 }}>{/* 4.9.4 anh: cụm Ổ đĩa nâng lên, cân giữa với 2 nút */}
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 5 }}>
+            <FixText numberOfLines={1} style={{ fontSize: 13.5, color: C.grey }}>Ổ đĩa</FixText>
+            <FixText numberOfLines={1} style={{ fontSize: 14.5, fontWeight: '700', color: mau, fontVariant: ['tabular-nums'] }}>{`${pct}%`}</FixText>
+          </View>
+          <View style={{ width: '90%', height: 7, borderRadius: 3.5, backgroundColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}>
+            <View style={{ width: `${pct}%`, height: '100%', backgroundColor: mau }} />
+          </View>
         </View>
+        <Press label={bat ? 'Hủy tắt máy khi xong' : 'Tắt máy khi render xong'} onPress={bamTat} style={nut(bat, mauTat)}>
+          <Ico k="tat" col={bat ? '#000' : C.text} s={17} />
+          <FixText numberOfLines={1} style={{ ...CHU_NUT, color: bat ? '#000' : C.text, fontVariant: ['tabular-nums'] }}>
+            {demNguoc ? `Tắt sau ${Math.floor(con! / 60)}:${two(con! % 60)}` : 'Tắt khi xong'}
+          </FixText>
+        </Press>
       </View>
-      <View style={{ flex: 1, alignItems: 'center' }}>
-        {mucO !== 'ok' ? (
-          <Press label={mucO === 'do' ? 'Ổ sắp đầy, nhắc dọn ổ' : 'Ổ đầy dần, nhắc dọn ổ'} onPress={() => (tap(), setGui(true), cmd({ type: 'don' }, 'Đã nhắc phiên làm phim dọn ổ.').catch(() => setGui(false)))} style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
-            <FixText numberOfLines={1} style={{ fontSize: 13, fontWeight: '700', color: mau }}>{gui ? '✓ Đã nhắc' : 'Nhắc dọn ›'}</FixText>
-          </Press>
-        ) : (
-          <FixText numberOfLines={1} style={{ fontSize: 12, color: C.grey }}>{`trống ${Math.round(free)}G`}</FixText>
-        )}
-      </View>
+      {bat && (
+        <FixText numberOfLines={1} style={{ fontSize: 12.5, color: mauTat, textAlign: 'right' }}>
+          {demNguoc ? 'Hết việc, máy tắt khi hết giờ · bấm nút để hủy' : tat?.bat && tat.ly ? `Chờ xong: ${tat.ly}` : 'Tắt khi render xong và máy nghỉ đủ 10 phút'}
+        </FixText>
+      )}
+      {!bat && !!tat?.da_tat && Date.now() / 1000 - tat.da_tat < 3600 && (
+        <FixText numberOfLines={1} style={{ fontSize: 12.5, color: C.grey, textAlign: 'right' }}>PC đã tắt · phải về mở máy, chưa bật từ xa được</FixText>
+      )}
     </View>
   );
 }
+const ct2 = StyleSheet.create({
+  nut: { ...NUT, flex: 1, borderColor: C.line, backgroundColor: 'rgba(255,255,255,0.05)' }, // 4.9.4: cùng kiểu nút thẻ phim
+});
 
 /** Nút tròn trên đầu (về Tivi, Cài đặt): cùng cỡ 38, icon 22 (4.8.1 anh: nhỏ lại xíu). */
 function NutTron({ label, onPress, d, dots }: { label: string; onPress: () => void; d: string; dots?: [number, number][] }) {
@@ -605,13 +661,11 @@ function FilmCard({ n, chon, f, w, conn, st, open, play, cmd, font, onLuong, sec
   const wait = f.gates.find((g) => g.state === 'cho');
   const last = (f.chat ?? []).slice(-1)[0];
   const [moBuoc, setMoBuoc] = useState(false);
-  const soLoi = useLoi(f.id).length;
   const tabs: { id: Sec; t: string; n?: number; dot?: boolean }[] = [
     // 4.7.4: bỏ Luồng (anh không dùng nữa). 4.7.6: bỏ thẻ Chat, vuốt sang trái để mở chat Claude.
     // 4.8.4 anh: ô Bước trùng ý với ô phim: danh sách việc bung ra khi chạm dòng "đang làm gì" trong ô phim.
     { id: 'anh', t: 'Ảnh·Video' },
     { id: 'duyet', t: 'Duyệt', n: f.history?.length ?? 0 },
-    { id: 'loi', t: 'Lỗi đã lưu', n: soLoi },
   ];
   const coi = sec === 'buoc' ? 'anh' : sec;
   const eta = f.eta && done < 10 ? `xong khoảng ${clock(f.eta.at)} (còn ${f.eta.min >= 60 ? `${Math.floor(f.eta.min / 60)} giờ ${f.eta.min % 60} phút` : `${f.eta.min} phút`})` : '';
@@ -623,8 +677,7 @@ function FilmCard({ n, chon, f, w, conn, st, open, play, cmd, font, onLuong, sec
       {moBuoc && <CacBuoc f={f} st={st} onPick={chon} />}
       {moBuoc && !f.moi && !(f.ds?.list.length || f.ds?.ref) && <Steps f={f} />}
       {moBuoc && !!f.bang?.rows.length && <BangCanh b={f.bang} />}
-      {/* 4.8.4 anh: đoạn phim đã render ra ngay trang chính, chạm để xem to, khoanh lỗi, gửi */}
-      <DoanHang film={f.id} conn={conn} w={w} />
+      {/* Claude 1.1 anh: "trang tiến độ bây h làm bỏ Đoạn phim đi": bỏ hàng Đoạn phim (xem đoạn, khoanh lỗi chỉ còn trên app PC) */}
       {wait && <GateBox f={f} g={wait} w={w} conn={conn} open={open} cmd={cmd} play={play} />}
       {!f.moi && <TuMoPhim film={f.id} tu={st.tu} cmd={cmd} />}
       <View style={[s.tabs, G.pill]}>
@@ -636,7 +689,6 @@ function FilmCard({ n, chon, f, w, conn, st, open, play, cmd, font, onLuong, sec
         ))}
       </View>
       {sec === 'duyet' && <History f={f} />}
-      {sec === 'loi' && <DanhSachLoi film={f.id} conn={conn} />}
       {coi === 'anh' && (
         <View style={{ gap: 8 }}>
           {/* 4.8.1: khung "Đang sửa lại" (bản xong trước, đang sửa gì) dời vào đây, ô phim trên đầu đã ghi Đang sửa lại */}
@@ -647,7 +699,7 @@ function FilmCard({ n, chon, f, w, conn, st, open, play, cmd, font, onLuong, sec
             const ok = !!videoSource(conn, v);
             return (
               <Press key={v.p} label={`Xem ${v.name}`} onPress={() => ok && play(v)} style={[s.vrow, G.pill]}>
-                <View style={[s.play, { backgroundColor: ok ? C.accent : C.line }]}><Text style={{ fontSize: 16, color: '#000' }}>▶</Text></View>
+                <View style={[s.play, { backgroundColor: ok ? C.accent : C.line }]}><Ico k="chay" col="#000" s={15} /></View>
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: C.text, fontSize: 15, fontWeight: '600' }} numberOfLines={1}>{v.name}</Text>
                   <Text style={s.meta}>{`${ago(v.at)} · ${conn.pc ? `bản gốc ${mb(v.size)}` : v.f ? 'bản 720p qua GitHub' : 'đang nén bản 720p'}`}</Text>
@@ -774,7 +826,7 @@ function SuaLai({ f, play }: { f: Film; play: (v: Video) => void }) {
       {!!x.n && <Text style={s.meta}>{`${x.n} ảnh, nháp mới sau bản xong`}</Text>}
       {ban && (
         <Press label={`Xem bản xong trước ${ban.name}`} onPress={() => (tap(), play(ban))} style={[s.vrow, G.pill]}>
-          <View style={[s.play, { backgroundColor: C.accent }]}><Text style={{ fontSize: 16, color: '#000' }}>▶</Text></View>
+          <View style={[s.play, { backgroundColor: C.accent }]}><Ico k="chay" col="#000" s={15} /></View>
           <View style={{ flex: 1 }}>
             <Text style={{ color: C.text, fontSize: 15, fontWeight: '600' }} numberOfLines={1}>Bản xong trước</Text>
             <Text style={s.meta} numberOfLines={1}>{`${ban.name} · ${clock(x.banAt)}`}</Text>
@@ -1168,7 +1220,7 @@ function GateBox({ f, g, w, conn, open, cmd, play }: { f: Film; g: Gate; w: numb
         const ok = !!videoSource(conn, v);
         return (
           <Press key={v.p} label={`Xem ${v.name}`} onPress={() => ok && play(v)} style={[s.vrow, G.pill]}>
-            <View style={[s.play, { backgroundColor: ok ? C.accent : C.line }]}><Text style={{ fontSize: 16, color: '#000' }}>▶</Text></View>
+            <View style={[s.play, { backgroundColor: ok ? C.accent : C.line }]}><Ico k="chay" col="#000" s={15} /></View>
             <View style={{ flex: 1 }}>
               <Text style={{ color: C.text, fontSize: 15, fontWeight: '600' }} numberOfLines={1}>{v.name}</Text>
               <Text style={s.meta}>{ok ? `Bấm xem bản nháp · ${conn.pc ? mb(v.size) : 'bản 720p'}` : 'Đang nén bản 720p, chờ chút'}</Text>
