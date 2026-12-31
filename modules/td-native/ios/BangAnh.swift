@@ -76,7 +76,7 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
     ct.image = UIImage(systemName: "folder", withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .medium))
     ct.baseForegroundColor = .systemBlue
     ct.cornerStyle = .capsule
-    ct.contentInsets = NSDirectionalEdgeInsets(top: 5, leading: 16, bottom: 5, trailing: 16)
+    ct.contentInsets = NSDirectionalEdgeInsets(top: 3, leading: 16, bottom: 3, trailing: 16)
     nutTep.configuration = ct
     nutTep.accessibilityIdentifier = "bangAnhTep"
     nutTep.accessibilityLabel = "Chọn tệp"
@@ -90,15 +90,15 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
     }
     quay.hidesWhenStopped = true
     NSLayoutConstraint.activate([
-      bar.topAnchor.constraint(equalTo: view.topAnchor, constant: 6),
+      bar.topAnchor.constraint(equalTo: view.topAnchor, constant: 2),
       bar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
       bar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-      bar.heightAnchor.constraint(equalToConstant: 36),
+      bar.heightAnchor.constraint(equalToConstant: 30),
       nutHuy.leadingAnchor.constraint(equalTo: bar.leadingAnchor, constant: 18),
       nutHuy.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
       nutTep.centerXAnchor.constraint(equalTo: bar.centerXAnchor),
       nutTep.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
-      nutTep.heightAnchor.constraint(greaterThanOrEqualToConstant: 30),
+      nutTep.heightAnchor.constraint(greaterThanOrEqualToConstant: 28),
       nutThem.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -18),
       nutThem.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
       quay.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -22),
