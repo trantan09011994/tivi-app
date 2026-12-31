@@ -2,7 +2,7 @@
   "expo": {
     "name": "XemTivi",
     "slug": "xem-tivi",
-    "version": "4.10.2",
+    "version": "4.10.3",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -14,7 +14,7 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.trantan.xemtivi",
       "entitlements": { "com.apple.security.application-groups": ["group.com.trantan.xemtivi"] },
-      "buildNumber": "90",
+      "buildNumber": "91",
       "infoPlist": {
         "CFBundleDisplayName": "Xem Tivi",
         "ITSAppUsesNonExemptEncryption": false,
@@ -24,7 +24,7 @@
           "NSAllowsLocalNetworking": true
         },
         "NSPhotoLibraryUsageDescription": "Chọn ảnh, video để gửi sang máy tính, trong trang chat Claude và các trang web.",
-        "NSCameraUsageDescription": "Chụp ảnh để gửi trong trang chat Claude.",
+        "NSCameraUsageDescription": "Quét mã QR của app Camera 6s để xem camera nhà.",
         "NSMicrophoneUsageDescription": "Quay video có tiếng để gửi trong trang chat Claude.",
         "NSLocalNetworkUsageDescription": "Xem Tivi (Tải Video) tìm app Tải Video PC trong cùng Wi-Fi để gửi và nhận file.",
         "UIFileSharingEnabled": true,
@@ -53,6 +53,14 @@
           "photosPermission": "Xem Tivi cần quyền này để gom bản ghi vào album, để Tải Video lưu video vào Ảnh và chọn ảnh, video gửi sang máy tính.",
           "savePhotosPermission": "Xem Tivi cần quyền này để lưu chương trình đã ghi và video Tải Video tải về vào Thư viện ảnh.",
           "isAccessMediaLocationEnabled": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Quét mã QR của app Camera 6s để xem camera nhà.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
         }
       ],
       "expo-screen-orientation",

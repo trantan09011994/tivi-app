@@ -6,6 +6,7 @@ import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-n
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { BidaBai } from '../bida/BidaBai';
+import { Camera6s } from '../camera/Camera6s';
 import { Browser } from '../browser/Browser';
 import { LichViet } from '../lich/LichViet';
 import { News } from '../news/News';
@@ -73,6 +74,21 @@ export const APPS: AppDef[] = [
       </Svg>
     ),
     Screen: TaiVideo,
+  },
+  // 4.10.3 anh: "tích hợp app xem camera của 6s ... bấm là tự vào xem theo dõi camera của 6s" (src/camera/Camera6s.tsx)
+  {
+    id: 'camera',
+    name: 'Camera',
+    sub: 'Xem camera 6s',
+    colors: ['#2fb57c', '#0b4a33'],
+    icon: () => (
+      <Svg width={40} height={40} viewBox="0 0 40 40">
+        <Rect x={6} y={12} width={21} height={16} rx={4} fill="none" stroke="#fff" strokeWidth={3} />
+        <Path d="M27 18l7-4v12l-7-4z" fill="#fff" />
+        <Circle cx={12} cy={17} r={2} fill="#ff5b4f" />
+      </Svg>
+    ),
+    Screen: Camera6s,
   },
   // 4.10.2 anh: "Bỏ app claude ra thành 1 app riêng. xóa app claude trong ngăn ứng dụng": Claude là app riêng (app\tien-do-phim, mã com.trantan.tiendophim).
   {
