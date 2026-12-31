@@ -1,11 +1,12 @@
 import { MenuView } from '@react-native-menu/menu';
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useAppActive } from '../apps/active';
 import * as ImagePicker from 'expo-image-picker';
+import * as DocumentPicker from 'expo-document-picker';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import * as FS from 'expo-file-system/legacy';
 import * as Photos from 'expo-media-library/legacy';
-import { ActivityIndicator, Alert, Animated, Image, Keyboard, Linking, PanResponder, Platform, ScrollView, Share, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActionSheetIOS, ActivityIndicator, Alert, Animated, Image, Keyboard, Linking, PanResponder, Platform, ScrollView, Share, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 
@@ -198,7 +199,7 @@ export const CHI_CHU = `(function(){
     var inp = e.target; if (!inp || inp.tagName !== 'INPUT' || inp.type !== 'file') return;
     if (typeof DataTransfer === 'undefined' || !nhanAnh(inp)) return;
     e.preventDefault(); e.stopImmediatePropagation();
-    tepCho = inp; bao({ t: 'chonanh', nhieu: !!inp.multiple });
+    tepCho = inp; bao({ t: 'chonanh', nhieu: !!inp.multiple, ac: inp.getAttribute('accept') || '' });
   }, true);
   // nút + của ô chat: chạm là mở thẳng Ảnh (qua ô chọn tệp ở trên). Không thấy ô chọn tệp (trang đổi giao diện) thì để trang tự làm.
   var laCong = function(b){
@@ -227,7 +228,7 @@ export const CHI_CHU = `(function(){
     var inp = moAnh(e); if (!inp) return;
     if (Date.now() - congT > 5000) return;
     congT = Date.now();
-    tepCho = inp; bao({ t: 'chonanh', nhieu: !!inp.multiple });
+    tepCho = inp; bao({ t: 'chonanh', nhieu: !!inp.multiple, ac: inp.getAttribute('accept') || '' });
   }, true);
   // click của chính lần chạm đó (và mọi click lên nút +) không cho trang mở bảng 3 mục
   document.addEventListener('click', function(e){ moAnh(e); }, true);
@@ -303,7 +304,11 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
   // 4.8.4 anh: bỏ nút Aa ("size chữ bằng app trong cài đặt là được rồi"): cỡ chữ trang Claude luôn theo Cài đặt > Cỡ chữ
   const co = coApp;
   const web = useRef<WebView<object>>(null);
-  const start = login ? LOGIN : getPrefs().chatUrl || HOME; // nạp lại thì mở đúng cuộc chat gần nhất
+  // Claude 1.4 anh: "đôi khi nó loading lại lại": trước đây địa chỉ mở trang đọc lại cài đặt mỗi lần vẽ; mỗi lần chuyển cuộc chat
+  // app lưu địa chỉ mới vào cài đặt, trang vẽ lại với địa chỉ mới là WebView nạp lại cả trang. Giờ địa chỉ chỉ lấy lúc mở trang
+  // hoặc khi app cố ý nạp lại (key đổi: iOS gỡ trang, nút Tải lại), nên chuyển cuộc chat không còn nạp lại.
+  const start = useMemo(() => (login ? LOGIN : getPrefs().chatUrl || HOME), [key, login]); // nạp lại thì mở đúng cuộc chat gần nhất
+  const src = useMemo(() => ({ uri: start }), [start]);
   // đặt lại cookie đã giữ trước khi mở trang, để khỏi phải đăng nhập lại
   useEffect(() => void keepCookies().finally(() => setReady(true)), []);
   // Claude 1.1: Sửa phim > Đưa vào chat: gắn các ảnh lỗi và câu dẫn vào ô nhập của trang
@@ -441,6 +446,41 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
     }
     web.current?.injectJavaScript(`window.__xtAnhVao&&window.__xtAnhVao(${JSON.stringify(ds)});true;`);
   };
+  // Claude 1.4 anh: "bấm lên hiện gửi ảnh, thêm tùy chọn gửi được tệp": nút + hiện bảng iOS: Thư viện ảnh, Chụp ảnh, Chọn tệp.
+  const dua = (ds: { ten: string; loai: string; b64: string }[]) => ds.length && web.current?.injectJavaScript(`window.__xtAnhVao&&window.__xtAnhVao(${JSON.stringify(ds)});true;`);
+  const chupAnhWeb = async () => {
+    const r = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1, exif: false }).catch(() => null);
+    if (!r || r.canceled || !r.assets?.length) return;
+    const a = r.assets[0];
+    const lon = Math.max(a.width || 0, a.height || 0);
+    const doi = lon > 2048 ? [a.width >= a.height ? { resize: { width: 2048 } } : { resize: { height: 2048 } }] : [];
+    const o = await manipulateAsync(a.uri, doi, { compress: 0.8, format: SaveFormat.JPEG, base64: true });
+    if (o.base64) dua([{ ten: `chup-${Date.now()}.jpg`, loai: 'image/jpeg', b64: o.base64 }]);
+  };
+  const chonTepWeb = async (nhieu: boolean, ac: string) => {
+    // ô của trang chỉ nhận vài loại (vd. ".pdf,.txt") thì bảng Tệp chỉ cho chọn đúng loại đó; ô nhận mọi thứ thì chọn tự do
+    const loai = ac.split(',').map((x) => x.trim()).filter((x) => /^[a-z]+\/[\w.+*-]+$/i.test(x));
+    const r = await DocumentPicker.getDocumentAsync({ multiple: nhieu, copyToCacheDirectory: true, type: loai.length ? loai : '*/*' }).catch(() => null);
+    if (!r || r.canceled || !r.assets?.length) return;
+    const ds: { ten: string; loai: string; b64: string }[] = [];
+    let lon = 0;
+    for (const a of r.assets.slice(0, 10)) {
+      if ((a.size ?? 0) > 30 * 1024 * 1024) { lon++; continue; }
+      const b64 = await FS.readAsStringAsync(a.uri, { encoding: FS.EncodingType.Base64 }).catch(() => '');
+      if (b64) ds.push({ ten: a.name || 'tep', loai: a.mimeType || 'application/octet-stream', b64 });
+      void FS.deleteAsync(a.uri, { idempotent: true }).catch(() => {});
+    }
+    if (lon) Alert.alert('Có tệp quá lớn', `${lon} tệp lớn hơn 30 MB nên không gửi được qua app.`);
+    dua(ds);
+  };
+  const moCong = (nhieu: boolean, ac: string) => {
+    if (Platform.OS !== 'ios') return void chonAnhWeb(nhieu);
+    ActionSheetIOS.showActionSheetWithOptions({ options: ['Thư viện ảnh', 'Chụp ảnh', 'Chọn tệp', 'Hủy'], cancelButtonIndex: 3, userInterfaceStyle: 'dark' }, (i) => {
+      if (i === 0) void chonAnhWeb(nhieu);
+      else if (i === 1) void chupAnhWeb();
+      else if (i === 2) void chonTepWeb(nhieu, ac);
+    });
+  };
   const nhan = (raw: string) => {
     let m: { t?: string; co?: boolean; ban?: boolean; ok?: boolean; loi?: string };
     try {
@@ -451,7 +491,7 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
     if (m.t === 'nhap') (setCoO(!!m.co), setBan(!!m.ban));
     if (m.t === 'xem') fns.current.xem = !!m.co;
     if (m.t === 'loiChen') console.warn('ChatClaude: mã chèn lỗi', (m as { m?: string }).m);
-    if (m.t === 'chonanh') void chonAnhWeb(!!(m as { nhieu?: boolean }).nhieu);
+    if (m.t === 'chonanh') moCong(!!(m as { nhieu?: boolean }).nhieu, String((m as { ac?: string }).ac || ''));
     if (m.t === 'chonanh_loi') Alert.alert('Chưa đưa được ảnh vào trang', 'Bấm đính kèm, đóng thư viện Ảnh, rồi bấm đính kèm lần nữa để chọn bằng menu iPhone.');
     if (m.t === 'tep') void luuTep(m as { loi?: string; ten?: string; loai?: string; b64?: string });
     if (m.t === 'gui') {
@@ -466,7 +506,7 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
     <WebView
       ref={web}
       key={key}
-      source={{ uri: start }}
+      source={src}
       style={{ flex: 1, backgroundColor: C.bg }}
       sharedCookiesEnabled
       incognito={false}
