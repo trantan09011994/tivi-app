@@ -511,7 +511,8 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
       bounces={false}
       onNavigationStateChange={(n) => {
         // nhớ trang chat / dự án đang mở; trang đăng nhập thì không nhớ
-        if (/^https:\/\/claude\.ai\/(project|chat|code)/.test(n.url)) setPrefs({ chatUrl: n.url });
+        // Claude 1.4: chỉ lưu khi địa chỉ đổi thật (mỗi lần lưu là cả app vẽ lại, trang giật)
+        if (/^https:\/\/claude\.ai\/(project|chat|code)/.test(n.url) && getPrefs().chatUrl !== n.url) setPrefs({ chatUrl: n.url });
       }}
       onShouldStartLoadWithRequest={(r) => {
         if (!/^https?:/.test(r.url)) return false;
