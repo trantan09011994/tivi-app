@@ -12,10 +12,7 @@ enum CaiDat {
     static func macDinh() {
         d.register(defaults: ["kieu": "tuDong", "cao": 1080, "khung": 30, "tieng": true, "camTruoc": false, "toi": 30,
                              "pinCao": 70, "tuPhat": true, "tatHan": true, "canh": true, "chayJb": true])
-        // Từ 1.4 app chạy ngoài hộp cát; lỡ iOS đọc cài đặt ở chỗ khác thì mang khóa và lựa chọn cũ sang, khỏi phải quét mã lại.
-        if d.string(forKey: "khoa") == nil, let cu = NSDictionary(contentsOfFile: NSHomeDirectory() + "/Library/Preferences/com.trantan.camera6s.plist") as? [String: Any] {
-            for (k, v) in cu { d.set(v, forKey: k) }
-        }
+        mangCaiDatCu()
         if d.integer(forKey: "cao") == 720 { d.set(1080, forKey: "cao") } // từ 1.3 bỏ mức 720p
         #if targetEnvironment(simulator)
         d.set(false, forKey: "tuPhat")
@@ -30,6 +27,22 @@ enum CaiDat {
             _ = SecRandomCopyBytes(kSecRandomDefault, b.count, &b)
             d.set(b.map { String(format: "%02x", $0) }.joined(), forKey: "khoa")
         }
+    }
+
+    /// Bản chạy ngoài hộp cát có thể đọc cài đặt ở chỗ khác. Lần đầu thì tìm ngăn dữ liệu cũ của chính app này,
+    /// mang khóa và lựa chọn sang, để link xem không đổi và khỏi quét mã lại.
+    private static func mangCaiDatCu() {
+        #if !targetEnvironment(simulator)
+        let goc = "/var/mobile/Containers/Data/Application/", ten = "com.trantan.camera6s"
+        guard !d.bool(forKey: "daMangCu"), let ds = try? FileManager.default.contentsOfDirectory(atPath: goc) else { return }
+        for u in ds {
+            let m = NSDictionary(contentsOfFile: goc + u + "/.com.apple.mobile_container_manager.metadata.plist")
+            guard m?["MCMMetadataIdentifier"] as? String == ten, let cu = NSDictionary(contentsOfFile: goc + u + "/Library/Preferences/" + ten + ".plist") as? [String: Any], cu["khoa"] != nil else { continue }
+            for (k, v) in cu { d.set(v, forKey: k) }
+            break
+        }
+        d.set(true, forKey: "daMangCu")
+        #endif
     }
 
     static var khoa: String { d.string(forKey: "khoa") ?? "" }

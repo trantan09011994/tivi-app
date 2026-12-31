@@ -28,14 +28,14 @@ jobs:
             [ "$(printf '%s\n15.8\n' "$M" | sort -V | tail -1)" = 15.8 ]
           done
           brew install ldid-procursus > /dev/null
-          for Q in quyen quyen-du-phong; do
+          for Q in quyen quyen-thu2 quyen-du-phong; do
             codesign --remove-signature Payload/Camera6s.app/Camera6s 2>/dev/null || true
             ldid -Snative/camera/$Q.plist Payload/Camera6s.app/Camera6s
             ldid -e Payload/Camera6s.app/Camera6s
             codesign --remove-signature Payload/Camera6s.app/canh 2>/dev/null || true
             ldid -Snative/canh/quyen.plist Payload/Camera6s.app/canh
-            T=$([ $Q = quyen ] && echo "" || echo -du-phong)
-            zip -qry out/Camera6s-1.4$T.ipa Payload
+            T=${Q#quyen}
+            zip -qry out/Camera6s-1.4.1$T.ipa Payload
           done
       - name: Try on a simulator
         run: |
