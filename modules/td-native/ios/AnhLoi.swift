@@ -27,14 +27,14 @@ enum AnhLoi {
     }
   }
 
-  static func veAnh(_ hinh: UIImage, _ o: [String: Any]) -> String? {
+  static func veAnh(_ hinh: UIImage, _ tham: [String: Any]) -> String? {
     let W = max(hinh.size.width, 720)
     let fh = hinh.size.height * W / hinh.size.width
     let pad = W * 0.035
-    let dau = (o["dau"] as? String) ?? ""
-    let phu = (o["phu"] as? String) ?? ""
-    let ghi = (o["ghi"] as? [String]) ?? []
-    let vong = (o["vong"] as? [[String: Any]]) ?? []
+    let dau = (tham["dau"] as? String) ?? ""
+    let phu = (tham["phu"] as? String) ?? ""
+    let ghi = (tham["ghi"] as? [String]) ?? []
+    let vong = (tham["vong"] as? [[String: Any]]) ?? []
     let fDau = UIFont.systemFont(ofSize: W * 0.046, weight: .heavy)
     let fPhu = UIFont.monospacedDigitSystemFont(ofSize: W * 0.034, weight: .semibold)
     let fGhi = UIFont.systemFont(ofSize: W * 0.042, weight: .bold)
@@ -116,7 +116,7 @@ enum AnhLoi {
       }
     }
     guard let data = anh.jpegData(compressionQuality: 0.88) else { return nil }
-    let ten = ((o["ten"] as? String) ?? "anh-loi").replacingOccurrences(of: "/", with: "-")
+    let ten = ((tham["ten"] as? String) ?? "anh-loi").replacingOccurrences(of: "/", with: "-")
     let f = FileManager.default.temporaryDirectory.appendingPathComponent("\(ten)-\(Int(Date().timeIntervalSince1970 * 1000)).jpg")
     do { try data.write(to: f) } catch { return nil }
     return f.absoluteString
