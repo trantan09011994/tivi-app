@@ -18,6 +18,8 @@ kq.csv = (await (await fetch(url.replace('/?', '/so-lieu.csv?'))).text()).trim()
 // Điều khiển từ xa: đổi bằng bảng chọn, tối màn, tự canh
 const chon = async (c, i) => { await p.$eval(`[data-c=${c}]`, e => e.click()); await cho(300); await p.evaluate(i => document.querySelectorAll('#chon button')[i].click(), i); await cho(1500); return p.$eval(`[data-c=${c}] b`, e => e.textContent) }
 kq.dk = [await chon('khung', 2), await chon('mucGui', 2), await chon('pin', 2), await chon('khung', 0)]
+const cao = () => p.evaluate(() => hinh.videoHeight), doiCam = async h => { await p.click('#camera'); await p.waitForFunction(h => hinh.videoHeight === h, { timeout: 15000 }, h).catch(() => {}); return cao() }
+kq.camera = [await doiCam(720), await doiCam(1080)]
 const chu = i => p.$eval('#' + i, e => e.textContent)
 kq.manTruoc = await chu('manchu'); await p.click('#toi'); await cho(2500); kq.manSau = await chu('manchu')
 kq.sac = await chu('sac'); kq.canh = await chu('canhchu')
@@ -48,4 +50,4 @@ if (ngoai) { // đường từ ngoài, qua máy chủ bắt tay chạy ngay trê
 }
 fs.writeFileSync('out/thu.json', JSON.stringify(kq, null, 1)); console.log(JSON.stringify(kq, null, 1))
 await b.close()
-if (!(kq.fps > 4 && c.h264 && kq.nhanh.h === 540 && kq.net.h === 1080 && kq.manSang === '0' && kq.csv.length > 2 && kq.csv.at(-1).split(',')[25] === '3' && /phút/.test(kq.tomTat) && kq.dk.join() === '15 hình/giây,5 Mbps,70 đến 80%,30 hình/giây' && kq.manTruoc !== kq.manSau && /Đang canh/.test(kq.canh) && /giây/.test(kq.moLai) && !kq.khongThoat && kq.saiKhoa === 403 && !kq.loiTrang && (!ngoai || (!kq.ngoaiLoi && /phút/.test(kq.ngoaiBang))))) { console.log('CHƯA ĐẠT'); process.exit(1) }
+if (!(kq.fps > 4 && c.h264 && kq.nhanh.h === 540 && kq.net.h === 1080 && kq.manSang === '0' && kq.csv.length > 2 && kq.csv.at(-1).split(',')[25] === '3' && /phút/.test(kq.tomTat) && kq.dk.join() === '15 hình/giây,5 Mbps,70 đến 80%,30 hình/giây' && kq.manTruoc !== kq.manSau && kq.camera.join() === '720,1080' && /Đang canh/.test(kq.canh) && /giây/.test(kq.moLai) && !kq.khongThoat && kq.saiKhoa === 403 && !kq.loiTrang && (!ngoai || (!kq.ngoaiLoi && /phút/.test(kq.ngoaiBang))))) { console.log('CHƯA ĐẠT'); process.exit(1) }

@@ -91,7 +91,7 @@ final class May: NSObject {
         let k = CaiDat.kieu == .nhanh ? min(CaiDat.khung, 20) : CaiDat.khung
         return min(k, nong >= 3 ? 8 : Self.khungBac[bacNong])
     }
-    private var caoThuc: Int { CaiDat.kieu == .nhanh ? 540 : CaiDat.cao }
+    private var caoThuc: Int { CaiDat.kieu == .nhanh ? 540 : CaiDat.camTruoc ? min(CaiDat.cao, 720) : CaiDat.cao } // camera trước 6s chỉ quay tới 720p
     private var dangGiam: Bool { CaiDat.kieu != .nhanh && khungThuc < CaiDat.khung }
     private var bitToiDa: Int {
         // Tự chọn mức gửi thì giữ đúng mức đó, chỉ khi máy Nóng mới hạ. Kiểu Nhanh luôn dùng mức riêng.
@@ -179,7 +179,8 @@ final class May: NSObject {
         if ten == dangQuay { datKhung(m); return }
         // Lấy đúng cỡ ngay từ cảm biến để khỏi thu nhỏ bằng CPU; trong các cỡ bằng nhau chọn loại ít khung hình nhất cho mát.
         let ds = RTCCameraVideoCapturer.supportedFormats(for: m).filter {
-            CMVideoFormatDescriptionGetDimensions($0.formatDescription).height == Int32(cao) && toiDa($0) >= 30
+            let c = CMVideoFormatDescriptionGetDimensions($0.formatDescription)
+            return c.height == Int32(cao) && c.width * 9 == c.height * 16 && toiDa($0) >= 30
         }
         guard let f = ds.min(by: { toiDa($0) < toiDa($1) }) else {
             if cao != 720 { NSLog("Không có cỡ \(cao)") }

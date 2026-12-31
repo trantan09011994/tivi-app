@@ -135,7 +135,7 @@ function nghi(t){dung=true;luot++;dong();cho(t,true)}
 function nhan(o){
   if(o.t==='may'){
     $('pin').textContent=o.pin<0?'Chưa rõ':o.pin+'%'+(o.sac&&o.pinCao===100?', đang sạc':'');$('sac').textContent=o.pinChu;$('nong').textContent=o.nong;$('nhiet').textContent=o.nhiet?o.nhiet.toFixed(1).replace('.',',')+' °C':'Không đọc được';$('that').textContent=(o.caoThat?o.caoThat+'p, ':'')+o.that+' hình/giây, '+o.mbps.toFixed(1).replace('.',',')+' Mbps';$('app').textContent='CPU '+o.cpu+'%, RAM '+o.ram+' MB';$('phut').textContent=lau(o.phut);$('mang').textContent=o.mang;$('cohinh').textContent=o.hinh
-    $('den').classList.toggle('on',o.den);$('den').disabled=o.truoc;$('den').style.opacity=o.truoc?.4:1
+    $('camera').classList.toggle('on',o.truoc);$('den').classList.toggle('on',o.den);$('den').disabled=o.truoc;$('den').style.opacity=o.truoc?.4:1
     $('toi').classList.toggle('on',o.toi);$('toi').lastChild.textContent=o.toi?'Bật màn 6s':'Tắt màn 6s'
     $('mic').classList.toggle('on',o.tieng);$('canh').classList.toggle('on',o.canh);$('manchu').textContent=o.manChu;$('canhchu').textContent=o.canhChu
     $('solan').textContent=o.soLan;$('lucmo').textContent=o.lucMoLai?new Date(o.lucMoLai*1000).toLocaleString('vi-VN',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):'Chưa lần nào'
