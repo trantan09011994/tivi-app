@@ -1,0 +1,81 @@
+{
+ "dau": {
+  "w": 1920,
+  "h": 1080,
+  "t": 3.032454,
+  "h264": true,
+  "khung": 69,
+  "codec": "CIT01_108_level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42e01f"
+ },
+ "sau": {
+  "w": 1920,
+  "h": 1080,
+  "t": 11.074755,
+  "h264": true,
+  "khung": 232,
+  "codec": "CIT01_108_level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42e01f"
+ },
+ "fps": 20.375,
+ "may": [
+  "Chưa rõ",
+  "Mát",
+  "Tốt",
+  "1080p, 30 hình/giây"
+ ],
+ "tomTat": "Camera 6s 1.4.1, iOS 18.5, đo 1 phút\nNhiệt pin: không đọc được\nPin -100% → -100%, không sạc\nphút | °C | nóng | CPU% | RAM | mA | nét cho phép/thật | khung đặt/cho phép/thật | Mbps/mức đặt | nén ms | trễ | rớt% | xem | sáng | tiếng\n0 | ? | Mát | 5 | 11 | ? | tuDong 1080/0 | 30/30/0 | 0.0/3 | 0 | 0 | 0.0 | có | không | không\n1 | ? | Mát | 190 | 345 | ? | tuDong 1080/1080 | 30/30/14 | 2.0/3 | 32 | 36 | 0.0 | có | không | không\n",
+ "csv": [
+  "giay,nhiet_pin_C,muc_nong,cpu_%,ram_MB,pin_%,dang_sac,dong_mA,volt,co_nguoi_xem,man_sang,den,tieng,kieu,do_net,khung_dat,khung_cho_phep,khung_that,Mbps,nen_ms,tre_ms,rot_%,gioi_han,tu_toi,net_that,muc_gui_dat",
+  "76,,0,186,345,-100,0,,,1,0,0,0,tuDong,1080,30,30,22.0,3.06,45.1,3,0.0,bandwidth,30,1080,3",
+  "88,,0,167,353,-100,0,,,1,0,0,0,tuDong,1080,30,30,21.0,3.09,51.8,104,0.0,bandwidth,30,1080,3",
+  "100,,0,1,354,-100,0,,,1,0,0,0,tuDong,1080,30,30,25.0,2.18,172.6,47,0.0,none,30,1080,3"
+ ],
+ "manSang": "0",
+ "dk": [
+  "15 hình/giây",
+  "5 Mbps",
+  "70 đến 80%",
+  "30 hình/giây"
+ ],
+ "camera": [
+  720,
+  1080
+ ],
+ "manTruoc": "Tối thấp nhất",
+ "manSau": "Đang sáng",
+ "sac": "Không đọc được pin",
+ "canh": "Đang canh",
+ "do": "{\"a\":\"do\",\"ms\":12.099999999860302,\"mbps\":28.15909890883338}",
+ "nhanh": {
+  "w": 960,
+  "h": 540,
+  "t": 62.192119,
+  "h264": true,
+  "khung": 1099,
+  "codec": "CIT01_108_level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42e01f"
+ },
+ "nhanhMay": "540p, 20 hình/giây",
+ "net": {
+  "w": 1920,
+  "h": 1080,
+  "t": 77.411021,
+  "h264": true,
+  "khung": 1399,
+  "codec": "CIT01_108_level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42e01f"
+ },
+ "mayCu": "Đang kết nối tới camera…",
+ "taiLai": true,
+ "saiKhoa": 403,
+ "ngoai": {
+  "noi": "Thẳng tới 6s",
+  "w": 1920,
+  "nhiet": "1080p, 30 hình/giây"
+ },
+ "ngoaiBang": "Camera 6s 1.4.1, iOS 18.5, đo 2 phút",
+ "moLaiChu": "Đang mở lại app trên 6s, chờ khoảng nửa phút…",
+ "moLai": "58 giây",
+ "sauMoLai": [
+  "Đang canh",
+  "06:07 31/12",
+  "0"
+ ]
+}

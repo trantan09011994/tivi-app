@@ -1,0 +1,192 @@
++ bash native/camera/build.sh gia-lap gl/Camera6s.app
++ tee out/build-gl.log
+gl/Camera6s.app/Frameworks/WebRTC.framework: replacing existing signature
+++ xcrun simctl list devices available
+++ grep -E iPhone
+++ head -1
+++ grep -oE '[0-9A-F-]{36}'
++ U=F745E27E-1E61-4B8F-AD2F-9FCBF8AE6D18
++ xcrun simctl boot F745E27E-1E61-4B8F-AD2F-9FCBF8AE6D18
++ xcrun simctl bootstatus F745E27E-1E61-4B8F-AD2F-9FCBF8AE6D18 -b
++ xcrun simctl install F745E27E-1E61-4B8F-AD2F-9FCBF8AE6D18 gl/Camera6s.app
++ xcrun simctl spawn F745E27E-1E61-4B8F-AD2F-9FCBF8AE6D18 /Users/runner/work/tivi-app/tivi-app/gl/Camera6s.app/canh thu
+canh: đạt
++ I=com.trantan.camera6s
++ xcrun simctl privacy F745E27E-1E61-4B8F-AD2F-9FCBF8AE6D18 grant camera com.trantan.camera6s
++ xcrun simctl privacy F745E27E-1E61-4B8F-AD2F-9FCBF8AE6D18 grant microphone com.trantan.camera6s
++ xcrun simctl launch F745E27E-1E61-4B8F-AD2F-9FCBF8AE6D18 com.trantan.camera6s
+com.trantan.camera6s: 58714
++ sleep 15
++ xcrun simctl io F745E27E-1E61-4B8F-AD2F-9FCBF8AE6D18 screenshot out/app-1.png
+Detected file type 'PNG' from extension
+Wrote screenshot to: out/app-1.png
++ K=khoathu123
++ SIMCTL_CHILD_MO_CAI_DAT=1
++ xcrun simctl launch --terminate-running-process F745E27E-1E61-4B8F-AD2F-9FCBF8AE6D18 com.trantan.camera6s
+com.trantan.camera6s: 59829
++ sleep 25
++ xcrun simctl io F745E27E-1E61-4B8F-AD2F-9FCBF8AE6D18 screenshot out/app-2.png
+Detected file type 'PNG' from extension
+Wrote screenshot to: out/app-2.png
++ cd may-chu
++ npm i
++ npx wrangler dev --port 8799 --var KHOA:0123456789abcdef0123456789abcdef
+++ seq 60
++ for i in '$(seq 60)'
++ curl -s -o /dev/null localhost:8799/
++ sleep 1
++ for i in '$(seq 60)'
++ curl -s -o /dev/null localhost:8799/
++ sleep 1
++ for i in '$(seq 60)'
++ curl -s -o /dev/null localhost:8799/
++ sleep 1
++ for i in '$(seq 60)'
++ curl -s -o /dev/null localhost:8799/
++ sleep 1
++ for i in '$(seq 60)'
++ curl -s -o /dev/null localhost:8799/
++ sleep 1
++ for i in '$(seq 60)'
++ curl -s -o /dev/null localhost:8799/
++ sleep 1
++ for i in '$(seq 60)'
++ curl -s -o /dev/null localhost:8799/
++ sleep 1
++ for i in '$(seq 60)'
++ curl -s -o /dev/null localhost:8799/
++ sleep 1
++ for i in '$(seq 60)'
++ curl -s -o /dev/null localhost:8799/
++ sleep 1
++ for i in '$(seq 60)'
++ curl -s -o /dev/null localhost:8799/
++ sleep 1
++ for i in '$(seq 60)'
++ curl -s -o /dev/null localhost:8799/
++ sleep 1
++ for i in '$(seq 60)'
++ curl -s -o /dev/null localhost:8799/
++ sleep 1
++ for i in '$(seq 60)'
++ curl -s -o /dev/null localhost:8799/
++ break
++ SIMCTL_CHILD_NGOAI_MAY=localhost:8799
++ SIMCTL_CHILD_NGOAI_KHOA=0123456789abcdef0123456789abcdef
++ SIMCTL_CHILD_THU_1080=1
++ SIMCTL_CHILD_THU_MBPS=3
++ SIMCTL_CHILD_KHONG_TIENG=1
++ SIMCTL_CHILD_KHOA=khoathu123
++ SIMCTL_CHILD_TU_PHAT=1
++ xcrun simctl launch --terminate-running-process F745E27E-1E61-4B8F-AD2F-9FCBF8AE6D18 com.trantan.camera6s
+com.trantan.camera6s: 66734
++ sleep 12
++ xcrun simctl io F745E27E-1E61-4B8F-AD2F-9FCBF8AE6D18 screenshot out/app-3.png
+Detected file type 'PNG' from extension
+Wrote screenshot to: out/app-3.png
++ npm i --no-save puppeteer-core@24
++ cp native/camera/thu.mjs .
++ node thu.mjs 'http://127.0.0.1:8080/?k=khoathu123' '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' http://localhost:8799/#k=0123456789abcdef0123456789abcdef
++ tee out/thu.txt
+trang: <meta name="apple-mobile-web-app-capable" content="yes"> is deprecated. Please include <meta name="mobile-web-app-capable" content="yes">
+trang: Failed to load resource: the server responded with a status of 403 (Forbidden)
+{
+ "dau": {
+  "w": 1920,
+  "h": 1080,
+  "t": 3.032454,
+  "h264": true,
+  "khung": 69,
+  "codec": "CIT01_108_level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42e01f"
+ },
+ "sau": {
+  "w": 1920,
+  "h": 1080,
+  "t": 11.074755,
+  "h264": true,
+  "khung": 232,
+  "codec": "CIT01_108_level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42e01f"
+ },
+ "fps": 20.375,
+ "may": [
+  "Chưa rõ",
+  "Mát",
+  "Tốt",
+  "1080p, 30 hình/giây"
+ ],
+ "tomTat": "Camera 6s 1.4.1, iOS 18.5, đo 1 phút\nNhiệt pin: không đọc được\nPin -100% → -100%, không sạc\nphút | °C | nóng | CPU% | RAM | mA | nét cho phép/thật | khung đặt/cho phép/thật | Mbps/mức đặt | nén ms | trễ | rớt% | xem | sáng | tiếng\n0 | ? | Mát | 5 | 11 | ? | tuDong 1080/0 | 30/30/0 | 0.0/3 | 0 | 0 | 0.0 | có | không | không\n1 | ? | Mát | 190 | 345 | ? | tuDong 1080/1080 | 30/30/14 | 2.0/3 | 32 | 36 | 0.0 | có | không | không\n",
+ "csv": [
+  "giay,nhiet_pin_C,muc_nong,cpu_%,ram_MB,pin_%,dang_sac,dong_mA,volt,co_nguoi_xem,man_sang,den,tieng,kieu,do_net,khung_dat,khung_cho_phep,khung_that,Mbps,nen_ms,tre_ms,rot_%,gioi_han,tu_toi,net_that,muc_gui_dat",
+  "76,,0,186,345,-100,0,,,1,0,0,0,tuDong,1080,30,30,22.0,3.06,45.1,3,0.0,bandwidth,30,1080,3",
+  "88,,0,167,353,-100,0,,,1,0,0,0,tuDong,1080,30,30,21.0,3.09,51.8,104,0.0,bandwidth,30,1080,3",
+  "100,,0,1,354,-100,0,,,1,0,0,0,tuDong,1080,30,30,25.0,2.18,172.6,47,0.0,none,30,1080,3"
+ ],
+ "manSang": "0",
+ "dk": [
+  "15 hình/giây",
+  "5 Mbps",
+  "70 đến 80%",
+  "30 hình/giây"
+ ],
+ "camera": [
+  720,
+  1080
+ ],
+ "manTruoc": "Tối thấp nhất",
+ "manSau": "Đang sáng",
+ "sac": "Không đọc được pin",
+ "canh": "Đang canh",
+ "do": "{\"a\":\"do\",\"ms\":12.099999999860302,\"mbps\":28.15909890883338}",
+ "nhanh": {
+  "w": 960,
+  "h": 540,
+  "t": 62.192119,
+  "h264": true,
+  "khung": 1099,
+  "codec": "CIT01_108_level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42e01f"
+ },
+ "nhanhMay": "540p, 20 hình/giây",
+ "net": {
+  "w": 1920,
+  "h": 1080,
+  "t": 77.411021,
+  "h264": true,
+  "khung": 1399,
+  "codec": "CIT01_108_level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42e01f"
+ },
+ "mayCu": "Đang kết nối tới camera…",
+ "taiLai": true,
+ "saiKhoa": 403,
+ "ngoai": {
+  "noi": "Thẳng tới 6s",
+  "w": 1920,
+  "nhiet": "1080p, 30 hình/giây"
+ },
+ "ngoaiBang": "Camera 6s 1.4.1, iOS 18.5, đo 2 phút",
+ "moLaiChu": "Đang mở lại app trên 6s, chờ khoảng nửa phút…",
+ "moLai": "58 giây",
+ "sauMoLai": [
+  "Đang canh",
+  "06:07 31/12",
+  "0"
+ ]
+}
++ grep camera6s
++ xcrun simctl spawn F745E27E-1E61-4B8F-AD2F-9FCBF8AE6D18 launchctl list
+72288	0	UIKitApplication:com.trantan.camera6s[7b79][rb-legacy]
++ xcrun simctl spawn F745E27E-1E61-4B8F-AD2F-9FCBF8AE6D18 log show --last 4m --predicate 'process == "Camera6s" OR process == "canh"' --style compact
++ grep -iE 'error|exception|fatal|Bắt tay|canh'
++ head -60
+grep: stdout: Broken pipe
++ true
++ cp '/Users/runner/Library/Logs/DiagnosticReports/Camera6s*' out/
++ true
++ SIMCTL_CHILD_TU_PHAT=1
++ SIMCTL_CHILD_MO_MA=1
++ xcrun simctl launch --terminate-running-process F745E27E-1E61-4B8F-AD2F-9FCBF8AE6D18 com.trantan.camera6s
+com.trantan.camera6s: 78721
++ sleep 5
++ xcrun simctl io F745E27E-1E61-4B8F-AD2F-9FCBF8AE6D18 screenshot out/app-4.png
+Detected file type 'PNG' from extension
+Wrote screenshot to: out/app-4.png
++ exit 0
