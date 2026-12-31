@@ -68,26 +68,22 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
     nutHuy.titleLabel?.font = .systemFont(ofSize: 17)
     nutHuy.accessibilityIdentifier = "bangAnhHuy"
     nutHuy.addTarget(self, action: #selector(huy), for: .touchUpInside)
-    // Claude 1.4 anh: "vẫn mở lên là hiện ảnh ngay, thêm 1 nút nhỏ chọn tệp thôi": nút "Tệp" nhỏ cạnh Hủy, chạm là đóng bảng
+    // Claude 1.4 anh: "bỏ chữ tối đa 10 ảnh để nút tệp ngay giữa đó to dễ bấm": nút "Chọn tệp" to giữa thanh trên, chạm là đóng bảng
     // và trả về dấu "__tep__" để trang chat mở bảng Tệp của iOS.
     var ct = UIButton.Configuration.tinted()
-    ct.image = UIImage(systemName: "doc", withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .semibold))
-    ct.imagePadding = 4
-    ct.title = "Tệp"
+    ct.image = UIImage(systemName: "doc", withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold))
+    ct.imagePadding = 6
+    ct.title = "Chọn tệp"
     ct.cornerStyle = .capsule
-    ct.contentInsets = NSDirectionalEdgeInsets(top: 5, leading: 10, bottom: 5, trailing: 10)
-    ct.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { a in var b = a; b.font = .systemFont(ofSize: 14, weight: .semibold); return b }
+    ct.contentInsets = NSDirectionalEdgeInsets(top: 9, leading: 22, bottom: 9, trailing: 22)
+    ct.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { a in var b = a; b.font = .systemFont(ofSize: 17, weight: .semibold); return b }
     nutTep.configuration = ct
     nutTep.accessibilityIdentifier = "bangAnhTep"
     nutTep.addTarget(self, action: #selector(tep), for: .touchUpInside)
     nutThem.titleLabel?.font = .systemFont(ofSize: 17, weight: .semibold)
     nutThem.accessibilityIdentifier = "bangAnhThem"
     nutThem.addTarget(self, action: #selector(them), for: .touchUpInside)
-    let tieuDe = UILabel()
-    tieuDe.text = toiDa > 1 ? "Tối đa \(toiDa) ảnh" : "Chọn ảnh"
-    tieuDe.font = .systemFont(ofSize: 15, weight: .semibold)
-    tieuDe.textColor = .secondaryLabel
-    for v in [nutHuy, nutTep, nutThem, tieuDe, quay] as [UIView] {
+    for v in [nutHuy, nutTep, nutThem, quay] as [UIView] {
       v.translatesAutoresizingMaskIntoConstraints = false
       bar.addSubview(v)
     }
@@ -99,14 +95,12 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
       bar.heightAnchor.constraint(equalToConstant: 48),
       nutHuy.leadingAnchor.constraint(equalTo: bar.leadingAnchor, constant: 18),
       nutHuy.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
-      nutTep.leadingAnchor.constraint(equalTo: nutHuy.trailingAnchor, constant: 12),
+      nutTep.centerXAnchor.constraint(equalTo: bar.centerXAnchor),
       nutTep.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
       nutThem.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -18),
       nutThem.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
       quay.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -22),
       quay.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
-      tieuDe.centerXAnchor.constraint(equalTo: bar.centerXAnchor),
-      tieuDe.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
       khung.topAnchor.constraint(equalTo: bar.bottomAnchor),
       khung.leadingAnchor.constraint(equalTo: view.leadingAnchor),
       khung.trailingAnchor.constraint(equalTo: view.trailingAnchor),
