@@ -37,6 +37,8 @@ export const I = {
   down: 'M12 3v12M7.5 10.5L12 15l4.5-4.5M5 19h14',
   chUp: 'M6 15l6-6 6 6',
   chDown: 'M6 9l6 6 6-6',
+  reader: 'M4 5h16M4 9h16M4 13h10M4 17h13',
+  lang: 'M3 5h10M8 3v2M5 5c0 4 3 7 7 8M11 5c-1 4-4 7-7 8M13 21l4-10 4 10M14.5 17h5',
   gear: 'M12 15.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z',
 };
 export const Shield = ({ on, size = 15 }: { on: boolean; size?: number }) => (
@@ -264,10 +266,14 @@ export function History({ close, open, top, bottom, native }: { close: () => voi
                   {vs.map((v) => (
                     <SwipeRow key={`${v.url}${v.at}`} label={v.title} onPress={() => go(v.url)} onDelete={() => forgetOne(v)}>
                       <Fav url={v.url} title={v.title} />
-                      <View style={HS.txt}>
+                      <View style={[HS.txt, { paddingRight: 56 }]}>
                         <Text numberOfLines={1} style={{ fontSize: 17 }}>{v.title || hostOf(v.url)}</Text>
                         <Text numberOfLines={1} style={{ color: '#8e8e93', fontSize: 13 }}>{hostOf(v.url)} · {hm(v.at)}</Text>
                       </View>
+                      {/* 4.10.4 anh: nút xóa từng trang ngay bên phải dòng (vuốt trái vẫn xóa được). */}
+                      <Press label={`Xóa ${v.title || hostOf(v.url)} khỏi lịch sử`} onPress={() => forgetOne(v)} style={HS.x}>
+                        <View style={HS.xIn}><Ico d={I.stop} size={10} color="#c7c7cc" /></View>
+                      </Press>
                     </SwipeRow>
                   ))}
                 </View>
@@ -285,10 +291,10 @@ export function History({ close, open, top, bottom, native }: { close: () => voi
           </View>
         )}
         <View style={[HS.foot, { paddingBottom: Math.max(bottom, 12) }]}>
-          {side === 'hist' ? (
-            <Press label="Xóa lịch sử" onPress={() => setAsk(!ask)} style={{ padding: 6 }}><Text style={{ color: b.hist.length ? '#ff453a' : '#555', fontSize: 17 }}>Xóa</Text></Press>
-          ) : (
-            <View />
+          {/* 4.10.4 anh: nút Xóa lịch sử nằm bên phải. */}
+          <View />
+          {side === 'hist' && (
+            <Press label="Xóa lịch sử" onPress={() => setAsk(!ask)} style={{ padding: 6 }}><Text style={{ color: b.hist.length ? '#ff453a' : '#555', fontSize: 17, fontWeight: '600' }}>Xóa lịch sử</Text></Press>
           )}
           {side === 'mark' && !!b.marks.length && (
             <Press label={edit ? 'Xong sửa' : 'Sửa dấu trang'} onPress={() => setEdit(!edit)} style={{ padding: 6 }}><Text style={{ color: '#0a84ff', fontSize: 17, fontWeight: edit ? '600' : '400' }}>{edit ? 'Xong' : 'Sửa'}</Text></Press>
@@ -309,6 +315,8 @@ const HS = StyleSheet.create({
   day: { fontSize: 20, fontWeight: '700', marginHorizontal: 16, marginTop: 18, marginBottom: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 16, height: 60 },
   txt: { flex: 1, height: 60, justifyContent: 'center', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(84,84,88,0.65)', paddingRight: 16 },
+  x: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 52, alignItems: 'center', justifyContent: 'center' },
+  xIn: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#3a3a3c', alignItems: 'center', justifyContent: 'center' },
   del: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 84, backgroundColor: '#ff453a', alignItems: 'center', justifyContent: 'center' },
   foot: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(84,84,88,0.65)', backgroundColor: '#1c1c1e' },
   ask: { position: 'absolute', left: 10, right: 10, bottom: 70, zIndex: 5, backgroundColor: '#2c2c2e', borderRadius: 14, overflow: 'visible' },
@@ -316,7 +324,7 @@ const HS = StyleSheet.create({
 });
 
 // Bảng aA của trang (như Safari): cỡ chữ, bản máy tính, tắt chặn cho trang này, dấu trang, lịch sử.
-export function PageMenu({ url, desk, priv, close, onDesk, onHistory, onMark, onExit, onMedia, onSettings, onFind, marked, bottom }: { url: string; desk: boolean; priv: boolean; close: () => void; onDesk: () => void; onHistory: () => void; onMark: () => void; onExit: () => void; onMedia: () => void; onSettings: () => void; onFind: () => void; marked: boolean; bottom: number }) {
+export function PageMenu({ url, desk, priv, close, onDesk, onHistory, onMark, onExit, onMedia, onSettings, onFind, onReader, onTranslate, reading, translated, marked, bottom }: { url: string; desk: boolean; priv: boolean; close: () => void; onDesk: () => void; onHistory: () => void; onMark: () => void; onExit: () => void; onMedia: () => void; onSettings: () => void; onFind: () => void; onReader: () => void; onTranslate: () => void; reading: boolean; translated: boolean; marked: boolean; bottom: number }) {
   const b = useB();
   const h = hostOf(url);
   const off = b.allow.includes(h);
@@ -341,6 +349,15 @@ export function PageMenu({ url, desk, priv, close, onDesk, onHistory, onMark, on
         <Press label="Tìm trên trang" onPress={onFind} style={[st.mline, st.msep]}>
           <Ico d={I.search} size={20} />
           <Text style={st.mt}>Tìm trên trang</Text>
+        </Press>
+        {/* 4.10.4 anh: Chế độ đọc (chỉ chữ và ảnh, bỏ quảng cáo) và Dịch trang sang tiếng Việt (bản dịch của Google). */}
+        <Press label={reading ? 'Thoát chế độ đọc' : 'Chế độ đọc'} onPress={onReader} style={[st.mline, st.msep]}>
+          <Ico d={I.reader} size={20} color={reading ? ACC : '#fff'} />
+          <Text style={st.mt}>{reading ? 'Thoát chế độ đọc' : 'Chế độ đọc'}</Text>
+        </Press>
+        <Press label={translated ? 'Xem bản gốc' : 'Dịch sang tiếng Việt'} onPress={onTranslate} style={[st.mline, st.msep]}>
+          <Ico d={I.lang} size={20} color={translated ? ACC : '#fff'} />
+          <Text style={st.mt}>{translated ? 'Xem bản gốc' : 'Dịch sang tiếng Việt'}</Text>
         </Press>
         <Press label={desk ? 'Xem bản di động' : 'Xem bản máy tính'} onPress={onDesk} style={[st.mline, st.msep]}>
           <Ico d={desk ? I.phone : I.desk} size={20} />

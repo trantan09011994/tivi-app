@@ -73,6 +73,35 @@ const toUrl = (t: string) => {
   const e = ENGINES.find((g) => g[0] === bstate().engine) ?? ENGINES[0];
   return `${e[2]}${encodeURIComponent(x)}`;
 };
+// 4.10.4: Chế độ đọc: tìm khối có nhiều đoạn văn nhất, giữ chữ + ảnh + tiêu đề, bỏ quảng cáo/menu/bình luận, dựng lại trang
+// nền tối chữ to. Thoát = tải lại trang. Trang không có bài thì báo nhỏ rồi thôi.
+const READER_JS = `(function(){try{
+var d=document,sc=new Map();
+d.querySelectorAll('p').forEach(function(p){var t=(p.innerText||'').trim();if(t.length<40)return;var a=p.parentElement;if(!a)return;sc.set(a,(sc.get(a)||0)+t.length);var g=a.parentElement;if(g)sc.set(g,(sc.get(g)||0)+t.length/2);});
+var best=null,bs=0;sc.forEach(function(v,e){if(e.tagName==='ARTICLE')v*=1.2;if(v>bs){bs=v;best=e;}});
+if(!best||bs<400){var n=d.createElement('div');n.textContent='Trang này không có bài để đọc';n.style.cssText='position:fixed;left:50%;top:40%;transform:translateX(-50%);background:rgba(30,30,32,.95);color:#fff;padding:12px 18px;border-radius:14px;font:16px -apple-system;z-index:2147483647';d.body.appendChild(n);setTimeout(function(){n.remove()},1800);return;}
+var c=best.cloneNode(true);
+c.querySelectorAll('script,style,noscript,iframe,form,nav,aside,footer,button,input,select,textarea,svg,video,audio,ins,[class*="share"],[class*="related"],[class*="comment"],[class*="advert"],[class*="banner"],[id*="ads"],[class*="ads-"],[aria-hidden="true"]').forEach(function(e){e.remove()});
+c.querySelectorAll('img').forEach(function(i){var s=i.getAttribute('data-src')||i.getAttribute('data-original')||i.getAttribute('data-lazy-src');if(s)i.src=s;i.removeAttribute('srcset');i.removeAttribute('width');i.removeAttribute('height');i.removeAttribute('style');});
+c.querySelectorAll('*').forEach(function(e){e.removeAttribute('style');e.removeAttribute('class');});
+var h=(d.querySelector('h1')||{}).innerText||d.title||'';
+var host=location.hostname.replace(/^www\./,'');
+d.querySelectorAll('style,link[rel="stylesheet"]').forEach(function(e){e.remove()});
+d.body.removeAttribute('style');d.body.removeAttribute('class');
+d.body.innerHTML='<div id="xt-rd"><small>'+host+'</small><h1></h1></div>';
+d.querySelector('#xt-rd h1').textContent=h;d.getElementById('xt-rd').appendChild(c);
+var st=d.createElement('style');st.textContent='html,body{background:#121214!important;margin:0!important}#xt-rd{max-width:680px;margin:0 auto;padding:24px 20px 140px;color:#e8e8ea;font:20px/1.6 -apple-system,Georgia,serif;-webkit-text-size-adjust:100%}#xt-rd small{color:#8e8e93;font-size:15px}#xt-rd h1{font-size:30px;line-height:1.25;margin:8px 0 18px;color:#fff}#xt-rd h2,#xt-rd h3{color:#fff;line-height:1.3}#xt-rd img,#xt-rd figure{max-width:100%!important;height:auto!important;border-radius:10px;margin:10px 0}#xt-rd p{margin:0 0 1em!important}#xt-rd a{color:#64a8ff}#xt-rd figcaption{color:#8e8e93;font-size:15px}#xt-rd blockquote{border-left:3px solid #444;margin:0;padding-left:14px;color:#c8c8cc}#xt-rd *{float:none!important;position:static!important;max-width:100%}';
+d.head.appendChild(st);window.scrollTo(0,0);
+}catch(e){}})();true;`;
+// 4.10.4: Dịch trang qua bản dịch của Google (trang mở dưới tên miền *.translate.goog). Xem bản gốc = dựng lại địa chỉ cũ.
+const toTranslate = (u: string) => `https://translate.google.com/translate?sl=auto&tl=vi&hl=vi&u=${encodeURIComponent(u)}`;
+const fromTranslate = (u: string) => {
+  const m = u.match(/^https?:\/\/([^/?#]+)\.translate\.goog(\/[^?#]*)?(\?[^#]*)?(#.*)?$/i);
+  if (!m) return null;
+  const host = m[1].replace(/--/g, '\u0000').replace(/-/g, '.').replace(/\u0000/g, '-');
+  const q = (m[3] || '').replace(/^\?/, '').split('&').filter((x) => x && !/^_x_tr_/.test(x)).join('&');
+  return `https://${host}${m[2] || '/'}${q ? `?${q}` : ''}${m[4] || ''}`;
+};
 // 4.1: cỡ chữ trang (nút aA). Cách cũ (text-size-adjust) bị nhiều trang ghi đè nên bấm không thấy đổi.
 // Giờ chèn một thẻ style riêng: phóng cả nội dung trang (zoom) như "Thu phóng trang" của Safari.
 const zoomJs = (z: number) =>
@@ -289,6 +318,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
   gridNow.current = grid;
   // 4.0: ảnh chụp nội dung từng tab cho màn tab kiểu Safari (chụp lúc mở màn tab, chỉ giữ trong phiên).
   const [shots, setShots] = useState<Record<number, string>>({});
+  const [reader, setReader] = useState<number | null>(null);
   const pageBox = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
   const [privView, setPrivView] = useState(false);
   const [panel, setPanel] = useState<'' | 'menu' | 'hist' | 'set' | 'media' | 'dl' | 'bookq'>('');
@@ -340,6 +370,8 @@ export function Browser({ onBack }: { onBack: () => void }) {
   const tab = b.tabs[b.cur] ?? b.tabs[0];
   const nav = navs[tab.id] ?? { back: false, fwd: false, loading: false, pct: 0 };
   const web = () => refs.get(tab.id) ?? null;
+  // 4.10.4: sang trang khác / đổi tab thì thôi trạng thái Chế độ đọc.
+  useEffect(() => setReader(null), [tab.url, tab.id]);
 
   // Tab giữ sống: tab đang xem + vài tab vừa xem.
   useEffect(() => {
@@ -412,13 +444,30 @@ export function Browser({ onBack }: { onBack: () => void }) {
     setGrid(false);
   };
   // Tab mới theo Cài đặt: Mục ưa thích (trang trống + bảng gõ địa chỉ có Mục ưa thích), Google, hoặc trang trống.
+  // 4.10.4: chụp sẵn trang lúc ngón đã thôi cuộn / trang tải xong, để bấm nút tab là thẻ bay ngay (không chờ chụp).
+  const shotMeta = useRef<Record<number, { url: string; at: number }>>({});
+  const lastScroll = useRef(0);
   const snap = () => {
     const id = tab.id;
-    if (tab.url === 'about:blank' || !pageBox.current) return;
+    const url = tab.url;
+    if (url === 'about:blank' || !pageBox.current || gridNow.current || zoomBusy.current) return;
+    const at = Date.now();
     captureRef(pageBox, { format: 'jpg', quality: 0.7, width: 420, result: 'tmpfile' })
-      .then((uri) => setShots((x) => ({ ...x, [id]: uri })))
+      .then((uri) => {
+        if (lastScroll.current > at) return;
+        shotMeta.current[id] = { url, at };
+        setShots((x) => ({ ...x, [id]: uri }));
+      })
       .catch(() => {});
   };
+  const snapRef = useRef(snap);
+  snapRef.current = snap;
+  const snapT = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const snapSoon = useRef((ms = 700) => {
+    if (snapT.current) clearTimeout(snapT.current);
+    snapT.current = setTimeout(() => snapRef.current(), ms);
+  }).current;
+  useEffect(() => () => void (snapT.current && clearTimeout(snapT.current)), []);
   // 4.3: hoạt cảnh như Safari: mở màn tab thì trang đang xem thu nhỏ bay về đúng thẻ của nó; chạm thẻ thì thẻ phóng to
   // ra cả màn hình. Lò xo kiểu iOS. Lớp phủ chỉ đổi vị trí/cỡ (không dùng transform) để khỏi xung đột driver.
   const [zoom, setZoom] = useState<{ id: number; shot?: string; dir: 'in' | 'out'; r?: { x: number; y: number; w: number; h: number } } | null>(null);
@@ -471,7 +520,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
         c.measureInWindow((x, y, w, h) => {
           if (!w || !h) return (zA.setValue(0), setZoom(null), unlock());
           setZoom({ id, shot, dir: 'out', r: { x, y, w, h } });
-          spring(zA, 0, { native: false }).start(() => {
+          spring(zA, 0).start(() => {
             setZoom(null);
             unlock();
           });
@@ -479,10 +528,13 @@ export function Browser({ onBack }: { onBack: () => void }) {
       }, 30);
     };
     if (tab.url === 'about:blank' || !pageBox.current) return fly(shots[id]);
-    // Chụp trang mà treo quá 0,7 giây thì bay bằng ảnh cũ.
+    // 4.10.4: ảnh chụp sẵn còn đúng (cùng địa chỉ, chưa cuộn từ lúc chụp, dưới 20 giây) thì bay ngay.
+    const m = shotMeta.current[id];
+    if (shots[id] && m && m.url === tab.url && m.at >= lastScroll.current && Date.now() - m.at < 20000) return fly(shots[id]);
+    // Chụp trang mà treo quá 0,35 giây thì bay bằng ảnh cũ.
     let flew = false;
     const once = (u?: string) => !flew && ((flew = true), fly(u));
-    setTimeout(() => once(shots[id]), 700);
+    setTimeout(() => once(shots[id]), 350);
     captureRef(pageBox, { format: 'jpg', quality: 0.7, width: 420, result: 'tmpfile' })
       .then((uri) => once(uri))
       .catch(() => once(shots[id]));
@@ -498,7 +550,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
     const c = cardRefs.current[id];
     const done = () => {
       setGrid(false);
-      Animated.timing(zFade, { toValue: 0, duration: 140, useNativeDriver: false }).start(() => {
+      Animated.timing(zFade, { toValue: 0, duration: 140, useNativeDriver: true }).start(() => {
         setZoom(null);
         unlock();
       });
@@ -512,7 +564,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
       zA.setValue(0);
       zFade.setValue(1);
       setZoom({ id, shot: shots[id], dir: 'in', r: { x, y, w, h } });
-      spring(zA, 1, { native: false }).start(done);
+      spring(zA, 1).start(done);
     });
   };
   const freshTab = () => {
@@ -554,6 +606,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
   };
   const onNav = useRef((id: number, n: Partial<Nav>, url?: string, title?: string) => {
     setNavs((x) => ({ ...x, [id]: { ...(x[id] ?? { back: false, fwd: false, loading: false, pct: 0 }), ...n } }));
+    if (n.loading === false && bstate().tabs[bstate().cur]?.id === id) snapSoon(900);
     // 4.4: about:blank / about:srcdoc / blob:… (khung trống lúc mở tab nền, trang con) không bao giờ thành địa chỉ của tab.
     if (!url || !/^https?:/i.test(url)) return;
     const t = bstate().tabs.find((x) => x.id === id);
@@ -564,6 +617,8 @@ export function Browser({ onBack }: { onBack: () => void }) {
   // 4.4.2: chỉ thu thanh khi NGÓN cuộn xuống từ từ (mỗi nhịp 8–260 điểm). Trang tự nhảy một phát xa (anchor, SPA đổi nội dung,
   // ảnh tải xong làm dài trang) thì không thu. Đầu trang, cuối trang, cuộn lên: hiện đủ.
   const onScrollY = useRef((d: number, y: number, end: boolean) => {
+    lastScroll.current = Date.now();
+    snapSoon();
     if (y < 30 || d < -8 || end) show(true);
     else if (d > 8 && d < 260) show(false);
   }).current;
@@ -948,6 +1003,22 @@ export function Browser({ onBack }: { onBack: () => void }) {
           onExit={onBack}
           onSettings={() => setPanel('set')}
           onFind={() => (setPanel(''), setFind(''))}
+          reading={reader === tab.id}
+          translated={!!fromTranslate(tab.url)}
+          onReader={() => {
+            setPanel('');
+            const w = web();
+            if (!w) return;
+            if (reader === tab.id) return void (setReader(null), w.reload());
+            setReader(tab.id);
+            w.injectJavaScript(READER_JS);
+          }}
+          onTranslate={() => {
+            setPanel('');
+            setReader(null);
+            const o = fromTranslate(tab.url);
+            go(o ?? toTranslate(tab.url));
+          }}
           onMedia={() => {
             setPanel('media');
             web()?.injectJavaScript(SCAN_JS);
@@ -987,7 +1058,15 @@ export function Browser({ onBack }: { onBack: () => void }) {
         </View>
       )}
 
-      {!!zoom?.r && (
+      {!!zoom?.r && (() => {
+        // 4.10.4: thẻ bay chỉ dời + phóng (translate/scale) chạy trên luồng vẽ của iPhone (useNativeDriver), không đổi
+        // left/top/width/height từng khung qua JS nữa, nên trang nặng vẫn mượt. Lớp ngoài co méo theo khung thẻ, lớp trong
+        // bù lại chiều dọc để ảnh trang luôn đúng tỉ lệ (bám mép trên như thẻ).
+        const r = zoom.r;
+        const sx = zA.interpolate({ inputRange: [0, 1], outputRange: [r.w / full.w, 1] });
+        const sy = zA.interpolate({ inputRange: [0, 1], outputRange: [r.h / full.h, 1] });
+        const k = Animated.divide(sx, sy);
+        return (
         <Animated.View
           pointerEvents="none"
           style={{
@@ -996,12 +1075,19 @@ export function Browser({ onBack }: { onBack: () => void }) {
             overflow: 'hidden',
             backgroundColor: '#1c1c1e',
             opacity: zFade,
-            left: zA.interpolate({ inputRange: [0, 1], outputRange: [zoom.r.x, full.x] }),
-            top: zA.interpolate({ inputRange: [0, 1], outputRange: [zoom.r.y, full.y] }),
-            width: zA.interpolate({ inputRange: [0, 1], outputRange: [zoom.r.w, full.w] }),
-            height: zA.interpolate({ inputRange: [0, 1], outputRange: [zoom.r.h, full.h] }),
-            borderRadius: zA.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }),
+            left: full.x,
+            top: full.y,
+            width: full.w,
+            height: full.h,
+            borderRadius: 30,
+            transform: [
+              { translateX: zA.interpolate({ inputRange: [0, 1], outputRange: [r.x + r.w / 2 - (full.x + full.w / 2), 0] }) },
+              { translateY: zA.interpolate({ inputRange: [0, 1], outputRange: [r.y + r.h / 2 - (full.y + full.h / 2), 0] }) },
+              { scaleX: sx },
+              { scaleY: sy },
+            ],
           }}>
+          <Animated.View style={{ position: 'absolute', left: 0, top: 0, width: full.w, height: full.h, transform: [{ translateY: Animated.multiply(Animated.add(k, -1), full.h / 2) }, { scaleY: k }] }}>
           {zoom.shot ? (
             <Image source={{ uri: zoom.shot }} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} resizeMode="cover" />
           ) : (
@@ -1017,8 +1103,10 @@ export function Browser({ onBack }: { onBack: () => void }) {
           )}
           {/* 4.4.2: nút X của thẻ hiện ngay trong lúc thẻ thu về lưới (như Safari), không đợi hoạt cảnh xong mới thấy. */}
           <Animated.View style={[st.cardX, { opacity: zA.interpolate({ inputRange: [0, 0.85, 1], outputRange: [1, 1, 0] }) }]}><Ico d={I.stop} size={11} color="#fff" /></Animated.View>
+          </Animated.View>
         </Animated.View>
-      )}
+        );
+      })()}
       {panel === 'bookq' && (
         <View style={[StyleSheet.absoluteFill, { zIndex: 45 }]}>
           <Rise fill>
