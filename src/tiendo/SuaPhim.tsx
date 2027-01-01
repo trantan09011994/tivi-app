@@ -181,10 +181,13 @@ export function SuaPhimMan({ film, ten, v, conn, close }: { film: string; ten: s
   useEffect(() => { if (!bao) return; const t = setTimeout(() => setBao(''), 2500); return () => clearTimeout(t); }, [bao]);
   useEffect(() => () => player.pause(), [player]);
   const [hop, setHop] = useState({ w: SW, h: SW * 16 / 9 });
+  // 1.4.5 rà lỗi: phim nhập có thể là phim ngang (16:9); trước luôn coi là phim dọc nên vòng khoanh lệch chỗ trên ảnh lỗi
+  const { videoTrack } = useEvent(player, 'videoTrackChange', { videoTrack: player.videoTrack });
+  const tl = videoTrack?.size?.width && videoTrack.size.height ? videoTrack.size.width / videoTrack.size.height : 9 / 16;
   const hinh = useMemo(() => {
-    const w = Math.min(hop.w, (hop.h * 9) / 16), h = (w * 16) / 9;
+    const w = Math.min(hop.w, hop.h * tl), h = w / tl;
     return { w, h, x: (hop.w - w) / 2, y: (hop.h - h) / 2 };
-  }, [hop]);
+  }, [hop, tl]);
   const coDai = player.duration > 0;
   const dai = coDai ? player.duration : 0.1;
   // video chưa nạp xong thì chưa biết độ dài: không kẹp số khung (trước kẹp về khung 2 nếu chạm hình quá sớm)
@@ -236,38 +239,26 @@ export function SuaPhimMan({ film, ten, v, conn, close }: { film: string; ten: s
         }));
       } catch (e) {
         setDang('');
-        return Alert.alert('Chưa tạo được ảnh lỗi', `${(e as Error)?.message ?? e}. PC cần đang mở để lấy khung hình gốc.`);
+        return Alert.alert('Chưa tạo được ảnh lỗi', `${(e as Error)?.message ?? e}.${laNhap(v) ? '' : ' PC cần đang mở để lấy khung hình gốc.'}`);
       }
     }
     setDang('');
     setAnh(ra);
-    if (laNhap(v)) { // 1.4.4: phim nhập thì ảnh lỗi tự vào Ảnh để anh gửi lên chat
-      const p = await Photos.requestPermissionsAsync(true).catch(() => null);
-      if (p?.granted) { for (const u of ra) await Photos.saveToLibraryAsync(u).catch(() => {}); setBao(`Đã lưu ${ra.length} ảnh vào Ảnh`); }
-    }
   };
-  const cauDan = () => `Sửa phim ${ten} (mã ${film}), bản ${v.name}: ${loi.length} lỗi trong ${nhom.length} ảnh đính kèm. Mỗi ảnh ghi giây, số khung (đếm từ 1, ${FPS} khung/giây) và vòng đỏ đánh số đúng chỗ lỗi, ô phóng to và ghi chú lỗi theo số ở dưới ảnh. Lỗi nháy hay chuyển động thì xem cả các khung quanh đó. Ghi chú nào không khớp hình thì hỏi lại trước khi sửa. Sửa xong báo lại.`;
-  const vaoChat = async () => {
-    if (!anh) return;
-    tap();
-    const ds: AnhChat[] = [];
-    for (const [i, u] of anh.entries()) {
-      const b64 = await FS.readAsStringAsync(u, { encoding: FS.EncodingType.Base64 }).catch(() => '');
-      if (b64) ds.push({ ten: `loi-${film}-${i + 1}.jpg`, loai: 'image/jpeg', b64 });
-    }
-    if (!ds.length) return Alert.alert('Không đọc được ảnh vừa tạo');
-    for (const u of anh) void FS.deleteAsync(u, { idempotent: true }).catch(() => {});
-    setAnh(null);
-    close();
-    setTimeout(() => duaVaoChat.forEach((f) => f(ds, cauDan())), 350);
-  };
+  const [daLuu, setDaLuu] = useState(false);
+  useEffect(() => setDaLuu(false), [anh]);
+  // 1.4.5: đóng bảng ảnh lỗi thì xóa ảnh tạm (chưa lưu thì bỏ, đã lưu thì đã nằm trong Ảnh)
+  const dongAnh = () => { tap(); if (anh) for (const u of anh) void FS.deleteAsync(u, { idempotent: true }).catch(() => {}); setAnh(null); };
   const vaoAnh = async () => {
-    if (!anh) return;
+    if (!anh || daLuu) return;
     tap();
     const p = await Photos.requestPermissionsAsync(true).catch(() => null);
     if (!p?.granted) return Alert.alert('Cần quyền lưu vào Ảnh', 'Vào Cài đặt iPhone > Claude > Ảnh để cho phép.');
-    for (const u of anh) await Photos.saveToLibraryAsync(u).catch(() => {});
-    setBao(`Đã lưu ${anh.length} ảnh vào Ảnh`);
+    let n = 0;
+    for (const u of anh) await Photos.saveToLibraryAsync(u).then(() => n++).catch(() => {});
+    if (n < anh.length) return Alert.alert('Chưa lưu đủ', `Lưu được ${n}/${anh.length} ảnh. Bấm Lưu lần nữa.`);
+    setDaLuu(true);
+    setBao(`Đã lưu ${n} ảnh vào Ảnh`);
   };
   const nutTron = { width: 40, height: 40, borderRadius: 20, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: 'rgba(255,255,255,0.1)' };
   const vongXem = (x: LoiSua) => {
@@ -360,18 +351,15 @@ export function SuaPhimMan({ film, ten, v, conn, close }: { film: string; ten: s
           <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.92)', paddingTop: insets.top + 10, paddingBottom: insets.bottom + 10, gap: 12 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14 }}>
               <Text style={{ flex: 1, color: '#fff', fontSize: 18, fontWeight: '800' }}>{`${anh.length} ảnh lỗi đã tạo`}</Text>
-              <Press label="Đóng" onPress={() => (tap(), setAnh(null))} style={nutTron}><Ico k="dong" col="#fff" s={18} /></Press>
+              <Press label="Đóng" onPress={dongAnh} style={nutTron}><Ico k="dong" col="#fff" s={18} /></Press>
             </View>
             <ScrollView horizontal pagingEnabled={false} showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingHorizontal: 14 }} style={{ flex: 1 }}>
               {anh.map((u) => <Image key={u} source={{ uri: u }} resizeMode="contain" style={{ width: SW * 0.72, height: '100%', borderRadius: 12, backgroundColor: '#111' }} />)}
             </ScrollView>
-            <Text style={{ color: C.grey, fontSize: 13.5, paddingHorizontal: 14 }}>Mỗi ảnh có tên phim, mã phim, giây, số khung, vòng đỏ đánh số và ghi chú lỗi.</Text>
+            <Text style={{ color: C.grey, fontSize: 13.5, paddingHorizontal: 14 }}>Mỗi ảnh có tên phim, mã phim, giây, số khung, vòng đỏ đánh số và ghi chú lỗi. Lưu vào Ảnh rồi gửi ảnh lên chat để sửa.</Text>
             <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 14 }}>
-              <Press label="Lưu vào Ảnh" onPress={() => void vaoAnh()} style={{ flex: 1, height: 50, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.1)' }}>
-                <Text style={{ color: '#fff', fontWeight: '800', fontSize: 16 }}>Lưu vào Ảnh</Text>
-              </Press>
-              <Press label="Đưa vào chat Claude" onPress={() => void vaoChat()} style={{ flex: 1.4, height: 50, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: AM }}>
-                <Text style={{ color: '#000', fontWeight: '900', fontSize: 16 }}>Đưa vào chat</Text>
+              <Press label="Lưu vào Ảnh" onPress={() => void vaoAnh()} style={{ flex: 1, height: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: daLuu ? 'rgba(255,255,255,0.1)' : AM }}>
+                <Text style={{ color: daLuu ? '#fff' : '#000', fontWeight: '900', fontSize: 17 }}>{daLuu ? `✓ Đã lưu ${anh.length} ảnh vào Ảnh` : `Lưu ${anh.length} ảnh vào Ảnh`}</Text>
               </Press>
             </View>
           </View>

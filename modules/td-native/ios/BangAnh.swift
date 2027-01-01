@@ -28,7 +28,10 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
     modalPresentationStyle = .pageSheet
     if let sh = sheetPresentationController {
       let thap = UISheetPresentationController.Detent.Identifier("thap")
-      sh.detents = [.custom(identifier: thap) { ctx in ctx.maximumDetentValue * 0.5 }, .large()]
+      // 1.4.5 anh: "phần thêm ảnh hiện cỡ 2 hàng ảnh để vừa tay thôi": cao = dải trên 44 + đúng 2 hàng ô vuông (3 cột) của thư viện
+      let rong = UIScreen.main.bounds.width
+      let cao2 = 44 + 2 * ((rong - 4) / 3) + 6
+      sh.detents = [.custom(identifier: thap) { ctx in min(cao2, ctx.maximumDetentValue * 0.6) }, .large()]
       sh.selectedDetentIdentifier = thap
       sh.prefersGrabberVisible = false // 1.4.2 anh: "nút tệp bị kẹt với thanh kéo, bỏ luôn thanh kéo"; vuốt xuống vẫn đóng, vuốt lên vẫn mở rộng
       sh.prefersScrollingExpandsWhenScrolledToEdge = true

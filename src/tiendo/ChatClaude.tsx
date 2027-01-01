@@ -119,10 +119,11 @@ export const CHI_CHU = `(function(){
     // 4.9.6: chỉ ảnh lớn trong hộp (ảnh xem to); ảnh nhỏ đính kèm trong khung luồng không tính
     var im = document.querySelectorAll('[role=dialog] img,[aria-modal=true] img');
     for (var i = 0; i < im.length; i++) { var r = im[i].getBoundingClientRect(); if (r.width >= innerWidth * 0.5 || r.height >= innerHeight * 0.35) return true; }
-    return !!nutVe() && coTai();
+    return coTai() && !!nutVe(); // 1.4.5: kiểm nút tải (rẻ) trước, chỉ khi có mới quét mọi nút
   };
   window.__xtXem = false;
   setInterval(function(){
+    if (document.hidden) return; // 1.4.5 anh: "thêm mượt, tối ưu": app ở nền hay khung chat bị che thì khỏi quét
     var co = laXem(); if (co === window.__xtXem) return;
     window.__xtXem = co; bao({ t: 'xem', co: co });
     khoa.textContent = co ? VUA : KHOA + VUA;
@@ -149,6 +150,7 @@ export const CHI_CHU = `(function(){
   function bao(o){ try { window.ReactNativeWebView.postMessage(JSON.stringify(o)); } catch (e) {} }
   var cu = '';
   function soi(){
+    if (document.hidden) return;
     var ed = oNhap(), h = hop(ed), app = window.__xtNhap !== 'web';
     if (!an.isConnected) (document.head || document.documentElement).appendChild(an);
     var cuH = document.querySelector('[data-xtan]');
