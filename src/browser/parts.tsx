@@ -1,6 +1,7 @@
 import { BlurView } from 'expo-blur';
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Animated, Easing, Image, Modal, PanResponder, ScrollView, Share, StyleSheet, Switch, TextInput, useWindowDimensions, View } from 'react-native';
+import { Alert, Animated, Easing, Image, Modal, PanResponder, ScrollView, Share, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { useManHinh } from '../manhinh';
 import Svg, { Path } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useGlass } from '../glass';
@@ -103,7 +104,7 @@ export const Fav = ({ url, title, size: z = 30 }: { url: string; title?: string;
 function SwipeRow({ children, onDelete, onPress, label, bg = '#1c1c1e' }: { children: ReactNode; onDelete: () => void; onPress: () => void; label: string; bg?: string }) {
   const x = useRef(new Animated.Value(0)).current;
   const at = useRef(0);
-  const { width } = useWindowDimensions();
+  const { width } = useManHinh();
   const snap = (v: number) => {
     at.current = v;
     spring(x, v, { cfg: SNAPPY }).start();
@@ -154,7 +155,7 @@ export function NativeSheet({ open, close, children }: { open: boolean; close: (
 const HOI = { stiffness: 260, damping: 32.2, overshootClamping: true };
 export function History({ close, open, top, bottom, native, tabCount = 0, onCloseAll }: { close: () => void; open: (url: string) => void; top: number; bottom: number; native?: boolean; tabCount?: number; onCloseAll?: () => void }) {
   const b = useB();
-  const { height } = useWindowDimensions();
+  const { height } = useManHinh();
   const [side, setSide] = useState(lastSide);
   const [q, setQ] = useState('');
   const [ask, setAsk] = useState(false);

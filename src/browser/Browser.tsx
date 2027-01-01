@@ -1,6 +1,7 @@
 import { BlurView } from 'expo-blur';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Animated, AppState, Image, Dimensions, PanResponder, Easing, Keyboard, LayoutAnimation, Linking, Pressable, ScrollView, Share, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { doManHinh, manHinh, useManHinh } from '../manhinh';
+import { Alert, Animated, AppState, Image, PanResponder, Easing, Keyboard, LayoutAnimation, Linking, Pressable, ScrollView, Share, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { captureRef } from 'react-native-view-shot';
@@ -298,7 +299,7 @@ const Page = memo(function Page({ tab, active, block, zoom, popups, bottomPad, s
 export function Browser({ onBack }: { onBack: () => void }) {
   const b = useB();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width } = useManHinh();
   const refs = useRef(new Map<number, WebView<object> | null>()).current;
   const [ready, setReady] = useState(false);
   const [warming, setWarming] = useState(false);
@@ -362,7 +363,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
       setKb(h);
       Animated.timing(kbA, { toValue: h, duration: d || 250, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
     };
-    const up = Keyboard.addListener('keyboardWillChangeFrame', (e) => to(Math.max(0, Dimensions.get('window').height - e.endCoordinates.screenY), e.duration));
+    const up = Keyboard.addListener('keyboardWillChangeFrame', (e) => to(Math.max(0, manHinh().height - e.endCoordinates.screenY), e.duration));
     const show = Keyboard.addListener('keyboardDidShow', (e) => to(e.endCoordinates.height, 1));
     const hide = Keyboard.addListener('keyboardWillHide', (e) => to(0, e?.duration));
     const hide2 = Keyboard.addListener('keyboardDidHide', () => to(0, 1));
@@ -506,7 +507,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
   useEffect(() => () => void (busyT.current && clearTimeout(busyT.current)), []);
   // 4.4: thẻ phóng ra đúng khung trang (dưới dải đen trên cùng), thanh dưới hiện dần phía trên nó cùng lúc, như Safari.
   const topY = insets.top >= 59 ? insets.top - 9 : insets.top;
-  const full = { x: 0, y: topY, w: width, h: Dimensions.get('window').height - topY };
+  const full = { x: 0, y: topY, w: width, h: manHinh().height - topY };
   const openGrid = () => {
     if (zoomBusy.current || grid) return;
     lock();
@@ -863,7 +864,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
   // 4.11.1: lưới dồn đáy: tính sẵn chỗ cuộn để hàng có tab đang xem nằm sát thanh dưới (đặt trước khi vẽ, nên đo thẻ đúng ngay).
   const cardW = one ? Math.round(width * 0.68) : (width - 36) / 2;
   const cardH = one ? Math.round(cardW * 1.62) : cardW * 1.32;
-  const winH = Dimensions.get('window').height;
+  const winH = manHinh().height;
   const rowH = cardH + 27 + 18;
   const gridBot = insets.bottom + 90;
   const viewH = winH - (insets.top + 4 + 40);
@@ -892,7 +893,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
   })();
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#000' }}>
+    <View style={{ flex: 1, backgroundColor: '#000' }} onLayout={doManHinh}>
       <View style={{ height: TOP, backgroundColor: tab.priv ? '#14161c' : '#000' }} />
       <View ref={pageBox} collapsable={false} style={{ flex: 1, backgroundColor: '#000' }}>
         {ready &&
