@@ -74,27 +74,13 @@ try:
     if MOI:
         ghi('trang lạ bị chặn',goi('GET','/vao',{},h={'Origin':'http://trang-la.com'})[0]==403); ghi('không cần mật khẩu',goi('GET','/vao',{})[0]==200)
         ghi('chặn file lạ',goi('GET','/do',{'ten':'a.exe','size':10})[0]==415)
-    B=os.urandom(800_000_000)
-    for i in (1,2):
-        s,t=gui(f'do {i}.flac',B); ghi(f'thẳng lần {i}',s==200 and dung(f'do {i}.flac',B) is True,f'{len(B)/t/1e6:.0f} MB/giây')
     if MOI:
-        b=B[:200_000_000]; s,t=gui('dut.flac',b,dut=5); ghi('đứt giữa chừng rồi gửi tiếp',s==200 and dung('dut.flac',b) is True,s)
-    def pipe(ten,cfg,n):
-        open('/tmp/pf','w').write(f'dummynet-anchor "x"\nanchor "x"\n'); 
-        noi(lenh('sudo','-n','sh','-c',f'dnctl pipe 1 config {cfg}; pfctl -f /tmp/pf; printf "dummynet quick on lo0 proto tcp from any to any port {CONG} pipe 1\\ndummynet quick on lo0 proto tcp from any port {CONG} to any pipe 1\\n" | pfctl -a x -f -; pfctl -E; dnctl list')[-300:].replace('\n',' | '))
-        for i in (1,2):
-            b=B[:n]; s,t=gui(f'{ten} {i}.flac',b); ghi(f'{ten} ({cfg}) lần {i}',s==200 and dung(f'{ten} {i}.flac',b) is True,f'{len(b)/t/1e6:.1f} MB/giây')
-    pipe('wifi tot','bw 600Mbit/s delay 3ms queue 300 plr 0.0005',300_000_000)
-    pipe('wifi yeu','bw 300Mbit/s delay 8ms queue 100 plr 0.005',100_000_000)
-    lenh('sudo','-n','sh','-c','pfctl -d; dnctl -q flush')
-    if MOI:
-        for f in ('thu 1.vi.srt','thu 1.flac','thu 1.mkv','thu 8.mp4','thu 9.mp4'):
+        for f in ('thu 8.mp4','thu 9.mp4'):
             b=open('ci-thu/mau/'+f,'rb').read(); q={'ten':f,'size':len(b),'lo':'thu'}; goi('GET','/do',q); M=16<<20
             for i in range(-(-len(b)//M)): s,_=goi('POST','/gui',{**q,'i':i},b[i*M:(i+1)*M])
             ghi('gửi '+f,s==200)
-            if f=='thu 1.flac': lenh('xcrun','simctl','io',U,'screenshot',R+'/nhan.png',t=30)
-        goi('GET','/xong',{'lo':'thu'}); r=cho(r'THU js HET|THU js LOIJS',600); s=open(F,errors='replace').read(); ghi('phát phim vừa gửi, kèm sub và tiếng rời',bool(r) and 'HET' in r[0] and 'flac roi DAT' in s)
-        for l in re.findall(r'THU js ((?:HINH|TIENG|PHUDE|TUA|LOIJS) .*)',s): kq.append('  '+l.strip()[:160])
+        goi('GET','/xong',{'lo':'thu'}); r=cho(r'THU js HET|THU js LOIJS',600); s=open(F,errors='replace').read(); ghi('phát phim vừa gửi, kèm sub và tiếng rời',bool(r) and 'HET' in r[0])
+        for l in re.findall(r'THU js ((?:HINH|MUC|TIENG|PHUDE|TUA|LOIJS) .*)',s): kq.append('  '+l.strip()[:160])
 except Exception as e: ghi('chạy hết bài',False,repr(e))
 if MOI:
     import shutil

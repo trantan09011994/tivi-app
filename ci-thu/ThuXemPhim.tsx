@@ -41,9 +41,10 @@ export function XemPhim({ onBack }: { onBack: () => void }) {
         if (s.tt !== 'playing') { await chup('loi-' + p.ten.replace(' ', '')); setMan('kho'); await ngu(1500); gio.current = 0; continue; }
         await doi(async () => !!(s = await tt()).coHinh); ghi('HINH', p.ten, s.coHinh ? 'DAT' : 'HONG', gio.current);
         await chup('xem-' + p.ten.replace(' ', ''));
-        if (p.duoi === 'mp4') {
+        if (p.duoi.toLowerCase() === 'mp4') {
           const cu = caiDat().muc;
-          for (const m of [1, 2, 3]) { datCaiDat({ muc: m }); await ngu(1500); await chup(`phong-${p.ten.replace(' ', '')}-${m}`); }
+          datCaiDat({ muc: 1 });
+          for (const m of [1, 2, 3]) { if (m > 1) (globalThis as any).thuMuc(); await ngu(1500); ghi('MUC', p.ten, m, caiDat().muc === m ? 'DAT' : 'HONG'); await chup(`phong-${p.ten.replace(' ', '')}-${m}`); }
           datCaiDat({ muc: cu });
         }
         for (const t of s.tieng ?? []) {

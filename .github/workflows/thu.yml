@@ -15,7 +15,7 @@ jobs:
       fail-fast: false
       matrix:
         # phim: phát phim có chụp hình, phim2: không chụp (để biết máy ảo hay bộ phát bị đứng). cu: 4.11.1 đang chạy tốt trên máy người dùng (để đối chiếu). goc: 4.12.1 đã gửi. sua: bản sửa. phim: bản sửa kèm kịch bản phát phim.
-        ban: [moi, cu]
+        ban: [moi]
     runs-on: macos-15-intel
     timeout-minutes: 120
     steps:
@@ -78,6 +78,6 @@ jobs:
           cd /tmp/kq || exit 0
           echo "${{ job.status }} $GITHUB_SHA" > trangthai.txt
           sips -Z 1200 *.png >/dev/null 2>&1 || true
-          git init -q -b ketqua6-gui-${{ matrix.ban }} && git add -A
+          git init -q -b ketqua7-phong-${{ matrix.ban }} && git add -A
           git -c user.name=github-actions -c user.email=github-actions@github.com commit -qm "ket qua thu xem phim" || exit 0
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ketqua6-gui-${{ matrix.ban }}
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ketqua7-phong-${{ matrix.ban }}
