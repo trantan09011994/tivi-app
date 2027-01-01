@@ -80,13 +80,13 @@ try:
             for i in range(-(-len(b)//M)): s,_=goi('POST','/gui',{**q,'i':i},b[i*M:(i+1)*M])
             ghi('gửi '+f,s==200)
         goi('GET','/xong',{'lo':'thu'}); r=cho(r'THU js HET|THU js LOIJS',600); s=open(F,errors='replace').read(); ghi('phát phim vừa gửi, kèm sub và tiếng rời',bool(r) and 'HET' in r[0])
-        for l in re.findall(r'THU js ((?:XOAY|NUT|HINH|MUC|MAU|TIENG|PHUDE|TUA|LOIJS) .*)',s): kq.append('  '+l.strip()[:160])
+        for l in re.findall(r'THU js ((?:XOAY|NUT|HINH|MUC|MAU|TIENG|PHUDE|TUA|LOIJS) .*)',s): kq.append('  '+l.strip()[:200])
 except Exception as e: ghi('chạy hết bài',False,repr(e))
 if MOI:
     import shutil
     try:
         d=lenh('xcrun','simctl','get_app_container',U,ID,'data').strip()+'/Documents/Nhat-ky/nhat-ky.txt'; x=open(d,errors='replace').read(); shutil.copy(d,R+'/nhat-ky.txt')
-        for t in ('====','NHAN XONG','PHIM','DO cpuApp','LUONG','PHONG','TUA','TONG'): ghi('nhật ký có '+t,t in x,x.count(t))
+        for t in ('====','NHAN XONG','PHIM','DO cpuApp','LUONG','PHONG','XOAY','TONG'): ghi('nhật ký có '+t,t in x,x.count(t))
     except Exception as e: ghi('nhật ký',False,repr(e))
 ghi('app không văng',app.poll() is None)
 s=open(F,errors='replace').read(); open(F,'w').write('\n'.join(l for l in s.split('\n') if 'data race' not in l)[-400000:])

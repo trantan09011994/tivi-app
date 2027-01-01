@@ -1,4 +1,3 @@
-import * as SO from 'expo-screen-orientation';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Kho, May, nghe, Phim, TrangThai } from './may';
@@ -24,34 +23,43 @@ export function XemPhim({ onBack }: { onBack: () => void }) {
     const bo = nghe<{ t?: number }>('gio', (e) => (gio.current = (e as any).t ?? (e as any).gio ?? 0));
     const tt = async () => JSON.parse(await M.trangThai()) as TrangThai;
     const G = globalThis as any;
-    const TEN: Record<number, string> = { 1: 'doc', 3: 'ngangTrai', 4: 'ngangPhai' };
-    const huong = async () => TEN[await SO.getOrientationAsync()] ?? '?';
-    const cam = async (x: number, y: number, n = 4) => { for (let i = 0; i < n; i++) { await M.thuNghieng(x, y); await ngu(60); } await ngu(2500); };
-    const kiem = async (t: string, mong: string) => { const h = await huong(); ghi('XOAY', h === mong ? 'DAT' : 'HONG', t, 'mong ' + mong, 'ra ' + h); };
+    const TEN: Record<number, string> = { 1: 'doc', 3: 'ngangPhai', 4: 'ngangTrai' }; // hướng thật của màn, hỏi thẳng iOS
+    const huong = async () => TEN[await M.thuHuong()] ?? '?';
+    // JS có bị kẹt không: nhịp 30 ms, ghi khoảng hở dài nhất.
+    let nhip = Date.now(); let ho = 0; let bam = 0;
+    setInterval(() => { const n = Date.now(); ho = Math.max(ho, n - nhip); nhip = n; }, 30);
+    const cam = async (x: number, y: number, n = 4) => { ho = 0; for (let i = 0; i < n; i++) { await M.thuNghieng(x, y); if (i < n - 1) await ngu(60); } bam = Date.now(); };
+    const kiem = async (t: string, mong: string, yen = false) => {
+      if (yen) await ngu(3000);
+      let h = await huong(); let ms = Date.now() - bam;
+      for (; h !== mong && Date.now() - bam < 10000; ms = Date.now() - bam) { await ngu(50); h = await huong(); }
+      await ngu(2500);
+      ghi('XOAY', h === mong ? 'DAT' : 'HONG', t, 'mong ' + mong, 'ra ' + h, yen ? '' : `sau ${ms} ms, JS kẹt lâu nhất ${ho} ms`);
+    };
     const choPhat = async (p: Phim) => { let s = await tt(); for (let i = 0; i < 90 && !(s.phim === p.id && s.tt !== 'loading' && s.coHinh); i++) (await ngu(500), (s = await tt())); ghi('PHAT', p.ten, s); await M.phat(false); await ngu(1500); };
     const thuXoay = async (a: Phim, b: Phim) => {
-      ke.current = b;
+      ke.current = b; datCaiDat({ an: 0, xoay: 'tu' }); bam = Date.now();
       setMan(a); await choPhat(a);
       await kiem('mo phim', 'ngangPhai');
-      await cam(0, -1); await kiem('mo ra dang cam dung: van ngang', 'ngangPhai'); await chup('xoay-ngang');
+      await cam(0, -1); await kiem('mo ra dang cam dung: van ngang', 'ngangPhai', true); await chup('xoay-ngang');
       await cam(1, 0); await kiem('canh phai xuong dat', 'ngangTrai');
       await cam(-1, 0); await kiem('canh trai xuong dat', 'ngangPhai');
       await cam(0, -1); await kiem('dung may', 'doc'); await chup('xoay-doc');
-      await cam(1, 0, 2); await kiem('rung nhanh: dung yen', 'doc');
-      await cam(0.02, 0.03); await cam(0.7, -0.7); await cam(0, 1); await kiem('nam ban, cheo, lon nguoc: dung yen', 'doc');
+      await cam(1, 0, 2); await kiem('rung nhanh: dung yen', 'doc', true);
+      await cam(0.02, 0.03); await cam(0.7, -0.7); await cam(0, 1); await kiem('nam ban, cheo, lon nguoc: dung yen', 'doc', true);
       await cam(1, 0); await kiem('ngang lai', 'ngangTrai');
-      ghi('NUT', G.thuXoay()); await ngu(800); await chup('xoay-giungang'); await cam(0, -1); await kiem('giu ngang', 'ngangTrai');
+      ghi('NUT', G.thuXoay()); await ngu(800); await chup('xoay-giungang'); await cam(0, -1); await kiem('giu ngang', 'ngangTrai', true);
       ghi('NUT', G.thuXoay()); await ngu(800); await cam(0, -1); await kiem('ve tu xoay, theo tay ngay', 'doc');
-      ghi('NUT', G.thuXoay()); await ngu(800); await cam(-1, 0); await kiem('giu doc', 'doc');
+      ghi('NUT', G.thuXoay()); await ngu(800); await cam(-1, 0); await kiem('giu doc', 'doc', true);
       ghi('NUT', G.thuXoay()); await ngu(800); await cam(-1, 0); await kiem('tu xoay lai', 'ngangPhai');
-      G.thuKhoa(true); await ngu(500); await cam(0, -1); await kiem('dang khoa cham: dung yen', 'ngangPhai');
-      G.thuKhoa(false); await ngu(2500); await kiem('mo khoa: theo tay', 'doc');
+      G.thuKhoa(true); await ngu(500); await cam(0, -1); await kiem('dang khoa cham: dung yen', 'ngangPhai', true);
+      bam = Date.now(); ho = 0; G.thuKhoa(false); await kiem('mo khoa: theo tay', 'doc');
       G.thuBang('kenh'); await ngu(1500); await chup('xoay-bang'); G.thuBang('');
       G.thuKe(); await choPhat(b); await kiem('sang tap ke: giu doc', 'doc');
-      await cam(0, -1); await kiem('tap ke, tay van dung', 'doc');
+      await cam(0, -1); await kiem('tap ke, tay van dung', 'doc', true);
       await cam(-1, 0); await kiem('tap ke van tu xoay', 'ngangPhai');
-      setMan('kho'); await ngu(3000); await kiem('dong phim', 'doc');
-      await cam(1, 0); await kiem('dong roi khong xoay nua', 'doc');
+      bam = Date.now(); ho = 0; setMan('kho'); await kiem('dong phim', 'doc');
+      await cam(1, 0); await kiem('dong roi khong xoay nua', 'doc', true);
     };
     const chay = async () => {
       for (;;) {
