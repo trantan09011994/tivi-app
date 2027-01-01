@@ -1,0 +1,303 @@
+2027-01-01 04:04:54.323 XemTivi[72877:191937] You've implemented -[<UIApplicationDelegate> application:performFetchWithCompletionHandler:], but you still need to add "fetch" to the list of your supported UIBackgroundModes in your Info.plist.
+2027-01-01 04:04:54.323 XemTivi[72877:191937] You've implemented -[<UIApplicationDelegate> application:didReceiveRemoteNotification:fetchCompletionHandler:], but you still need to add "remote-notification" to the list of your supported UIBackgroundModes in your Info.plist.
+2027-01-01 04:04:54.325 XemTivi[72877:191937] _setUpFeatureFlags called with release level 2
+WARNING: Logging before InitGoogleLogging() is written to STDERR
+W0101 04:04:56.003657 31318016 ReactInstance.cpp:312] ReactInstance: evaluateJavaScript() with JS bundle
+2027-01-01 04:05:03.831 XemTivi[72877:191937] Unbalanced calls to begin/end appearance transitions for <ExpoVideo.OrientationAVPlayerViewController: 0x7fb52412fa00>.
+2027-01-01 04:05:04.091 XemTivi[72877:191937] Unbalanced calls to begin/end appearance transitions for <ExpoVideo.OrientationAVPlayerViewController: 0x7fb521a1f400>.
+2027-01-01 04:05:04.093 XemTivi[72877:191937] Unbalanced calls to begin/end appearance transitions for <ExpoVideo.OrientationAVPlayerViewController: 0x7fb52415dc00>.
+2027-01-01 04:05:04.094 XemTivi[72877:191937] Unbalanced calls to begin/end appearance transitions for <ExpoVideo.OrientationAVPlayerViewController: 0x7fb521a2c400>.
+r
+THU cong {"loai":"san","cong":80}
+THU cong {"loai":"san","cong":80}
+-isolated function at ExpoModulesCore/Record.swift:142 was not called on the same actor
+THU cong {"loai":"vao"}
+THU cong {"tong":4275733,"ten":"thu 8.mp4","xong":0,"tocDo":0,"loai":"nhan"}
+THU cong {"tong":4275733,"tocDo":202537.25526890391,"ten":"thu 8.mp4","xong":384088,"loai":"nhan"}
+THU cong {"loai":"nhan","xong":1432664,"ten":"thu 8.mp4","tong":4275733,"tocDo":201804.67288520181}
+THU cong {"ten":"thu 8.mp4","loai":"nhan","xong":2848112,"tocDo":233971.12684859941,"tong":4275733}
+THU cong {"loai":"xong","ten":"thu 8.mp4","tong":4275733}
+AE [Demuxer] open timings (pump): connect -, open_input 1169ms, find_stream_info 2563ms, total 3732ms; 2 stream(s), probesize 50 MiB, analyzeduration 60 s; probe stop=resolved, unresolved=0, programs=0, pmtMissing=0, headerWait=-, probeBytes=32768, closeToReturn=-, attachmentsParked=0
+AE [FrameDecode] Opened 1920x804 codec=h264 threads=2 hw=none
+THU js KHO {"nhanDo":0,"tong":4275733,"roi":[],"trong":96873414656,"phim":[{"size":4275733,"anh":"file:///Users/runner/Library/Developer/CoreSimulator/Devices/4FFC44FE-DF84-44DF-A6E1-F90439092D5F/data/Containers/Data/Application/7041E35B-F19A-4594-8069-96A0C882EF58/Library/Caches/xem-phim/256702d333142398.jpg","dir":"","loi":false,"cao":804,"kem":[],"id":"thu 8.mp4","duoi":"MP4","dai":60,"rong":1920,"ten":"thu 8","ngay":1798776331.4841557}]}
+THU js CHUP nhan
+THU cong {"ten":"thu 9.mp4","xong":0,"loai":"nhan","tong":4322129,"tocDo":0}
+THU cong {"tocDo":0,"loai":"nhan","tong":4322129,"ten":"thu 9.mp4","xong":4322129}
+THU cong {"ten":"thu 9.mp4","tong":4322129,"loai":"xong"}
+THU cong {"loai":"het","so":2}
+AE [Demuxer] open timings (pump): connect -, open_input 2ms, find_stream_info 15ms, total 18ms; 2 stream(s), probesize 50 MiB, analyzeduration 60 s; probe stop=resolved, unresolved=0, programs=0, pmtMissing=0, headerWait=-, probeBytes=32768, closeToReturn=-, attachmentsParked=0
+AE [FrameDecode] Opened 1280x720 codec=h264 threads=2 hw=none
+I0101 04:05:59.515223 31318016 UIManagerBinding.cpp:150] instanceHandle is null, event of type topMomentumScrollEnd will be dropped
+THU js CHUP kho
+THU js MO thu 8
+AE [FFmpeg] libavcodec 63.24.100, libavformat 63.16.100, libavutil 61.19.100, libswresample 7.6.100
+AE [AetherEngine] #361 startup 0/8 dispatched (gen 1)
+AE [Demuxer] open timings (pump): connect -, open_input 6ms, find_stream_info 28ms, total 35ms; 2 stream(s), probesize 50 MiB, analyzeduration 60 s; probe stop=resolved, unresolved=0, programs=0, pmtMissing=0, headerWait=-, probeBytes=32768, closeToReturn=-, attachmentsParked=0
+AE [AetherEngine] AVAudioSession: category set off-main, not activated (AVKit drives activation) category=AVAudioSessionCategoryPlayback mode=AVAudioSessionModeMoviePlayback policy=0 maxChannels=2 output=2
+AE [AetherEngine] #361 startup 2/8 containerOpened (gen 1)
+AE [AetherEngine] #361 startup 3/8 streamsProbed (gen 1)
+AE [DisplayCapabilities] observed: hdr=true hdr10=true hlg=true dv=true
+ot called on the same actor
+AE [AetherEngine] load url=file:///Users/runner/Library/Developer/CoreSimulator/Devices/4FFC44FE-DF84-44DF-A6E1-F90439092D5F/data/Containers/Data/Application/7041E35B-F19A-4594-8069-96A0C882EF58/Documents/Phim/thu%208.mp4 source-format=sdr effective-format=sdr rate=24.000
+AE [DisplayCriteria] panel unproven but HDR-eligible: serving the master and letting AVPlayer answer (refusal costs one in-place media fallback)
+AE [AetherEngine] #361 startup 4/8 displayPrepared (gen 1)
+AE [VTProbe] canHardwareDecode codec=27 1920x804 -> false (status=-12906)
+AE [AetherEngine] codec=27 not hardware-decodable by VideoToolbox; routing to the software path so it plays instead of a black screen (#2)
+AE [AetherEngine] dispatch: codec=27 → software
+AE [AetherEngine] #361 startup 5/8 routed (gen 1)
+AE [AetherEngine] #361 startup 6/8 sessionConstructed (gen 1)
+AE [PiPSession] content=AVSampleBufferDisplayLayer window=closed
+AE [SWHost] session start: videoCodecID=27 audioCodecID=86018 duration=60.0s
+AE [VTProbe] codec=av01 hwSupported=false
+AE [SWDecoder] Opened: 1920x804, codec=h264, threads=1, 8-bit, VideoToolbox hwaccel
+AE [SoftwarePlaybackHost] audioRoute output=2 preferred=2 max=2 rendering=notApplicable multichannelContent=true ports=[Speaker[ch=-1]] latency=0ms io=10.0ms (session start, live=false)
+AE [AetherEngine] #361 startup 7/8 ready (gen 1)
+AE [AetherEngine] #321: effective video route = software
+AE [AetherEngine] AE#462: audio delivery = decoded
+AE [AudioOutput] pause at t=0.000 (host transport disabled)
+AE [SWHost] AE#800: decoding during the play gate; frames and audio are held until it opens
+AE [AetherEngine] AE#1099: software load activates the renderer audio session after the play gate (gate held 0ms)
+AE [h264 @ 0x7fb52558d5b0] [error] Failed setup for format videotoolbox_vld: hwaccel initialisation returned error.
+AE [SWDecoder] VideoToolbox refused 1920x804 yuv420p; libavcodec decodes in software
+AE [SWDecoder] output 8-bit NV12, video range (frame yuv420p, color_range=0)
+AE [SWHost] first video frame enqueued: pixfmt=0x34323076 size=1920x804 pts=0.000s
+AE [SWDiag] clk=0.00 dclk=- rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+1 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+AE [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+AE [AetherEngine] renderer audio session active: sourceCh=1 maxChannels=2 preferred=1 output=2
+AE [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+AE [SWHost] AE#800: play gate open; released 0 held frame(s) and 0 audio buffer(s)
+AE [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+AE [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+AE [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+AE [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+AE [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+AE [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+AE [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+AE [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+AE [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+AE [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+AE [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+AE [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+AE [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+AE [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+AE [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+AE [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+AE [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+AE [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+AE [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+AE [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+AE [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=rendering/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+AE [AudioOutput] seekClock to=0.000 rate=1.0
+AE [SWHost] picture settles at 1920x804 after 1 frames
+AE [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=0.02 aRend=rendering/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=0(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=n
+AE [Renderer] enqueue #1: status=rendering ready=true error=nil
+AE [AudioOutput] preroll ready after 1214 ms; starting at t=0.000 rate=1.0
+AE [SWDiag] clk=0.20 dclk=0.20 rate=1.00 aLead=4.00 aRend=rendering/y/- vLead=-0.12 parkedPkts=98 rebuf=n enq=+2 disp=+2 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=0(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=n
+AE [SWHost] layer.isReadyForDisplay=true after 3 frames
+AE [AetherEngine] #361 startup 8/8 presenting (gen 1)
+AE [Renderer] enqueue #30: status=rendering ready=false error=nil
+AE [SWDiag] clk=1.20 dclk=1.00 rate=1.00 aLead=4.00 aRend=rendering/y/- vLead=-0.12 parkedPkts=91 rebuf=n enq=+31 disp=+31 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=1(+1) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+THU js PHAT thu 8 {"phuDe":[],"tocDoMax":3,"phim":"thu 8.mp4","tieng":[{"ngonNgu":"und","atmos":false,"id":1,"kenh":1,"roi":false,"ten":"UND (aac)","ma":"aac"}],"pip":false,"tt":"playing","chonTieng":1,"dai":60,"loi":"","gio":1.449680512,"loiTieng":"","giaiMa":"libavcodec H264 (SW)","chonPhuDe":-1,"coHinh":true,"coPip":false,"nhiet":0}
+THU js HINH thu 8 DAT 1.449680512
+THU js CHUP xem-thu8
+AE [SWDiag] clk=2.20 dclk=1.00 rate=1.00 aLead=3.58 aRend=rendering/y/- vLead=-0.08 parkedPkts=86 rebuf=n enq=+20 disp=+20 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=1(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=3.20 dclk=1.00 rate=1.00 aLead=4.00 aRend=rendering/y/- vLead=0.18 parkedPkts=91 rebuf=n enq=+28 disp=+28 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=2(+1) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [Renderer] enqueue #100: status=rendering ready=false error=nil
+AE [SWDiag] clk=4.21 dclk=1.01 rate=1.00 aLead=3.99 aRend=rendering/y/- vLead=0.17 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=5.21 dclk=1.00 rate=1.00 aLead=3.99 aRend=rendering/y/- vLead=0.16 parkedPkts=90 rebuf=n enq=+25 disp=+25 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [AetherEngine] memprobe t=30s rss=339MB vmInt=211MB vmExt=120MB vmCmp=40MB vmIOS=0MB physFP=226MB mallocBlocks=368029 mallocMB=80 avioFetchedMB=0 cacheCount=0 cacheMB=0 packetsWritten=0 audioFifo=0 abFifoKB=0 abSwrKB=0 abTotKB=0 muxBytesMB=0 muxCuts=0 srvConns=0 srvBytesMB=0 srvSfMB=0 pktAlive=0 pktTotal=0 subCues=0 prefetch=off swFrames=135 swAhead=0.38s swDropped=2/134 swDelay=0.00s audioTracks=1 subTracks=0 subActive=false avBufAhead=0.0s avBufBehind=0.0s frameAhead=0.00s prodShift=0.00s hostShift=0.00s seams=0
+AE [AetherEngine] cpuprobe t=30s cpu=13% main=1.0% threads=23 top=(unnamed)[7]:8.1 com.facebook.react.runtime.JavaScript:2.6 com.apple.coremedia.imagequeue.coreanimation.common:0.5 (ended):0.4 com.apple.audio.IOThread.client:0.3 com.apple.coremedia.videomediaconverter:0.2
+AE [SWDiag] clk=6.20 dclk=0.99 rate=1.00 aLead=3.99 aRend=rendering/y/- vLead=0.17 parkedPkts=91 rebuf=n enq=+23 disp=+23 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=7.20 dclk=1.00 rate=1.00 aLead=3.99 aRend=rendering/y/- vLead=0.17 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=8.20 dclk=1.00 rate=1.00 aLead=3.99 aRend=rendering/y/- vLead=0.17 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=9.20 dclk=1.00 rate=1.00 aLead=4.01 aRend=rendering/y/- vLead=0.18 parkedPkts=92 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=10.20 dclk=1.00 rate=1.00 aLead=3.99 aRend=rendering/y/- vLead=0.18 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=11.20 dclk=1.00 rate=1.00 aLead=3.99 aRend=rendering/y/- vLead=0.17 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+THU js MUC thu 8 1 DAT
+THU js CHUP phong-thu8-1
+AE [SWDiag] clk=12.20 dclk=1.00 rate=1.00 aLead=3.98 aRend=rendering/y/- vLead=0.17 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=13.20 dclk=1.00 rate=1.00 aLead=4.01 aRend=rendering/y/- vLead=0.17 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=14.20 dclk=1.00 rate=1.00 aLead=3.91 aRend=rendering/y/- vLead=0.09 parkedPkts=91 rebuf=n enq=+22 disp=+22 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=15.20 dclk=1.00 rate=1.00 aLead=4.00 aRend=rendering/y/- vLead=-0.70 parkedPkts=112 rebuf=n enq=+5 disp=+5 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=16.20 dclk=1.00 rate=1.00 aLead=4.00 aRend=rendering/y/- vLead=-1.70 parkedPkts=136 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=17.20 dclk=1.00 rate=1.00 aLead=4.00 aRend=rendering/y/- vLead=-2.70 parkedPkts=161 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=18.20 dclk=1.00 rate=1.00 aLead=4.00 aRend=rendering/y/- vLead=-3.70 parkedPkts=184 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=19.20 dclk=1.00 rate=1.00 aLead=4.02 aRend=rendering/y/- vLead=-4.70 parkedPkts=209 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=20.20 dclk=1.00 rate=1.00 aLead=4.02 aRend=rendering/y/- vLead=-5.70 parkedPkts=233 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWHost] AE#1152 read past the cap held by its renderer bound: 256 packets, 0 MB parked, video lead 4.06 s, 6.85 s since the last drain, audio lead 4.00 s
+AE [SWDiag] clk=21.20 dclk=1.00 rate=1.00 aLead=3.95 aRend=rendering/y/- vLead=-6.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=22.20 dclk=1.00 rate=1.00 aLead=2.95 aRend=rendering/y/- vLead=-7.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+THU js MUC thu 8 2 DAT
+THU js CHUP phong-thu8-2
+AE [SWDiag] clk=23.20 dclk=1.00 rate=1.00 aLead=1.95 aRend=rendering/y/- vLead=-8.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=24.20 dclk=1.00 rate=1.00 aLead=0.95 aRend=rendering/y/- vLead=-9.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=25.21 dclk=1.01 rate=1.00 aLead=-0.06 aRend=rendering/n/- vLead=-10.71 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=26.20 dclk=0.99 rate=1.00 aLead=-1.05 aRend=rendering/n/- vLead=-11.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=27.20 dclk=1.00 rate=1.00 aLead=-2.05 aRend=rendering/n/- vLead=-12.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=28.20 dclk=1.00 rate=1.00 aLead=-3.05 aRend=rendering/n/- vLead=-13.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=29.20 dclk=1.00 rate=1.00 aLead=-4.05 aRend=rendering/n/- vLead=-14.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=30.20 dclk=1.00 rate=1.00 aLead=-5.05 aRend=rendering/n/- vLead=-15.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=31.20 dclk=1.00 rate=1.00 aLead=-6.05 aRend=rendering/n/- vLead=-16.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=32.20 dclk=1.00 rate=1.00 aLead=-7.05 aRend=rendering/n/- vLead=-17.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+THU js MUC thu 8 3 DAT
+THU js CHUP phong-thu8-3
+AE [SWDiag] clk=33.20 dclk=1.00 rate=1.00 aLead=-8.05 aRend=rendering/n/- vLead=-18.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=34.20 dclk=1.00 rate=1.00 aLead=-9.05 aRend=rendering/n/- vLead=-19.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=35.20 dclk=1.00 rate=1.00 aLead=-10.05 aRend=rendering/n/- vLead=-20.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [AetherEngine] memprobe t=60s rss=327MB vmInt=208MB vmExt=118MB vmCmp=51MB vmIOS=0MB physFP=234MB mallocBlocks=386383 mallocMB=85 avioFetchedMB=0 cacheCount=0 cacheMB=0 packetsWritten=0 audioFifo=0 abFifoKB=0 abSwrKB=0 abTotKB=0 muxBytesMB=0 muxCuts=0 srvConns=0 srvBytesMB=0 srvSfMB=0 pktAlive=0 pktTotal=0 subCues=0 prefetch=off swFrames=349 swAhead=0.00s swDropped=2/348 swDelay=0.00s audioTracks=1 subTracks=0 subActive=false avBufAhead=0.0s avBufBehind=0.0s frameAhead=0.00s prodShift=0.00s hostShift=0.00s seams=0
+AE [AetherEngine] cpuprobe t=60s cpu=19% main=0.7% threads=19 top=(unnamed)[5]:11 com.facebook.react.runtime.JavaScript:2.5 com.apple.audio.IOThread.client:1.5 com.apple.coremedia.imagequeue.coreanimation.common:1.1 com.apple.coremedia.audioqueue.source:0.5 (ended):0.5
+AE [SWDiag] clk=36.20 dclk=1.00 rate=1.00 aLead=-11.05 aRend=rendering/n/- vLead=-21.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=37.20 dclk=1.00 rate=1.00 aLead=-12.05 aRend=rendering/n/- vLead=-22.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=38.20 dclk=1.00 rate=1.00 aLead=-13.05 aRend=rendering/n/- vLead=-23.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=39.20 dclk=1.00 rate=1.00 aLead=-14.05 aRend=rendering/n/- vLead=-24.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=40.20 dclk=1.00 rate=1.00 aLead=-15.05 aRend=rendering/n/- vLead=-25.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=41.23 dclk=1.03 rate=1.00 aLead=-16.08 aRend=rendering/n/- vLead=-26.73 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=42.20 dclk=0.97 rate=1.00 aLead=-17.05 aRend=rendering/n/- vLead=-27.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=43.20 dclk=1.00 rate=1.00 aLead=-18.05 aRend=rendering/n/- vLead=-28.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=44.20 dclk=1.00 rate=1.00 aLead=-19.05 aRend=rendering/n/- vLead=-29.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+THU js TIENG thu 8 1 aac trong DAT 1 43.47073722 44.699721175  playing
+AE [AetherEngine] seek#1 programmatic began target=30.00 from=44.70
+AE [DemuxReposition] flags=0
+AE [SWHost] layer.isReadyForDisplay=false after 349 frames
+AE [SWReposition] flags=2
+AE [AudioOutput] seekClock to=30.000 rate=1.0
+AE [AetherEngine] seek#1 programmatic landed rendered=30.00 target=30.00 from=44.70
+AE [AudioOutput] pause at t=30.000
+AE [SWHost] audio lead exhausted (-9.26s); pausing clock for rebuffer
+AE [SWDiag] clk=30.00 dclk=-14.20 rate=0.00 aLead=-8.68 aRend=rendering/y/- vLead=-30.20 parkedPkts=0 rebuf=y enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=n
+AE [SWDiag] clk=30.00 dclk=0.00 rate=0.00 aLead=-6.29 aRend=rendering/y/- vLead=- parkedPkts=0 rebuf=y enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=n
+AE [SWDiag] clk=30.00 dclk=0.00 rate=0.00 aLead=-2.93 aRend=rendering/y/- vLead=- parkedPkts=0 rebuf=y enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=n
+AE [SWHost] layer.isReadyForDisplay=true after 351 frames
+AE [SWDiag] clk=30.00 dclk=0.00 rate=0.00 aLead=0.07 aRend=rendering/y/- vLead=0.04 parkedPkts=0 rebuf=y enq=+2 disp=+1 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [AudioOutput] seekClock to=30.000 rate=1.0
+AE [SWHost] rebuffered to 2.02s audio lead; resuming clock
+AE [SWDiag] clk=30.64 dclk=0.64 rate=1.00 aLead=3.52 aRend=rendering/y/- vLead=-0.22 parkedPkts=91 rebuf=n enq=+9 disp=+9 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=3(+1) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+THU js TUA thu 8 DAT 30.893287403
+AE [SharedOutput] engine-1575 left last, release=true
+AE [AetherEngine] final teardown: channel preference handed back 1 -> 2 (output=2)
+AE [PiPSession] content=none window=closed
+AE [AetherEngine] AVAudioSession deactivated on final teardown in 0ms (release passthrough render ring)
+THU js DONG thu 8 idle
+THU js MO thu 9
+AE [AetherEngine] #361 startup 0/8 dispatched (gen 2)
+AE [DisplayCapabilities] observed: hdr=true hdr10=true hlg=true dv=true
+AE [Demuxer] open timings (pump): connect -, open_input 13ms, find_stream_info 280ms, total 294ms; 2 stream(s), probesize 50 MiB, analyzeduration 60 s; probe stop=resolved, unresolved=0, programs=0, pmtMissing=0, headerWait=-, probeBytes=32768, closeToReturn=-, attachmentsParked=0
+AE [AetherEngine] #361 startup 2/8 containerOpened (gen 2)
+AE [AetherEngine] #361 startup 3/8 streamsProbed (gen 2)
+AE [SourceOpen] phase=capability seekability=seekable
+AE [AetherEngine] load url=file:///Users/runner/Library/Developer/CoreSimulator/Devices/4FFC44FE-DF84-44DF-A6E1-F90439092D5F/data/Containers/Data/Application/7041E35B-F19A-4594-8069-96A0C882EF58/Documents/Phim/thu%209.mp4 source-format=sdr effective-format=sdr rate=24.000
+AE [DisplayCriteria] panel unproven but HDR-eligible: serving the master and letting AVPlayer answer (refusal costs one in-place media fallback)
+AE [AetherEngine] #361 startup 4/8 displayPrepared (gen 2)
+AE [VTProbe] canHardwareDecode codec=27 1280x720 -> false (status=-12906)
+AE [AetherEngine] codec=27 not hardware-decodable by VideoToolbox; routing to the software path so it plays instead of a black screen (#2)
+AE [AetherEngine] dispatch: codec=27 → software
+AE [AetherEngine] #361 startup 5/8 routed (gen 2)
+ detected: actor-isolated function at ExpoModulesCore/LegacyEventEmitterCompat.swift:28 was not called on the same actor
+AE [PiPSession] content=AVSampleBufferDisplayLayer window=closed
+egacyEventEmitterCompat.swift:28 was not called on the same actor
+AE [SWDecoder] Opened: 1280x720, codec=h264, threads=1, 8-bit, VideoToolbox hwaccel
+AE [AetherEngine] #361 startup 7/8 ready (gen 2)
+AE [AetherEngine] #321: effective video route = software
+AE [AetherEngine] AE#462: audio delivery = decoded
+AE [AudioOutput] pause at t=0.000 (host transport disabled)
+AE [SWHost] AE#800: decoding during the play gate; frames and audio are held until it opens
+AE [AetherEngine] AE#1099: software load activates the renderer audio session after the play gate (gate held 0ms)
+AE [h264 @ 0x7fb522f19870] [error] Failed setup for format videotoolbox_vld: hwaccel initialisation returned error.
+AE [AetherEngine] renderer audio session active: sourceCh=1 maxChannels=2 preferred=1 output=2
+AE [SWHost] AE#800: play gate open; released 0 held frame(s) and 0 audio buffer(s)
+AE [SWDecoder] VideoToolbox refused 1280x720 yuv420p; libavcodec decodes in software
+AE [SWDecoder] output 8-bit NV12, video range (frame yuv420p, color_range=0)
+AE [SWHost] first video frame enqueued: pixfmt=0x34323076 size=1280x720 pts=0.000s
+AE [AudioOutput] seekClock to=0.000 rate=1.0
+AE [SWHost] picture settles at 1280x720 after 1 frames
+AE [Renderer] enqueue #1: status=rendering ready=true error=nil
+AE [SWHost] layer.isReadyForDisplay=true after 2 frames
+AE [AetherEngine] #361 startup 8/8 presenting (gen 2)
+AE [AudioOutput] preroll ready after 84 ms; starting at t=0.000 rate=1.0
+AE [SWDiag] clk=0.05 dclk=- rate=1.00 aLead=0.18 aRend=rendering/n/- vLead=0.08 parkedPkts=0 rebuf=n enq=+6 disp=+5 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=0(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=1.05 dclk=1.00 rate=1.00 aLead=-0.03 aRend=rendering/n/- vLead=-0.13 parkedPkts=0 rebuf=n enq=+19 disp=+19 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=5(+5) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [Renderer] enqueue #30: status=rendering ready=true error=nil
+AE [SoftwarePlaybackHost] audioRoute output=2 preferred=1 max=2 rendering=notApplicable multichannelContent=true ports=[Speaker[ch=-1]] latency=0ms io=10.0ms (session start, live=false)
+THU js PHAT thu 9 {"nhiet":0,"dai":60,"phuDe":[],"coHinh":true,"chonPhuDe":-1,"loiTieng":"","giaiMa":"libavcodec H264 (SW)","tt":"playing","loi":"","pip":false,"coPip":false,"gio":1.800610548,"chonTieng":1,"tocDoMax":3,"phim":"thu 9.mp4","tieng":[{"id":1,"ngonNgu":"und","ma":"aac","roi":false,"atmos":false,"ten":"UND (aac)","kenh":1}]}
+THU js HINH thu 9 DAT 1.800610548
+THU js CHUP xem-thu9
+AE [SWDiag] clk=2.55 dclk=1.50 rate=1.00 aLead=0.93 aRend=rendering/y/- vLead=-0.55 parkedPkts=29 rebuf=n enq=+34 disp=+34 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=11(+6) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=3.55 dclk=1.00 rate=1.00 aLead=3.86 aRend=rendering/y/- vLead=-0.05 parkedPkts=92 rebuf=n enq=+27 disp=+27 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=14(+3) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [Renderer] enqueue #100: status=rendering ready=false error=nil
+AE [SWDiag] clk=4.55 dclk=1.00 rate=1.00 aLead=4.00 aRend=rendering/y/- vLead=0.03 parkedPkts=92 rebuf=n enq=+28 disp=+28 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=18(+4) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=5.55 dclk=1.00 rate=1.00 aLead=3.99 aRend=rendering/y/- vLead=0.16 parkedPkts=92 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=18(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=6.55 dclk=1.00 rate=1.00 aLead=4.02 aRend=rendering/y/- vLead=-0.05 parkedPkts=91 rebuf=n enq=+25 disp=+25 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=19(+1) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=7.55 dclk=1.00 rate=1.00 aLead=4.01 aRend=rendering/y/- vLead=0.08 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=19(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=8.55 dclk=1.00 rate=1.00 aLead=4.01 aRend=rendering/y/- vLead=0.12 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=19(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=9.55 dclk=1.00 rate=1.00 aLead=3.83 aRend=rendering/y/- vLead=0.07 parkedPkts=88 rebuf=n enq=+23 disp=+23 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=20(+1) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=10.55 dclk=1.00 rate=1.00 aLead=3.92 aRend=rendering/y/- vLead=0.10 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=21(+1) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=11.55 dclk=1.00 rate=1.00 aLead=4.01 aRend=rendering/y/- vLead=0.12 parkedPkts=91 rebuf=n enq=+25 disp=+25 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=21(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+THU js MUC thu 9 1 DAT
+THU js CHUP phong-thu9-1
+AE [SWDiag] clk=12.55 dclk=1.00 rate=1.00 aLead=3.94 aRend=rendering/y/- vLead=0.03 parkedPkts=91 rebuf=n enq=+22 disp=+22 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=23(+2) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=13.55 dclk=1.00 rate=1.00 aLead=4.00 aRend=rendering/y/- vLead=0.20 parkedPkts=91 rebuf=n enq=+26 disp=+26 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=23(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=14.55 dclk=1.00 rate=1.00 aLead=3.98 aRend=rendering/y/- vLead=0.16 parkedPkts=91 rebuf=n enq=+23 disp=+23 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=23(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=15.55 dclk=1.00 rate=1.00 aLead=4.00 aRend=rendering/y/- vLead=0.16 parkedPkts=91 rebuf=n enq=+25 disp=+25 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=23(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=16.55 dclk=1.00 rate=1.00 aLead=3.98 aRend=rendering/y/- vLead=0.16 parkedPkts=91 rebuf=n enq=+23 disp=+23 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=23(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=17.55 dclk=1.00 rate=1.00 aLead=4.00 aRend=rendering/y/- vLead=0.20 parkedPkts=91 rebuf=n enq=+25 disp=+25 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=23(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=18.55 dclk=1.00 rate=1.00 aLead=4.00 aRend=rendering/y/- vLead=0.16 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=23(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=19.55 dclk=1.00 rate=1.00 aLead=4.00 aRend=rendering/y/- vLead=0.12 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=23(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=20.55 dclk=1.00 rate=1.00 aLead=4.02 aRend=rendering/y/- vLead=0.16 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=23(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=21.55 dclk=1.00 rate=1.00 aLead=4.02 aRend=rendering/y/- vLead=0.20 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=23(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=22.55 dclk=1.00 rate=1.00 aLead=3.94 aRend=rendering/y/- vLead=0.12 parkedPkts=92 rebuf=n enq=+22 disp=+22 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=24(+1) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+THU js MUC thu 9 2 DAT
+THU js CHUP phong-thu9-2
+AE [SWDiag] clk=23.55 dclk=1.00 rate=1.00 aLead=4.01 aRend=rendering/y/- vLead=0.16 parkedPkts=91 rebuf=n enq=+26 disp=+26 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=24(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=24.55 dclk=1.00 rate=1.00 aLead=4.01 aRend=rendering/y/- vLead=0.20 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=24(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=25.55 dclk=1.00 rate=1.00 aLead=4.01 aRend=rendering/y/- vLead=0.16 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=24(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=26.55 dclk=1.00 rate=1.00 aLead=4.01 aRend=rendering/y/- vLead=0.16 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=24(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=27.55 dclk=1.00 rate=1.00 aLead=4.01 aRend=rendering/y/- vLead=0.12 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=24(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=28.55 dclk=1.00 rate=1.00 aLead=4.01 aRend=rendering/y/- vLead=0.16 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=24(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=29.55 dclk=1.00 rate=1.00 aLead=3.98 aRend=rendering/y/- vLead=0.16 parkedPkts=91 rebuf=n enq=+23 disp=+23 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=24(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [AetherEngine] memprobe t=30s rss=267MB vmInt=145MB vmExt=113MB vmCmp=110MB vmIOS=0MB physFP=243MB mallocBlocks=445432 mallocMB=76 avioFetchedMB=0 cacheCount=0 cacheMB=0 packetsWritten=0 audioFifo=0 abFifoKB=0 abSwrKB=0 abTotKB=0 muxBytesMB=0 muxCuts=0 srvConns=0 srvBytesMB=0 srvSfMB=0 pktAlive=0 pktTotal=0 subCues=0 prefetch=off swFrames=716 swAhead=0.24s swDropped=24/715 swDelay=0.00s audioTracks=1 subTracks=0 subActive=false avBufAhead=0.0s avBufBehind=0.0s frameAhead=0.00s prodShift=0.00s hostShift=0.00s seams=0
+AE [AetherEngine] cpuprobe t=30s cpu=33% main=0.9% threads=20 top=(unnamed)[6]:22 com.facebook.react.runtime.JavaScript:2.5 com.apple.coremedia.imagequeue.coreanimation.common:2.3 com.apple.audio.IOThread.client:1.8 com.apple.coremedia.videomediaconverter:1.1 com.apple.coremedia.audioqueue.source:0.9
+AE [SWDiag] clk=30.55 dclk=1.00 rate=1.00 aLead=3.91 aRend=rendering/y/- vLead=0.11 parkedPkts=91 rebuf=n enq=+23 disp=+23 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=24(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=31.55 dclk=1.00 rate=1.00 aLead=4.00 aRend=rendering/y/- vLead=0.02 parkedPkts=91 rebuf=n enq=+26 disp=+26 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=25(+1) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+function at ExpoModulesCore/LegacyEventEmitterCompat.swift:31 was not called on the same actor
+THU js MUC thu 9 3 DAT
+THU js CHUP phong-thu9-3
+AE [SWDiag] clk=33.80 dclk=1.25 rate=1.00 aLead=4.00 aRend=rendering/y/- vLead=-0.14 parkedPkts=91 rebuf=n enq=+41 disp=+41 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=31(+4) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=34.80 dclk=1.00 rate=1.00 aLead=4.00 aRend=rendering/y/- vLead=0.20 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=31(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=35.80 dclk=1.00 rate=1.00 aLead=4.00 aRend=rendering/y/- vLead=-0.05 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=32(+1) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=36.80 dclk=1.00 rate=1.00 aLead=3.88 aRend=rendering/y/- vLead=-0.05 parkedPkts=91 rebuf=n enq=+21 disp=+21 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=35(+3) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=37.80 dclk=1.00 rate=1.00 aLead=3.97 aRend=rendering/y/- vLead=0.16 parkedPkts=91 rebuf=n enq=+26 disp=+26 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=35(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=38.80 dclk=1.00 rate=1.00 aLead=3.55 aRend=rendering/y/- vLead=-0.13 parkedPkts=91 rebuf=n enq=+17 disp=+17 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=35(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+ame actor
+AE [SWDiag] clk=40.80 dclk=1.00 rate=1.00 aLead=3.99 aRend=rendering/y/- vLead=0.16 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=38(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [Renderer] enqueue #1000: status=rendering ready=false error=nil
+AE [SWDiag] clk=41.80 dclk=1.00 rate=1.00 aLead=3.99 aRend=rendering/y/- vLead=0.07 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=38(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=42.80 dclk=1.00 rate=1.00 aLead=3.94 aRend=rendering/y/- vLead=0.11 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=38(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=43.81 dclk=1.01 rate=1.00 aLead=3.96 aRend=rendering/y/- vLead=0.11 parkedPkts=92 rebuf=n enq=+23 disp=+23 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=38(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=44.80 dclk=0.99 rate=1.00 aLead=3.96 aRend=rendering/y/- vLead=-0.05 parkedPkts=91 rebuf=n enq=+25 disp=+25 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=40(+2) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=46.05 dclk=1.25 rate=1.00 aLead=3.92 aRend=rendering/y/- vLead=0.12 parkedPkts=91 rebuf=n enq=+29 disp=+29 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=41(+1) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+AE [SWDiag] clk=47.30 dclk=1.25 rate=1.00 aLead=4.02 aRend=rendering/y/- vLead=0.17 parkedPkts=91 rebuf=n enq=+32 disp=+32 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=41(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+THU js TIENG thu 9 1 aac trong DAT 1 46.785754604 47.815286795  playing
+AE [AetherEngine] seek#2 programmatic began target=30.00 from=47.82
+AE [DemuxReposition] flags=0
+AE [SWHost] layer.isReadyForDisplay=false after 1154 frames
+AE [SWReposition] flags=2
+AE [AudioOutput] seekClock to=30.000 rate=1.0
+AE [AetherEngine] seek#2 programmatic landed rendered=30.00 target=30.00 from=47.82
+AE [AudioOutput] pause at t=30.000
+AE [SWHost] audio lead exhausted (-9.26s); pausing clock for rebuffer
+AE [SWDiag] clk=30.00 dclk=-17.30 rate=0.00 aLead=-8.13 aRend=rendering/y/- vLead=0.18 parkedPkts=0 rebuf=y enq=+13 disp=+13 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=41(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=n
+AE [SWDiag] clk=30.00 dclk=0.00 rate=0.00 aLead=-5.29 aRend=rendering/y/- vLead=- parkedPkts=0 rebuf=y enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=41(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=n
+AE [SWDiag] clk=30.00 dclk=0.00 rate=0.00 aLead=-2.39 aRend=rendering/y/- vLead=- parkedPkts=0 rebuf=y enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=41(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=n
+AE [SWDiag] clk=30.00 dclk=0.00 rate=0.00 aLead=-0.02 aRend=rendering/y/- vLead=- parkedPkts=0 rebuf=y enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=41(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=n
+AE [SWHost] layer.isReadyForDisplay=true after 1156 frames
+AE [AudioOutput] seekClock to=30.000 rate=1.0
+AE [SWHost] rebuffered to 2.02s audio lead; resuming clock
+AE [SWDiag] clk=30.50 dclk=0.50 rate=1.00 aLead=4.00 aRend=rendering/y/- vLead=0.20 parkedPkts=91 rebuf=n enq=+18 disp=+17 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=41(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+THU js TUA thu 9 DAT 31.448446277
+AE [AetherEngine] final teardown: channel preference handed back 1 -> 2 (output=2)
+AE [SharedOutput] engine-1575 left last, release=true
+AE [PiPSession] content=none window=closed
+THU js DONG thu 9 idle
+AE [AetherEngine] AVAudioSession deactivated on final teardown in 0ms (release passthrough render ring)
+THU js NHATKY file:///Users/runner/Library/Developer/CoreSimulator/Devices/4FFC44FE-DF84-44DF-A6E1-F90439092D5F/data/Containers/Data/Application/7041E35B-F19A-4594-8069-96A0C882EF58/tmp/nhat-ky-xem-phim_01-01_04-09.txt
+THU js HET

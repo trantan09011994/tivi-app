@@ -1,0 +1,30 @@
+DAT  mở cổng {"ip":"192.168.64.2"}
+DAT  cổng 80 mở được 
+DAT  trang thả file 200
+DAT  trang lạ bị chặn 
+DAT  không cần mật khẩu 
+DAT  chặn file lạ 
+DAT  gửi thu 8.mp4 
+DAT  gửi thu 9.mp4 
+DAT  phát phim vừa gửi, kèm sub và tiếng rời 
+  HINH thu 8 DAT 1.449680512
+  MUC thu 8 1 DAT
+  MUC thu 8 2 DAT
+  MUC thu 8 3 DAT
+  TIENG thu 8 1 aac trong DAT 1 43.47073722 44.699721175  playing
+  TUA thu 8 DAT 30.893287403
+  HINH thu 9 DAT 1.800610548
+  MUC thu 9 1 DAT
+  MUC thu 9 2 DAT
+  MUC thu 9 3 DAT
+  TIENG thu 9 1 aac trong DAT 1 46.785754604 47.815286795  playing
+  TUA thu 9 DAT 31.448446277
+DAT  nhật ký có ==== 3
+DAT  nhật ký có NHAN XONG 2
+DAT  nhật ký có PHIM 3
+DAT  nhật ký có DO cpuApp 37
+DAT  nhật ký có LUONG 7
+DAT  nhật ký có PHONG 11
+DAT  nhật ký có TUA 2
+DAT  nhật ký có TONG 2
+DAT  app không văng 

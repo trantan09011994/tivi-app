@@ -1,0 +1,18 @@
+   56 DAT  mở cổng {"ip":"192.168.64.2"}
+   59 DAT  cổng 80 mở được 
+   64 DAT  trang thả file 200
+   68 DAT  trang lạ bị chặn 
+   68 DAT  không cần mật khẩu 
+   68 DAT  chặn file lạ 
+   86 DAT  gửi thu 8.mp4 
+   93 DAT  gửi thu 9.mp4 
+  289 DAT  phát phim vừa gửi, kèm sub và tiếng rời 
+  340 DAT  nhật ký có ==== 3
+  340 DAT  nhật ký có NHAN XONG 2
+  340 DAT  nhật ký có PHIM 3
+  340 DAT  nhật ký có DO cpuApp 37
+  340 DAT  nhật ký có LUONG 7
+  340 DAT  nhật ký có PHONG 11
+  340 DAT  nhật ký có TUA 2
+  340 DAT  nhật ký có TONG 2
+  340 DAT  app không văng 

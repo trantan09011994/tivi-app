@@ -1,0 +1,324 @@
+01/01 04:05:10.713 ==== NHAN PHIM | Xem Tivi 4.12.2 (97) | x86_64 iOS 17.5 | màn 60 Hz | nhiet=mát pin=-100% sang=50%
+01/01 04:05:10.824 CONG cổng 80 mở được
+01/01 04:05:12.068 CONG cổng 53319 mở được
+01/01 04:05:15.867 DO cpuApp=84% cpuMay=0% ram=167MB nhiet=mát pin=-100% sang=50%
+01/01 04:05:15.867 LUONG 18 luồng, tốn nhất: khong-ten=39%, com.facebook.react.runtime.JavaScript=30%, khong-ten=6%, khong-ten=6%, khong-ten=2%
+01/01 04:05:20.832 DO cpuApp=32% cpuMay=100% ram=170MB nhiet=mát pin=-100% sang=50%
+01/01 04:05:25.715 DO cpuApp=63% cpuMay=100% ram=169MB nhiet=mát pin=-100% sang=50%
+01/01 04:05:30.780 DO cpuApp=39% cpuMay=100% ram=170MB nhiet=mát pin=-100% sang=50%
+01/01 04:05:35.729 DO cpuApp=32% cpuMay=100% ram=170MB nhiet=mát pin=-100% sang=50%
+01/01 04:05:38.605 NHAN 1/4 MB, 0.2 MB/giây, 1 đường, chờ ổ đĩa 0% thời gian
+01/01 04:05:40.788 DO cpuApp=19% cpuMay=100% ram=170MB nhiet=mát pin=-100% sang=50%
+01/01 04:05:43.620 NHAN 2/4 MB, 0.3 MB/giây, 1 đường, chờ ổ đĩa 0% thời gian
+01/01 04:05:43.641 NHAN XONG thu 8.mp4: 4 MB trong 12.2 giây, trung bình 0.4 MB/giây, chờ ổ đĩa 0.0 giây
+01/01 04:05:45.793 DO cpuApp=41% cpuMay=100% ram=171MB nhiet=mát pin=-100% sang=50%
+01/01 04:05:45.793 LUONG 14 luồng, tốn nhất: khong-ten=10%, khong-ten=9%, khong-ten=8%, khong-ten=8%, khong-ten=3%
+01/01 04:05:50.940 NHAN XONG thu 9.mp4: 4 MB trong 3.5 giây, trung bình 1.2 MB/giây, chờ ổ đĩa 0.0 giây
+01/01 04:05:50.941 DO cpuApp=65% cpuMay=100% ram=176MB nhiet=mát pin=-100% sang=50%
+01/01 04:05:55.838 DO cpuApp=47% cpuMay=100% ram=175MB nhiet=mát pin=-100% sang=50%
+01/01 04:06:10.075 PHONG mức 1, màn 430x932, hình 1.778, lề 0, phóng 1.000
+01/01 04:06:11.991 ==== XEM | Xem Tivi 4.12.2 (97) | x86_64 iOS 17.5 | màn 60 Hz | nhiet=mát pin=-100% sang=50%
+01/01 04:06:11.991 MO thu 8.mp4 | 4 MB | từ giây 0 | tốc độ 1.0
+01/01 04:06:13.438 MAY [engine] [AetherEngine] #361 startup 0/8 dispatched (gen 1)
+01/01 04:06:13.483 MAY [demux] [Demuxer] open timings (pump): connect -, open_input 6ms, find_stream_info 28ms, total 35ms; 2 stream(s), probesize 50 MiB, analyzeduration 60 s; probe stop=resolved, unresolved=0, programs=0, pmtMissing=0, headerWait=-, probeBytes=32768, closeToReturn=-, attachmentsParked=0
+01/01 04:06:16.306 MAY [engine] [AetherEngine] AVAudioSession: category set off-main, not activated (AVKit drives activation) category=AVAudioSessionCategoryPlayback mode=AVAudioSessionModeMoviePlayback policy=0 maxChannels=2 output=2
+01/01 04:06:16.326 PHONG mức 1, màn 932x430, hình 1.778, lề 59, phóng 1.000
+01/01 04:06:16.462 TT loading | tiếng -1 | phụ đề -1 | ? | t=0.0
+01/01 04:06:16.466 MAY [engine] [AetherEngine] #361 startup 2/8 containerOpened (gen 1)
+01/01 04:06:16.466 MAY [engine] [AetherEngine] #361 startup 3/8 streamsProbed (gen 1)
+01/01 04:06:16.480 MAY [session] [DisplayCapabilities] observed: hdr=true hdr10=true hlg=true dv=true
+01/01 04:06:16.482 MAY [demux] [SourceOpen] phase=capability seekability=seekable
+01/01 04:06:16.485 TT loading | tiếng 1 | phụ đề -1 | ? | t=0.0
+01/01 04:06:16.491 MAY [engine] [AetherEngine] load url=file:///Users/runner/Library/Developer/CoreSimulator/Devices/4FFC44FE-DF84-44DF-A6E1-F90439092D5F/data/Containers/Data/Application/7041E35B-F19A-4594-8069-96A0C882EF58/Documents/Phim/thu%208.mp4 source-format=sdr effective-format=sdr rate=24.000
+01/01 04:06:16.491 MAY [session] [DisplayCriteria] panel unproven but HDR-eligible: serving the master and letting AVPlayer answer (refusal costs one in-place media fallback)
+01/01 04:06:16.491 MAY [engine] [AetherEngine] #361 startup 4/8 displayPrepared (gen 1)
+01/01 04:06:18.335 MAY [engine] [VTProbe] canHardwareDecode codec=27 1920x804 -> false (status=-12906)
+01/01 04:06:18.337 MAY [engine] [AetherEngine] codec=27 not hardware-decodable by VideoToolbox; routing to the software path so it plays instead of a black screen (#2)
+01/01 04:06:18.339 MAY [engine] [AetherEngine] dispatch: codec=27 → software
+01/01 04:06:18.339 MAY [engine] [AetherEngine] #361 startup 5/8 routed (gen 1)
+01/01 04:06:18.350 PHONG mức 1, màn 932x430, hình 2.388, lề 59, phóng 0.895
+01/01 04:06:29.049 MAY [engine] [AetherEngine] #361 startup 6/8 sessionConstructed (gen 1)
+01/01 04:06:31.992 MAY [engine] [PiPSession] content=AVSampleBufferDisplayLayer window=closed
+01/01 04:06:31.996 MAY [sw.playback] [SWHost] session start: videoCodecID=27 audioCodecID=86018 duration=60.0s
+01/01 04:06:31.996 MAY [engine] [VTProbe] codec=av01 hwSupported=false
+01/01 04:06:32.003 MAY [sw.playback] [SWDecoder] Opened: 1920x804, codec=h264, threads=1, 8-bit, VideoToolbox hwaccel
+01/01 04:06:34.053 MAY [sw.playback] [SoftwarePlaybackHost] audioRoute output=2 preferred=2 max=2 rendering=notApplicable multichannelContent=true ports=[Speaker[ch=-1]] latency=0ms io=10.0ms (session start, live=false)
+01/01 04:06:35.105 MAY [engine] [AetherEngine] #361 startup 7/8 ready (gen 1)
+01/01 04:06:35.108 DO cpuApp=1% cpuMay=0% ram=202MB nhiet=mát pin=-100% sang=50% | loading t=0.0 x1.00 none ?
+01/01 04:06:35.108 LUONG 11 luồng, tốn nhất: 
+01/01 04:06:35.789 MAY [engine] [AetherEngine] #321: effective video route = software
+01/01 04:06:35.789 MAY [engine] [AetherEngine] AE#462: audio delivery = decoded
+01/01 04:06:35.791 MAY [sw.playback] [AudioOutput] pause at t=0.000 (host transport disabled)
+01/01 04:06:35.791 MAY [sw.playback] [SWHost] AE#800: decoding during the play gate; frames and audio are held until it opens
+01/01 04:06:35.793 MAY [engine] [AetherEngine] AE#1099: software load activates the renderer audio session after the play gate (gate held 0ms)
+01/01 04:06:36.218 TT loading | tiếng 1 | phụ đề -1 | VideoToolbox H264 (HW) | t=0.0
+01/01 04:06:36.223 MAY [ffmpeg] [h264 @ 0x7fb52558d5b0] [error] Failed setup for format videotoolbox_vld: hwaccel initialisation returned error.
+01/01 04:06:36.259 MAY [sw.playback] [SWDecoder] VideoToolbox refused 1920x804 yuv420p; libavcodec decodes in software
+01/01 04:06:36.261 MAY [sw.playback] [SWDecoder] output 8-bit NV12, video range (frame yuv420p, color_range=0)
+01/01 04:06:36.276 MAY [sw.playback] [SWHost] first video frame enqueued: pixfmt=0x34323076 size=1920x804 pts=0.000s
+01/01 04:06:36.277 TT loading | tiếng 1 | phụ đề -1 | libavcodec H264 (SW) | t=0.0
+01/01 04:06:36.854 MAY [sw.playback] [SWDiag] clk=0.00 dclk=- rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+1 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+01/01 04:06:37.095 DO cpuApp=3% cpuMay=100% ram=213MB nhiet=mát pin=-100% sang=50% | loading t=0.0 x1.00 software libavcodec H264 (SW)
+01/01 04:06:37.853 MAY [sw.playback] [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+01/01 04:06:38.727 MAY [engine] [AetherEngine] renderer audio session active: sourceCh=1 maxChannels=2 preferred=1 output=2
+01/01 04:06:38.853 MAY [sw.playback] [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+01/01 04:06:39.011 MAY [sw.playback] [SWHost] AE#800: play gate open; released 0 held frame(s) and 0 audio buffer(s)
+01/01 04:06:39.020 TT playing | tiếng 1 | phụ đề -1 | libavcodec H264 (SW) | t=0.0
+01/01 04:06:39.021 PHIM 1920x804 điểm ảnh 1.000, h264 sdr, 24.000 khung/giây, 0.5 Mbps, đường software, giải mã libavcodec H264 (SW), tiếng aac 1k
+01/01 04:06:39.853 MAY [sw.playback] [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+01/01 04:06:40.853 MAY [sw.playback] [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+01/01 04:06:41.854 MAY [sw.playback] [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+01/01 04:06:42.096 DO cpuApp=10% cpuMay=100% ram=216MB nhiet=mát pin=-100% sang=50% | playing t=0.0 x1.00 software libavcodec H264 (SW) hinh/giay=0.3 demHinh=0.00
+01/01 04:06:42.853 MAY [sw.playback] [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+01/01 04:06:43.891 MAY [sw.playback] [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+01/01 04:06:44.854 MAY [sw.playback] [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+01/01 04:06:45.853 MAY [sw.playback] [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+01/01 04:06:46.872 MAY [sw.playback] [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+01/01 04:06:47.096 DO cpuApp=9% cpuMay=100% ram=217MB nhiet=mát pin=-100% sang=50% | playing t=0.0 x1.00 software libavcodec H264 (SW) hinh/giay=0.1 demHinh=0.00
+01/01 04:06:47.856 MAY [sw.playback] [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+01/01 04:06:48.853 MAY [sw.playback] [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+01/01 04:06:49.853 MAY [sw.playback] [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+01/01 04:06:50.854 MAY [sw.playback] [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+01/01 04:06:51.853 MAY [sw.playback] [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+01/01 04:06:52.097 DO cpuApp=1% cpuMay=100% ram=217MB nhiet=mát pin=-100% sang=50% | playing t=0.0 x1.00 software libavcodec H264 (SW) hinh/giay=0.0 demHinh=0.00
+01/01 04:06:52.854 MAY [sw.playback] [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+01/01 04:06:53.853 MAY [sw.playback] [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+01/01 04:06:54.853 MAY [sw.playback] [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+01/01 04:06:55.853 MAY [sw.playback] [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+01/01 04:06:56.853 MAY [sw.playback] [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+01/01 04:06:57.095 DO cpuApp=1% cpuMay=100% ram=224MB nhiet=mát pin=-100% sang=50% | playing t=0.0 x1.00 software libavcodec H264 (SW) hinh/giay=0.0 demHinh=0.00
+01/01 04:06:57.853 MAY [sw.playback] [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+01/01 04:06:58.861 MAY [sw.playback] [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=unknown/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+01/01 04:07:02.185 MAY [sw.playback] [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=- aRend=rendering/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=-1(+0) delay=-(+0.00) corrupt=-1 status=unknown surf=932x430 r4d=n
+01/01 04:07:02.186 DO cpuApp=2% cpuMay=100% ram=223MB nhiet=mát pin=-100% sang=50% | playing t=0.0 x1.00 software libavcodec H264 (SW) hinh/giay=0.0 demHinh=0.00
+01/01 04:07:02.186 LUONG 18 luồng, tốn nhất: 
+01/01 04:07:02.186 MAY [sw.playback] [AudioOutput] seekClock to=0.000 rate=1.0
+01/01 04:07:02.224 MAY [sw.playback] [SWHost] picture settles at 1920x804 after 1 frames
+01/01 04:07:03.379 MAY [sw.playback] [SWDiag] clk=0.00 dclk=0.00 rate=0.00 aLead=0.02 aRend=rendering/n/- vLead=0.00 parkedPkts=0 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=0(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=n
+01/01 04:07:03.380 MAY [sw.playback] [Renderer] enqueue #1: status=rendering ready=true error=nil
+01/01 04:07:03.403 MAY [sw.playback] [AudioOutput] preroll ready after 1214 ms; starting at t=0.000 rate=1.0
+01/01 04:07:03.855 MAY [sw.playback] [SWDiag] clk=0.20 dclk=0.20 rate=1.00 aLead=4.00 aRend=rendering/y/- vLead=-0.12 parkedPkts=98 rebuf=n enq=+2 disp=+2 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=0(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=n
+01/01 04:07:03.967 MAY [sw.playback] [SWHost] layer.isReadyForDisplay=true after 3 frames
+01/01 04:07:03.968 MAY [engine] [AetherEngine] #361 startup 8/8 presenting (gen 1)
+01/01 04:07:04.687 MAY [sw.playback] [Renderer] enqueue #30: status=rendering ready=false error=nil
+01/01 04:07:04.853 MAY [sw.playback] [SWDiag] clk=1.20 dclk=1.00 rate=1.00 aLead=4.00 aRend=rendering/y/- vLead=-0.12 parkedPkts=91 rebuf=n enq=+31 disp=+31 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=1(+1) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:05.854 MAY [sw.playback] [SWDiag] clk=2.20 dclk=1.00 rate=1.00 aLead=3.58 aRend=rendering/y/- vLead=-0.08 parkedPkts=86 rebuf=n enq=+20 disp=+20 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=1(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:06.853 MAY [sw.playback] [SWDiag] clk=3.20 dclk=1.00 rate=1.00 aLead=4.00 aRend=rendering/y/- vLead=0.18 parkedPkts=91 rebuf=n enq=+28 disp=+28 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=2(+1) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:07.099 DO cpuApp=47% cpuMay=100% ram=226MB nhiet=mát pin=-100% sang=50% | playing t=3.2 x1.00 software libavcodec H264 (SW) hinh/giay=7.2 rot=2 tre=0.00 demHinh=0.34 Mbps=0.6
+01/01 04:07:07.633 MAY [sw.playback] [Renderer] enqueue #100: status=rendering ready=false error=nil
+01/01 04:07:07.863 MAY [sw.playback] [SWDiag] clk=4.21 dclk=1.01 rate=1.00 aLead=3.99 aRend=rendering/y/- vLead=0.17 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:08.881 MAY [sw.playback] [SWDiag] clk=5.21 dclk=1.00 rate=1.00 aLead=3.99 aRend=rendering/y/- vLead=0.16 parkedPkts=90 rebuf=n enq=+25 disp=+25 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:09.031 MAY [engine] [AetherEngine] memprobe t=30s rss=339MB vmInt=211MB vmExt=120MB vmCmp=40MB vmIOS=0MB physFP=226MB mallocBlocks=368029 mallocMB=80 avioFetchedMB=0 cacheCount=0 cacheMB=0 packetsWritten=0 audioFifo=0 abFifoKB=0 abSwrKB=0 abTotKB=0 muxBytesMB=0 muxCuts=0 srvConns=0 srvBytesMB=0 srvSfMB=0 pktAlive=0 pktTotal=0 subCues=0 prefetch=off swFrames=135 swAhead=0.38s swDropped=2/134 swDelay=0.00s audioTracks=1 subTracks=0 subActive=false avBufAhead=0.0s avBufBehind=0.0s frameAhead=0.00s prodShift=0.00s hostShift=0.00s seams=0
+01/01 04:07:09.034 MAY [engine] [AetherEngine] cpuprobe t=30s cpu=13% main=1.0% threads=23 top=(unnamed)[7]:8.1 com.facebook.react.runtime.JavaScript:2.6 com.apple.coremedia.imagequeue.coreanimation.common:0.5 (ended):0.4 com.apple.audio.IOThread.client:0.3 com.apple.coremedia.videomediaconverter:0.2
+01/01 04:07:09.853 MAY [sw.playback] [SWDiag] clk=6.20 dclk=0.99 rate=1.00 aLead=3.99 aRend=rendering/y/- vLead=0.17 parkedPkts=91 rebuf=n enq=+23 disp=+23 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:10.855 MAY [sw.playback] [SWDiag] clk=7.20 dclk=1.00 rate=1.00 aLead=3.99 aRend=rendering/y/- vLead=0.17 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:11.853 MAY [sw.playback] [SWDiag] clk=8.20 dclk=1.00 rate=1.00 aLead=3.99 aRend=rendering/y/- vLead=0.17 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:12.099 DO cpuApp=32% cpuMay=100% ram=226MB nhiet=mát pin=-100% sang=50% | playing t=8.2 x1.00 software libavcodec H264 (SW) hinh/giay=19.5 rot=2 tre=0.00 demHinh=0.17 Mbps=0.6
+01/01 04:07:12.853 MAY [sw.playback] [SWDiag] clk=9.20 dclk=1.00 rate=1.00 aLead=4.01 aRend=rendering/y/- vLead=0.18 parkedPkts=92 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:13.854 MAY [sw.playback] [SWDiag] clk=10.20 dclk=1.00 rate=1.00 aLead=3.99 aRend=rendering/y/- vLead=0.18 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:14.853 MAY [sw.playback] [SWDiag] clk=11.20 dclk=1.00 rate=1.00 aLead=3.99 aRend=rendering/y/- vLead=0.17 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:15.855 MAY [sw.playback] [SWDiag] clk=12.20 dclk=1.00 rate=1.00 aLead=3.98 aRend=rendering/y/- vLead=0.17 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:16.854 MAY [sw.playback] [SWDiag] clk=13.20 dclk=1.00 rate=1.00 aLead=4.01 aRend=rendering/y/- vLead=0.17 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:17.112 DO cpuApp=35% cpuMay=100% ram=226MB nhiet=mát pin=-100% sang=50% | playing t=13.2 x1.00 software libavcodec H264 (SW) hinh/giay=24.8 rot=2 tre=0.00 demHinh=0.38 Mbps=0.6
+01/01 04:07:17.856 MAY [sw.playback] [SWDiag] clk=14.20 dclk=1.00 rate=1.00 aLead=3.91 aRend=rendering/y/- vLead=0.09 parkedPkts=91 rebuf=n enq=+22 disp=+22 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:18.853 MAY [sw.playback] [SWDiag] clk=15.20 dclk=1.00 rate=1.00 aLead=4.00 aRend=rendering/y/- vLead=-0.70 parkedPkts=112 rebuf=n enq=+5 disp=+5 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:19.854 MAY [sw.playback] [SWDiag] clk=16.20 dclk=1.00 rate=1.00 aLead=4.00 aRend=rendering/y/- vLead=-1.70 parkedPkts=136 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:20.854 MAY [sw.playback] [SWDiag] clk=17.20 dclk=1.00 rate=1.00 aLead=4.00 aRend=rendering/y/- vLead=-2.70 parkedPkts=161 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:21.855 MAY [sw.playback] [SWDiag] clk=18.20 dclk=1.00 rate=1.00 aLead=4.00 aRend=rendering/y/- vLead=-3.70 parkedPkts=184 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:22.022 DO cpuApp=7% cpuMay=100% ram=226MB nhiet=mát pin=-100% sang=50% | playing t=18.2 x1.00 software libavcodec H264 (SW) hinh/giay=17.8 rot=2 tre=0.00 demHinh=0.00 Mbps=0.6
+01/01 04:07:22.853 MAY [sw.playback] [SWDiag] clk=19.20 dclk=1.00 rate=1.00 aLead=4.02 aRend=rendering/y/- vLead=-4.70 parkedPkts=209 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:23.854 MAY [sw.playback] [SWDiag] clk=20.20 dclk=1.00 rate=1.00 aLead=4.02 aRend=rendering/y/- vLead=-5.70 parkedPkts=233 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:24.803 MAY [sw.playback] [SWHost] AE#1152 read past the cap held by its renderer bound: 256 packets, 0 MB parked, video lead 4.06 s, 6.85 s since the last drain, audio lead 4.00 s
+01/01 04:07:24.834 PHONG mức 2, màn 932x430, hình 2.388, lề 59, phóng 1.000
+01/01 04:07:24.856 MAY [sw.playback] [SWDiag] clk=21.20 dclk=1.00 rate=1.00 aLead=3.95 aRend=rendering/y/- vLead=-6.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:25.854 MAY [sw.playback] [SWDiag] clk=22.20 dclk=1.00 rate=1.00 aLead=2.95 aRend=rendering/y/- vLead=-7.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:26.853 MAY [sw.playback] [SWDiag] clk=23.20 dclk=1.00 rate=1.00 aLead=1.95 aRend=rendering/y/- vLead=-8.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:27.114 DO cpuApp=38% cpuMay=96% ram=227MB nhiet=mát pin=-100% sang=50% | playing t=23.2 x1.00 software libavcodec H264 (SW) hinh/giay=5.4 rot=2 tre=0.00 demHinh=0.00 Mbps=0.6
+01/01 04:07:27.853 MAY [sw.playback] [SWDiag] clk=24.20 dclk=1.00 rate=1.00 aLead=0.95 aRend=rendering/y/- vLead=-9.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:28.862 MAY [sw.playback] [SWDiag] clk=25.21 dclk=1.01 rate=1.00 aLead=-0.06 aRend=rendering/n/- vLead=-10.71 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:29.854 MAY [sw.playback] [SWDiag] clk=26.20 dclk=0.99 rate=1.00 aLead=-1.05 aRend=rendering/n/- vLead=-11.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:30.854 MAY [sw.playback] [SWDiag] clk=27.20 dclk=1.00 rate=1.00 aLead=-2.05 aRend=rendering/n/- vLead=-12.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:31.854 MAY [sw.playback] [SWDiag] clk=28.20 dclk=1.00 rate=1.00 aLead=-3.05 aRend=rendering/n/- vLead=-13.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:32.100 DO cpuApp=6% cpuMay=100% ram=231MB nhiet=mát pin=-100% sang=50% | playing t=28.2 x1.00 software libavcodec H264 (SW) hinh/giay=0.0 rot=2 tre=0.00 demHinh=0.00 Mbps=0.5
+01/01 04:07:32.100 LUONG 20 luồng, tốn nhất: khong-ten=2%, com.facebook.react.runtime.JavaScript=1%, com.apple.audio.IOThread.client=1%
+01/01 04:07:32.853 MAY [sw.playback] [SWDiag] clk=29.20 dclk=1.00 rate=1.00 aLead=-4.05 aRend=rendering/n/- vLead=-14.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:33.853 MAY [sw.playback] [SWDiag] clk=30.20 dclk=1.00 rate=1.00 aLead=-5.05 aRend=rendering/n/- vLead=-15.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:34.853 MAY [sw.playback] [SWDiag] clk=31.20 dclk=1.00 rate=1.00 aLead=-6.05 aRend=rendering/n/- vLead=-16.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:35.359 PHONG mức 3, màn 932x430, hình 2.388, lề 59, phóng 1.102
+01/01 04:07:35.853 MAY [sw.playback] [SWDiag] clk=32.20 dclk=1.00 rate=1.00 aLead=-7.05 aRend=rendering/n/- vLead=-17.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:36.855 MAY [sw.playback] [SWDiag] clk=33.20 dclk=1.00 rate=1.00 aLead=-8.05 aRend=rendering/n/- vLead=-18.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:37.037 DO cpuApp=5% cpuMay=100% ram=234MB nhiet=mát pin=-100% sang=50% | playing t=33.2 x1.00 software libavcodec H264 (SW) hinh/giay=0.0 rot=2 tre=0.00 demHinh=0.00 Mbps=0.5
+01/01 04:07:37.854 MAY [sw.playback] [SWDiag] clk=34.20 dclk=1.00 rate=1.00 aLead=-9.05 aRend=rendering/n/- vLead=-19.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:38.853 MAY [sw.playback] [SWDiag] clk=35.20 dclk=1.00 rate=1.00 aLead=-10.05 aRend=rendering/n/- vLead=-20.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:39.104 MAY [engine] [AetherEngine] memprobe t=60s rss=327MB vmInt=208MB vmExt=118MB vmCmp=51MB vmIOS=0MB physFP=234MB mallocBlocks=386383 mallocMB=85 avioFetchedMB=0 cacheCount=0 cacheMB=0 packetsWritten=0 audioFifo=0 abFifoKB=0 abSwrKB=0 abTotKB=0 muxBytesMB=0 muxCuts=0 srvConns=0 srvBytesMB=0 srvSfMB=0 pktAlive=0 pktTotal=0 subCues=0 prefetch=off swFrames=349 swAhead=0.00s swDropped=2/348 swDelay=0.00s audioTracks=1 subTracks=0 subActive=false avBufAhead=0.0s avBufBehind=0.0s frameAhead=0.00s prodShift=0.00s hostShift=0.00s seams=0
+01/01 04:07:39.104 MAY [engine] [AetherEngine] cpuprobe t=60s cpu=19% main=0.7% threads=19 top=(unnamed)[5]:11 com.facebook.react.runtime.JavaScript:2.5 com.apple.audio.IOThread.client:1.5 com.apple.coremedia.imagequeue.coreanimation.common:1.1 com.apple.coremedia.audioqueue.source:0.5 (ended):0.5
+01/01 04:07:39.853 MAY [sw.playback] [SWDiag] clk=36.20 dclk=1.00 rate=1.00 aLead=-11.05 aRend=rendering/n/- vLead=-21.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:40.866 MAY [sw.playback] [SWDiag] clk=37.20 dclk=1.00 rate=1.00 aLead=-12.05 aRend=rendering/n/- vLead=-22.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:41.854 MAY [sw.playback] [SWDiag] clk=38.20 dclk=1.00 rate=1.00 aLead=-13.05 aRend=rendering/n/- vLead=-23.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:42.055 DO cpuApp=5% cpuMay=100% ram=234MB nhiet=mát pin=-100% sang=50% | playing t=38.2 x1.00 software libavcodec H264 (SW) hinh/giay=0.0 rot=2 tre=0.00 demHinh=0.00 Mbps=0.5
+01/01 04:07:42.853 MAY [sw.playback] [SWDiag] clk=39.20 dclk=1.00 rate=1.00 aLead=-14.05 aRend=rendering/n/- vLead=-24.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:43.853 MAY [sw.playback] [SWDiag] clk=40.20 dclk=1.00 rate=1.00 aLead=-15.05 aRend=rendering/n/- vLead=-25.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:44.886 MAY [sw.playback] [SWDiag] clk=41.23 dclk=1.03 rate=1.00 aLead=-16.08 aRend=rendering/n/- vLead=-26.73 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:45.856 MAY [sw.playback] [SWDiag] clk=42.20 dclk=0.97 rate=1.00 aLead=-17.05 aRend=rendering/n/- vLead=-27.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:45.893 PHONG mức 1, màn 932x430, hình 2.388, lề 59, phóng 0.895
+01/01 04:07:46.853 MAY [sw.playback] [SWDiag] clk=43.20 dclk=1.00 rate=1.00 aLead=-18.05 aRend=rendering/n/- vLead=-28.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:47.124 DO cpuApp=43% cpuMay=100% ram=234MB nhiet=mát pin=-100% sang=50% | playing t=43.2 x1.00 software libavcodec H264 (SW) hinh/giay=0.0 rot=2 tre=0.00 demHinh=0.00 Mbps=0.5
+01/01 04:07:47.854 MAY [sw.playback] [SWDiag] clk=44.20 dclk=1.00 rate=1.00 aLead=-19.05 aRend=rendering/n/- vLead=-29.70 parkedPkts=256 rebuf=n enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:48.490 MAY [engine] [AetherEngine] seek#1 programmatic began target=30.00 from=44.70
+01/01 04:07:49.270 TT seeking | tiếng 1 | phụ đề -1 | libavcodec H264 (SW) | t=30.0
+01/01 04:07:49.271 MAY [sw.playback] [DemuxReposition] flags=0
+01/01 04:07:49.272 MAY [sw.playback] [SWHost] layer.isReadyForDisplay=false after 349 frames
+01/01 04:07:49.283 MAY [sw.playback] [SWReposition] flags=2
+01/01 04:07:49.283 MAY [sw.playback] [AudioOutput] seekClock to=30.000 rate=1.0
+01/01 04:07:49.424 MAY [engine] [AetherEngine] seek#1 programmatic landed rendered=30.00 target=30.00 from=44.70
+01/01 04:07:49.424 TT playing | tiếng 1 | phụ đề -1 | libavcodec H264 (SW) | t=30.0
+01/01 04:07:49.425 TUA tới 30.0, mất 0.94 giây
+01/01 04:07:49.425 MAY [sw.playback] [AudioOutput] pause at t=30.000
+01/01 04:07:49.426 MAY [sw.playback] [SWHost] audio lead exhausted (-9.26s); pausing clock for rebuffer
+01/01 04:07:49.604 MAY [sw.playback] [SWDiag] clk=30.00 dclk=-14.20 rate=0.00 aLead=-8.68 aRend=rendering/y/- vLead=-30.20 parkedPkts=0 rebuf=y enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=n
+01/01 04:07:50.618 MAY [sw.playback] [SWDiag] clk=30.00 dclk=0.00 rate=0.00 aLead=-6.29 aRend=rendering/y/- vLead=- parkedPkts=0 rebuf=y enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=n
+01/01 04:07:51.604 MAY [sw.playback] [SWDiag] clk=30.00 dclk=0.00 rate=0.00 aLead=-2.93 aRend=rendering/y/- vLead=- parkedPkts=0 rebuf=y enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=n
+01/01 04:07:52.113 DO cpuApp=57% cpuMay=99% ram=236MB nhiet=mát pin=-100% sang=50% | playing t=30.0 x1.00 software libavcodec H264 (SW) hinh/giay=0.0 rot=2 tre=0.00 Mbps=0.5
+01/01 04:07:52.581 MAY [sw.playback] [SWHost] layer.isReadyForDisplay=true after 351 frames
+01/01 04:07:52.605 MAY [sw.playback] [SWDiag] clk=30.00 dclk=0.00 rate=0.00 aLead=0.07 aRend=rendering/y/- vLead=0.04 parkedPkts=0 rebuf=y enq=+2 disp=+1 lost=0(+0) skip=0 dpts=- layerDrop=2(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:52.711 MAY [sw.playback] [AudioOutput] seekClock to=30.000 rate=1.0
+01/01 04:07:52.802 MAY [sw.playback] [SWHost] rebuffered to 2.02s audio lead; resuming clock
+01/01 04:07:53.603 MAY [sw.playback] [SWDiag] clk=30.64 dclk=0.64 rate=1.00 aLead=3.52 aRend=rendering/y/- vLead=-0.22 parkedPkts=91 rebuf=n enq=+9 disp=+9 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=3(+1) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:07:54.488 MAY [engine] [SharedOutput] engine-1575 left last, release=true
+01/01 04:07:54.490 MAY [engine] [AetherEngine] final teardown: channel preference handed back 1 -> 2 (output=2)
+01/01 04:07:56.023 TONG xem 1.7 phút, pin -100% xuống -100%, CPU trung bình 18%, cao nhất 57%, nóng nhất mát, RAM cao nhất 236 MB, rớt 2 khung
+01/01 04:08:00.210 PHONG mức 1, màn 430x932, hình 1.778, lề 0, phóng 1.000
+01/01 04:08:02.601 PHONG mức 1, màn 932x430, hình 1.778, lề 59, phóng 1.000
+01/01 04:08:02.630 ==== XEM | Xem Tivi 4.12.2 (97) | x86_64 iOS 17.5 | màn 60 Hz | nhiet=mát pin=-100% sang=50%
+01/01 04:08:02.630 MO thu 9.mp4 | 4 MB | từ giây 0 | tốc độ 1.0
+01/01 04:08:02.641 MAY [engine] [AetherEngine] #361 startup 0/8 dispatched (gen 2)
+01/01 04:08:02.644 MAY [session] [DisplayCapabilities] observed: hdr=true hdr10=true hlg=true dv=true
+01/01 04:08:02.937 MAY [demux] [Demuxer] open timings (pump): connect -, open_input 13ms, find_stream_info 280ms, total 294ms; 2 stream(s), probesize 50 MiB, analyzeduration 60 s; probe stop=resolved, unresolved=0, programs=0, pmtMissing=0, headerWait=-, probeBytes=32768, closeToReturn=-, attachmentsParked=0
+01/01 04:08:03.604 TT loading | tiếng -1 | phụ đề -1 | ? | t=0.0
+01/01 04:08:03.605 MAY [engine] [AetherEngine] #361 startup 2/8 containerOpened (gen 2)
+01/01 04:08:03.649 MAY [engine] [AetherEngine] #361 startup 3/8 streamsProbed (gen 2)
+01/01 04:08:03.649 MAY [demux] [SourceOpen] phase=capability seekability=seekable
+01/01 04:08:03.845 TT loading | tiếng 1 | phụ đề -1 | ? | t=0.0
+01/01 04:08:03.846 MAY [engine] [AetherEngine] load url=file:///Users/runner/Library/Developer/CoreSimulator/Devices/4FFC44FE-DF84-44DF-A6E1-F90439092D5F/data/Containers/Data/Application/7041E35B-F19A-4594-8069-96A0C882EF58/Documents/Phim/thu%209.mp4 source-format=sdr effective-format=sdr rate=24.000
+01/01 04:08:03.846 MAY [session] [DisplayCriteria] panel unproven but HDR-eligible: serving the master and letting AVPlayer answer (refusal costs one in-place media fallback)
+01/01 04:08:03.846 MAY [engine] [AetherEngine] #361 startup 4/8 displayPrepared (gen 2)
+01/01 04:08:03.847 MAY [engine] [VTProbe] canHardwareDecode codec=27 1280x720 -> false (status=-12906)
+01/01 04:08:04.107 MAY [engine] [AetherEngine] codec=27 not hardware-decodable by VideoToolbox; routing to the software path so it plays instead of a black screen (#2)
+01/01 04:08:04.107 MAY [engine] [AetherEngine] dispatch: codec=27 → software
+01/01 04:08:04.108 MAY [engine] [AetherEngine] #361 startup 5/8 routed (gen 2)
+01/01 04:08:04.227 MAY [engine] [AetherEngine] #361 startup 6/8 sessionConstructed (gen 2)
+01/01 04:08:04.253 MAY [engine] [PiPSession] content=AVSampleBufferDisplayLayer window=closed
+01/01 04:08:05.012 MAY [sw.playback] [SWHost] session start: videoCodecID=27 audioCodecID=86018 duration=60.0s
+01/01 04:08:05.013 MAY [sw.playback] [SWDecoder] Opened: 1280x720, codec=h264, threads=1, 8-bit, VideoToolbox hwaccel
+01/01 04:08:05.024 MAY [engine] [AetherEngine] #361 startup 7/8 ready (gen 2)
+01/01 04:08:06.530 MAY [engine] [AetherEngine] #321: effective video route = software
+01/01 04:08:06.530 MAY [engine] [AetherEngine] AE#462: audio delivery = decoded
+01/01 04:08:06.532 MAY [sw.playback] [AudioOutput] pause at t=0.000 (host transport disabled)
+01/01 04:08:06.532 MAY [sw.playback] [SWHost] AE#800: decoding during the play gate; frames and audio are held until it opens
+01/01 04:08:06.532 MAY [engine] [AetherEngine] AE#1099: software load activates the renderer audio session after the play gate (gate held 0ms)
+01/01 04:08:06.533 TT loading | tiếng 1 | phụ đề -1 | VideoToolbox H264 (HW) | t=0.0
+01/01 04:08:06.536 MAY [ffmpeg] [h264 @ 0x7fb522f19870] [error] Failed setup for format videotoolbox_vld: hwaccel initialisation returned error.
+01/01 04:08:06.554 MAY [engine] [AetherEngine] renderer audio session active: sourceCh=1 maxChannels=2 preferred=1 output=2
+01/01 04:08:07.276 MAY [sw.playback] [SWHost] AE#800: play gate open; released 0 held frame(s) and 0 audio buffer(s)
+01/01 04:08:07.276 MAY [sw.playback] [SWDecoder] VideoToolbox refused 1280x720 yuv420p; libavcodec decodes in software
+01/01 04:08:07.277 TT playing | tiếng 1 | phụ đề -1 | VideoToolbox H264 (HW) | t=0.0
+01/01 04:08:07.278 MAY [sw.playback] [SWDecoder] output 8-bit NV12, video range (frame yuv420p, color_range=0)
+01/01 04:08:07.278 PHIM 1280x720 điểm ảnh 1.000, h264 sdr, 24.000 khung/giây, 0.5 Mbps, đường software, giải mã VideoToolbox H264 (HW), tiếng aac 1k
+01/01 04:08:07.299 MAY [sw.playback] [SWHost] first video frame enqueued: pixfmt=0x34323076 size=1280x720 pts=0.000s
+01/01 04:08:07.299 TT playing | tiếng 1 | phụ đề -1 | libavcodec H264 (SW) | t=0.0
+01/01 04:08:07.389 MAY [sw.playback] [AudioOutput] seekClock to=0.000 rate=1.0
+01/01 04:08:07.435 MAY [sw.playback] [SWHost] picture settles at 1280x720 after 1 frames
+01/01 04:08:07.447 MAY [sw.playback] [Renderer] enqueue #1: status=rendering ready=true error=nil
+01/01 04:08:07.450 MAY [sw.playback] [SWHost] layer.isReadyForDisplay=true after 2 frames
+01/01 04:08:07.746 DO cpuApp=51% cpuMay=0% ram=237MB nhiet=mát pin=-100% sang=50% | playing t=0.0 x1.00 software libavcodec H264 (SW) demHinh=0.00
+01/01 04:08:07.746 LUONG 23 luồng, tốn nhất: khong-ten=39%, com.apple.coremedia.imagequeue.coreanimation.common=2%, com.apple.coremedia.videomediaconverter=2%, com.apple.audio.IOThread.client=2%, khong-ten=2%
+01/01 04:08:07.746 MAY (bỏ bớt 2 dòng)
+01/01 04:08:07.775 MAY [sw.playback] [SWDiag] clk=0.05 dclk=- rate=1.00 aLead=0.18 aRend=rendering/n/- vLead=0.08 parkedPkts=0 rebuf=n enq=+6 disp=+5 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=0(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:09.525 MAY [sw.playback] [SWDiag] clk=1.05 dclk=1.00 rate=1.00 aLead=-0.03 aRend=rendering/n/- vLead=-0.13 parkedPkts=0 rebuf=n enq=+19 disp=+19 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=5(+5) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:09.549 MAY [sw.playback] [Renderer] enqueue #30: status=rendering ready=true error=nil
+01/01 04:08:09.589 MAY [sw.playback] [SoftwarePlaybackHost] audioRoute output=2 preferred=1 max=2 rendering=notApplicable multichannelContent=true ports=[Speaker[ch=-1]] latency=0ms io=10.0ms (session start, live=false)
+01/01 04:08:10.643 MAY [sw.playback] [SWDiag] clk=2.55 dclk=1.50 rate=1.00 aLead=0.93 aRend=rendering/y/- vLead=-0.55 parkedPkts=29 rebuf=n enq=+34 disp=+34 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=11(+6) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:11.276 MAY [sw.playback] [SWDiag] clk=3.55 dclk=1.00 rate=1.00 aLead=3.86 aRend=rendering/y/- vLead=-0.05 parkedPkts=92 rebuf=n enq=+27 disp=+27 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=14(+3) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:11.901 MAY [sw.playback] [Renderer] enqueue #100: status=rendering ready=false error=nil
+01/01 04:08:12.296 MAY [sw.playback] [SWDiag] clk=4.55 dclk=1.00 rate=1.00 aLead=4.00 aRend=rendering/y/- vLead=0.03 parkedPkts=92 rebuf=n enq=+28 disp=+28 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=18(+4) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:12.677 DO cpuApp=30% cpuMay=100% ram=238MB nhiet=mát pin=-100% sang=50% | playing t=4.8 x1.00 software libavcodec H264 (SW) hinh/giay=19.2 rot=16 tre=0.00 demHinh=0.16 Mbps=0.5
+01/01 04:08:13.279 MAY [sw.playback] [SWDiag] clk=5.55 dclk=1.00 rate=1.00 aLead=3.99 aRend=rendering/y/- vLead=0.16 parkedPkts=92 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=18(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:14.303 MAY [sw.playback] [SWDiag] clk=6.55 dclk=1.00 rate=1.00 aLead=4.02 aRend=rendering/y/- vLead=-0.05 parkedPkts=91 rebuf=n enq=+25 disp=+25 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=19(+1) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:15.275 MAY [sw.playback] [SWDiag] clk=7.55 dclk=1.00 rate=1.00 aLead=4.01 aRend=rendering/y/- vLead=0.08 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=19(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:16.276 MAY [sw.playback] [SWDiag] clk=8.55 dclk=1.00 rate=1.00 aLead=4.01 aRend=rendering/y/- vLead=0.12 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=19(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:17.275 MAY [sw.playback] [SWDiag] clk=9.55 dclk=1.00 rate=1.00 aLead=3.83 aRend=rendering/y/- vLead=0.07 parkedPkts=88 rebuf=n enq=+23 disp=+23 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=20(+1) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:17.762 DO cpuApp=27% cpuMay=100% ram=240MB nhiet=mát pin=-100% sang=50% | playing t=9.8 x1.00 software libavcodec H264 (SW) hinh/giay=22.2 rot=19 tre=0.00 demHinh=0.41 Mbps=0.6
+01/01 04:08:18.277 MAY [sw.playback] [SWDiag] clk=10.55 dclk=1.00 rate=1.00 aLead=3.92 aRend=rendering/y/- vLead=0.10 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=21(+1) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:19.558 MAY [sw.playback] [SWDiag] clk=11.55 dclk=1.00 rate=1.00 aLead=4.01 aRend=rendering/y/- vLead=0.12 parkedPkts=91 rebuf=n enq=+25 disp=+25 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=21(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:20.275 MAY [sw.playback] [SWDiag] clk=12.55 dclk=1.00 rate=1.00 aLead=3.94 aRend=rendering/y/- vLead=0.03 parkedPkts=91 rebuf=n enq=+22 disp=+22 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=23(+2) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:21.277 MAY [sw.playback] [SWDiag] clk=13.55 dclk=1.00 rate=1.00 aLead=4.00 aRend=rendering/y/- vLead=0.20 parkedPkts=91 rebuf=n enq=+26 disp=+26 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=23(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:22.278 MAY [sw.playback] [SWDiag] clk=14.55 dclk=1.00 rate=1.00 aLead=3.98 aRend=rendering/y/- vLead=0.16 parkedPkts=91 rebuf=n enq=+23 disp=+23 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=23(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:22.709 DO cpuApp=33% cpuMay=100% ram=240MB nhiet=mát pin=-100% sang=50% | playing t=14.8 x1.00 software libavcodec H264 (SW) hinh/giay=25.1 rot=23 tre=0.00 demHinh=0.37 Mbps=0.6
+01/01 04:08:23.275 MAY [sw.playback] [SWDiag] clk=15.55 dclk=1.00 rate=1.00 aLead=4.00 aRend=rendering/y/- vLead=0.16 parkedPkts=91 rebuf=n enq=+25 disp=+25 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=23(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:24.276 MAY [sw.playback] [SWDiag] clk=16.55 dclk=1.00 rate=1.00 aLead=3.98 aRend=rendering/y/- vLead=0.16 parkedPkts=91 rebuf=n enq=+23 disp=+23 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=23(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:25.276 MAY [sw.playback] [SWDiag] clk=17.55 dclk=1.00 rate=1.00 aLead=4.00 aRend=rendering/y/- vLead=0.20 parkedPkts=91 rebuf=n enq=+25 disp=+25 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=23(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:26.276 MAY [sw.playback] [SWDiag] clk=18.55 dclk=1.00 rate=1.00 aLead=4.00 aRend=rendering/y/- vLead=0.16 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=23(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:27.274 MAY [sw.playback] [SWDiag] clk=19.55 dclk=1.00 rate=1.00 aLead=4.00 aRend=rendering/y/- vLead=0.12 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=23(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:27.768 DO cpuApp=27% cpuMay=100% ram=241MB nhiet=mát pin=-100% sang=50% | playing t=19.8 x1.00 software libavcodec H264 (SW) hinh/giay=25.0 rot=23 tre=0.00 demHinh=0.33 Mbps=0.6
+01/01 04:08:28.274 MAY [sw.playback] [SWDiag] clk=20.55 dclk=1.00 rate=1.00 aLead=4.02 aRend=rendering/y/- vLead=0.16 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=23(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:29.165 PHONG mức 2, màn 932x430, hình 1.778, lề 59, phóng 1.091
+01/01 04:08:29.275 MAY [sw.playback] [SWDiag] clk=21.55 dclk=1.00 rate=1.00 aLead=4.02 aRend=rendering/y/- vLead=0.20 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=23(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:30.276 MAY [sw.playback] [SWDiag] clk=22.55 dclk=1.00 rate=1.00 aLead=3.94 aRend=rendering/y/- vLead=0.12 parkedPkts=92 rebuf=n enq=+22 disp=+22 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=24(+1) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:31.276 MAY [sw.playback] [SWDiag] clk=23.55 dclk=1.00 rate=1.00 aLead=4.01 aRend=rendering/y/- vLead=0.16 parkedPkts=91 rebuf=n enq=+26 disp=+26 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=24(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:32.275 MAY [sw.playback] [SWDiag] clk=24.55 dclk=1.00 rate=1.00 aLead=4.01 aRend=rendering/y/- vLead=0.20 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=24(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:32.769 DO cpuApp=24% cpuMay=100% ram=242MB nhiet=mát pin=-100% sang=50% | playing t=24.8 x1.00 software libavcodec H264 (SW) hinh/giay=25.0 rot=24 tre=0.00 demHinh=0.28 Mbps=0.6
+01/01 04:08:33.274 MAY [sw.playback] [SWDiag] clk=25.55 dclk=1.00 rate=1.00 aLead=4.01 aRend=rendering/y/- vLead=0.16 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=24(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:34.274 MAY [sw.playback] [SWDiag] clk=26.55 dclk=1.00 rate=1.00 aLead=4.01 aRend=rendering/y/- vLead=0.16 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=24(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:35.278 MAY [sw.playback] [SWDiag] clk=27.55 dclk=1.00 rate=1.00 aLead=4.01 aRend=rendering/y/- vLead=0.12 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=24(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:36.275 MAY [sw.playback] [SWDiag] clk=28.55 dclk=1.00 rate=1.00 aLead=4.01 aRend=rendering/y/- vLead=0.16 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=24(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:37.276 MAY [sw.playback] [SWDiag] clk=29.55 dclk=1.00 rate=1.00 aLead=3.98 aRend=rendering/y/- vLead=0.16 parkedPkts=91 rebuf=n enq=+23 disp=+23 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=24(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:37.347 MAY [engine] [AetherEngine] memprobe t=30s rss=267MB vmInt=145MB vmExt=113MB vmCmp=110MB vmIOS=0MB physFP=243MB mallocBlocks=445432 mallocMB=76 avioFetchedMB=0 cacheCount=0 cacheMB=0 packetsWritten=0 audioFifo=0 abFifoKB=0 abSwrKB=0 abTotKB=0 muxBytesMB=0 muxCuts=0 srvConns=0 srvBytesMB=0 srvSfMB=0 pktAlive=0 pktTotal=0 subCues=0 prefetch=off swFrames=716 swAhead=0.24s swDropped=24/715 swDelay=0.00s audioTracks=1 subTracks=0 subActive=false avBufAhead=0.0s avBufBehind=0.0s frameAhead=0.00s prodShift=0.00s hostShift=0.00s seams=0
+01/01 04:08:37.348 MAY [engine] [AetherEngine] cpuprobe t=30s cpu=33% main=0.9% threads=20 top=(unnamed)[6]:22 com.facebook.react.runtime.JavaScript:2.5 com.apple.coremedia.imagequeue.coreanimation.common:2.3 com.apple.audio.IOThread.client:1.8 com.apple.coremedia.videomediaconverter:1.1 com.apple.coremedia.audioqueue.source:0.9
+01/01 04:08:37.762 DO cpuApp=29% cpuMay=100% ram=243MB nhiet=mát pin=-100% sang=50% | playing t=29.8 x1.00 software libavcodec H264 (SW) hinh/giay=24.9 rot=24 tre=0.00 demHinh=0.20 Mbps=0.6
+01/01 04:08:37.762 LUONG 20 luồng, tốn nhất: khong-ten=19%, com.apple.coremedia.imagequeue.coreanimation.common=2%, com.apple.audio.IOThread.client=1%, com.facebook.react.runtime.JavaScript=1%, com.apple.coremedia.videomediaconverter=1%
+01/01 04:08:38.291 MAY [sw.playback] [SWDiag] clk=30.55 dclk=1.00 rate=1.00 aLead=3.91 aRend=rendering/y/- vLead=0.11 parkedPkts=91 rebuf=n enq=+23 disp=+23 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=24(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:39.274 MAY [sw.playback] [SWDiag] clk=31.55 dclk=1.00 rate=1.00 aLead=4.00 aRend=rendering/y/- vLead=0.02 parkedPkts=91 rebuf=n enq=+26 disp=+26 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=25(+1) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:39.976 PHONG mức 3, màn 932x430, hình 1.778, lề 59, phóng 1.219
+01/01 04:08:40.826 MAY [sw.playback] [SWDiag] clk=32.55 dclk=1.00 rate=1.00 aLead=3.39 aRend=rendering/y/- vLead=-0.26 parkedPkts=91 rebuf=n enq=+13 disp=+13 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=27(+2) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:41.525 MAY [sw.playback] [SWDiag] clk=33.80 dclk=1.25 rate=1.00 aLead=4.00 aRend=rendering/y/- vLead=-0.14 parkedPkts=91 rebuf=n enq=+41 disp=+41 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=31(+4) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:42.526 MAY [sw.playback] [SWDiag] clk=34.80 dclk=1.00 rate=1.00 aLead=4.00 aRend=rendering/y/- vLead=0.20 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=31(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:42.769 DO cpuApp=41% cpuMay=100% ram=243MB nhiet=mát pin=-100% sang=50% | playing t=34.8 x1.00 software libavcodec H264 (SW) hinh/giay=25.4 rot=31 tre=0.00 demHinh=0.33 Mbps=0.6
+01/01 04:08:43.528 MAY [sw.playback] [SWDiag] clk=35.80 dclk=1.00 rate=1.00 aLead=4.00 aRend=rendering/y/- vLead=-0.05 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=32(+1) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:44.698 MAY [sw.playback] [SWDiag] clk=36.80 dclk=1.00 rate=1.00 aLead=3.88 aRend=rendering/y/- vLead=-0.05 parkedPkts=91 rebuf=n enq=+21 disp=+21 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=35(+3) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:45.527 MAY [sw.playback] [SWDiag] clk=37.80 dclk=1.00 rate=1.00 aLead=3.97 aRend=rendering/y/- vLead=0.16 parkedPkts=91 rebuf=n enq=+26 disp=+26 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=35(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:46.948 MAY [sw.playback] [SWDiag] clk=38.80 dclk=1.00 rate=1.00 aLead=3.55 aRend=rendering/y/- vLead=-0.13 parkedPkts=91 rebuf=n enq=+17 disp=+17 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=35(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:47.746 MAY [sw.playback] [SWDiag] clk=39.80 dclk=1.00 rate=1.00 aLead=3.97 aRend=rendering/y/- vLead=-0.01 parkedPkts=91 rebuf=n enq=+31 disp=+31 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=38(+3) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:47.749 DO cpuApp=34% cpuMay=100% ram=244MB nhiet=mát pin=-100% sang=50% | playing t=39.8 x1.00 software libavcodec H264 (SW) hinh/giay=25.2 rot=38 tre=0.00 demHinh=0.16 Mbps=0.6
+01/01 04:08:48.531 MAY [sw.playback] [SWDiag] clk=40.80 dclk=1.00 rate=1.00 aLead=3.99 aRend=rendering/y/- vLead=0.16 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=38(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:49.258 MAY [sw.playback] [Renderer] enqueue #1000: status=rendering ready=false error=nil
+01/01 04:08:49.651 MAY [sw.playback] [SWDiag] clk=41.80 dclk=1.00 rate=1.00 aLead=3.99 aRend=rendering/y/- vLead=0.07 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=38(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:50.555 MAY [sw.playback] [SWDiag] clk=42.80 dclk=1.00 rate=1.00 aLead=3.94 aRend=rendering/y/- vLead=0.11 parkedPkts=91 rebuf=n enq=+24 disp=+24 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=38(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:51.813 MAY [sw.playback] [SWDiag] clk=43.81 dclk=1.01 rate=1.00 aLead=3.96 aRend=rendering/y/- vLead=0.11 parkedPkts=92 rebuf=n enq=+23 disp=+23 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=38(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:53.074 MAY [sw.playback] [SWDiag] clk=44.80 dclk=0.99 rate=1.00 aLead=3.96 aRend=rendering/y/- vLead=-0.05 parkedPkts=91 rebuf=n enq=+25 disp=+25 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=40(+2) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:53.075 DO cpuApp=40% cpuMay=100% ram=244MB nhiet=mát pin=-100% sang=50% | playing t=44.8 x1.00 software libavcodec H264 (SW) hinh/giay=24.7 rot=40 tre=0.00 demHinh=0.37 Mbps=0.6
+01/01 04:08:53.173 PHONG mức 1, màn 932x430, hình 1.778, lề 59, phóng 1.000
+01/01 04:08:54.511 MAY [sw.playback] [SWDiag] clk=46.05 dclk=1.25 rate=1.00 aLead=3.92 aRend=rendering/y/- vLead=0.12 parkedPkts=91 rebuf=n enq=+29 disp=+29 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=41(+1) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:55.025 MAY [sw.playback] [SWDiag] clk=47.30 dclk=1.25 rate=1.00 aLead=4.02 aRend=rendering/y/- vLead=0.17 parkedPkts=91 rebuf=n enq=+32 disp=+32 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=41(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:08:55.733 MAY [engine] [AetherEngine] seek#2 programmatic began target=30.00 from=47.82
+01/01 04:08:55.918 MAY [sw.playback] [DemuxReposition] flags=0
+01/01 04:08:55.920 TT seeking | tiếng 1 | phụ đề -1 | libavcodec H264 (SW) | t=30.0
+01/01 04:08:57.031 MAY [sw.playback] [SWHost] layer.isReadyForDisplay=false after 1154 frames
+01/01 04:08:57.032 MAY [sw.playback] [SWReposition] flags=2
+01/01 04:08:57.032 MAY [sw.playback] [AudioOutput] seekClock to=30.000 rate=1.0
+01/01 04:08:57.041 MAY [engine] [AetherEngine] seek#2 programmatic landed rendered=30.00 target=30.00 from=47.82
+01/01 04:08:57.041 TUA tới 30.0, mất 1.32 giây
+01/01 04:08:57.042 TT playing | tiếng 1 | phụ đề -1 | libavcodec H264 (SW) | t=30.0
+01/01 04:08:57.099 MAY [sw.playback] [AudioOutput] pause at t=30.000
+01/01 04:08:57.100 MAY [sw.playback] [SWHost] audio lead exhausted (-9.26s); pausing clock for rebuffer
+01/01 04:08:57.274 MAY [sw.playback] [SWDiag] clk=30.00 dclk=-17.30 rate=0.00 aLead=-8.13 aRend=rendering/y/- vLead=0.18 parkedPkts=0 rebuf=y enq=+13 disp=+13 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=41(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=n
+01/01 04:08:57.762 DO cpuApp=39% cpuMay=100% ram=244MB nhiet=mát pin=-100% sang=50% | playing t=30.0 x1.00 software libavcodec H264 (SW) hinh/giay=22.8 rot=41 tre=0.00 Mbps=0.6
+01/01 04:08:58.274 MAY [sw.playback] [SWDiag] clk=30.00 dclk=0.00 rate=0.00 aLead=-5.29 aRend=rendering/y/- vLead=- parkedPkts=0 rebuf=y enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=41(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=n
+01/01 04:08:59.459 MAY [sw.playback] [SWDiag] clk=30.00 dclk=0.00 rate=0.00 aLead=-2.39 aRend=rendering/y/- vLead=- parkedPkts=0 rebuf=y enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=41(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=n
+01/01 04:09:00.394 MAY [sw.playback] [SWDiag] clk=30.00 dclk=0.00 rate=0.00 aLead=-0.02 aRend=rendering/y/- vLead=- parkedPkts=0 rebuf=y enq=+0 disp=+0 lost=0(+0) skip=0 dpts=- layerDrop=41(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=n
+01/01 04:09:00.412 MAY [sw.playback] [SWHost] layer.isReadyForDisplay=true after 1156 frames
+01/01 04:09:00.521 MAY [sw.playback] [AudioOutput] seekClock to=30.000 rate=1.0
+01/01 04:09:00.686 MAY [sw.playback] [SWHost] rebuffered to 2.02s audio lead; resuming clock
+01/01 04:09:02.219 MAY [sw.playback] [SWDiag] clk=30.50 dclk=0.50 rate=1.00 aLead=4.00 aRend=rendering/y/- vLead=0.20 parkedPkts=91 rebuf=n enq=+18 disp=+17 lost=0(+0) skip=0 dpts=41.7/41.7 layerDrop=41(+0) delay=0.00(+0.00) corrupt=0 status=rendering surf=932x430 r4d=y
+01/01 04:09:02.550 MAY [engine] [AetherEngine] final teardown: channel preference handed back 1 -> 2 (output=2)
+01/01 04:09:02.552 MAY [engine] [SharedOutput] engine-1575 left last, release=true
+01/01 04:09:04.783 TONG xem 1.0 phút, pin -100% xuống -100%, CPU trung bình 34%, cao nhất 51%, nóng nhất mát, RAM cao nhất 244 MB, rớt 41 khung
