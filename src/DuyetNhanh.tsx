@@ -6,6 +6,9 @@
 // Kênh chỉ mở bằng trang (TV360, trang đài THVL, An Giang...) hay luồng thẳng không phát được: ô mở chính trang đó thu nhỏ
 // (cùng mã làm video đầy khung như khung chính), tối đa 6 trang cùng lúc cho nhẹ máy; ô còn lại chờ tới lượt.
 // Ô khít: khe 3 pt, tên kênh nằm đè góc dưới hình. Bỏ tiêu đề, chỉ còn nút ✕ nhỏ nổi góc trên. Giữ 0,5 giây.
+// anh sau mẫu 2: "Bỏ các mục kênh ô 3 kênh đều nhau dài xuống. Nền tên kênh làm mờ.": không còn tên nhóm đài, các kênh
+// nối liền nhau theo thứ tự nhóm; dải tên kênh là lớp kính mờ (BlurView) đè lên hình.
+import { BlurView } from 'expo-blur';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ActivityIndicator, Animated, AppState, Easing, FlatList, Pressable, StyleSheet, View } from 'react-native';
@@ -13,7 +16,7 @@ import WebView from 'react-native-webview';
 import { getSources } from './api';
 import { CINEMA, INLINE } from './cinema';
 import { ua } from './ua';
-import { Channel, GROUPS, is360 } from './channels';
+import { Channel, is360 } from './channels';
 import { useChannels, usePrefs } from './prefs';
 import { useVtvgo } from './vtvgo';
 import { Logo, tap, Text, thud } from './ui';
@@ -174,6 +177,7 @@ const O = memo(function O({ c, w, W, song, tieng, chay, mo, chon, vao }: { c: Ch
         {song && mo && <View pointerEvents="none" style={StyleSheet.absoluteFill}><Song c={c} tieng={tieng} chay={chay} W={W} /></View>}
         {tieng && <View pointerEvents="none" style={st.nghe}><Text style={st.ngheT}>Đang nghe</Text></View>}
         <View pointerEvents="none" style={st.ten}>
+          <BlurView intensity={40} tint="dark" style={StyleSheet.absoluteFill} />
           <Text style={{ flex: 1, fontSize: 11, fontWeight: '800' }} numberOfLines={1}>{c.name}</Text>
           {tieng && <Text style={{ fontSize: 10 }}>🔊</Text>}
         </View>
@@ -211,10 +215,12 @@ export function DuyetNhanh({ open, W, top, bottom, onClose, onEnter }: { open: b
     for (const g of groups) {
       const list = all.filter((c) => c.group === g);
       if (!list.length) continue;
-      r.push({ k: 'h' + g, h: GROUPS.find((x) => x[0] === g)?.[1] ?? g });
-      for (let i = 0; i < list.length; i += 3) r.push({ k: `${g}${i}`, cs: list.slice(i, i + 3) });
+      r.push(...list.map((c) => ({ k: c.id, cs: [c] })));
     }
-    return r;
+    // các kênh nối liền, 3 ô một hàng
+    const out: Row[] = [];
+    for (let i = 0; i < r.length; i += 3) out.push({ k: r[i].k, cs: r.slice(i, i + 3).map((x) => x.cs![0]) });
+    return out;
   }, [all, groups]);
   const xem = useRef(({ viewableItems }: { viewableItems: { index?: number | null }[] }) => {
     const s = new Set<number>();
@@ -268,7 +274,7 @@ export function DuyetNhanh({ open, W, top, bottom, onClose, onEnter }: { open: b
 const st = StyleSheet.create({
   o: { borderRadius: 6, overflow: 'hidden', backgroundColor: '#141516', borderWidth: 1.5, borderColor: 'transparent' },
   oTieng: { borderColor: '#6cc49b' },
-  ten: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 5, paddingVertical: 2, backgroundColor: 'rgba(0,0,0,0.45)' },
+  ten: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 5, paddingVertical: 2, overflow: 'hidden', backgroundColor: 'rgba(0,0,0,0.15)' },
   nghe: { position: 'absolute', top: 4, left: 4, backgroundColor: '#6cc49b', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
   ngheT: { fontSize: 10.5, fontWeight: '800', color: '#04220f' },
   giu: { position: 'absolute', left: 0, bottom: 0, height: 3, backgroundColor: '#6cc49b' },
