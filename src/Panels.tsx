@@ -121,8 +121,11 @@ function Gear({ onPress, onHold }: { onPress: () => void; onHold: () => void }) 
 // 4.7.6: bỏ thẻ YouTube trên bản 15 Pro Max (bản 6s vẫn giữ).
 // 4.8.0 anh: bỏ thẻ Phim/TV360 (cả VieON, WeTV, Vimeo): chỉ còn Kênh, VTVgo+, Lịch.
 const TABS = ['Kênh', 'VTVgo+', 'Lịch'];
-export const Tabs = memo(function Tabs({ tab, setTab, W, onGear, onApps }: { tab: number; setTab: (n: number) => void; W: number; onGear: () => void; onApps: () => void }) {
+export const Tabs = memo(function Tabs({ tab, setTab, W, onGear, onApps, onBrowse }: { tab: number; setTab: (n: number) => void; W: number; onGear: () => void; onApps: () => void; onBrowse?: () => void }) {
   const v = useSlide(tab);
+  // 4.12.9: giữ thẻ Kênh 0,6 giây mở Duyệt nhanh; thẻ đầy dần màu xanh như nút bánh răng
+  const fill = useRef(new Animated.Value(0)).current;
+  const ft = useRef<ReturnType<typeof setTimeout>>(undefined);
   const w = (W - 32 - 6 - 50) / TABS.length;
   const glass = useGlass();
   return (
@@ -131,13 +134,32 @@ export const Tabs = memo(function Tabs({ tab, setTab, W, onGear, onApps }: { tab
       {glass && <Sheen r={13} />}
       <Animated.View style={[st.thumb, glass && G.thumb, { width: w, transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [0, w] }) }] }]} />
       {TABS.map((t, i) => (
-        <Press key={t} label={t} onPress={() => setTab(i)} style={{ width: w, alignItems: 'center', justifyContent: 'center' }}>
+        <Pressable
+          key={t}
+          accessibilityRole="button"
+          accessibilityLabel={t}
+          accessibilityHint={i === 0 && onBrowse ? 'Giữ để duyệt nhanh tất cả kênh' : undefined}
+          hitSlop={6}
+          delayLongPress={600}
+          onPressIn={i === 0 && onBrowse ? () => {
+            clearTimeout(ft.current);
+            ft.current = setTimeout(() => Animated.timing(fill, { toValue: 1, duration: 450, easing: Easing.linear, useNativeDriver: false }).start(), 150);
+          } : undefined}
+          onPressOut={i === 0 && onBrowse ? () => {
+            clearTimeout(ft.current);
+            fill.stopAnimation();
+            fill.setValue(0);
+          } : undefined}
+          onPress={() => (tap(), setTab(i))}
+          onLongPress={i === 0 && onBrowse ? () => (thud(), setTab(0), onBrowse()) : undefined}
+          style={({ pressed }) => [{ width: w, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: 11 }, pressed && { opacity: 0.65, transform: [{ scale: 0.97 }] }]}>
+          {i === 0 && onBrowse && <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: '#6cc49b', opacity: 0.45, width: fill.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }} />}
           {t === 'VTVgo+' ? (
             <Text style={{ fontSize: 14, fontWeight: '700', color: tab === i ? '#fff' : '#9aa3b2' }} numberOfLines={1}>VTVgo<Text style={{ fontSize: 14, fontWeight: '800', color: '#6cc49b' }}>+</Text></Text>
           ) : (
             <Text style={{ fontSize: 14, fontWeight: '700', color: tab === i ? '#fff' : '#9aa3b2' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>{t}</Text>
           )}
-        </Press>
+        </Pressable>
       ))}
     </View>
     <Gear onPress={onGear} onHold={onApps} />

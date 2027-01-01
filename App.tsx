@@ -12,6 +12,7 @@ import { useEngine, retry360 } from './src/engine';
 import { loadFixes } from './src/fix';
 import { Day, Grid, Info, Pages, Schedule, Sheet, Tabs } from './src/Panels';
 import { Player } from './src/Player';
+import { DuyetNhanh } from './src/DuyetNhanh';
 import { beside, prefs } from './src/prefs';
 import { canRecord, freeGB, recNow, recover, startRec, useRecCh } from './src/rec/store';
 import { FrameRow, RecBar, ROW2 } from './src/rec/ui';
@@ -348,6 +349,26 @@ function Root() {
     const iso = (x: number) => new Date(x).toISOString().replace('.000Z', 'Z');
     play(replay(`cu-${c.id}-${p.slot}`, `cu:${c.vtvgo}|${p.slot}|${iso(p.from)}|${iso(p.to)}`, p.sub ? `${p.title} · ${p.sub}` : p.title, `Xem lại ${c.name} · ${when}`, c.web, c));
   }, []);
+  // 4.12.9 Duyệt nhanh: lúc mở thì tắt tiếng khung chính (lưới tự có tiếng khi chạm ô), đóng thì trả tiếng như cũ.
+  // Giữ một ô: vào xem kênh đó như chạm trong thẻ Kênh (mức hình theo Cài đặt, mặc định ưu tiên 1080p).
+  const [browse, setBrowse] = useState(false);
+  const browseMuted = useRef(false);
+  const browseOn = useCallback(() => {
+    const { E, main } = at.current;
+    browseMuted.current = !E[main].muted;
+    if (browseMuted.current) E[main].toggleMute();
+    setBrowse(true);
+  }, []);
+  const browseOff = useCallback(() => {
+    const { E, main } = at.current;
+    if (browseMuted.current && E[main].muted) E[main].toggleMute();
+    browseMuted.current = false;
+    setBrowse(false);
+  }, []);
+  const browseIn = useCallback((c: Channel) => {
+    browseOff();
+    pick(c);
+  }, []);
   const pick = useCallback((c: Channel) => {
     if (needAcct(c)) return;
     const { e, E, aim, two } = at.current;
@@ -562,7 +583,7 @@ function Root() {
         <RecBar open={pick} two={two || recCh === e.ch.id ? undefined : openTwo} hide={two ? [e.ch.id, ...(dual ? [o.ch.id] : [])] : NONE} />
         {/* Hai khung đã có hàng tên riêng, nhường chỗ cho danh sách kênh. */}
         {!two && <Info ch={e.ch} cur={cur} next={next} now={now} onRec={record} muted={e.muted} onMute={e.toggleMute} onFull={full} onList={() => e.js(e.web, 'window.__xtPage&&__xtPage()')} res={e.res} onExit={() => void e.tune(tvLast.current ?? byId('vtv1')!)} />}
-        <Tabs tab={tab} setTab={setTab} W={P} onGear={gearOn} onApps={appsOn} />
+        <Tabs tab={tab} setTab={setTab} W={P} onGear={gearOn} onApps={appsOn} onBrowse={browseOn} />
         <Pages tab={tab} W={P}>
           <Grid W={P} bottom={insets.bottom} active={E[aimI].ch} other={dual ? E[1 - aimI].ch : undefined} show={!big && !gear && tab === 0} onAir={onAir} pick={pick} hold={hold} />
           {/* 4.8.0 anh: bỏ hẳn thẻ TV360 (nhiều phim TV360 khóa trên web iPhone). Kênh tivi lấy nguồn TV360 và đăng nhập TV360 trong Cài đặt vẫn giữ. */}
@@ -580,6 +601,7 @@ function Root() {
           </View>
         </View>
       )}
+      <DuyetNhanh open={browse} W={W} top={insets.top} bottom={insets.bottom} onClose={browseOff} onEnter={browseIn} />
       <Sheet open={sheet} close={() => setSheet(null)} e={E[sheetI]} cur={onAir(E[sheetI].ch).cur} wide={wide} bottom={insets.bottom} />
       {/* 4.3: vuốt từ mép PHẢI, giữ 1 giây (vòng xanh đầy) rồi thả: sang Trình duyệt. Cùng cử chỉ để từ Trình duyệt về Tivi. */}
       {/* 4.7.5: dải vuốt mép phải hẹp 12pt (trước 26pt che nửa nút ✕, Loa, Toàn màn hình sát mép: bấm hụt) */}
