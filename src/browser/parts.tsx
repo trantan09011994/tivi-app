@@ -150,6 +150,8 @@ export function NativeSheet({ open, close, children }: { open: boolean; close: (
   );
 }
 
+// tấm Xóa lịch sử: lò xo tới hạn, không nảy (~0,35 giây như Safari)
+const HOI = { stiffness: 260, damping: 32.2, overshootClamping: true };
 export function History({ close, open, top, bottom, native, tabCount = 0, onCloseAll }: { close: () => void; open: (url: string) => void; top: number; bottom: number; native?: boolean; tabCount?: number; onCloseAll?: () => void }) {
   const b = useB();
   const { height } = useWindowDimensions();
@@ -168,7 +170,7 @@ export function History({ close, open, top, bottom, native, tabCount = 0, onClos
   const moHoi = () => {
     setAsk(true);
     ay.setValue(height);
-    spring(ay, 0, { cfg: { stiffness: 260, damping: 32.2, overshootClamping: true } }).start();
+    spring(ay, 0, { cfg: HOI }).start();
   };
   // Đo từng khung video Safari anh quay: mở = trượt lên nhanh rồi chậm dần, không nảy, ~0,35 giây; đóng = khởi đầu chậm rồi
   // rơi nhanh xuống đáy, ~0,3 giây. Tấm Lịch sử phía sau đứng yên.
@@ -184,9 +186,9 @@ export function History({ close, open, top, bottom, native, tabCount = 0, onClos
       onPanResponderMove: (_, g) => ay.setValue(g.dy > 0 ? g.dy : g.dy * 0.15),
       onPanResponderRelease: (_, g) => {
         if (g.dy > 120 || g.vy > 0.9) spring(ay, height, { velocity: g.vy, cfg: SNAPPY, away: true }).start(() => setAsk(false));
-        else spring(ay, 0, { velocity: g.vy, cfg: { stiffness: 260, damping: 32.2, overshootClamping: true } }).start();
+        else spring(ay, 0, { velocity: g.vy, cfg: HOI }).start();
       },
-      onPanResponderTerminate: () => spring(ay, 0, { cfg: { stiffness: 260, damping: 32.2, overshootClamping: true } }).start(),
+      onPanResponderTerminate: () => spring(ay, 0, { cfg: HOI }).start(),
     }),
   ).current;
   useEffect(() => {
