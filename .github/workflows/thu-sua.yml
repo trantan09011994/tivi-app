@@ -37,9 +37,7 @@ jobs:
       - run: python3 ci-thu-sua/sua.py
       - name: Phim mau
         run: |
-          command -v ffmpeg || brew install ffmpeg
-          ffmpeg -v error -f lavfi -i testsrc2=size=720x1280:rate=30 -t 6 -pix_fmt yuv420p -c:v libx264 /tmp/thu.mp4
-          ffmpeg -v error -f lavfi -i testsrc2=size=1280x720:rate=30 -t 6 -pix_fmt yuv420p -c:v libx264 /tmp/ngang.mp4
+          cp ci-thu-sua/thu.mp4 ci-thu-sua/ngang.mp4 /tmp/
       - run: npx expo prebuild --platform ios; test -d ios/TienDoPhim.xcworkspace
         env:
           CI: '1'
