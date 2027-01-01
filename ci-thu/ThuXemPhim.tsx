@@ -1,3 +1,4 @@
+import * as SO from 'expo-screen-orientation';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Kho, May, nghe, Phim, TrangThai } from './may';
@@ -14,6 +15,7 @@ const doi = async (f: () => boolean | Promise<boolean>) => { for (let i = 0; i <
 const chup = async (t: string) => (ghi('CHUP', t), ngu(9000));
 
 export function XemPhim({ onBack }: { onBack: () => void }) {
+  const ke = useRef<Phim | undefined>(undefined);
   const [man, setMan] = useState<'nhan' | 'kho' | Phim>('nhan');
   const gio = useRef(0);
   const het = useRef(false);
@@ -21,6 +23,36 @@ export function XemPhim({ onBack }: { onBack: () => void }) {
     nghe<{ loai: string }>('cong', (e) => { if (e.loai === 'het') het.current = true; });
     const bo = nghe<{ t?: number }>('gio', (e) => (gio.current = (e as any).t ?? (e as any).gio ?? 0));
     const tt = async () => JSON.parse(await M.trangThai()) as TrangThai;
+    const G = globalThis as any;
+    const TEN: Record<number, string> = { 1: 'doc', 3: 'ngangTrai', 4: 'ngangPhai' };
+    const huong = async () => TEN[await SO.getOrientationAsync()] ?? '?';
+    const cam = async (x: number, y: number, n = 4) => { for (let i = 0; i < n; i++) { await M.thuNghieng(x, y); await ngu(60); } await ngu(2500); };
+    const kiem = async (t: string, mong: string) => { const h = await huong(); ghi('XOAY', h === mong ? 'DAT' : 'HONG', t, 'mong ' + mong, 'ra ' + h); };
+    const choPhat = async (p: Phim) => { let s = await tt(); for (let i = 0; i < 90 && !(s.phim === p.id && s.tt !== 'loading' && s.coHinh); i++) (await ngu(500), (s = await tt())); ghi('PHAT', p.ten, s); await M.phat(false); await ngu(1500); };
+    const thuXoay = async (a: Phim, b: Phim) => {
+      ke.current = b;
+      setMan(a); await choPhat(a);
+      await kiem('mo phim', 'ngangPhai');
+      await cam(0, -1); await kiem('mo ra dang cam dung: van ngang', 'ngangPhai'); await chup('xoay-ngang');
+      await cam(1, 0); await kiem('canh phai xuong dat', 'ngangTrai');
+      await cam(-1, 0); await kiem('canh trai xuong dat', 'ngangPhai');
+      await cam(0, -1); await kiem('dung may', 'doc'); await chup('xoay-doc');
+      await cam(1, 0, 2); await kiem('rung nhanh: dung yen', 'doc');
+      await cam(0.02, 0.03); await cam(0.7, -0.7); await cam(0, 1); await kiem('nam ban, cheo, lon nguoc: dung yen', 'doc');
+      await cam(1, 0); await kiem('ngang lai', 'ngangTrai');
+      ghi('NUT', G.thuXoay()); await ngu(800); await chup('xoay-giungang'); await cam(0, -1); await kiem('giu ngang', 'ngangTrai');
+      ghi('NUT', G.thuXoay()); await ngu(800); await cam(0, -1); await kiem('ve tu xoay, theo tay ngay', 'doc');
+      ghi('NUT', G.thuXoay()); await ngu(800); await cam(-1, 0); await kiem('giu doc', 'doc');
+      ghi('NUT', G.thuXoay()); await ngu(800); await cam(-1, 0); await kiem('tu xoay lai', 'ngangPhai');
+      G.thuKhoa(true); await ngu(500); await cam(0, -1); await kiem('dang khoa cham: dung yen', 'ngangPhai');
+      G.thuKhoa(false); await ngu(2500); await kiem('mo khoa: theo tay', 'doc');
+      G.thuBang('kenh'); await ngu(1500); await chup('xoay-bang'); G.thuBang('');
+      G.thuKe(); await choPhat(b); await kiem('sang tap ke: giu doc', 'doc');
+      await cam(0, -1); await kiem('tap ke, tay van dung', 'doc');
+      await cam(-1, 0); await kiem('tap ke van tu xoay', 'ngangPhai');
+      setMan('kho'); await ngu(3000); await kiem('dong phim', 'doc');
+      await cam(1, 0); await kiem('dong roi khong xoay nua', 'doc');
+    };
     const chay = async () => {
       for (;;) {
         const k = JSON.parse(await M.kho()) as Kho;
@@ -32,6 +64,10 @@ export function XemPhim({ onBack }: { onBack: () => void }) {
       await ngu(1500);
       await chup('kho');
       const k = JSON.parse(await M.kho()) as Kho;
+      await thuXoay(k.phim.find((p) => /^thu 8/.test(p.ten))!, k.phim.find((p) => /hdr10/.test(p.ten))!);
+      if (M.nhatKy) ghi('NHATKY', await M.nhatKy());
+      ghi('HET');
+      return;
       for (const p of [...k.phim].sort((a, b) => (a.ten < b.ten ? -1 : 1))) {
         ghi('MO', p.ten);
         setMan(p);
@@ -76,7 +112,7 @@ export function XemPhim({ onBack }: { onBack: () => void }) {
   }, []);
   return (
     <View style={{ flex: 1, backgroundColor: '#000' }}>
-      {man === 'nhan' ? <NhanPhim onBack={onBack} /> : man === 'kho' ? <That onBack={onBack} /> : <Xem key={man.id} phim={man} tuDau onKe={() => {}} onDong={() => {}} docLai={() => {}} />}
+      {man === 'nhan' ? <NhanPhim onBack={onBack} /> : man === 'kho' ? <That onBack={onBack} /> : <Xem key={man.id} phim={man} tuDau ke={ke.current} onKe={setMan} onDong={() => {}} docLai={() => {}} />}
     </View>
   );
 }
