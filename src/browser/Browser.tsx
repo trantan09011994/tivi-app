@@ -11,6 +11,8 @@ import { EdgeHold } from '../edgehold';
 import { useAppActive } from '../apps/active';
 import { NMenu } from './nmenu';
 import { SMOOTH, SNAPPY, spring } from '../spring';
+// 4.12.5 anh: "hiệu ứng đóng mở tab còn giật hình trang": lò xo thu/phóng thẻ không vượt quá khung (trước nảy quá rồi co lại = giật), êm như Safari.
+const ZOOM = { stiffness: 250, damping: 31.6, overshootClamping: true };
 import { useGlass } from '../glass';
 import { BET } from './rules';
 import { Press, tap, Text } from '../ui';
@@ -523,7 +525,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
         c.measureInWindow((x, y, w, h) => {
           if (!w || !h) return (zA.setValue(0), setZoom(null), unlock());
           setZoom({ id, shot, dir: 'out', r: { x, y, w, h } });
-          spring(zA, 0).start(() => {
+          spring(zA, 0, { cfg: ZOOM }).start(() => {
             setZoom(null);
             unlock();
           });
@@ -550,9 +552,9 @@ export function Browser({ onBack }: { onBack: () => void }) {
       { const j = bstate().tabs.findIndex((t) => t.id === id); if (j >= 0) setB({ cur: j }); }
       setZoom({ ...zoom, dir: 'in' });
       zFade.setValue(1);
-      return void spring(zA, 1).start(() => {
+      return void spring(zA, 1, { cfg: ZOOM }).start(() => {
         setGrid(false);
-        Animated.timing(zFade, { toValue: 0, duration: 140, useNativeDriver: true }).start(() => (setZoom(null), unlock()));
+        Animated.timing(zFade, { toValue: 0, duration: 90, useNativeDriver: true }).start(() => (setZoom(null), unlock()));
       });
     }
     if (zoomBusy.current) return;
@@ -565,7 +567,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
     const c = cardRefs.current[id];
     const done = () => {
       setGrid(false);
-      Animated.timing(zFade, { toValue: 0, duration: 140, useNativeDriver: true }).start(() => {
+      Animated.timing(zFade, { toValue: 0, duration: 90, useNativeDriver: true }).start(() => {
         setZoom(null);
         unlock();
       });
@@ -579,7 +581,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
       zA.setValue(0);
       zFade.setValue(1);
       setZoom({ id, shot: shots[id], dir: 'in', r: { x, y, w, h } });
-      spring(zA, 1).start(done);
+      spring(zA, 1, { cfg: ZOOM }).start(done);
     });
   };
   const freshTab = () => {
@@ -766,8 +768,8 @@ export function Browser({ onBack }: { onBack: () => void }) {
       pull.current.on = false;
       const v = Math.max(-8, Math.min(8, (vy * 1000) / 420));
       const toGrid = dy < -110 || vy < -0.35;
-      if (toGrid) spring(zA, 0, { velocity: v }).start(() => (setZoom(null), unlock()));
-      else spring(zA, 1, { velocity: v }).start(() => (setGrid(false), setZoom(null), unlock()));
+      if (toGrid) spring(zA, 0, { velocity: v, cfg: ZOOM }).start(() => (setZoom(null), unlock()));
+      else spring(zA, 1, { velocity: v, cfg: ZOOM }).start(() => (setGrid(false), setZoom(null), unlock()));
     },
   };
   const urlMode = useRef<'' | 'h' | 'v'>('');
@@ -1138,7 +1140,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
           <LinearGradient pointerEvents="none" colors={privView ? ['#262a48', '#181a30', '#101222'] : ['#21505d', '#183e49', '#112c35']} style={StyleSheet.absoluteFill} />
           {/* 4.11.1: như Safari: cả lưới thẻ thu/phóng cùng thẻ đang bay (như máy quay lùi ra / tiến vào), tâm là thẻ đó.
               zA = 1: lưới phóng to sao cho thẻ trùng khung trang; zA = 0: lưới đúng cỡ. Dời + phóng tuyến tính theo zA, chạy luồng vẽ. */}
-          <Animated.View style={[StyleSheet.absoluteFill, { paddingTop: insets.top + 4, opacity: zoom && !zoom.r ? 0 : 1 }, gridCam]}>
+          <Animated.View shouldRasterizeIOS={!!zoom?.r} style={[StyleSheet.absoluteFill, { paddingTop: insets.top + 4, opacity: zoom && !zoom.r ? 0 : 1 }, gridCam]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, height: 40 }}>
             <View style={{ flex: 1, height: 36, borderRadius: 11, backgroundColor: 'rgba(255,255,255,0.14)', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, gap: 6 }}>
               <Ico d={I.search} size={16} color="rgba(255,255,255,0.6)" />
@@ -1240,7 +1242,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
       {/* 4.12.4 anh (video Safari): Lịch sử là tấm nửa màn, trang vẫn thấy ở trên; kéo đầu tấm xuống để đóng. */}
       {panel === 'hist' && (
         <History
-          top={Math.round(winH * 0.28)}
+          top={Math.round(winH * 0.44)}
           tabCount={b.tabs.filter((t) => !t.priv && !t.hold).length}
           onCloseAll={() => {
             const keep = bstate().tabs.filter((t) => t.priv);
