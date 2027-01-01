@@ -175,8 +175,8 @@ final class KhoPhim: @unchecked Sendable {
           "kem": (cua[t.rel] ?? []).sorted { $0.ten < $1.ten }.map(mo),
         ]
       }
-      let nhanDo = ((try? FileManager.default.contentsOfDirectory(at: dangNhan, includingPropertiesForKeys: [.fileSizeKey])) ?? [])
-        .reduce(Int64(0)) { $0 + Int64((try? $1.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0) }
+      let nhanDo = ((try? FileManager.default.contentsOfDirectory(at: dangNhan, includingPropertiesForKeys: [.totalFileAllocatedSizeKey])) ?? [])
+        .reduce(Int64(0)) { $0 + Int64((try? $1.resourceValues(forKeys: [.totalFileAllocatedSizeKey]))?.totalFileAllocatedSize ?? 0) }
       return ["phim": ds, "roi": roi, "trong": Self.conTrong(), "tong": phim.reduce(Int64(0)) { $0 + $1.size }, "nhanDo": nhanDo]
     }
   }

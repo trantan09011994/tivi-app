@@ -31,13 +31,13 @@ export const VongTua = ({ n, toi, s = 56 }: { n: number; toi?: boolean; s?: numb
 export const VeLai = ({ ten, onPress }: { ten: string; onPress: () => void }) => (
   <Press label={`Về ${ten}`} onPress={onPress} style={st.ve}>
     <Hinh n="prev" s={17} c="rgba(255,255,255,0.5)" w={2.4} />
-    <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 15, fontWeight: '600' }}>{ten}</Text>
+    <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 17, fontWeight: '600' }}>{ten}</Text>
   </Press>
 );
 
 export const Vien = ({ children, on, onPress, label, style }: { children: ReactNode; on?: boolean; onPress: () => void; label?: string; style?: object }) => (
   <Press label={label} onPress={onPress} style={[st.vien, on && { backgroundColor: CAM }, style]}>
-    {typeof children === 'string' ? <Text style={{ fontSize: 14, fontWeight: '600', color: on ? DEN : '#eceef0' }}>{children}</Text> : children}
+    {typeof children === 'string' ? <Text style={{ fontSize: 16, fontWeight: '600', color: on ? DEN : '#eceef0' }}>{children}</Text> : children}
   </Press>
 );
 
@@ -47,14 +47,14 @@ export const Hang = ({ ten, phu, gt, onPress, cuoi, bat, onBat }: { ten: string;
   const than = (
     <>
       <View style={{ flex: 1, paddingVertical: 8 }}>
-        <Text style={{ fontSize: 16 }}>{ten}</Text>
-        {!!phu && <Text style={{ fontSize: 12.5, color: C.grey, marginTop: 2 }}>{phu}</Text>}
+        <Text style={{ fontSize: 18 }}>{ten}</Text>
+        {!!phu && <Text style={{ fontSize: 15, color: C.grey, marginTop: 2 }}>{phu}</Text>}
       </View>
       {onBat ? (
         <Switch value={!!bat} onValueChange={onBat} trackColor={{ true: CAM, false: '#34363a' }} thumbColor="#fff" ios_backgroundColor="#34363a" accessibilityLabel={ten} />
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-          <Text style={{ fontSize: 15, color: C.grey }}>{gt}</Text>
+          <Text style={{ fontSize: 17, color: C.grey }}>{gt}</Text>
           <Hinh n="next" s={14} c={C.dim} w={2.6} />
         </View>
       )}
@@ -113,7 +113,7 @@ export function ThanhKeo({ v, onKeo, onTha, onBat, mau = CAM, nen = '#2f3135', n
 const st = StyleSheet.create({
   ve: { minHeight: 44, minWidth: 44, flexDirection: 'row', alignItems: 'center', gap: 3, paddingRight: 8 },
   vien: { minHeight: 38, borderRadius: 20, paddingHorizontal: 15, backgroundColor: '#1c1d20', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 7 },
-  nhan: { marginTop: 18, marginBottom: 7, marginHorizontal: 20, fontSize: 13, fontWeight: '600', color: C.grey },
+  nhan: { marginTop: 18, marginBottom: 7, marginHorizontal: 20, fontSize: 15, fontWeight: '600', color: C.grey },
   nhom: { marginHorizontal: 16, borderRadius: 16, backgroundColor: '#111214', overflow: 'hidden' },
-  hang: { minHeight: 50, paddingHorizontal: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  hang: { minHeight: 56, paddingHorizontal: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
 });

@@ -25,11 +25,14 @@ const CHU: Record<Tt, [string, string]> = {
 export function NhanPhim({ onBack }: { onBack: () => void }) {
   useKeepAwake('nhan-phim');
   const insets = useSafeAreaInsets();
-  const [cong, setCong] = useState<{ ip: string; cong: number; ma: string } | null>(null);
+  const [cong, setCong] = useState<{ ip: string } | null>(null);
+  const [so, setSo] = useState(80); // cổng đang mở được
   const [tt, setTt] = useState<Tt>('tim');
   const [files, setFiles] = useState<File[]>([]);
   const [chep, setChep] = useState(false);
-  const { peers } = useLan(true);
+  // Đang nhận phim thì thôi dò PC: dò là hỏi cả mạng 3 giây một lần, làm chậm Wi-Fi.
+  const dangNhan = files.some((f) => f.tt === 'nhan');
+  const { peers } = useLan(!dangNhan);
   const da = useRef(false);
 
   useEffect(() => {
@@ -37,6 +40,7 @@ export function NhanPhim({ onBack }: { onBack: () => void }) {
     mo();
     const a = AppState.addEventListener('change', (s) => s === 'active' && mo());
     const bo = nghe<SuKienCong>('cong', (e) => {
+      if (e.loai === 'san' && e.cong) setSo(e.cong);
       if (e.loai === 'vao') setTt('vao');
       if (!e.ten) return;
       const f: File = { ten: e.ten, xong: e.loai === 'xong' ? e.tong ?? 0 : e.xong ?? 0, tong: e.tong ?? 0, tocDo: e.tocDo ?? 0, tt: e.loai as File['tt'], loi: e.loi };
@@ -59,7 +63,7 @@ export function NhanPhim({ onBack }: { onBack: () => void }) {
         const c = new AbortController();
         const h = setTimeout(() => c.abort(), 5000);
         try {
-          return (await fetch(`http://${p.ip}:${PORT}/mo?k=${cong.ma}`, { signal: c.signal })).status;
+          return (await fetch(`http://${p.ip}:${PORT}/mo?k=0000`, { signal: c.signal })).status;
         } catch {
           return 0;
         } finally {
@@ -79,7 +83,7 @@ export function NhanPhim({ onBack }: { onBack: () => void }) {
     return () => clearTimeout(h);
   }, []);
 
-  const dia = cong?.ip ? `${cong.ip}:${cong.cong}` : '';
+  const dia = cong?.ip ? cong.ip + (so === 80 ? '' : `:${so}`) : '';
   const dang = files.filter((f) => f.tt !== 'xong').length;
   const tay = tt === 'khong' || tt === 'cu' || tt === 'loi';
   return (
@@ -90,11 +94,10 @@ export function NhanPhim({ onBack }: { onBack: () => void }) {
         <View style={st.the}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: CHU[tt][1] }} />
-            <Text style={{ fontSize: 15, fontWeight: '600', color: CHU[tt][1], flexShrink: 1 }}>{CHU[tt][0]}</Text>
+            <Text style={{ fontSize: 17, fontWeight: '600', color: CHU[tt][1], flexShrink: 1 }}>{CHU[tt][0]}</Text>
           </View>
-          <Text selectable style={{ fontSize: 29, fontWeight: '800', marginTop: 16, marginBottom: 4 }} numberOfLines={1} adjustsFontSizeToFit>{dia || (cong ? 'Chưa vào Wi-Fi' : '…')}</Text>
-          {!!dia && <Text style={{ fontSize: 14, color: C.grey }}>Mã vào: <Text style={{ fontWeight: '700', letterSpacing: 2 }}>{cong?.ma}</Text></Text>}
-          {tay && !!dia && <Text style={{ fontSize: 14, color: C.grey, textAlign: 'center', lineHeight: 20, marginTop: 12 }}>Gõ địa chỉ trên vào trình duyệt của PC, rồi nhập mã. PC và iPhone phải chung Wi-Fi.</Text>}
+          <Text selectable style={{ fontSize: 36, fontWeight: '800', marginTop: 14 }} numberOfLines={1} adjustsFontSizeToFit>{dia || (cong ? 'Chưa vào Wi-Fi' : '…')}</Text>
+          {tay && !!dia && <Text style={{ fontSize: 16, color: C.grey, textAlign: 'center', lineHeight: 23, marginTop: 10 }}>Gõ số trên vào trình duyệt của PC. PC và iPhone phải chung Wi-Fi.</Text>}
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 18 }}>
             <Press label="Mở lại trên PC" onPress={() => void moPC()} style={[st.nut, !peers.length && { opacity: 0.45 }]}><Hinh n="pc" s={18} /><Text style={st.nutChu}>{tt === 'mo' || tt === 'vao' ? 'Mở lại trên PC' : 'Mở trên PC'}</Text></Press>
             <Press label="Chép địa chỉ" onPress={() => { if (!dia) return; void Clipboard.setStringAsync(`http://${dia}`); setChep(true); setTimeout(() => setChep(false), 1500); }} style={st.nut}><Hinh n={chep ? 'check' : 'copy'} s={18} /><Text style={st.nutChu}>{chep ? 'Đã chép' : 'Chép địa chỉ'}</Text></Press>
@@ -110,17 +113,17 @@ export function NhanPhim({ onBack }: { onBack: () => void }) {
               return (
                 <View key={`${f.ten}-${files.length - i}`} style={[{ padding: 14 }, i > 0 && { borderTopWidth: 1, borderTopColor: C.line }]}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
-                    <Text style={{ fontSize: 15, fontWeight: '600', flexShrink: 1 }} numberOfLines={1} ellipsizeMode="middle">{f.ten}</Text>
-                    <Text style={{ fontSize: 15, fontWeight: '600', color: f.tt === 'xong' ? C.accent : CAM }}>{Math.floor(p * 100)}%</Text>
+                    <Text style={{ fontSize: 17, fontWeight: '600', flexShrink: 1 }} numberOfLines={1} ellipsizeMode="middle">{f.ten}</Text>
+                    <Text style={{ fontSize: 17, fontWeight: '600', color: f.tt === 'xong' ? C.accent : CAM }}>{Math.floor(p * 100)}%</Text>
                   </View>
                   <View style={{ height: 4, borderRadius: 2, backgroundColor: '#2a2c30', marginTop: 9, marginBottom: 7 }}><View style={{ height: 4, borderRadius: 2, width: `${p * 100}%`, backgroundColor: f.tt === 'loi' ? C.red : f.tt === 'xong' ? C.accent : CAM }} /></View>
-                  <Text style={{ fontSize: 13, color: f.tt === 'loi' ? '#ff8d86' : C.grey }}>{phu}</Text>
+                  <Text style={{ fontSize: 15, color: f.tt === 'loi' ? '#ff8d86' : C.grey }}>{phu}</Text>
                 </View>
               );
             })}
           </View>
         )}
-        <Text style={{ fontSize: 14, lineHeight: 21, color: C.grey, paddingHorizontal: 20, paddingTop: 14 }}>
+        <Text style={{ fontSize: 16, lineHeight: 23, color: C.grey, paddingHorizontal: 20, paddingTop: 14 }}>
           Thả phim cùng phụ đề và tiếng rời một lượt, app tự ghép với nhau. Giữ màn hình này mở tới khi nhận xong; rời màn này là cổng tự đóng. Phim đi thẳng qua Wi-Fi nhà, không qua mạng ngoài.
         </Text>
       </ScrollView>
@@ -131,6 +134,6 @@ export function NhanPhim({ onBack }: { onBack: () => void }) {
 
 const st = StyleSheet.create({
   the: { marginHorizontal: 16, borderRadius: 20, backgroundColor: '#111214', paddingVertical: 22, paddingHorizontal: 16, alignItems: 'center' },
-  nut: { flexGrow: 1, paddingHorizontal: 14, height: 44, borderRadius: 22, backgroundColor: '#1c1d20', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
-  nutChu: { fontSize: 14, fontWeight: '600' },
+  nut: { flexGrow: 1, paddingHorizontal: 14, height: 48, borderRadius: 24, backgroundColor: '#1c1d20', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
+  nutChu: { fontSize: 16, fontWeight: '600' },
 });

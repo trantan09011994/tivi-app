@@ -148,13 +148,13 @@ export function XemPhim({ onBack }: { onBack: () => void }) {
             <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 12 }}>
               <Hinh n="film" s={44} c={C.dim} w={1.6} />
               <Text style={{ fontSize: 17, fontWeight: '600', textAlign: 'center' }}>{tim ? 'Không có phim tên này' : the === 'Đang xem' ? 'Chưa có phim xem dở' : 'Chưa có phim'}</Text>
-              {!tim && the === 'Tất cả' && <Text style={{ fontSize: 14, color: C.grey, textAlign: 'center', lineHeight: 20 }}>Bấm Nhận phim từ PC để kéo thả từ máy tính, hoặc nút thư mục để lấy phim trong app Tệp.</Text>}
+              {!tim && the === 'Tất cả' && <Text style={{ fontSize: 16, color: C.grey, textAlign: 'center', lineHeight: 23 }}>Bấm Nhận phim từ PC để kéo thả từ máy tính, hoặc nút thư mục để lấy phim trong app Tệp.</Text>}
             </View>
           }
         />
       )}
       <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 14) }}>
-        <Text style={{ textAlign: 'center', fontSize: 13, color: C.grey, marginBottom: 10 }} numberOfLines={1}>
+        <Text style={{ textAlign: 'center', fontSize: 15, color: C.grey, marginBottom: 10 }} numberOfLines={1}>
           {ban || `Đang dùng ${dungLuong(kho.tong + kho.nhanDo)} · máy còn trống ${dungLuong(kho.trong)}`}
         </Text>
         <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -203,9 +203,9 @@ function Dong({ p, x, onPress, onMenu }: { p: Phim; x?: DaXem; onPress: () => vo
           {dang && !!dai && <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 4, backgroundColor: 'rgba(255,255,255,0.25)' }}><View style={{ height: 4, width: `${Math.min(100, (x!.t / dai) * 100)}%`, backgroundColor: CAM }} /></View>}
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 16, fontWeight: '600', lineHeight: 21 }} numberOfLines={2}>{p.ten}</Text>
-          <Text style={{ fontSize: 13, color: C.grey, marginTop: 3 }} numberOfLines={1}>{phu}</Text>
-          <Text style={{ fontSize: 13, color: dang ? CAM : C.grey, marginTop: 2 }} numberOfLines={1}>{p.loi ? 'Không đọc được thông tin, thử phát xem' : dang && dai ? `Còn ${doDai(dai - x!.t)}` : dai ? doDai(dai) : 'Đang đọc thông tin…'}</Text>
+          <Text style={{ fontSize: 17, fontWeight: '600', lineHeight: 22 }} numberOfLines={2}>{p.ten}</Text>
+          <Text style={{ fontSize: 15, color: C.grey, marginTop: 3 }} numberOfLines={1}>{phu}</Text>
+          <Text style={{ fontSize: 15, color: dang ? CAM : C.grey, marginTop: 2 }} numberOfLines={1}>{p.loi ? 'Không đọc được thông tin, thử phát xem' : dang && dai ? `Còn ${doDai(dai - x!.t)}` : dai ? doDai(dai) : 'Đang đọc thông tin…'}</Text>
         </View>
       </Press>
       <Press label={`Tùy chọn ${p.ten}`} onPress={onMenu} style={{ width: 52, height: 60, alignItems: 'center', justifyContent: 'center' }}><Hinh n="more" s={20} c="#7b8086" w={3} /></Press>
