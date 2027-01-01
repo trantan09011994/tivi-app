@@ -4,11 +4,10 @@ import { Alert, Image, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C } from '../apps/kit';
 import { Press, Text } from '../ui';
-import { datChu, FONT, KieuChu, useCaiDat } from './luu';
+import { datChu, FONT, KieuChu, MAU, useCaiDat } from './luu';
 import { May } from './may';
 import { CAM, ThanhKeo } from './parts';
 
-const MAU: [string, string][] = [['#ffffff', 'Trắng'], ['#ffe14d', 'Vàng'], ['#8ff0a4', 'Xanh lá'], ['#7fd4ff', 'Xanh dương'], ['#ffb27a', 'Cam'], ['#c9c9c9', 'Xám']];
 
 /** Phần chỉnh kiểu chữ, dùng chung cho màn Cài đặt và bảng trong lúc xem. */
 export function ChinhKieu({ coTruoc }: { coTruoc?: boolean }) {
@@ -71,13 +70,12 @@ export function ChinhKieu({ coTruoc }: { coTruoc?: boolean }) {
         {thanh('Viền chữ', so(chu.vien), chu.vien / 5, (x) => ({ vien: kepSo(x * 5, 0.5) }))}
         {thanh('Nền mờ', `${Math.round(chu.nen * 100)}%`, chu.nen, (x) => ({ nen: kepSo(x, 0.05) }))}
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 6 }}>
         <Text style={{ width: 86, fontSize: 17 }}>Màu chữ</Text>
         {MAU.map(([m, t]) => (
-          <Press key={m} label={`Màu ${t}`} onPress={() => datChu({ mau: m })} style={{ flex: 1, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-            <View style={{ width: 38, height: 38, borderRadius: 19, borderWidth: 2, borderColor: chu.mau === m ? CAM : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-              <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: m }} />
-            </View>
+          <Press key={m} label={`Màu ${t}`} onPress={() => datChu({ mau: m })} style={[st.mau, chu.mau === m && { borderColor: CAM }]}>
+            <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: m, borderWidth: 2, borderColor: '#000' }} />
+            <Text style={{ fontSize: 17, fontWeight: '600' }}>{t}</Text>
           </Press>
         ))}
       </View>
@@ -123,5 +121,6 @@ export function KieuPhuDe({ anh, onXong }: { anh?: string; onXong: () => void })
 
 const st = StyleSheet.create({
   tua: { fontSize: 15, fontWeight: '600', color: C.grey, marginBottom: 8 },
+  mau: { flex: 1, height: 46, flexDirection: 'row', gap: 9, borderRadius: 12, backgroundColor: '#1a1b1e', borderWidth: 2, borderColor: '#1a1b1e', alignItems: 'center', justifyContent: 'center' },
   o: { height: 78, borderRadius: 12, backgroundColor: '#1a1b1e', borderWidth: 2, borderColor: '#1a1b1e', alignItems: 'center', justifyContent: 'center' },
 });

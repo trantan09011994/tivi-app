@@ -40,6 +40,7 @@ export const docLuu = () =>
     .then(([a, b]) => {
       const c = a[1] ? (JSON.parse(a[1]) as Partial<CaiDat>) : {};
       cd = { ...GOC, ...c, chu: { ...GOC.chu, ...c.chu } };
+      if (!MAU.some(([m]) => m === cd.chu.mau)) cd.chu.mau = GOC.chu.mau; // màu cũ đã bỏ
       xem = b[1] ? JSON.parse(b[1]) : {};
     })
     .catch(() => {})
@@ -81,8 +82,10 @@ export function doiKhoa(cu: string, moi: string | null) {
   ghiXem();
 }
 
+/** Màu chữ phụ đề: chỉ trắng và vàng, viền luôn đen (người dùng 1/1/2027). */
+export const MAU: [string, string][] = [['#ffffff', 'Trắng'], ['#ffe14d', 'Vàng']];
 export const FONT: [string, string][] = [
-  ['XT01', 'Be Vietnam'], ['XT02', 'Roboto'], ['XT03', 'Montserrat'], ['XT04', 'Nunito'], ['XT05', 'Oswald'], ['XT06', 'Lora'], ['XT07', 'Playfair'],
+  ['XT15', 'Kiểu Netflix'], ['XT01', 'Be Vietnam'], ['XT02', 'Roboto'], ['XT03', 'Montserrat'], ['XT04', 'Nunito'], ['XT05', 'Oswald'], ['XT06', 'Lora'], ['XT07', 'Playfair'],
   ['XT08', 'Patrick Hand'], ['XT09', 'Bangers'], ['XT10', 'Inter'], ['XT11', 'Lexend'], ['XT12', 'Merriweather'], ['XT13', 'Quicksand'], ['XT14', 'Pacifico'],
 ];
 export const tenFont = (f: string) => FONT.find((x) => x[0] === f)?.[1] ?? f;
