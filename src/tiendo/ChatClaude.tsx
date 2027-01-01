@@ -474,7 +474,8 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
         if (b64) ds.push(vid ? { ten: `video-${i + 1}.${duoi}`, loai: duoi === 'mov' ? 'video/quicktime' : 'video/mp4', b64 } : { ten: `anh-${i + 1}.jpg`, loai: 'image/jpeg', b64 });
         void FS.deleteAsync(u, { idempotent: true }).catch(() => {});
       }
-      if (lon) Alert.alert('Có video quá lớn', `${lon} video lớn hơn 30 MB nên không gửi được qua app. Cắt ngắn video rồi gửi lại.`);
+      // 1.4.7: video lớn giờ được nén tự động cho vừa dưới 30 MB; chỉ video quá dài (khoảng trên 13 phút) mới còn bị bỏ
+      if (lon) Alert.alert('Có video dài quá', `${lon} video dài quá, nén xuống dưới 30 MB thì mờ không xem được nên không gửi. Cắt ngắn video rồi gửi lại.`);
       if (ds.length) web.current?.injectJavaScript(`window.__xtAnhVao&&window.__xtAnhVao(${JSON.stringify(ds)});true;`);
       return;
     }
