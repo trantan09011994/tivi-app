@@ -17,6 +17,9 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
   private let nutHuy = UIButton(type: .system)
   private let nutTep = UIButton(type: .system)
   private let quay = UIActivityIndicatorView(style: .medium)
+  // 1.4.7 anh: "hiện % khi nén video": chữ nhỏ cạnh vòng quay, đọc tiến độ mỗi 0,25 giây
+  private let nhanTD = UILabel()
+  private var henTD: Timer?
   private weak var pk: PHPickerViewController?
   private let khung = UIView()
 
@@ -88,7 +91,10 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
     nutThem.titleLabel?.font = .systemFont(ofSize: 17, weight: .semibold)
     nutThem.accessibilityIdentifier = "bangAnhThem"
     nutThem.addTarget(self, action: #selector(them), for: .touchUpInside)
-    for v in [nutHuy, nutTep, nutThem, quay] as [UIView] {
+    nhanTD.font = .monospacedDigitSystemFont(ofSize: 14, weight: .regular)
+    nhanTD.textColor = .secondaryLabel
+    nhanTD.isHidden = true
+    for v in [nutHuy, nutTep, nutThem, quay, nhanTD] as [UIView] {
       v.translatesAutoresizingMaskIntoConstraints = false
       bar.addSubview(v)
     }
@@ -107,6 +113,8 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
       nutThem.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
       quay.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -22),
       quay.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
+      nhanTD.trailingAnchor.constraint(equalTo: quay.leadingAnchor, constant: -8),
+      nhanTD.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
       khung.topAnchor.constraint(equalTo: bar.bottomAnchor),
       khung.leadingAnchor.constraint(equalTo: view.leadingAnchor),
       khung.trailingAnchor.constraint(equalTo: view.trailingAnchor),
@@ -152,6 +160,10 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
     nutHuy.isEnabled = false
     quay.startAnimating()
     isModalInPresentation = true
+    BangAnh.datTD("")
+    nhanTD.isHidden = false
+    nhanTD.text = ""
+    henTD = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in self?.nhanTD.text = BangAnh.docTD() }
     let ds = chon
     var ra = [String?](repeating: nil, count: ds.count)
     let nhom = DispatchGroup()
@@ -166,12 +178,21 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
       }
     }
     nhom.notify(queue: .main) { [weak self] in
+      self?.henTD?.invalidate()
+      self?.henTD = nil
+      BangAnh.datTD("")
       let ok = ra.compactMap { $0 }
       self?.dismiss(animated: true) { self?.tra(ok) }
     }
   }
 
   static var loiCuoi = ""
+
+  // tiến độ video đang xử lý (chữ hiện trong thanh trên của bảng)
+  private static let khoaTD = NSLock()
+  private static var chuTD = ""
+  static func datTD(_ c: String) { khoaTD.lock(); chuTD = c; khoaTD.unlock() }
+  static func docTD() -> String { khoaTD.lock(); defer { khoaTD.unlock() }; return chuTD }
 
   // Ảnh ra file JPEG ≤ 2048 trong thư mục tạm. Máy ảo: thỉnh thoảng một lệnh đọc không bao giờ trả về.
   // 4.9.8: xin đúng kiểu file ảnh đã có (heic, jpeg...) chứ không xin "ảnh" chung (iOS phải đổi kiểu, có lúc kẹt);
@@ -238,7 +259,12 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
       ex.outputURL = ra
       ex.outputFileType = .mp4
       ex.shouldOptimizeForNetworkUse = true
+      let hen = DispatchSource.makeTimerSource(queue: .global())
+      hen.schedule(deadline: .now(), repeating: 0.25)
+      hen.setEventHandler { if ex.status == .exporting || ex.status == .waiting { datTD("Đang đổi video \(Int(ex.progress * 100))%") } }
+      hen.resume()
       ex.exportAsynchronously {
+        hen.cancel()
         let xong720 = ex.status == .completed
         let coRa = xong720 ? ra : goc
         // 1.4.7 anh: "có fix được hông" (video lớn hơn 30 MB bị bỏ): bản 720p còn nặng quá thì nén lại từ file gốc
@@ -320,7 +346,13 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
         i.requestMediaDataWhenReady(on: DispatchQueue(label: ten)) {
           if het { return }
           while i.isReadyForMoreMediaData {
-            if let sb = o.copyNextSampleBuffer(), i.append(sb) { continue }
+            if let sb = o.copyNextSampleBuffer(), i.append(sb) {
+              if ten == "nen.hinh" {
+                let pts = CMTimeGetSeconds(CMSampleBufferGetPresentationTimeStamp(sb))
+                if pts.isFinite { datTD("Đang nén video \(min(99, max(0, Int(pts / dur * 100))))%") }
+              }
+              continue
+            }
             het = true
             i.markAsFinished()
             g.leave()
@@ -328,6 +360,7 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
           }
         }
       }
+      datTD("Đang nén video 0%")
       bom(vOut, vIn, "nen.hinh")
       if let o = aOut, let i = aIn { bom(o, i, "nen.tieng") }
       g.notify(queue: .global()) {
