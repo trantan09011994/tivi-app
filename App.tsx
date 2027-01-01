@@ -192,6 +192,8 @@ function Root() {
       // 4.9.3 anh: "Cauld nằm dưới trước": mục đầu nằm sát biểu tượng nhất (menu hiện phía trên icon thì là mục dưới cùng).
       { id: 'taivideo', title: 'Tải Video', subtitle: 'Dán link là tải', icon: 'symbol:arrow.down.circle' },
       { id: 'web', title: 'Trình duyệt', subtitle: 'Không quảng cáo', icon: 'symbol:safari' },
+      // 1/1/2027 anh: "đưa xem phim ra nút bấm ở ngoài sau nút trình duyệt". iOS chỉ hiện tối đa 4 mục, nay đã đủ.
+      { id: 'phim', title: 'Xem phim', subtitle: 'MKV, MP4, phụ đề', icon: 'symbol:play.rectangle' },
       // 4.11 anh: thứ tự Tải Video, Trình duyệt, Kiểm Wi-Fi. id phải trùng id mục Kiểm Wi-Fi trong APPS lúc gộp.
       { id: 'wifi', title: 'Kiểm Wi-Fi', subtitle: 'Thiết bị trong mạng nhà', icon: 'symbol:wifi' },
     ]).catch(() => {});
