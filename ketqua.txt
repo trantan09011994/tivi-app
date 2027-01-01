@@ -1,0 +1,14 @@
+DAT  lưới đầu: thẻ nằm gọn trong màn {"the":[{"id":"1","x":24,"y":239,"w":173,"h":229},{"id":"2","x":233,"y":239,"w":173,"h":229},{"id":"3","x":12,"y":524,"w":197,"h":260}],"d":{"dimW":430,"dimH":932,"thatW":430,"thatH":932}}
+DAT  lưới đầu: cỡ thẻ đúng {"rong":197,"mong":197}
+DAT  mở thẻ về trang {"grid":false}
+DAT  lưới sau xoay: thẻ nằm gọn trong màn {"the":[{"id":"1","x":12,"y":222,"w":197,"h":260},{"id":"2","x":221,"y":222,"w":197,"h":260},{"id":"3","x":12,"y":524,"w":197,"h":260}],"d":{"dimW":430,"dimH":932,"thatW":430,"thatH":932}}
+DAT  lưới sau xoay: cỡ thẻ đúng {"rong":197,"mong":197}
+DAT  số đo cửa sổ sau video {"dimW":430,"dimH":932,"thatW":430,"thatH":932}
+DAT  lưới sau video: thẻ nằm gọn trong màn {"the":[{"id":"1","x":12,"y":222,"w":197,"h":260},{"id":"2","x":221,"y":222,"w":197,"h":260},{"id":"3","x":12,"y":524,"w":197,"h":260}],"d":{"dimW":430,"dimH":932,"thatW":430,"thatH":932}}
+DAT  lưới sau video: cỡ thẻ đúng {"rong":197,"mong":197}
+DAT  tấm Xóa lịch sử đã mở 
+DAT  xóa xong: bảng đóng 
+DAT  xóa xong: còn 1 tab trống ["about:blank"]
+DAT  xóa xong: lịch sử trống 0
+DAT  lưới sau xóa: thẻ nằm gọn trong màn {"the":[{"id":"1798826313140","x":69,"y":115,"w":292,"h":473}],"d":{"dimW":430,"dimH":932,"thatW":430,"thatH":932}}
+DAT  lưới sau xóa: cỡ thẻ đúng {"rong":292,"mong":197}

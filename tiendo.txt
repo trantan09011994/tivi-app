@@ -1,0 +1,37 @@
+   84 BAT DAU {"dimW":430,"dimH":932,"thatW":430,"thatH":932}
+  129 CHUP 01-trang
+  191 chup loi TimeoutExpired(['xcrun', 'simctl', 'io', '8BBABBD3-35A9-4918-BDFD-79F278C3813C', 'screenshot', '/tmp/kq/01-trang.png'], 39.995507666999856)
+  195 CHUP 02-luoi
+  209 DAT  lưới đầu: thẻ nằm gọn trong màn {"the":[{"id":"1","x":24,"y":239,"w":173,"h":229},{"id":"2","x":233,"y":239,"w":173,"h":229},{"id":"3","x":12,"y":524,"w":197,"h":260}],"d":{"dimW":430,"dimH":932,"thatW":430,"thatH":932}}
+  209 DAT  lưới đầu: cỡ thẻ đúng {"rong":197,"mong":197}
+  211 CHUP 03-mo-the
+  216 DAT  mở thẻ về trang {"grid":false}
+  220 CHUP 04-ngang
+  225 NGANG {"dimW":430,"dimH":932,"thatW":430,"thatH":932}
+  229 DOC LAI {"dimW":430,"dimH":932,"thatW":430,"thatH":932}
+  231 CHUP 05-luoi-sau-xoay
+  240 DAT  lưới sau xoay: thẻ nằm gọn trong màn {"the":[{"id":"1","x":12,"y":222,"w":197,"h":260},{"id":"2","x":221,"y":222,"w":197,"h":260},{"id":"3","x":12,"y":524,"w":197,"h":260}],"d":{"dimW":430,"dimH":932,"thatW":430,"thatH":932}}
+  240 DAT  lưới sau xoay: cỡ thẻ đúng {"rong":197,"mong":197}
+  247 CHUP 06-video-toan-man
+  254 VIDEO TOAN MAN {"dimW":430,"dimH":932,"thatW":430,"thatH":932}
+  257 CHUP 07-video-ngang
+  270 SAU VIDEO {"dimW":430,"dimH":932,"thatW":430,"thatH":932}
+  298 DAT  số đo cửa sổ sau video {"dimW":430,"dimH":932,"thatW":430,"thatH":932}
+  301 CHUP 08-sau-video
+  363 chup loi TimeoutExpired(['xcrun', 'simctl', 'io', '8BBABBD3-35A9-4918-BDFD-79F278C3813C', 'screenshot', '/tmp/kq/08-sau-video.png'], 39.98162868400004)
+  373 CHUP 09-luoi-sau-video
+  396 DAT  lưới sau video: thẻ nằm gọn trong màn {"the":[{"id":"1","x":12,"y":222,"w":197,"h":260},{"id":"2","x":221,"y":222,"w":197,"h":260},{"id":"3","x":12,"y":524,"w":197,"h":260}],"d":{"dimW":430,"dimH":932,"thatW":430,"thatH":932}}
+  396 DAT  lưới sau video: cỡ thẻ đúng {"rong":197,"mong":197}
+  400 CHUP 10-lich-su
+  410 CHUP 11-xoa-lich-su
+  414 DAT  tấm Xóa lịch sử đã mở 
+  416 CHUP 12-sau-xoa
+  428 DAT  xóa xong: bảng đóng 
+  428 DAT  xóa xong: còn 1 tab trống ["about:blank"]
+  428 DAT  xóa xong: lịch sử trống 0
+  430 CHUP 13-luoi-sau-xoa
+  432 DAT  lưới sau xóa: thẻ nằm gọn trong màn {"the":[{"id":"1798826313140","x":69,"y":115,"w":292,"h":473}],"d":{"dimW":430,"dimH":932,"thatW":430,"thatH":932}}
+  432 DAT  lưới sau xóa: cỡ thẻ đúng {"rong":292,"mong":197}
+  434 CHUP 14-het
+  437 HET
+  437 xong
