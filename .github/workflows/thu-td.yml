@@ -1,0 +1,81 @@
+# Thử Trình duyệt: biên dịch rồi chạy kịch bản bấm thử trên máy ảo iPhone (không tạo ipa, không đụng main).
+name: Thu trinh duyet
+on:
+  push:
+    branches: [thu-trinh-duyet]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: thu-trinh-duyet
+  cancel-in-progress: true
+jobs:
+  thu:
+    strategy:
+      fail-fast: false
+      matrix:
+        # phim: phát phim có chụp hình, phim2: không chụp (để biết máy ảo hay bộ phát bị đứng). cu: 4.11.1 đang chạy tốt trên máy người dùng (để đối chiếu). goc: 4.12.1 đã gửi. sua: bản sửa. phim: bản sửa kèm kịch bản phát phim.
+        ban: [td]
+    runs-on: macos-15-intel
+    timeout-minutes: 120
+    steps:
+      - name: Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app | grep -v -i beta | sort -V | tail -1)
+          echo "DEVELOPER_DIR=$X/Contents/Developer" >> "$GITHUB_ENV"
+          mkdir -p /tmp/kq
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Patch expo-modules-jsi for Xcode 26.3
+        run: |
+          F=node_modules/expo-modules-jsi/apple/Sources/ExpoModulesJSI/Runtime/Values/JavaScriptObject.swift
+          perl -0pi -e 's/(\n(\s*)try runtime\._withUnsafeGuaranteedRef \{ runtime in)/\n$2let boxedSlot = UncheckedSendable(slot)$1/; s/JavaScriptValue\.Slot\(slot\), runtime\)/JavaScriptValue.Slot(boxedSlot.value), runtime)/' "$F"
+          grep -q 'JavaScriptValue.Slot(boxedSlot.value), runtime)' "$F"
+      - if: true
+        run: python3 ci-td/sua.py
+      - run: npx expo prebuild --platform ios 2>&1 | tee /tmp/kq/pod.log; test -d ios/XemTivi.xcworkspace
+        env:
+          CI: '1'
+      - name: Bien dich
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/XemTivi.xcworkspace -scheme XemTivi -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO -IDEBuildingContinueBuildingAfterErrors=YES \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > /tmp/build.log 2>&1 || { grep -E "error:|Undefined|ld: " /tmp/build.log | sort -u | head -150 > /tmp/kq/loi.txt; tail -120 /tmp/build.log > /tmp/kq/cuoi.txt; cat /tmp/kq/loi.txt; exit 1; }
+          grep -E "xem-phim/ios.*warning:" /tmp/build.log | sort -u | head -60 > /tmp/kq/canhbao.txt || true
+          du -sh build/Build/Products/Release-iphonesimulator/XemTivi.app > /tmp/kq/dungluong.txt; ls build/Build/Products/Release-iphonesimulator/XemTivi.app/Frameworks >> /tmp/kq/dungluong.txt
+      - name: Kiem ham trung ten Swift 5 va Swift 6
+        run: |
+          B=build/Build/Products/Release-iphonesimulator/XemTivi.app/XemTivi
+          xcrun otool -tV "$B" | awk '/^_\$s.*Tz_:$/{f=$0} /^_/&&!/Tz_:$/{f=""} f!=""&&/(sScC6resume|swift_continuation_)/{print f, $NF, $0}' | cut -c1-260 | sort -u > /tmp/kq/noi.txt || true
+          grep -c sScC6resume /tmp/kq/noi.txt || true
+      - name: Chay tren may ao
+        run: |
+          for i in 1 2 3; do
+            xcodebuild -downloadPlatform iOS -buildVersion 17.5 > /tmp/tai17.txt 2>&1 || true
+            tr '\r' '\n' < /tmp/tai17.txt | tail -8 >> /tmp/kq/tai17.txt; df -h / | tail -1 >> /tmp/kq/tai17.txt
+            xcrun simctl list runtimes | grep -q 'iOS-17-5' && break; sleep 30
+          done
+          xcrun simctl list runtimes | tee /tmp/kq/runtimes.txt
+          UDID=$(xcrun simctl create thu17 com.apple.CoreSimulator.SimDeviceType.iPhone-15-Pro-Max com.apple.CoreSimulator.SimRuntime.iOS-17-5)
+          export UDID
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" build/Build/Products/Release-iphonesimulator/XemTivi.app
+          sleep 90 # máy ảo vừa mở còn bận lập chỉ mục, ổ đĩa rất chậm
+          python3 ci-td/chay.py
+          sleep 10; cp ~/Library/Logs/DiagnosticReports/XemTivi*.ips /tmp/kq/ 2>/dev/null || true
+      - name: Luu ket qua
+        if: always()
+        run: |
+          cd /tmp/kq || exit 0
+          echo "${{ job.status }} $GITHUB_SHA" > trangthai.txt
+          sips -Z 1200 *.png >/dev/null 2>&1 || true
+          git init -q -b ketqua-trinh-duyet && git add -A
+          git -c user.name=github-actions -c user.email=github-actions@github.com commit -qm "ket qua thu trinh duyet" || exit 0
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ketqua-trinh-duyet

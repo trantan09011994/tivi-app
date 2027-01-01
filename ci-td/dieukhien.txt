@@ -1,0 +1,63 @@
+  // ===== kịch bản thử (chỉ có trên nhánh thu-trinh-duyet) =====
+  const thuR = useRef<any>({});
+  thuR.current = { newTab, go, openGrid, cardOpen, setPanel, setGrid, grid, panel, b, tab, cardW, width, web, cardRefs, closeTab };
+  useEffect(() => {
+    const L = (m: string) => fetch('http://127.0.0.1:8765/log?m=' + encodeURIComponent(m)).catch(() => {});
+    const ngu = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const chup = async (t: string) => { await L('CHUP ' + t); await ngu(500); };
+    const kt = (ten: string, ok: boolean, x: unknown = '') => L(`${ok ? 'DAT ' : 'HONG'} ${ten} ${typeof x === 'string' ? x : JSON.stringify(x)}`);
+    const R = () => thuR.current;
+    const dim = () => { const d = DimThu.get('window'); const m = manHinh(); return { dimW: d.width, dimH: d.height, thatW: m.width, thatH: m.height }; };
+    const doThe = () => new Promise<any[]>((res) => {
+      const ids = Object.keys(R().cardRefs.current); const out: any[] = []; let n = ids.length;
+      if (!n) return res(out);
+      ids.forEach((id) => { const c = R().cardRefs.current[id]; if (!c) { if (--n === 0) res(out); return; } c.measureInWindow((x: number, y: number, w: number, h: number) => { out.push({ id, x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) }); if (--n === 0) res(out); }); });
+    });
+    const kiemLuoi = async (ten: string) => {
+      const the = await doThe(); const d = dim();
+      const rong = Math.max(0, ...the.map((t) => t.w));
+      await kt(`${ten}: thẻ nằm gọn trong màn`, the.length > 0 && the.every((t) => t.x >= 0 && t.x + t.w <= d.thatW + 1), { the, d });
+      await kt(`${ten}: cỡ thẻ đúng`, R().b.tabs.filter((t: any) => !t.priv).length === 1 || Math.abs(rong - (d.thatW - 36) / 2) < 3, { rong, mong: (d.thatW - 36) / 2 });
+    };
+    void (async () => {
+      await ngu(6000);
+      await L('BAT DAU ' + JSON.stringify(dim()));
+      R().go('https://example.com'); await ngu(6000);
+      R().newTab('https://en.m.wikipedia.org/wiki/Television'); await ngu(8000);
+      R().newTab('https://www.w3schools.com/html/html5_video.asp'); await ngu(8000);
+      await chup('01-trang');
+      R().openGrid(); await ngu(2500);
+      await chup('02-luoi'); await kiemLuoi('lưới đầu');
+      const cur = R().b.tabs[0].id; R().cardOpen(cur); await ngu(2500);
+      await chup('03-mo-the'); await kt('mở thẻ về trang', !R().grid, { grid: R().grid });
+      // xoay ngang rồi dọc
+      await xoayThu(true); await ngu(3500); await chup('04-ngang'); await L('NGANG ' + JSON.stringify(dim()));
+      await xoayThu(false); await ngu(3500); await L('DOC LAI ' + JSON.stringify(dim()));
+      R().openGrid(); await ngu(2500); await chup('05-luoi-sau-xoay'); await kiemLuoi('lưới sau xoay');
+      R().cardOpen(R().b.tabs[R().b.tabs.length - 1].id); await ngu(3000);
+      // video toàn màn hình trong trang rồi thoát (nghi là chỗ làm số đo cửa sổ kẹt ngang)
+      R().web()?.injectJavaScript(`(function(){var v=document.querySelector('video');if(!v){v=document.createElement('video');v.src='https://www.w3schools.com/html/mov_bbb.mp4';v.playsInline=true;v.muted=true;document.body.prepend(v);}v.muted=true;v.play().catch(function(){});setTimeout(function(){try{v.webkitEnterFullscreen();}catch(e){}},800);})();true;`);
+      await ngu(4000); await chup('06-video-toan-man'); await L('VIDEO TOAN MAN ' + JSON.stringify(dim()));
+      await xoayThu(true); await ngu(3000); await chup('07-video-ngang');
+      R().web()?.injectJavaScript(`(function(){var v=document.querySelector('video');try{v.webkitExitFullscreen();}catch(e){}})();true;`);
+      await ngu(1500); await xoayThu(false); await ngu(3500);
+      const d2 = dim(); await L('SAU VIDEO ' + JSON.stringify(d2));
+      await kt('số đo cửa sổ sau video', d2.dimW === d2.thatW && d2.dimH === d2.thatH, d2);
+      await chup('08-sau-video');
+      R().openGrid(); await ngu(2500); await chup('09-luoi-sau-video'); await kiemLuoi('lưới sau video');
+      R().cardOpen(R().b.tabs[0].id); await ngu(2500);
+      // Lịch sử và Xóa lịch sử
+      R().setPanel('hist'); await ngu(2000); await chup('10-lich-su');
+      (globalThis as any).thuHoi?.(); await ngu(1500); await chup('11-xoa-lich-su');
+      await kt('tấm Xóa lịch sử đã mở', !!(globalThis as any).thuXoa);
+      (globalThis as any).thuXoa?.(); (globalThis as any).thuXoa?.(); await ngu(2500);
+      await chup('12-sau-xoa');
+      const bb = R().b;
+      await kt('xóa xong: bảng đóng', R().panel === '', R().panel);
+      await kt('xóa xong: còn 1 tab trống', bb.tabs.filter((t: any) => !t.priv).length === 1 && bb.tabs[bb.cur]?.url === 'about:blank', bb.tabs.map((t: any) => t.url));
+      await kt('xóa xong: lịch sử trống', bb.hist.length === 0, bb.hist.length);
+      R().openGrid(); await ngu(2500); await chup('13-luoi-sau-xoa'); await kiemLuoi('lưới sau xóa');
+      R().setGrid(false); await ngu(1500); await chup('14-het');
+      await L('HET');
+    })();
+  }, []);
