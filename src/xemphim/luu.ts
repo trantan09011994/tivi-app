@@ -12,6 +12,7 @@ export type CaiDat = {
   ke: boolean;
   nen: boolean; // nghe tiếp khi khóa máy
   pip: boolean; // thoát app thì tự ra cửa sổ nhỏ
+  xoay: 'tu' | 'ngang' | 'doc'; // tự xoay theo tay cầm, hay giữ hẳn một hướng
   uuPhuDe: 'vie' | 'eng' | 'tat';
   uuTieng: 'goc' | 'vie' | 'eng';
   vuotDoc: boolean;
@@ -24,7 +25,7 @@ export type CaiDat = {
 export type DaXem = { t: number; dai: number; luc: number; phuDe?: string; tieng?: string; treSub?: number; treTieng?: number };
 
 const GOC: CaiDat = {
-  dup: 10, nut: 15, an: 3, tocDo: 1, muc: 1, tiep: true, ke: true, nen: false, pip: true, uuPhuDe: 'vie', uuTieng: 'goc',
+  dup: 10, nut: 15, an: 3, tocDo: 1, muc: 1, tiep: true, ke: true, nen: false, pip: true, xoay: 'tu', uuPhuDe: 'vie', uuTieng: 'goc',
   vuotDoc: true, vuotNgang: true, giu2x: true, khoa: false, chu: { font: 'XT01', co: 1, mau: '#ffffff', vien: 2, nen: 0, cao: 0.06 },
 };
 let cd = GOC;
@@ -111,6 +112,8 @@ export const tenTieng = (m: string) => TIENG[(m || '').toLowerCase().split('-')[
 const MA: Record<string, string> = { subrip: 'SRT', srt: 'SRT', ass: 'ASS', ssa: 'ASS', webvtt: 'VTT', mov_text: 'TX3G', hdmv_pgs_subtitle: 'PGS (hình)', dvd_subtitle: 'DVD (hình)', dvb_subtitle: 'DVB (hình)', aac: 'AAC', ac3: 'AC3', eac3: 'EAC3', dts: 'DTS', dca: 'DTS', truehd: 'TrueHD', flac: 'FLAC', mp3: 'MP3', opus: 'Opus', vorbis: 'Vorbis', alac: 'ALAC' };
 export const tenMa = (m: string) => MA[m] ?? (m.startsWith('pcm') ? 'PCM' : m.toUpperCase());
 export const soKenh = (n: number) => (n === 1 ? '1.0' : n === 2 ? '2.0' : n === 6 ? '5.1' : n === 8 ? '7.1' : n ? `${n} kênh` : '');
+/** Tên track do phim ghi. Phim không ghi ngôn ngữ thì bộ phát đặt là "UND (aac)": coi như không có tên. */
+export const tenGhi = (t: string) => (/^und\b/i.test(t) ? '' : t);
 export const laTieng = (ma: string, muon: string) => tenTieng(ma) !== '' && tenTieng(ma) === tenTieng(muon);
 export const so1 = (n: number) => n.toFixed(1).replace('.', ',').replace(/^-0,0$/, '0,0');
 /** So tên kiểu người đọc: tập 2 đứng trước tập 10. */

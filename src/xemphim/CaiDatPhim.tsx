@@ -10,6 +10,7 @@ type Chon<K extends keyof CaiDat> = [CaiDat[K], string][];
 export const TOC: Chon<'tocDo'> = [[0.5, '0,5x'], [0.75, '0,75x'], [1, '1x'], [1.25, '1,25x'], [1.5, '1,5x'], [1.75, '1,75x'], [2, '2x']];
 export const AN: Chon<'an'> = [[2, '2 giây'], [3, '3 giây'], [5, '5 giây'], [8, '8 giây'], [0, 'Không tự ẩn']];
 const DUP: Chon<'dup'> = [[5, '5 giây'], [10, '10 giây'], [15, '15 giây'], [30, '30 giây']];
+export const XOAY: Chon<'xoay'> = [['tu', 'Tự xoay'], ['ngang', 'Luôn ngang'], ['doc', 'Luôn dọc']];
 const SUB: Chon<'uuPhuDe'> = [['vie', 'Tiếng Việt'], ['eng', 'Tiếng Anh'], ['tat', 'Không tự bật']];
 const TIENG: Chon<'uuTieng'> = [['goc', 'Gốc'], ['vie', 'Tiếng Việt'], ['eng', 'Tiếng Anh']];
 
@@ -46,6 +47,7 @@ function CacMuc({ onKieu }: { onKieu: () => void }) {
         <Hang ten="Bấm đúp để tua" gt={chu(DUP, c.dup)} onPress={() => chonMot('Bấm đúp để tua', 'dup', DUP)} />
         <Hang ten="Nút tua trên màn" gt={chu(DUP as Chon<'nut'>, c.nut)} onPress={() => chonMot('Nút tua trên màn', 'nut', DUP as Chon<'nut'>)} />
         <Hang ten="Tốc độ mặc định" gt={chu(TOC, c.tocDo)} onPress={() => chonMot('Tốc độ mặc định', 'tocDo', TOC)} />
+        <Hang ten="Xoay màn hình" gt={chu(XOAY, c.xoay)} onPress={() => chonMot('Xoay màn hình', 'xoay', XOAY)} />
         <Hang ten="Xem tiếp chỗ đang dở" {...bat('tiep')} />
         <Hang ten="Tự phát tập kế" {...bat('ke')} />
         <Hang ten="Nghe tiếp khi khóa máy" {...bat('nen')} />
