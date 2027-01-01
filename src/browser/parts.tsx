@@ -343,7 +343,7 @@ export function History({ close, open, top, bottom, native, tabCount = 0, onClos
             <Press label="Đóng" onPress={() => dongHoi()} style={HS.xIn}><Ico d={I.stop} size={10} color="#c7c7cc" /></Press>
           </View>
           <ScrollView contentContainerStyle={{ paddingBottom: Math.max(bottom, 12) + 10 }}>
-            <Text style={[HS.cap, { marginTop: 14 }]}>XÓA KHUNG THỜI GIAN</Text>
+            <Text style={[HS.cap, { marginTop: 24 }]}>XÓA KHUNG THỜI GIAN</Text>
             <View style={HS.grp}>
               {RANGES.map(([n], i) => (
                 <Press key={n} label={n} onPress={() => setKhoang(i)} style={[HS.optRow, i > 0 && HS.optSep]}>
