@@ -1,4 +1,4 @@
-import { ActionSheetIOS, Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { ActionSheetIOS, Alert, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, EdgeBack } from '../apps/kit';
 import { Text } from '../ui';
@@ -19,6 +19,15 @@ export function chonMot<K extends keyof CaiDat>(ten: string, k: K, ds: Chon<K>) 
     (i) => i < ds.length && datCaiDat({ [k]: ds[i][0] } as Partial<CaiDat>),
   );
 }
+const guiNhatKy = async () => {
+  try {
+    await Share.share({ url: await May!.nhatKy() });
+  } catch (e) {
+    Alert.alert('Chưa gửi được nhật ký', String((e as Error).message ?? e));
+  }
+};
+const xoaNhatKy = () =>
+  Alert.alert('Xóa nhật ký?', 'Chỉ xóa nhật ký chạy, phim vẫn còn.', [{ text: 'Thôi', style: 'cancel' }, { text: 'Xóa', style: 'destructive', onPress: () => void May?.xoaNhatKy() }]);
 const chu = <K extends keyof CaiDat>(ds: Chon<K>, v: CaiDat[K]) => ds.find((x) => x[0] === v)?.[1] ?? String(v);
 
 /** Các mục cài đặt; `trongPhim` = bảng nhỏ khi đang xem, chỉ giữ mục có tác dụng ngay. */
@@ -56,6 +65,11 @@ export function CacMuc({ trongPhim, onKieu }: { trongPhim?: boolean; onKieu: () 
       </Nhom>
       {!trongPhim && <Nhan>KHO PHIM</Nhan>}
       {!trongPhim && <Nhom><Hang ten="Khóa thư viện bằng Face ID" bat={c.khoa} onBat={(v) => void khoa(v)} cuoi /></Nhom>}
+      <Nhan>NHẬT KÝ CHẠY</Nhan>
+      <Nhom>
+        <Hang ten="Gửi file nhật ký" onPress={() => void guiNhatKy()} cuoi={trongPhim} />
+        {!trongPhim && <Hang ten="Xóa nhật ký" onPress={xoaNhatKy} cuoi />}
+      </Nhom>
     </>
   );
 }
