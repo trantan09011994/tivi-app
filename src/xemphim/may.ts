@@ -12,7 +12,7 @@ export type TrangThai = {
   phim?: string; dai?: number; gio?: number; coHinh?: boolean; tieng?: Kenh[]; phuDe?: Kenh[]; chonTieng?: number; chonPhuDe?: number;
   giaiMa?: string; loi?: string; loiTieng?: string; pip?: boolean; coPip?: boolean; tocDoMax?: number;
 };
-export type SuKienCong = { loai: 'mo' | 'vao' | 'nhan' | 'xong' | 'dut' | 'loi' | 'het'; ten?: string; xong?: number; tong?: number; tocDo?: number; loi?: string };
+export type SuKienCong = { loai: 'san' | 'mo' | 'vao' | 'nhan' | 'xong' | 'dut' | 'loi' | 'het'; cong?: number; ten?: string; xong?: number; tong?: number; tocDo?: number; loi?: string };
 
 type Native = {
   kho(): Promise<string>;

@@ -68,7 +68,7 @@ export function CaiDatPhim({ onBack, onKieu }: { onBack: () => void; onKieu: () 
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
         <Text style={{ fontSize: 32, fontWeight: '800', paddingHorizontal: 16 }}>Cài đặt</Text>
         <CacMuc onKieu={onKieu} />
-        <Text style={{ color: C.dim, fontSize: 12, lineHeight: 18, margin: 20 }}>Bộ phát: AetherEngine và FFmpeg (LGPL). Font theo giấy phép SIL OFL.</Text>
+        <Text style={{ color: C.dim, fontSize: 14, lineHeight: 20, margin: 20 }}>Bộ phát: AetherEngine và FFmpeg (LGPL). Font theo giấy phép SIL OFL.</Text>
       </ScrollView>
       <EdgeBack onBack={onBack} />
     </View>

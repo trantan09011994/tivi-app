@@ -4,18 +4,19 @@ import type { PlatformId } from './platforms';
 // app đọc thẳng, không cần trang tải trung gian, không cần bấm gì.
 
 export type DirectFile = { url: string; side: number; size?: number };
-export type Direct = { title: string; thumb?: string; ua: string; referer: string; files: DirectFile[] };
+/** full: cạnh ngắn của video gốc, khi trang ghi rõ mà file đọc thẳng được lại nhỏ hơn. */
+export type Direct = { title: string; thumb?: string; ua: string; referer: string; files: DirectFile[]; full?: number };
 
 const UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.7 Mobile/15E148 Safari/604.1';
 const NONE = 'Bài này không có video, hoặc không công khai.';
 const TIMEOUT = 20_000;
 
-async function get(url: string): Promise<{ url: string; text: string }> {
+async function get(url: string, init: RequestInit = { headers: { 'User-Agent': UA } }): Promise<{ url: string; text: string }> {
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), TIMEOUT);
   try {
-    const r = await fetch(url, { headers: { 'User-Agent': UA }, signal: stop.signal });
+    const r = await fetch(url, { ...init, signal: stop.signal });
     if (r.status === 404 || r.status === 410) throw new Error('Không tìm thấy bài này. Có thể bài đã bị xóa hoặc không công khai.');
     if (!r.ok) throw new Error(`Trang trả lỗi ${r.status}.`);
     return { url: r.url || url, text: await r.text() };
@@ -152,8 +153,45 @@ async function bluesky(link: string): Promise<Direct> {
   return { title: post.record.text ?? '', thumb: video.thumbnail, ua: UA, referer: 'https://bsky.app/', files: [{ url, side: 0 }] };
 }
 
+// Facebook chỉ ghi link file H.264 (có sẵn tiếng, tối đa 720p) khi trang được mở như Safari trên máy Mac:
+// Safari iPhone nhận trang rút gọn, Chrome nhận bản VP9 mà Ảnh của iPhone không lưu được. Thiếu Accept text/html cũng không có.
+const MAC =
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.7 Safari/605.1.15';
+const FB_ID = /(?:\/(?:reel|videos)\/(?:[^/?#]+\/)?|[?&](?:v|video_id)=)(\d{8,})/;
+
+async function facebook(link: string): Promise<Direct> {
+  // Chỉ đọc như khách, không gửi cookie: bài riêng tư thì để trang tải báo lỗi.
+  const init: RequestInit = { headers: { 'User-Agent': MAC, Accept: 'text/html' }, credentials: 'omit' };
+  let page = await get(link.replace(/^(https?:\/\/)(?:m|web|mbasic)\.facebook/i, '$1www.facebook'), init);
+  // Link /watch/?v= trả về một trang nhỏ, tự chuyển sang trang thật.
+  const jump = page.text.length < 20_000 && page.text.match(/location\.replace\(("https:(?:[^"\\]|\\.)+")\)/)?.[1];
+  if (jump) page = await get(JSON.parse(jump) as string, init);
+  const { text } = page;
+  const want = (page.url.match(FB_ID) ?? link.match(FB_ID))?.[1];
+
+  // Một trang có thể kèm vài reel gợi ý. Sau mỗi link file, "id" đầu tiên là id của chính video đó.
+  const found: { id?: string; hd?: string; sd?: string; at: number }[] = [];
+  for (const m of text.matchAll(/"browser_native_(hd|sd)_url":("(?:[^"\\]|\\.)+")/g)) {
+    const id = text.slice(m.index, m.index + 20_000).match(/"id":"(\d{8,})"/)?.[1];
+    let video = found.find((f) => f.id === id);
+    if (!video) found.push((video = { id, at: m.index }));
+    video[m[1] as 'hd' | 'sd'] ??= JSON.parse(m[2]) as string;
+  }
+  // Không biết id (bài viết thường) thì chỉ nhận khi cả trang có đúng một video, để khỏi tải nhầm.
+  const video = want ? found.find((f) => f.id === want) : found.length === 1 ? found[0] : undefined;
+  if (!video) throw new Error(NONE);
+
+  // Cỡ của video gốc nằm ngay trước link file, trong cùng khối dữ liệu.
+  const size = (name: string) => +([...text.slice(Math.max(0, video.at - 12_000), video.at).matchAll(new RegExp(`"${name}":(\\d+)`, 'g'))].pop()?.[1] ?? 0);
+  const full = sideOf(size('width'), size('height'));
+  const files: DirectFile[] = [];
+  if (video.hd) files.push({ url: video.hd, side: Math.min(full || 720, 720) });
+  if (video.sd) files.push({ url: video.sd, side: Math.min(full || 360, 360) });
+  return { title: og(text, 'description'), thumb: og(text, 'image') || undefined, ua: MAC, referer: 'https://www.facebook.com/', files, full };
+}
+
 const READERS: Partial<Record<PlatformId, (link: string) => Promise<Direct>>> = {
-  xiaohongshu, capcut, snapchat, tumblr, streamable, bluesky,
+  xiaohongshu, capcut, snapchat, tumblr, streamable, bluesky, facebook,
 };
 
 /** 1080p trước; không có thì 2K, 4K, rồi mới tới các bản thấp hơn. */

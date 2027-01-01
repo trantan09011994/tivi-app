@@ -16,6 +16,8 @@ export type Platform = {
   colors: [string, string, string];
   glow: [string, string];
   accent: string;
+  /** Ô tải ở giữa là gương đen thay vì theo màu nhấn. */
+  dark?: boolean;
 };
 
 const fdown = (path: string, prefix: string): Source => ({
@@ -45,9 +47,10 @@ export const PLATFORMS: Platform[] = [
       fdown('tiktok-downloader', 'tk'),
       { name: 'snaptik.vn', url: 'https://snaptik.vn/', kind: 'tikwm', prefix: 'snaptik' },
     ],
-    colors: ['#14323A', '#121217', '#43101F'],
+    colors: ['#1E1F24', '#0D0D10', '#000000'], // anh: "tiktok đen"
     glow: ['#25F4EE', '#FE2C55'],
     accent: '#FE2C55',
+    dark: true,
   },
   {
     id: 'douyin',
@@ -76,7 +79,8 @@ export const PLATFORMS: Platform[] = [
     host: /(^|\.)(facebook\.com|fb\.com|fb\.watch)$/,
     // 4.10.2 anh: "tải link fb nó bắt xác minh": ttget.com kẹt ở bước xác minh Cloudflare trong app, bỏ khỏi Facebook.
     // fdown.vn lỗi thì báo đúng lỗi của nó (vd. video riêng tư); fdown đòi xác minh thì hiện trang fdown cho anh tự bấm.
-    sources: [fdown('', 'fb')],
+    // Đọc thẳng trước: khoảng 2 giây, tối đa 720p. Video gốc từ 1080p thì hỏi: 720p ngay, hay 1080p chờ fdown dựng.
+    sources: [direct('Facebook'), fdown('', 'fb')],
     colors: ['#1668D9', '#0C4BAF', '#051F4F'],
     glow: ['#5FB0FF', '#1877F2'],
     accent: '#4C9BFF',

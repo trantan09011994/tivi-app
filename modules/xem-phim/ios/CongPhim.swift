@@ -2,28 +2,61 @@ import Foundation
 import Network
 import UIKit
 
-/// Cổng nhận phim trong mạng nhà: PC mở http://<ip>:53319, thả file, phim ghi thẳng vào thư viện.
-///   GET  /              trang thả file
-///   GET  /vao?k=        kiểm mã 4 số
-///   GET  /do?k&ten&size đã nhận được bao nhiêu byte (để gửi tiếp khi đứt mạng)
-///   POST /gui?k&ten&size&tu&lo  thân là phần còn lại của file
-///   GET  /xong?k&lo     hết một lượt thả
-/// Chỉ chạy khi màn "Nhận phim" đang mở.
+/// Cổng nhận phim trong mạng nhà: PC mở http://<ip>, thả file, phim ghi thẳng vào thư viện.
+///   GET  /                trang thả file
+///   GET  /vao             đuôi file nhận được, chỗ trống
+///   GET  /do?ten&size&sua những mảnh đã nhận (để gửi tiếp khi đứt mạng)
+///   POST /gui?ten&size&sua&i&lo  thân là mảnh thứ i; PC gửi vài mảnh cùng lúc cho nhanh
+///   GET  /xong?lo         hết một lượt thả
+/// Không có mật khẩu (người dùng chọn vậy), nên chỉ chạy khi màn "Nhận phim" đang mở.
 final class CongPhim: @unchecked Sendable {
   static let shared = CongPhim()
-  static let cong: UInt16 = 53319
+  /// Cổng 80 để địa chỉ chỉ còn số IP. Giữ 53319 vì app Tải Video trên PC mở thẳng cổng này, và để dùng khi cổng 80 không mở được.
+  static let cong: [UInt16] = [80, 53319]
+  static let manh: Int64 = 16 << 20
 
   private let q = DispatchQueue(label: "cong-phim", qos: .userInitiated)
-  private var nghe: NWListener?
+  private var nghe: [UInt16: NWListener] = [:]
+  private var san: Set<UInt16> = []
   private var chay = false
-  private var ma = ""
-  private var sai = 0
-  private var khoaDen = Date.distantPast
   private var ket: [ObjectIdentifier: Khach] = [:]
+  private var nhan: [String: TepNhan] = [:]
   private var luot: [String: [String]] = [:]
+  private var vuaXong: Set<String> = []
   private var baoLuc = Date.distantPast
-  private var dangGhi: Set<String> = []
   var bao: (([String: Any]) -> Void)?
+
+  /// Một file đang nhận. Mảnh nào xong thì ghi vào file .json cạnh nó để lần sau gửi tiếp.
+  private final class TepNhan {
+    let ten: String, tong: Int64, dich: URL, fd: Int32
+    var xong: Set<Int>
+    var dangGhi: [Int: Khach] = [:]
+    var lo = ""
+    var den = Date()
+    var mocLuc = Date(), mocDa: Int64 = 0, tocDo = 0.0
+    var so: Int { Int((tong + CongPhim.manh - 1) / CongPhim.manh) }
+    var ghiNho: URL { dich.appendingPathExtension("json") }
+    func dai(_ i: Int) -> Int64 { min(CongPhim.manh, tong - Int64(i) * CongPhim.manh) }
+    var da: Int64 { xong.reduce(Int64(0)) { $0 + dai($1) } + dangGhi.values.reduce(Int64(0)) { $0 + $1.nhan } }
+
+    init?(ten: String, tong: Int64, dich: URL) {
+      self.ten = ten
+      self.tong = tong
+      self.dich = dich
+      let j = dich.appendingPathExtension("json")
+      let cu = (try? Data(contentsOf: j)).flatMap { try? JSONDecoder().decode([Int].self, from: $0) }
+      let co = FileManager.default.fileExists(atPath: dich.path)
+      let f = open(dich.path, O_RDWR | O_CREAT, 0o644)
+      guard f >= 0 else { return nil }
+      guard ftruncate(f, off_t(tong)) == 0 else { close(f); return nil }
+      fd = f
+      let n = Int((tong + CongPhim.manh - 1) / CongPhim.manh)
+      xong = co ? Set((cu ?? []).filter { $0 >= 0 && $0 < n }) : []
+      mocDa = da
+    }
+    func luu() { try? JSONEncoder().encode(xong.sorted()).write(to: ghiNho, options: .atomic) }
+    deinit { close(fd) }
+  }
 
   private final class Khach {
     let conn: NWConnection
@@ -32,13 +65,8 @@ final class CongPhim: @unchecked Sendable {
     var q: [String: String] = [:]
     var dai: Int64 = 0
     var nhan: Int64 = 0
-    var tu: Int64 = 0
-    var tong: Int64 = 0
-    var tep: FileHandle?
-    var dich: URL?
-    var ten = ""
-    var lo = ""
-    var batDau = Date()
+    var tep: TepNhan?
+    var i = 0
     init(_ c: NWConnection) { conn = c }
   }
 
@@ -46,56 +74,68 @@ final class CongPhim: @unchecked Sendable {
 
   func bat() -> [String: Any] {
     q.sync {
-      if !chay {
-        chay = true
-        ma = String(format: "%04d", Int.random(in: 0...9999))
-        sai = 0
-        khoaDen = .distantPast
-        luot = [:]
-      }
-      // Gọi lại lúc app vừa quay lại màn hình: iOS đã bỏ cổng cũ, mở cổng mới và giữ nguyên mã.
-      nghe?.cancel()
-      nghe = nil
-      moCong()
-      return ["ip": Self.diaChi() ?? "", "cong": Int(Self.cong), "ma": ma]
+      if !chay { (luot, vuaXong) = ([:], []) }
+      chay = true
+      // Gọi lại lúc app vừa quay lại màn hình: iOS đã bỏ cổng cũ, mở cổng mới.
+      dongNghe()
+      for c in Self.cong { moCong(c) }
+      return ["ip": Self.diaChi() ?? ""]
     }
   }
 
   func tat() {
     q.async {
       self.chay = false
-      self.nghe?.cancel()
-      self.nghe = nil
-      for k in self.ket.values {
-        try? k.tep?.close()
-        k.conn.cancel()
-      }
+      self.dongNghe()
+      for k in self.ket.values { k.conn.cancel() }
       self.ket = [:]
-      self.dangGhi = []
+      self.nhan = [:]
+      KhoPhim.shared.doThongTin()
     }
   }
 
-  private func moCong() {
-    guard chay, nghe == nil else { return }
+  private func dongNghe() {
+    for l in nghe.values {
+      l.stateUpdateHandler = nil
+      l.cancel()
+    }
+    nghe = [:]
+    san = []
+  }
+
+  private func moCong(_ c: UInt16) {
+    guard chay, nghe[c] == nil else { return }
     do {
       let p = NWParameters.tcp
       p.allowLocalEndpointReuse = true
       p.prohibitedInterfaceTypes = [.cellular]
-      let l = try NWListener(using: p, on: NWEndpoint.Port(rawValue: Self.cong)!)
+      let l = try NWListener(using: p, on: NWEndpoint.Port(rawValue: c)!)
       l.newConnectionHandler = { [weak self] c in self?.nhanKhach(c) }
       l.stateUpdateHandler = { [weak self] s in
         guard let self else { return }
-        if case .failed = s {
-          self.nghe?.cancel()
-          self.nghe = nil
-          self.q.asyncAfter(deadline: .now() + 1.5) { self.moCong() }
+        switch s {
+        case .ready:
+          self.san.insert(c)
+          self.baoCong()
+        case .failed:
+          self.nghe[c]?.cancel()
+          self.nghe[c] = nil
+          self.san.remove(c)
+          self.baoCong()
+          self.q.asyncAfter(deadline: .now() + 1.5) { self.moCong(c) }
+        default: break
         }
       }
       l.start(queue: q)
-      nghe = l
+      nghe[c] = l
     } catch {
-      q.asyncAfter(deadline: .now() + 2) { self.moCong() }
+      q.asyncAfter(deadline: .now() + 2) { self.moCong(c) }
     }
+  }
+
+  /// Cổng ngắn nhất đang mở được, để màn hình hiện địa chỉ gọn nhất.
+  private func baoCong() {
+    if let c = Self.cong.first(where: { san.contains($0) }) { bao?(["loai": "san", "cong": Int(c)]) }
   }
 
   static func diaChi() -> String? {
@@ -133,19 +173,23 @@ final class CongPhim: @unchecked Sendable {
     doc(k)
   }
 
-  /// Khách rời đi: đóng file, phần đã nhận giữ lại để gửi tiếp.
+  /// Khách rời đi: bỏ mảnh đang dở, mảnh đã xong giữ lại để gửi tiếp.
   private func bo(_ k: Khach) {
-    guard ket.removeValue(forKey: ObjectIdentifier(k)) != nil else { return }
-    if let t = k.tep {
-      try? t.close()
-      k.tep = nil
-      dangGhi.remove(k.dich?.path ?? "")
-      bao?(["loai": "dut", "ten": k.ten, "xong": k.tu + k.nhan, "tong": k.tong])
+    guard ket.removeValue(forKey: ObjectIdentifier(k)) != nil, let t = k.tep else { return }
+    k.tep = nil
+    if t.dangGhi[k.i] === k { t.dangGhi[k.i] = nil }
+    // Giữa hai mảnh cũng có lúc không còn kết nối nào: đợi vài giây mới coi là đứt.
+    q.asyncAfter(deadline: .now() + 4) {
+      guard self.chay, self.nhan[t.dich.path] === t, t.dangGhi.isEmpty, Date().timeIntervalSince(t.den) >= 3.9 else { return }
+      self.nhan[t.dich.path] = nil
+      self.bao?(["loai": "dut", "ten": t.ten, "xong": t.da, "tong": t.tong])
     }
   }
 
   private func doc(_ k: Khach) {
-    k.conn.receive(minimumIncompleteLength: 1, maximumLength: 1 << 20) { [weak self] d, _, het, loi in
+    // Đang nhận phim thì gom từng mẻ lớn, đỡ ghi và đánh thức máy quá nhiều lần.
+    let it = k.tep == nil ? 1 : Int(max(1, min(1 << 18, k.dai - k.nhan)))
+    k.conn.receive(minimumIncompleteLength: it, maximumLength: 1 << 20) { [weak self] d, _, het, loi in
       guard let self else { return }
       if let d, !d.isEmpty {
         if k.coDau {
@@ -164,14 +208,14 @@ final class CongPhim: @unchecked Sendable {
           if !than.isEmpty, !self.ghi(k, than) { return }
         }
       }
-      if k.tep != nil, k.nhan >= k.dai { return self.xong(k) }
+      if k.tep != nil, k.nhan >= k.dai { return self.xongManh(k) }
       if het || loi != nil { return k.conn.cancel() }
       self.doc(k)
     }
   }
 
   private func tra(_ k: Khach, _ ma: Int, _ than: Data, _ kieu: String = "application/json; charset=utf-8") {
-    let chu = [200: "OK", 400: "Bad Request", 403: "Forbidden", 404: "Not Found", 409: "Conflict", 415: "Unsupported Media Type", 429: "Too Many Requests", 507: "Insufficient Storage"][ma] ?? "Error"
+    let chu = [200: "OK", 400: "Bad Request", 403: "Forbidden", 404: "Not Found", 409: "Conflict", 415: "Unsupported Media Type", 507: "Insufficient Storage"][ma] ?? "Error"
     let h = "HTTP/1.1 \(ma) \(chu)\r\nContent-Type: \(kieu)\r\nContent-Length: \(than.count)\r\nCache-Control: no-store\r\nX-Frame-Options: DENY\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'\r\nConnection: close\r\n\r\n"
     k.conn.send(content: Data(h.utf8) + than, contentContext: .finalMessage, isComplete: true, completion: .contentProcessed { _ in
       // Đợi trình duyệt đọc hết rồi mới đóng.
@@ -211,18 +255,6 @@ final class CongPhim: @unchecked Sendable {
     }
     guard ["/vao", "/do", "/gui", "/xong"].contains(duong), post == (duong == "/gui") else { tra(k, 404, [:]); return false }
 
-    if Date() < khoaDen { tra(k, 429, ["loi": "Nhập sai nhiều lần, đợi 1 phút rồi thử lại"]); return false }
-    guard k.q["k"] == ma else {
-      sai += 1
-      if sai >= 10 {
-        sai = 0
-        khoaDen = Date().addingTimeInterval(60)
-      }
-      tra(k, 403, ["loi": "Sai mã"])
-      return false
-    }
-    sai = 0
-
     if duong == "/vao" {
       bao?(["loai": "vao"])
       tra(k, 200, ["ok": true, "trong": KhoPhim.conTrong(), "duoi": Array(KhoPhim.duoiPhim.union(KhoPhim.duoiPhuDe).union(KhoPhim.duoiTieng).union(KhoPhim.duoiFont)).sorted()])
@@ -240,43 +272,48 @@ final class CongPhim: @unchecked Sendable {
     let ten = KhoPhim.tenSach(k.q["ten"] ?? "")
     guard !ten.isEmpty, let tong = Int64(k.q["size"] ?? ""), tong > 0, tong < 1 << 42 else { tra(k, 400, ["loi": "Thiếu tên file"]); return false }
     guard KhoPhim.nhanDuoc(KhoPhim.duoi(ten)) else { tra(k, 415, ["loi": "App chưa đọc được đuôi này"]); return false }
-    let dich = KhoPhim.shared.dangNhan.appendingPathComponent(Self.khoa(ten, tong))
-    let da = (try? FileManager.default.attributesOfItem(atPath: dich.path)[.size] as? NSNumber)?.int64Value ?? 0
+    let dich = KhoPhim.shared.dangNhan.appendingPathComponent(Self.khoa("\(ten)|\(k.q["sua"] ?? "")", tong))
 
     if duong == "/do" {
-      if tong - da > KhoPhim.conTrong() - 300_000_000 { tra(k, 507, ["loi": "iPhone không đủ chỗ trống"]); return false }
-      tra(k, 200, ["co": min(da, tong)])
+      // File này vừa nhận đủ trong cùng lượt, chỉ là PC chưa nghe được câu trả lời.
+      if vuaXong.contains(dich.path + (k.q["lo"] ?? "")) { tra(k, 200, ["du": true]); return false }
+      guard let t = mo(ten, tong, dich) else { tra(k, 507, ["loi": "Không ghi được file"]); return false }
+      if let lo = k.q["lo"] { t.lo = lo }
+      if tong - t.da > KhoPhim.conTrong() - 300_000_000 {
+        if t.dangGhi.isEmpty { nhan[dich.path] = nil }
+        tra(k, 507, ["loi": "iPhone không đủ chỗ trống"])
+        return false
+      }
+      // Đủ mảnh rồi mà lần trước chưa kịp cất vào thư viện.
+      if t.xong.count == t.so { xongTep(k, t); return false }
+      tra(k, 200, ["co": t.xong.sorted(), "manh": Self.manh])
       return false
     }
-    guard let tu = Int64(k.q["tu"] ?? ""), let dai = Int64(h["content-length"] ?? ""), tu >= 0, dai >= 0, tu + dai == tong else {
+    guard let i = Int(k.q["i"] ?? ""), let t = mo(ten, tong, dich), i >= 0, i < t.so, Int64(h["content-length"] ?? "") == t.dai(i) else {
       tra(k, 400, ["loi": "Yêu cầu không đúng"])
       return false
     }
-    // Kết nối cũ của cùng file (đứt mà chưa hết hạn) thì đóng, nhường cho kết nối mới.
-    for x in ket.values where x !== k && x.dich == dich { bo(x); x.conn.cancel() }
-    let co = (try? FileManager.default.attributesOfItem(atPath: dich.path)[.size] as? NSNumber)?.int64Value ?? 0
-    guard tu <= co else { tra(k, 409, ["loi": "Lệch chỗ gửi tiếp", "co": co]); return false }
-    if dai > KhoPhim.conTrong() - 300_000_000 { tra(k, 507, ["loi": "iPhone không đủ chỗ trống"]); return false }
-    if !FileManager.default.fileExists(atPath: dich.path) { FileManager.default.createFile(atPath: dich.path, contents: nil) }
-    guard let t = try? FileHandle(forWritingTo: dich), (try? t.truncate(atOffset: UInt64(tu))) != nil, (try? t.seek(toOffset: UInt64(tu))) != nil else {
-      tra(k, 507, ["loi": "Không ghi được file"])
-      return false
-    }
+    if t.xong.contains(i) { t.xong.remove(i) }
+    // Kết nối cũ của cùng mảnh (đứt mà chưa hết hạn) thì đóng, nhường cho kết nối mới.
+    if let cu = t.dangGhi[i] { bo(cu); cu.conn.cancel() }
     k.tep = t
-    k.dich = dich
-    k.ten = ten
-    k.lo = k.q["lo"] ?? ""
-    k.tu = tu
-    k.dai = dai
-    k.tong = tong
-    k.batDau = Date()
-    dangGhi.insert(dich.path)
-    guiTien(k, ep: true)
+    k.i = i
+    k.dai = t.dai(i)
+    t.dangGhi[i] = k
+    t.den = Date()
+    if let lo = k.q["lo"] { t.lo = lo }
+    guiTien(t, ep: false)
     if h["expect"]?.lowercased() == "100-continue" {
       k.conn.send(content: Data("HTTP/1.1 100 Continue\r\n\r\n".utf8), completion: .contentProcessed { _ in })
     }
-    if dai == 0 { xong(k); return false }
     return true
+  }
+
+  private func mo(_ ten: String, _ tong: Int64, _ dich: URL) -> TepNhan? {
+    if let t = nhan[dich.path] { return t }
+    guard let t = TepNhan(ten: ten, tong: tong, dich: dich) else { return nil }
+    nhan[dich.path] = t
+    return t
   }
 
   static func khoa(_ ten: String, _ size: Int64) -> String {
@@ -287,46 +324,76 @@ final class CongPhim: @unchecked Sendable {
 
   private func ghi(_ k: Khach, _ d: Data) -> Bool {
     guard let t = k.tep else { return false }
-    let lay = d.prefix(Int(min(Int64(d.count), k.dai - k.nhan)))
-    do {
-      try t.write(contentsOf: lay)
-    } catch {
-      try? t.close()
+    let n = Int(min(Int64(d.count), k.dai - k.nhan))
+    let cho = Int64(k.i) * Self.manh + k.nhan
+    let duoc = d.withUnsafeBytes { b -> Bool in
+      var x = 0
+      while x < n {
+        let w = pwrite(t.fd, b.baseAddress! + x, n - x, off_t(cho + Int64(x)))
+        if w < 0, errno == EINTR { continue }
+        if w <= 0 { return false }
+        x += w
+      }
+      return true
+    }
+    guard duoc else {
+      t.dangGhi[k.i] = nil
       k.tep = nil
-      bao?(["loai": "loi", "ten": k.ten, "loi": "Hết chỗ trống trên iPhone"])
+      bao?(["loai": "loi", "ten": t.ten, "loi": "Hết chỗ trống trên iPhone"])
       tra(k, 507, ["loi": "Hết chỗ trống trên iPhone"])
       return false
     }
-    k.nhan += Int64(lay.count)
-    guiTien(k, ep: false)
+    k.nhan += Int64(n)
+    t.den = Date()
+    guiTien(t, ep: false)
     return true
   }
 
-  private func guiTien(_ k: Khach, ep: Bool) {
+  private func guiTien(_ t: TepNhan, ep: Bool) {
     guard ep || Date().timeIntervalSince(baoLuc) > 0.25 else { return }
     baoLuc = Date()
-    let s = Date().timeIntervalSince(k.batDau)
-    bao?(["loai": "nhan", "ten": k.ten, "xong": k.tu + k.nhan, "tong": k.tong, "tocDo": s > 0.5 ? Double(k.nhan) / s : 0])
+    let da = t.da
+    let s = baoLuc.timeIntervalSince(t.mocLuc)
+    if s > 1 {
+      let v = Double(max(0, da - t.mocDa)) / s
+      t.tocDo = t.tocDo > 0 ? t.tocDo * 0.6 + v * 0.4 : v
+      t.mocLuc = baoLuc
+      t.mocDa = da
+    }
+    bao?(["loai": "nhan", "ten": t.ten, "xong": da, "tong": t.tong, "tocDo": t.tocDo])
   }
 
-  private func xong(_ k: Khach) {
-    guard let t = k.tep, let dich = k.dich else { return }
-    try? t.close()
+  private func xongManh(_ k: Khach) {
+    guard let t = k.tep else { return }
     k.tep = nil
-    dangGhi.remove(dich.path)
+    t.dangGhi[k.i] = nil
+    t.xong.insert(k.i)
+    t.den = Date()
+    if t.xong.count < t.so {
+      t.luu()
+      tra(k, 200, ["ok": true])
+    } else {
+      xongTep(k, t)
+    }
+  }
+
+  private func xongTep(_ k: Khach, _ t: TepNhan) {
+    nhan[t.dich.path] = nil
     let kho = KhoPhim.shared
-    let dir = KhoPhim.duoiFont.contains(KhoPhim.duoi(k.ten)) ? kho.thuFont : kho.goc
-    let den = kho.choTrong(k.ten, trong: dir)
+    let dir = KhoPhim.duoiFont.contains(KhoPhim.duoi(t.ten)) ? kho.thuFont : kho.goc
+    let den = kho.choTrong(t.ten, trong: dir)
     do {
-      try FileManager.default.moveItem(at: dich, to: den)
+      try FileManager.default.moveItem(at: t.dich, to: den)
     } catch {
+      t.luu()
       tra(k, 507, ["loi": "Không lưu được file"])
       return
     }
-    let r = (dir == kho.thuFont ? "Font/" : "") + den.lastPathComponent
-    luot[k.lo, default: []].append(r)
-    bao?(["loai": "xong", "ten": den.lastPathComponent, "tong": k.tong])
-    kho.doThongTin()
-    tra(k, 200, ["ok": true, "ten": den.lastPathComponent])
+    try? FileManager.default.removeItem(at: t.ghiNho)
+    vuaXong.insert(t.dich.path + t.lo)
+    luot[t.lo, default: []].append((dir == kho.thuFont ? "Font/" : "") + den.lastPathComponent)
+    bao?(["loai": "xong", "ten": t.ten, "tong": t.tong])
+    // Đo thời lượng, chụp ảnh nhỏ để tới hết lượt: làm ngay lúc này thì chậm file đang gửi kế.
+    tra(k, 200, ["ok": true, "du": true])
   }
 }

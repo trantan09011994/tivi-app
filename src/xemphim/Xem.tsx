@@ -366,7 +366,7 @@ export function Xem({ phim, tuDau, ke, onKe, onDong, docLai }: { phim: Phim; tuD
     }
   };
 
-  const rongBang = ngang ? Math.min(w * 0.56, bang === 'kenh' ? 500 : 420) : w;
+  const rongBang = ngang ? Math.min(w * 0.6, bang === 'kenh' ? 550 : 470) : w;
   const le = { left: Math.max(insets.left, 16), right: Math.max(insets.right, 16) };
   const dayNut = ngang ? 104 : 0;
   const thongTin = [phim.duoi, doNet(phim.rong, phim.cao), !tt.giaiMa ? '' : `giải mã bằng ${tt.giaiMa.endsWith('(HW)') ? 'chip' : 'CPU'}`].filter(Boolean).join(' · ');
@@ -444,7 +444,7 @@ export function Xem({ phim, tuDau, ke, onKe, onDong, docLai }: { phim: Phim; tuD
         <View style={ngang ? { position: 'absolute', top: 0, bottom: 0, right: 0, width: rongBang } : { position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: h * 0.62 }}>
           <View style={[{ backgroundColor: 'rgba(12,13,14,0.95)', flexShrink: 1 }, ngang ? { flex: 1 } : { borderTopLeftRadius: 22, borderTopRightRadius: 22 }]}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingLeft: 20, paddingRight: ngang ? le.right : 8, paddingTop: 8 }}>
-              <Text style={{ fontSize: 18, fontWeight: '700' }}>{bang === 'kenh' ? 'Phụ đề và tiếng' : bang === 'kieu' ? 'Kiểu phụ đề' : bang === 'toc' ? 'Tốc độ' : 'Cài đặt'}</Text>
+              <Text style={{ fontSize: 20, fontWeight: '700' }}>{bang === 'kenh' ? 'Phụ đề và tiếng' : bang === 'kieu' ? 'Kiểu phụ đề' : bang === 'toc' ? 'Tốc độ' : 'Cài đặt'}</Text>
               <NutIcon n="close" label="Đóng bảng" onPress={() => setBang('')} />
             </View>
             <ScrollView contentContainerStyle={{ paddingLeft: bang === 'caidat' ? 0 : 20, paddingRight: bang === 'caidat' ? (ngang ? le.right - 16 : 0) : ngang ? le.right : 20, paddingBottom: insets.bottom + 18 }}>
@@ -461,7 +461,7 @@ export function Xem({ phim, tuDau, ke, onKe, onDong, docLai }: { phim: Phim; tuD
                   <View style={{ flex: 1 }}>
                     <Text style={st.tuaBang}>Kênh tiếng</Text>
                     {tt.tieng?.map((k) => <Chon key={k.id} ten={k.roi ? k.ten : tenTieng(k.ngonNgu) || k.ten || `Tiếng ${k.id}`} phu={[k.roi ? 'File rời' : tenTieng(k.ngonNgu) && k.ten !== tenTieng(k.ngonNgu) ? k.ten : '', `${tenMa(k.ma)} ${soKenh(k.kenh)}`.trim(), k.atmos ? 'Atmos' : ''].filter(Boolean).join(' · ')} on={k.id === tt.chonTieng} onPress={() => chonTieng(k)} />)}
-                    {!tt.tieng?.length && <Text style={{ color: C.grey, fontSize: 14, paddingVertical: 12 }}>Phim này không có tiếng</Text>}
+                    {!tt.tieng?.length && <Text style={{ color: C.grey, fontSize: 16, paddingVertical: 12 }}>Phim này không có tiếng</Text>}
                     <Lech ten="Lệch tiếng" v={treTieng} dat={(v) => (setTreTieng(v), datXem(phim.id, { treTieng: v }), void May?.treTieng(v))} />
                     <Lenh chu="Mở file âm thanh" onPress={() => void moFile('tieng')} />
                   </View>
@@ -503,19 +503,19 @@ const NutIcon = ({ n, s = 24, label, onPress }: { n: TenHinh; s?: number; label:
 const NutChu = ({ n, chu, onPress }: { n: TenHinh; chu: string; onPress: () => void }) => <Press label={chu} onPress={onPress} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 }}><Hinh n={n} s={22} /><Text style={{ fontSize: 15, fontWeight: '600' }}>{chu}</Text></Press>;
 const Chon = ({ ten, phu, on, onPress }: { ten: string; phu?: string; on: boolean; onPress: () => void }) => (
   <Press label={ten} onPress={onPress} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.07)', paddingVertical: 5 }}>
-    <View style={{ flex: 1 }}><Text style={{ fontSize: 15, fontWeight: on ? '700' : '500', color: on ? CAM : '#fff' }} numberOfLines={2}>{ten}</Text>{!!phu && <Text style={{ fontSize: 12, color: C.grey, marginTop: 1 }} numberOfLines={1}>{phu}</Text>}</View>
+    <View style={{ flex: 1 }}><Text style={{ fontSize: 17, fontWeight: on ? '700' : '500', color: on ? CAM : '#fff' }} numberOfLines={2}>{ten}</Text>{!!phu && <Text style={{ fontSize: 14, color: C.grey, marginTop: 1 }} numberOfLines={1}>{phu}</Text>}</View>
     {on && <Hinh n="check" s={20} c={CAM} w={2.6} />}
   </Press>
 );
-const Lenh = ({ chu, cam, onPress }: { chu: string; cam?: boolean; onPress: () => void }) => <Press label={chu} onPress={onPress} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ fontSize: 15, fontWeight: '600', color: cam ? CAM : '#fff' }}>{chu}</Text></Press>;
+const Lenh = ({ chu, cam, onPress }: { chu: string; cam?: boolean; onPress: () => void }) => <Press label={chu} onPress={onPress} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ fontSize: 17, fontWeight: '600', color: cam ? CAM : '#fff' }}>{chu}</Text></Press>;
 const Lech = ({ ten, v, dat }: { ten: string; v: number; dat: (v: number) => void }) => {
   const doi = (d: number) => dat(Math.round((v + d) * 10) / 10);
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
-      <Text style={{ fontSize: 13 }}>{ten}</Text>
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', marginTop: 8 }}>
+      <Text style={{ fontSize: 15, flexShrink: 1 }}>{ten}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
         <Press label={`${ten}, sớm hơn`} onPress={() => doi(-0.1)} onLongPress={() => doi(-1)} style={st.lech}><Text style={{ fontSize: 18, fontWeight: '700' }}>-</Text></Press>
-        <Press label={`${ten}, về 0`} onPress={() => dat(0)} style={{ minWidth: 46, minHeight: 40, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 13, fontVariant: ['tabular-nums'] }}>{so1(v)}s</Text></Press>
+        <Press label={`${ten}, về 0`} onPress={() => dat(0)} style={{ minWidth: 46, minHeight: 40, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 15, fontVariant: ['tabular-nums'] }}>{so1(v)}s</Text></Press>
         <Press label={`${ten}, muộn hơn`} onPress={() => doi(0.1)} onLongPress={() => doi(1)} style={st.lech}><Text style={{ fontSize: 18, fontWeight: '700' }}>+</Text></Press>
       </View>
     </View>
@@ -532,6 +532,6 @@ const st = StyleSheet.create({
   cot: { position: 'absolute', width: 44, height: 200, borderRadius: 22, backgroundColor: 'rgba(0,0,0,0.65)', alignItems: 'center', paddingVertical: 13, gap: 10 },
   bao: { position: 'absolute', alignSelf: 'center', maxWidth: '80%', backgroundColor: 'rgba(0,0,0,0.65)', borderRadius: 18, paddingHorizontal: 16, paddingVertical: 8 },
   moKhoa: { position: 'absolute', width: 56, height: 56, borderRadius: 28, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
-  tuaBang: { fontSize: 14, fontWeight: '700', color: C.grey, marginTop: 4, marginBottom: 4 },
+  tuaBang: { fontSize: 16, fontWeight: '700', color: C.grey, marginTop: 4, marginBottom: 4 },
   lech: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#1c1d20', alignItems: 'center', justifyContent: 'center' },
 });
