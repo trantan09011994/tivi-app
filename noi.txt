@@ -1,0 +1,12 @@
+_$sIeyBh_ytRvd_1_So29AVAsynchronousKeyValueLoadingRzr_1_lTz_: _swift_continuation_resume 0000000100451425	jmp	0x100b881f8                     ## symbol stub for: _swift_continuation_resume
+_$sSbIeyBhy_SbTz_: _swift_continuation_resume 000000010044ebc8	jmp	0x100b881f8                     ## symbol stub for: _swift_continuation_resume
+_$sSo21AVMediaSelectionGroupCSgSo7NSErrorCSgIeyBhyy_ACTz_: _swift_continuation_throwingResume 00000001001fb6b0	jmp	0x100b881fe                     ## symbol stub for: _swift_continuation_throwingResume
+_$sSo21AVMediaSelectionGroupCSgSo7NSErrorCSgIeyBhyy_ACTz_: _swift_continuation_throwingResumeWithError 00000001001fb68a	jmp	0x100b88204                     ## symbol stub for: _swift_continuation_throwingResumeWithError
+_$sSo6NSDataCSgSbSo7NSErrorCSgIeyBhyyy_10Foundation4DataVSg_SbtTz_: _swift_continuation_throwingResume 00000001006a97c5	jmp	0x100b881fe                     ## symbol stub for: _swift_continuation_throwingResume
+_$sSo6NSDataCSgSbSo7NSErrorCSgIeyBhyyy_10Foundation4DataVSg_SbtTz_: _swift_continuation_throwingResumeWithError 00000001006a9765	jmp	0x100b88204                     ## symbol stub for: _swift_continuation_throwingResumeWithError
+_$sSo7NSArrayCSgSo7NSErrorCSgIeyBhyy_SaySo12AVAssetTrackCGTz_: _swift_continuation_throwingResume 000000010044ec77	jmp	0x100b881fe                     ## symbol stub for: _swift_continuation_throwingResume
+_$sSo7NSArrayCSgSo7NSErrorCSgIeyBhyy_SaySo12AVAssetTrackCGTz_: _swift_continuation_throwingResumeWithError 000000010044ec3a	jmp	0x100b88204                     ## symbol stub for: _swift_continuation_throwingResumeWithError
+_$sSo7NSArrayCSgSo7NSErrorCSgIeyBhyy_SaySo14AVMetadataItemCGTz_: _swift_continuation_throwingResume 00000001009682b7	jmp	0x100b881fe                     ## symbol stub for: _swift_continuation_throwingResume
+_$sSo7NSArrayCSgSo7NSErrorCSgIeyBhyy_SaySo14AVMetadataItemCGTz_: _swift_continuation_throwingResumeWithError 000000010096827a	jmp	0x100b88204                     ## symbol stub for: _swift_continuation_throwingResumeWithError
+_$sSo7NSErrorCSgIeyBhy_ytTz_: _swift_continuation_throwingResume 00000001006a7b39	jmp	0x100b881fe                     ## symbol stub for: _swift_continuation_throwingResume
+_$sSo7NSErrorCSgIeyBhy_ytTz_: _swift_continuation_throwingResumeWithError 00000001006a7b27	jmp	0x100b88204                     ## symbol stub for: _swift_continuation_throwingResumeWithError

@@ -1,0 +1,42 @@
+DAT  mở cổng {"ip":"192.168.64.18"}
+DAT  cổng 80 mở được 
+DAT  trang thả file 200
+DAT  trang lạ bị chặn 
+DAT  không cần mật khẩu 
+DAT  chặn file lạ 
+DAT  gửi thu hdr10.mkv 
+DAT  gửi thu 8.srt 
+DAT  gửi thu 8.mp4 
+DAT  phát phim vừa gửi, kèm sub và tiếng rời 
+  XOAY DAT mo phim mong ngangPhai ra ngangPhai sau 9726 ms, JS kẹt lâu nhất 4054 ms
+  XOAY DAT mo ra dang cam dung: van ngang mong ngangPhai ra ngangPhai
+  XOAY DAT canh phai xuong dat mong ngangTrai ra ngangTrai sau 310 ms, JS kẹt lâu nhất 333 ms
+  XOAY DAT canh trai xuong dat mong ngangPhai ra ngangPhai sau 67 ms, JS kẹt lâu nhất 49 ms
+  XOAY DAT dung may mong doc ra doc sau 225 ms, JS kẹt lâu nhất 179 ms
+  XOAY DAT rung nhanh: dung yen mong doc ra doc
+  XOAY DAT nam ban, cheo, lon nguoc: dung yen mong doc ra doc
+  XOAY DAT ngang lai mong ngangTrai ra ngangTrai sau 419 ms, JS kẹt lâu nhất 97 ms
+  NUT
+  XOAY DAT giu ngang mong ngangTrai ra ngangTrai
+  NUT
+  XOAY DAT ve tu xoay, theo tay ngay mong doc ra doc sau 168 ms, JS kẹt lâu nhất 61 ms
+  NUT
+  XOAY DAT giu doc mong doc ra doc
+  NUT
+  XOAY DAT tu xoay lai mong ngangPhai ra ngangPhai sau 210 ms, JS kẹt lâu nhất 54 ms
+  XOAY DAT dang khoa cham: dung yen mong ngangPhai ra ngangPhai
+  XOAY DAT mo khoa: theo tay mong doc ra doc sau 794 ms, JS kẹt lâu nhất 82 ms
+  XOAY DAT sang tap ke: giu doc mong doc ra doc sau 16554 ms, JS kẹt lâu nhất 1041 ms
+  XOAY DAT tap ke, tay van dung mong doc ra doc
+  XOAY DAT tap ke van tu xoay mong ngangPhai ra ngangPhai sau 165 ms, JS kẹt lâu nhất 63 ms
+  XOAY DAT dong phim mong doc ra doc sau 373 ms, JS kẹt lâu nhất 142 ms
+  XOAY DAT dong roi khong xoay nua mong doc ra doc
+DAT  nhật ký có ==== 3
+DAT  nhật ký có NHAN XONG 3
+DAT  nhật ký có PHIM 3
+DAT  nhật ký có DO cpuApp 29
+DAT  nhật ký có LUONG 6
+DAT  nhật ký có PHONG 9
+DAT  nhật ký có XOAY 13
+DAT  nhật ký có TONG 2
+DAT  app không văng 
