@@ -1135,9 +1135,9 @@ export function Browser({ onBack }: { onBack: () => void }) {
       )}
 
       {grid && (
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: privView ? '#14162a' : '#15333d', zIndex: 20 }]}>
-          {/* 4.12.4 anh: nền màn tab ám màu xanh đậm như Safari (video anh quay), không đen kịt. */}
-          <LinearGradient pointerEvents="none" colors={privView ? ['#262a48', '#181a30', '#101222'] : ['#21505d', '#183e49', '#112c35']} style={StyleSheet.absoluteFill} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: privView ? '#14162a' : '#000', zIndex: 20 }]}>
+          {/* 4.12.7 anh: "nền đen": màn tab nền đen (tab riêng tư vẫn xanh tím đậm để phân biệt). */}
+          {privView && <LinearGradient pointerEvents="none" colors={['#262a48', '#181a30', '#101222']} style={StyleSheet.absoluteFill} />}
           {/* 4.11.1: như Safari: cả lưới thẻ thu/phóng cùng thẻ đang bay (như máy quay lùi ra / tiến vào), tâm là thẻ đó.
               zA = 1: lưới phóng to sao cho thẻ trùng khung trang; zA = 0: lưới đúng cỡ. Dời + phóng tuyến tính theo zA, chạy luồng vẽ. */}
           <Animated.View shouldRasterizeIOS={!!zoom?.r} style={[StyleSheet.absoluteFill, { paddingTop: insets.top + 4, opacity: zoom && !zoom.r ? 0 : 1 }, gridCam]}>
@@ -1151,13 +1151,13 @@ export function Browser({ onBack }: { onBack: () => void }) {
           <ScrollView alwaysBounceVertical contentOffset={{ x: 0, y: gridOff }} style={{ flex: 1 }} keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, alignContent: one ? 'center' : 'flex-end', justifyContent: one ? 'center' : 'flex-start', padding: 12, paddingBottom: insets.bottom + 90, flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 18 }}>
             {!shownTabs.length && <Text style={[ps.note, { width: '100%', textAlign: 'center', marginBottom: 40 }]}>{kq ? 'Không có tab nào khớp' : privView ? 'Tab riêng tư không ghi lịch sử, cookie mất khi đóng tab. Bấm + để mở.' : 'Không có tab nào'}</Text>}
             {shownTabs.map(([t, i], k) => (
-              <TabCard key={t.id} enter={i === b.cur ? -1 : 30 + Math.min(Math.abs(k - Math.max(0, shownTabs.findIndex(([, j]) => j === b.cur))), 8) * 22} t={t} w={cardW} h={cardH} cur={i === b.cur} shot={shots[t.id]} hidden={zoom?.id === t.id} onRef={cardRef} onOpen={cardOpen} onClose={cardClose} onMenu={cardMenu} />
+              <TabCard key={t.id} enter={i === b.cur ? -1 : 30 + Math.min(Math.abs(k - Math.max(0, shownTabs.findIndex(([, j]) => j === b.cur))), 8) * 22} t={t} w={cardW} h={cardH} ar={full.h / full.w} cur={i === b.cur} shot={shots[t.id]} hidden={zoom?.id === t.id} onRef={cardRef} onOpen={cardOpen} onClose={cardClose} onMenu={cardMenu} />
             ))}
           </ScrollView>
           </Animated.View>
           <Animated.View style={[st.dock, { height: 56 + insets.bottom, paddingBottom: insets.bottom, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 4, opacity: zA.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 0, 0] }) }]}>
             <BlurView intensity={50} tint="dark" style={StyleSheet.absoluteFill} />
-            <View style={[StyleSheet.absoluteFill, { backgroundColor: privView ? 'rgba(24,26,46,0.6)' : 'rgba(16,44,52,0.55)' }]} />
+            <View style={[StyleSheet.absoluteFill, { backgroundColor: privView ? 'rgba(24,26,46,0.6)' : 'rgba(18,18,20,0.7)' }]} />
             {/* 4.1: thanh dưới màn tab như Safari: + bên trái, Riêng tư / N tab ở giữa, Xong bên phải. */}
             <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
               <View style={[ps.chip, { flexDirection: 'row', padding: 3, height: 40, borderRadius: 20, gap: 2, paddingHorizontal: 3 }]}>
@@ -1193,7 +1193,8 @@ export function Browser({ onBack }: { onBack: () => void }) {
             top: full.y,
             width: full.w,
             height: full.h,
-            borderRadius: 30,
+            // bo góc lúc ở cỡ thẻ đúng bằng góc thẻ (18), để lúc chạm thẻ không thấy góc đổi
+            borderRadius: Math.min(44, Math.round((18 * full.w) / r.w)),
             transform: [
               { translateX: zA.interpolate({ inputRange: [0, 1], outputRange: [r.x + r.w / 2 - (full.x + full.w / 2), 0] }) },
               { translateY: zA.interpolate({ inputRange: [0, 1], outputRange: [r.y + r.h / 2 - (full.y + full.h / 2), 0] }) },
@@ -1385,7 +1386,7 @@ function FavTile({ f, go, gone, first, onPick }: { f: { url: string; title: stri
 // vuốt ngang để đóng, chạm để mở (thẻ phóng lên rồi vào trang).
 // 4.5: thẻ chỉ vẽ lại khi chính nó đổi (tab, ảnh, đang chọn, đang phóng), không vẽ lại cả lưới khi một thẻ đổi;
 // hàm mở/đóng/ref nhận id và cố định nên không phá memo.
-const TabCard = memo(function TabCard({ t, w, h, cur, shot, onOpen, onClose, hidden, onRef, onMenu, enter = -1 }: { enter?: number; t: Tab; w: number; h: number; cur: boolean; shot?: string; onOpen: (id: number) => void; onClose: (id: number) => void; hidden?: boolean; onRef: (id: number, r: unknown) => void; onMenu: (id: number, act: string) => void }) {
+const TabCard = memo(function TabCard({ t, w, h, cur, shot, onOpen, onClose, hidden, onRef, onMenu, enter = -1, ar = 2 }: { ar?: number; enter?: number; t: Tab; w: number; h: number; cur: boolean; shot?: string; onOpen: (id: number) => void; onClose: (id: number) => void; hidden?: boolean; onRef: (id: number, r: unknown) => void; onMenu: (id: number, act: string) => void }) {
   const open = () => onOpen(t.id);
   const close = () => onClose(t.id);
   const cardRef = useCallback((r: unknown) => onRef(t.id, r), [t.id]);
@@ -1431,15 +1432,19 @@ const TabCard = memo(function TabCard({ t, w, h, cur, shot, onOpen, onClose, hid
           { id: 'close', title: 'Đóng tab', image: 'xmark', red: true },
         ]}>
       {/* 4.11: chạm thẻ: thẻ lún xuống bằng lò xo ngay khi chạm (không mờ đi), thả ra thì nở lại, như Safari. */}
-      <Pressable accessibilityRole="button" accessibilityLabel={`Mở tab ${name}`} onPressIn={() => spring(sc, 0.94, { cfg: SNAPPY }).start()} onPressOut={() => spring(sc, 1, { cfg: SNAPPY }).start()} onPress={go} style={[st.card, { height: h }, deep && { borderRadius: 24, backgroundColor: 'rgba(0,0,0,0.72)' }, cur && { borderColor: BLUE, borderWidth: 3 }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Mở tab ${name}`} onPressIn={() => spring(sc, 0.94, { cfg: SNAPPY }).start()} onPressOut={() => spring(sc, 1, { cfg: SNAPPY }).start()} onPress={go} style={[st.card, { height: h }, deep && { borderRadius: 24, backgroundColor: 'rgba(0,0,0,0.72)' }]}>
+        {/* 4.12.7 anh: "bấm tag vẫn bị dựt hình trong khung, đóng băng tag đang xem đúng": ảnh thẻ trước đây lấy phần giữa trang
+            (cover), còn thẻ bay lúc mở lại bám mép trên, nên vừa chạm là hình trong khung nhảy. Giờ thẻ giữ đúng ảnh trang đang xem,
+            bám mép trên, cùng tỉ lệ khung trang, và viền xanh vẽ đè lên trên (không lấn vào ảnh): thẻ bay khớp từng điểm ảnh. */}
         {shot ? (
-          <Image source={{ uri: shot }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} />
+          <Image source={{ uri: shot }} style={{ position: 'absolute', left: 0, top: 0, width: w, height: w * ar }} resizeMode="cover" fadeDuration={0} />
         ) : (
           <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', padding: 10 }]}>
             <View style={[st.fav, { backgroundColor: tile(t.url) }]}><Text style={{ fontSize: 24 }}>{(name.trim()[0] ?? '?').toUpperCase()}</Text></View>
             <Text style={{ color: GREY, fontSize: 13, marginTop: 8, textAlign: 'center' }} numberOfLines={2}>{host || 'Trang trống'}</Text>
           </View>
         )}
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: deep ? 24 : 18, borderWidth: cur ? 3 : 1, borderColor: cur ? BLUE : 'rgba(255,255,255,0.14)' }]} />
         <Press label="Đóng tab" onPress={() => (tap(), fns.current.close())} style={st.cardX}><Ico d={I.stop} size={11} color="#fff" /></Press>
       </Pressable>
       </NMenu>
@@ -1466,7 +1471,7 @@ const st = StyleSheet.create({
   favIn: { height: 44, borderRadius: 10, paddingHorizontal: 12, fontSize: 16, color: '#fff', backgroundColor: 'rgba(255,255,255,0.1)' },
   favBtn: { flex: 1, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   clear: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#8e8e93', alignItems: 'center', justifyContent: 'center' },
-  card: { borderRadius: 18, overflow: 'hidden', backgroundColor: '#1c1c1e', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
+  card: { borderRadius: 18, overflow: 'hidden', backgroundColor: '#1c1c1e' },
   cardX: { position: 'absolute', top: 8, right: 8, width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.6)', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.3)' },
   segB: { height: 34, paddingHorizontal: 16, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   segOn: { backgroundColor: 'rgba(255,255,255,0.18)' },
