@@ -71,14 +71,19 @@ function Screen({ title, close, top, children, right }: { title: string; close: 
   );
 }
 
+// 4.12.4 anh (video Safari): lịch sử chia theo buổi: "Sáng nay", "Tối Thứ Năm", "Chiều 20/12".
+const THU = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 const day = (t: number) => {
   const d = new Date(t);
   const k = (x: Date) => `${x.getFullYear()}-${x.getMonth()}-${x.getDate()}`;
+  const h = d.getHours();
+  const buoi = h < 12 ? 'Sáng' : h < 18 ? 'Chiều' : 'Tối';
   const now = new Date();
   const y = new Date(Date.now() - 864e5);
-  if (k(d) === k(now)) return 'Hôm nay';
-  if (k(d) === k(y)) return 'Hôm qua';
-  return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
+  if (k(d) === k(now)) return `${buoi} nay`;
+  if (k(d) === k(y)) return `${buoi} hôm qua`;
+  if (Date.now() - t < 6 * 864e5) return `${buoi} ${THU[d.getDay()]}`;
+  return `${buoi} ${d.getDate()}/${d.getMonth() + 1}${d.getFullYear() === now.getFullYear() ? '' : '/' + d.getFullYear()}`;
 };
 const hm = (t: number) => {
   const d = new Date(t);
@@ -145,13 +150,17 @@ export function NativeSheet({ open, close, children }: { open: boolean; close: (
   );
 }
 
-export function History({ close, open, top, bottom, native }: { close: () => void; open: (url: string) => void; top: number; bottom: number; native?: boolean }) {
+export function History({ close, open, top, bottom, native, tabCount = 0, onCloseAll }: { close: () => void; open: (url: string) => void; top: number; bottom: number; native?: boolean; tabCount?: number; onCloseAll?: () => void }) {
   const b = useB();
   const { height } = useWindowDimensions();
   const [side, setSide] = useState(lastSide);
   const [q, setQ] = useState('');
   const [ask, setAsk] = useState(false);
   const [edit, setEdit] = useState(false);
+  // 4.12.4: buổi đang mở (như Safari: buổi mới nhất mở sẵn, các buổi khác bấm để mở)
+  const [mo, setMo] = useState<Record<string, boolean>>({});
+  const [khoang, setKhoang] = useState(0);
+  const [dongTab, setDongTab] = useState(true);
   const y = useRef(new Animated.Value(height)).current;
   useEffect(() => {
     if (native) y.setValue(0);
@@ -197,10 +206,10 @@ export function History({ close, open, top, bottom, native }: { close: () => voi
     return d.getTime() - n * 864e5;
   };
   const RANGES: [string, number][] = [
-    ['1 giờ qua', Date.now() - 3600e3],
+    ['Giờ vừa qua', Date.now() - 3600e3],
     ['Hôm nay', start(0)],
     ['Hôm nay và hôm qua', start(1)],
-    ['Tất cả', 0],
+    ['Tất cả lịch sử', 0],
   ];
   const go = (url: string) => shut(() => open(url));
   const sheetTop = top + 8;
@@ -216,16 +225,18 @@ export function History({ close, open, top, bottom, native }: { close: () => voi
         <View style={HS.grab} />
         <View style={HS.head}>
           <View style={{ width: 70 }} />
-          <View style={HS.seg}>
+          <Text style={{ fontSize: 17, fontWeight: '600' }}>{side === 'mark' ? 'Dấu trang' : 'Lịch sử'}</Text>
+          <Press label="Xong" onPress={() => shut()} style={{ width: 70, alignItems: 'flex-end', paddingRight: 4 }}><Text style={{ color: '#0a84ff', fontWeight: '600', fontSize: 17 }}>Xong</Text></Press>
+        </View>
+        <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 10 }}>
+          <View style={[HS.seg, { alignSelf: 'stretch' }]}>
             {([['mark', BookI, 'Dấu trang'], ['hist', I.clock, 'Lịch sử']] as const).map(([k, d, n]) => (
-              <Press key={k} label={n} onPress={() => pick(k)} style={[HS.segI, side === k && HS.segOn]}>
-                <Svg width={22} height={22} viewBox="0 0 24 24"><Path d={d} stroke={side === k ? '#fff' : '#9a9aa0'} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" fill="none" /></Svg>
+              <Press key={k} label={n} onPress={() => pick(k)} style={[HS.segI, { flex: 1 }, side === k && HS.segOn]}>
+                <Svg width={27} height={27} viewBox="0 0 24 24"><Path d={d} stroke={side === k ? '#fff' : '#9a9aa0'} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" fill="none" /></Svg>
               </Press>
             ))}
           </View>
-          <Press label="Xong" onPress={() => shut()} style={{ width: 70, alignItems: 'flex-end', paddingRight: 4 }}><Text style={{ color: '#0a84ff', fontWeight: '600', fontSize: 17 }}>Xong</Text></Press>
         </View>
-        <Text style={HS.title}>{side === 'mark' ? 'Dấu trang' : 'Lịch sử'}</Text>
         </View>
         {side === 'hist' && (
           <View style={[st.find, { marginHorizontal: 16, marginBottom: 6, height: 38, borderRadius: 10, backgroundColor: 'rgba(118,118,128,0.24)' }]}>
@@ -260,10 +271,15 @@ export function History({ close, open, top, bottom, native }: { close: () => voi
           {side === 'hist' && (
             <>
               {!list.length && <Text style={[st.note, { textAlign: 'center', marginTop: 40, fontSize: 15 }]}>{q ? 'Không có trang nào khớp' : 'Chưa có lịch sử. Tab riêng tư không ghi lịch sử.'}</Text>}
-              {groups.map(([g, vs]) => (
+              {groups.map(([g, vs], gi) => {
+                const on = q ? true : mo[g] ?? gi === 0;
+                return (
                 <View key={g}>
-                  <Text style={HS.day}>{g}</Text>
-                  {vs.map((v) => (
+                  <Press label={`${on ? 'Gập' : 'Mở'} ${g}`} onPress={() => setMo((m) => ({ ...m, [g]: !on }))} style={HS.dayRow}>
+                    <Text style={HS.day}>{g}</Text>
+                    <Text style={{ color: '#0a84ff', fontSize: 20, marginRight: 18, transform: [{ rotate: on ? '90deg' : '0deg' }] }}>›</Text>
+                  </Press>
+                  {on && vs.map((v) => (
                     <SwipeRow key={`${v.url}${v.at}`} label={v.title} onPress={() => go(v.url)} onDelete={() => forgetOne(v)}>
                       <Fav url={v.url} title={v.title} />
                       <View style={[HS.txt, { paddingRight: 56 }]}>
@@ -277,24 +293,56 @@ export function History({ close, open, top, bottom, native }: { close: () => voi
                     </SwipeRow>
                   ))}
                 </View>
-              ))}
+                );
+              })}
             </>
           )}
         </ScrollView>
         {ask && side === 'hist' && (
-          <View style={[HS.ask]}>
-            <Text style={{ color: '#8e8e93', fontSize: 13, textAlign: 'center', padding: 12 }}>Xóa lịch sử, cookie và dữ liệu duyệt web khác trong khoảng:</Text>
-            {RANGES.map(([n, since]) => (
-              <Press key={n} label={`Xóa ${n}`} onPress={() => (forget(since), setAsk(false))} style={HS.askRow}><Text style={{ color: '#ff453a', fontSize: 18 }}>{n}</Text></Press>
-            ))}
-            <Press label="Hủy" onPress={() => setAsk(false)} style={[HS.askRow, { borderTopWidth: 0, marginTop: 8, backgroundColor: '#2c2c2e', borderRadius: 14 }]}><Text style={{ color: '#0a84ff', fontSize: 18, fontWeight: '600' }}>Hủy</Text></Press>
+          // 4.12.4 anh (video Safari): bảng Xóa lịch sử: chọn khoảng thời gian, công tắc đóng tất cả tab, nút đỏ.
+          <View style={[StyleSheet.absoluteFill, { zIndex: 5, backgroundColor: '#1c1c1e' }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingTop: 18, paddingBottom: 8 }}>
+              <Text style={{ flex: 1, fontSize: 20, fontWeight: '800' }}>Xóa lịch sử</Text>
+              <Press label="Đóng" onPress={() => setAsk(false)} style={HS.xIn}><Ico d={I.stop} size={10} color="#c7c7cc" /></Press>
+            </View>
+            <ScrollView contentContainerStyle={{ paddingBottom: 20 }}>
+              <Text style={HS.cap}>XÓA KHUNG THỜI GIAN</Text>
+              <View style={HS.grp}>
+                {RANGES.map(([n], i) => (
+                  <Press key={n} label={n} onPress={() => setKhoang(i)} style={[HS.optRow, i > 0 && HS.optSep]}>
+                    <Text style={{ flex: 1, fontSize: 17 }}>{n}</Text>
+                    {khoang === i && <Text style={{ color: '#0a84ff', fontSize: 18, fontWeight: '700' }}>✓</Text>}
+                  </Press>
+                ))}
+              </View>
+              {!!onCloseAll && tabCount > 0 && (
+                <>
+                  <Text style={[HS.cap, { marginTop: 22 }]}>CÁC TÙY CHỌN BỔ SUNG</Text>
+                  <View style={[HS.grp, HS.optRow]}>
+                    <Text style={{ flex: 1, fontSize: 17 }}>Đóng tất cả tab</Text>
+                    <Switch value={dongTab} onValueChange={setDongTab} />
+                  </View>
+                  <Text style={{ color: '#8e8e93', fontSize: 13, marginHorizontal: 32, marginTop: 6 }}>{dongTab ? `Tác vụ này sẽ đóng ${tabCount} tab của bạn.` : 'Các tab đang mở được giữ nguyên.'}</Text>
+                </>
+              )}
+              <Press
+                label="Xóa lịch sử"
+                onPress={() => {
+                  forget(RANGES[khoang][1]);
+                  setAsk(false);
+                  if (onCloseAll && dongTab && tabCount > 0) shut(onCloseAll);
+                }}
+                style={{ marginHorizontal: 16, marginTop: 26, height: 52, borderRadius: 14, backgroundColor: '#ff3b30', alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontSize: 17, fontWeight: '700' }}>Xóa lịch sử</Text>
+              </Press>
+            </ScrollView>
           </View>
         )}
         <View style={[HS.foot, { paddingBottom: Math.max(bottom, 12) }]}>
           {/* 4.10.4 anh: nút Xóa lịch sử nằm bên phải. */}
           <View />
           {side === 'hist' && (
-            <Press label="Xóa lịch sử" onPress={() => setAsk(!ask)} style={{ padding: 6 }}><Text style={{ color: b.hist.length ? '#ff453a' : '#555', fontSize: 17, fontWeight: '600' }}>Xóa lịch sử</Text></Press>
+            <Press label="Xóa lịch sử" onPress={() => setAsk(!ask)} style={{ padding: 6 }}><Text style={{ color: b.hist.length ? '#ff453a' : '#555', fontSize: 17 }}>Xóa</Text></Press>
           )}
           {side === 'mark' && !!b.marks.length && (
             <Press label={edit ? 'Xong sửa' : 'Sửa dấu trang'} onPress={() => setEdit(!edit)} style={{ padding: 6 }}><Text style={{ color: '#0a84ff', fontSize: 17, fontWeight: edit ? '600' : '400' }}>{edit ? 'Xong' : 'Sửa'}</Text></Press>
@@ -308,8 +356,8 @@ const HS = StyleSheet.create({
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#1c1c1e', borderTopLeftRadius: 14, borderTopRightRadius: 14, overflow: 'hidden' },
   grab: { alignSelf: 'center', width: 36, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.25)', marginTop: 6 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingTop: 8 },
-  seg: { flexDirection: 'row', backgroundColor: 'rgba(118,118,128,0.24)', borderRadius: 9, padding: 2 },
-  segI: { width: 72, height: 30, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
+  seg: { flexDirection: 'row', backgroundColor: 'rgba(118,118,128,0.24)', borderRadius: 11, padding: 2 },
+  segI: { width: 72, height: 40, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   segOn: { backgroundColor: '#636366' },
   title: { fontSize: 30, fontWeight: '700', marginHorizontal: 16, marginTop: 12, marginBottom: 10 },
   day: { fontSize: 20, fontWeight: '700', marginHorizontal: 16, marginTop: 18, marginBottom: 6 },
@@ -319,7 +367,11 @@ const HS = StyleSheet.create({
   xIn: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#3a3a3c', alignItems: 'center', justifyContent: 'center' },
   del: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 84, backgroundColor: '#ff453a', alignItems: 'center', justifyContent: 'center' },
   foot: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(84,84,88,0.65)', backgroundColor: '#1c1c1e' },
-  ask: { position: 'absolute', left: 10, right: 10, bottom: 70, zIndex: 5, backgroundColor: '#2c2c2e', borderRadius: 14, overflow: 'visible' },
+  dayRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  cap: { color: '#8e8e93', fontSize: 13, marginHorizontal: 32, marginTop: 10, marginBottom: 6 },
+  grp: { marginHorizontal: 16, backgroundColor: '#2c2c2e', borderRadius: 12, overflow: 'hidden' },
+  optRow: { flexDirection: 'row', alignItems: 'center', minHeight: 54, paddingHorizontal: 16 },
+  optSep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(84,84,88,0.65)' },
   askRow: { height: 56, alignItems: 'center', justifyContent: 'center', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(84,84,88,0.65)' },
 });
 

@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { captureRef } from 'react-native-view-shot';
 import { WebView, WebViewNavigation } from 'react-native-webview';
+import { LinearGradient } from 'expo-linear-gradient';
 import * as Clipboard from 'expo-clipboard';
 import { EdgeHold } from '../edgehold';
 import { useAppActive } from '../apps/active';
@@ -476,6 +477,8 @@ export function Browser({ onBack }: { onBack: () => void }) {
   type Meas = { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void };
   const cardRefs = useRef<Record<number, Meas | null>>({});
   const zoomBusy = useRef(false);
+  const [tabQ, setTabQ] = useState('');
+  useEffect(() => { if (!grid) setTabQ(''); }, [grid]);
   // 4.4: chốt chặn: hoạt cảnh nào kẹt (đo thẻ không trả lời, app xuống nền giữa chừng, chụp trang treo) thì sau 1,6 giây
   // tự mở khóa và bỏ lớp phủ, để thẻ không bị ẩn mãi và màn tab không "đơ".
   const busyT = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -850,10 +853,14 @@ export function Browser({ onBack }: { onBack: () => void }) {
     }
   }, []);
   const cardRef = useCallback((id: number, r: unknown) => void (cardRefs.current[id] = r as Meas | null), []);
-  const shownTabs = b.tabs.map((t, i) => [t, i] as const).filter(([t]) => !!t.priv === privView && !t.hold);
+  // 4.12.4 anh (video Safari): ô "Tìm kiếm tab" trên lưới, lọc theo tên trang / địa chỉ.
+  const kq = tabQ.trim().toLowerCase();
+  const shownTabs = b.tabs.map((t, i) => [t, i] as const).filter(([t]) => !!t.priv === privView && !t.hold && (!kq || (t.title || '').toLowerCase().includes(kq) || t.url.toLowerCase().includes(kq)));
+  // 4.12.4: chỉ 1 tab thì thẻ to nằm giữa màn như Safari.
+  const one = shownTabs.length === 1 && !kq;
   // 4.11.1: lưới dồn đáy: tính sẵn chỗ cuộn để hàng có tab đang xem nằm sát thanh dưới (đặt trước khi vẽ, nên đo thẻ đúng ngay).
-  const cardW = (width - 36) / 2;
-  const cardH = cardW * 1.32;
+  const cardW = one ? Math.round(width * 0.68) : (width - 36) / 2;
+  const cardH = one ? Math.round(cardW * 1.62) : cardW * 1.32;
   const winH = Dimensions.get('window').height;
   const rowH = cardH + 27 + 18;
   const gridBot = insets.bottom + 90;
@@ -861,7 +868,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
   const rows = Math.ceil(shownTabs.length / 2);
   const contentH = 12 + rows * rowH - 18 + gridBot;
   const curK = Math.max(0, shownTabs.findIndex(([, j]) => j === b.cur));
-  const gridOff = Math.max(0, Math.min(contentH - viewH, 12 + (Math.floor(curK / 2) + 1) * rowH - 18 - (viewH - gridBot)));
+  const gridOff = one ? 0 : Math.max(0, Math.min(contentH - viewH, 12 + (Math.floor(curK / 2) + 1) * rowH - 18 - (viewH - gridBot)));
   // Máy quay của lưới: tâm phóng là thẻ đang bay, hệ số = khung trang / thẻ (theo chiều ngang).
   const gridCam = (() => {
     const r = zoom?.r;
@@ -1126,16 +1133,21 @@ export function Browser({ onBack }: { onBack: () => void }) {
       )}
 
       {grid && (
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: privView ? '#0c0d12' : '#000', zIndex: 20 }]}>
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: privView ? '#14162a' : '#15333d', zIndex: 20 }]}>
+          {/* 4.12.4 anh: nền màn tab ám màu xanh đậm như Safari (video anh quay), không đen kịt. */}
+          <LinearGradient pointerEvents="none" colors={privView ? ['#262a48', '#181a30', '#101222'] : ['#21505d', '#183e49', '#112c35']} style={StyleSheet.absoluteFill} />
           {/* 4.11.1: như Safari: cả lưới thẻ thu/phóng cùng thẻ đang bay (như máy quay lùi ra / tiến vào), tâm là thẻ đó.
               zA = 1: lưới phóng to sao cho thẻ trùng khung trang; zA = 0: lưới đúng cỡ. Dời + phóng tuyến tính theo zA, chạy luồng vẽ. */}
           <Animated.View style={[StyleSheet.absoluteFill, { paddingTop: insets.top + 4, opacity: zoom && !zoom.r ? 0 : 1 }, gridCam]}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, height: 40 }}>
-            <Text style={{ flex: 1, textAlign: 'right', color: GREY, fontSize: 15 }}>{privView ? 'Riêng tư' : `${shownTabs.length} tab`}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, height: 40 }}>
+            <View style={{ flex: 1, height: 36, borderRadius: 11, backgroundColor: 'rgba(255,255,255,0.14)', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, gap: 6 }}>
+              <Ico d={I.search} size={16} color="rgba(255,255,255,0.6)" />
+              <TextInput value={tabQ} onChangeText={setTabQ} placeholder="Tìm kiếm tab" placeholderTextColor="rgba(255,255,255,0.55)" autoCapitalize="none" autoCorrect={false} returnKeyType="search" clearButtonMode="while-editing" style={{ flex: 1, color: '#fff', fontSize: 17 }} />
+            </View>
           </View>
           {/* 4.11.1 anh: dùng 1 tay: thẻ dồn xuống đáy (sát ngón cái), mở ra đã cuộn sẵn tới hàng có tab đang xem. */}
-          <ScrollView alwaysBounceVertical contentOffset={{ x: 0, y: gridOff }} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, alignContent: 'flex-end', padding: 12, paddingBottom: insets.bottom + 90, flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 18 }}>
-            {!shownTabs.length && <Text style={[ps.note, { width: '100%', textAlign: 'center', marginBottom: 40 }]}>{privView ? 'Tab riêng tư không ghi lịch sử, cookie mất khi đóng tab. Bấm + để mở.' : 'Không có tab nào'}</Text>}
+          <ScrollView alwaysBounceVertical contentOffset={{ x: 0, y: gridOff }} style={{ flex: 1 }} keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, alignContent: one ? 'center' : 'flex-end', justifyContent: one ? 'center' : 'flex-start', padding: 12, paddingBottom: insets.bottom + 90, flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 18 }}>
+            {!shownTabs.length && <Text style={[ps.note, { width: '100%', textAlign: 'center', marginBottom: 40 }]}>{kq ? 'Không có tab nào khớp' : privView ? 'Tab riêng tư không ghi lịch sử, cookie mất khi đóng tab. Bấm + để mở.' : 'Không có tab nào'}</Text>}
             {shownTabs.map(([t, i], k) => (
               <TabCard key={t.id} enter={i === b.cur ? -1 : 30 + Math.min(Math.abs(k - Math.max(0, shownTabs.findIndex(([, j]) => j === b.cur))), 8) * 22} t={t} w={cardW} h={cardH} cur={i === b.cur} shot={shots[t.id]} hidden={zoom?.id === t.id} onRef={cardRef} onOpen={cardOpen} onClose={cardClose} onMenu={cardMenu} />
             ))}
@@ -1143,8 +1155,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
           </Animated.View>
           <Animated.View style={[st.dock, { height: 56 + insets.bottom, paddingBottom: insets.bottom, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 4, opacity: zA.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 0, 0] }) }]}>
             <BlurView intensity={50} tint="dark" style={StyleSheet.absoluteFill} />
-            <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(22,22,24,0.84)' }]} />
-            <View style={st.hair} />
+            <View style={[StyleSheet.absoluteFill, { backgroundColor: privView ? 'rgba(24,26,46,0.6)' : 'rgba(16,44,52,0.55)' }]} />
             {/* 4.1: thanh dưới màn tab như Safari: + bên trái, Riêng tư / N tab ở giữa, Xong bên phải. */}
             <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
               <View style={[ps.chip, { flexDirection: 'row', padding: 3, height: 40, borderRadius: 20, gap: 2, paddingHorizontal: 3 }]}>
@@ -1226,10 +1237,18 @@ export function Browser({ onBack }: { onBack: () => void }) {
         </View>
       )}
       {/* 4.4.3: Lịch sử/Dấu trang và Cài đặt trình duyệt dùng tấm kéo lên gốc của iOS (nảy, kéo xuống để đóng như Safari). */}
-      <NativeSheet open={panel === 'hist'} close={() => setPanel('')}>
+      {/* 4.12.4 anh (video Safari): Lịch sử là tấm nửa màn, trang vẫn thấy ở trên; kéo đầu tấm xuống để đóng. */}
+      {panel === 'hist' && (
         <History
-          native
-          top={0}
+          top={Math.round(winH * 0.28)}
+          tabCount={b.tabs.filter((t) => !t.priv && !t.hold).length}
+          onCloseAll={() => {
+            const keep = bstate().tabs.filter((t) => t.priv);
+            const tabs = keep.length ? keep : [{ id: Date.now(), url: 'about:blank', title: '', hold: true }];
+            setShots({});
+            setB({ tabs, cur: 0 });
+            setGrid(true);
+          }}
           bottom={insets.bottom}
           close={() => setPanel('')}
           open={(url) => {
@@ -1238,7 +1257,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
             go(url);
           }}
         />
-      </NativeSheet>
+      )}
       <NativeSheet open={panel === 'set'} close={() => setPanel('')}>
         <Settings top={6} bottom={insets.bottom} close={() => setPanel('')} clearData={clearData} onDownloads={() => setPanel('dl')} />
       </NativeSheet>

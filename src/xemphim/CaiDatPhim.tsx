@@ -30,8 +30,8 @@ const xoaNhatKy = () =>
   Alert.alert('Xóa nhật ký?', 'Chỉ xóa nhật ký chạy, phim vẫn còn.', [{ text: 'Thôi', style: 'cancel' }, { text: 'Xóa', style: 'destructive', onPress: () => void May?.xoaNhatKy() }]);
 const chu = <K extends keyof CaiDat>(ds: Chon<K>, v: CaiDat[K]) => ds.find((x) => x[0] === v)?.[1] ?? String(v);
 
-/** Các mục cài đặt; `trongPhim` = bảng nhỏ khi đang xem, chỉ giữ mục có tác dụng ngay. */
-export function CacMuc({ trongPhim, onKieu }: { trongPhim?: boolean; onKieu: () => void }) {
+/** Các mục cài đặt. Lúc đang xem chỉ chỉnh được phụ đề (ChinhKieu), mọi mục khác nằm ở đây. */
+function CacMuc({ onKieu }: { onKieu: () => void }) {
   const c = useCaiDat();
   const bat = (k: 'tiep' | 'ke' | 'nen' | 'pip' | 'vuotDoc' | 'vuotNgang' | 'giu2x') => ({ bat: c[k], onBat: (v: boolean) => datCaiDat({ [k]: v } as Partial<CaiDat>) });
   const khoa = async (v: boolean) => {
@@ -45,17 +45,17 @@ export function CacMuc({ trongPhim, onKieu }: { trongPhim?: boolean; onKieu: () 
         <Hang ten="Tự ẩn nút khi không chạm" gt={chu(AN, c.an)} onPress={() => chonMot('Tự ẩn nút khi không chạm', 'an', AN)} />
         <Hang ten="Bấm đúp để tua" gt={chu(DUP, c.dup)} onPress={() => chonMot('Bấm đúp để tua', 'dup', DUP)} />
         <Hang ten="Nút tua trên màn" gt={chu(DUP as Chon<'nut'>, c.nut)} onPress={() => chonMot('Nút tua trên màn', 'nut', DUP as Chon<'nut'>)} />
-        {!trongPhim && <Hang ten="Tốc độ mặc định" gt={chu(TOC, c.tocDo)} onPress={() => chonMot('Tốc độ mặc định', 'tocDo', TOC)} />}
-        {!trongPhim && <Hang ten="Xem tiếp chỗ đang dở" {...bat('tiep')} />}
-        <Hang ten="Tự phát tập kế" {...bat('ke')} cuoi={trongPhim} />
-        {!trongPhim && <Hang ten="Nghe tiếp khi khóa máy" {...bat('nen')} />}
-        {!trongPhim && <Hang ten="Cửa sổ nhỏ khi thoát app" {...bat('pip')} cuoi />}
+        <Hang ten="Tốc độ mặc định" gt={chu(TOC, c.tocDo)} onPress={() => chonMot('Tốc độ mặc định', 'tocDo', TOC)} />
+        <Hang ten="Xem tiếp chỗ đang dở" {...bat('tiep')} />
+        <Hang ten="Tự phát tập kế" {...bat('ke')} />
+        <Hang ten="Nghe tiếp khi khóa máy" {...bat('nen')} />
+        <Hang ten="Cửa sổ nhỏ khi thoát app" {...bat('pip')} cuoi />
       </Nhom>
       <Nhan>PHỤ ĐỀ VÀ TIẾNG</Nhan>
       <Nhom>
-        <Hang ten="Kiểu phụ đề" gt={tenFont(c.chu.font)} onPress={onKieu} cuoi={trongPhim} />
-        {!trongPhim && <Hang ten="Ưu tiên phụ đề" gt={chu(SUB, c.uuPhuDe)} onPress={() => chonMot('Ưu tiên phụ đề', 'uuPhuDe', SUB)} />}
-        {!trongPhim && <Hang ten="Ưu tiên tiếng" gt={chu(TIENG, c.uuTieng)} onPress={() => chonMot('Ưu tiên tiếng', 'uuTieng', TIENG)} cuoi />}
+        <Hang ten="Kiểu phụ đề" gt={tenFont(c.chu.font)} onPress={onKieu} />
+        <Hang ten="Ưu tiên phụ đề" gt={chu(SUB, c.uuPhuDe)} onPress={() => chonMot('Ưu tiên phụ đề', 'uuPhuDe', SUB)} />
+        <Hang ten="Ưu tiên tiếng" gt={chu(TIENG, c.uuTieng)} onPress={() => chonMot('Ưu tiên tiếng', 'uuTieng', TIENG)} cuoi />
       </Nhom>
       <Nhan>CỬ CHỈ</Nhan>
       <Nhom>
@@ -63,12 +63,12 @@ export function CacMuc({ trongPhim, onKieu }: { trongPhim?: boolean; onKieu: () 
         <Hang ten="Vuốt ngang để tua" {...bat('vuotNgang')} />
         <Hang ten="Giữ để xem 2x" {...bat('giu2x')} cuoi />
       </Nhom>
-      {!trongPhim && <Nhan>KHO PHIM</Nhan>}
-      {!trongPhim && <Nhom><Hang ten="Khóa thư viện bằng Face ID" bat={c.khoa} onBat={(v) => void khoa(v)} cuoi /></Nhom>}
+      <Nhan>KHO PHIM</Nhan>
+      <Nhom><Hang ten="Khóa thư viện bằng Face ID" bat={c.khoa} onBat={(v) => void khoa(v)} cuoi /></Nhom>
       <Nhan>NHẬT KÝ CHẠY</Nhan>
       <Nhom>
-        <Hang ten="Gửi file nhật ký" onPress={() => void guiNhatKy()} cuoi={trongPhim} />
-        {!trongPhim && <Hang ten="Xóa nhật ký" onPress={xoaNhatKy} cuoi />}
+        <Hang ten="Gửi file nhật ký" onPress={() => void guiNhatKy()} />
+        <Hang ten="Xóa nhật ký" onPress={xoaNhatKy} cuoi />
       </Nhom>
     </>
   );

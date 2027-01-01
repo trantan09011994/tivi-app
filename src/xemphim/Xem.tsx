@@ -8,14 +8,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C } from '../apps/kit';
 import { turn } from '../turn';
 import { Press, tap, Text, thud } from '../ui';
-import { CacMuc, TOC } from './CaiDatPhim';
+import { TOC } from './CaiDatPhim';
 import { ChinhKieu } from './KieuPhuDe';
 import { caiDat, datCaiDat, datXem, daXem, dongHo, doNet, laTieng, so1, soKenh, tenMa, tenTieng, useCaiDat } from './luu';
 import { Kenh, KhungPhim, May, nghe, Phim, TrangThai } from './may';
 import { CAM, Hinh, TenHinh, ThanhKeo, Vien, VongTua } from './parts';
 
 const MUC = ['', 'Vừa khung', 'Vừa màn', 'Kín màn'];
-type Bang = '' | 'kenh' | 'kieu' | 'toc' | 'caidat';
+type Bang = '' | 'kenh' | 'kieu' | 'toc';
 const khoaCua = (k: Kenh) => (k.roi ? `roi:${k.ten}` : `trong:${k.id}`);
 
 /** Chưa chọn lần nào thì tự chọn: phụ đề rời trước, rồi tới phụ đề đúng tiếng ưu tiên trong phim. */
@@ -369,7 +369,7 @@ export function Xem({ phim, tuDau, ke, onKe, onDong, docLai }: { phim: Phim; tuD
   const rongBang = ngang ? Math.min(w * 0.6, bang === 'kenh' ? 550 : 470) : w;
   const le = { left: Math.max(insets.left, 16), right: Math.max(insets.right, 16) };
   const dayNut = ngang ? 104 : 0;
-  const thongTin = [phim.duoi, doNet(phim.rong, phim.cao), !tt.giaiMa ? '' : `giải mã bằng ${tt.giaiMa.endsWith('(HW)') ? 'chip' : 'CPU'}`].filter(Boolean).join(' · ');
+  const thongTin = [phim.duoi, doNet(phim.rong, phim.cao), tt.mau ?? '', !tt.giaiMa ? '' : `giải mã bằng ${tt.giaiMa.endsWith('(HW)') ? 'chip' : 'CPU'}`].filter(Boolean).join(' · ');
 
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: '#000', zIndex: 80 }]}>
@@ -403,7 +403,7 @@ export function Xem({ phim, tuDau, ke, onKe, onDong, docLai }: { phim: Phim; tuD
       {!!bao && <View pointerEvents="none" style={[st.bao, { top: ngang ? 24 : insets.top + 64 }]}><Text style={{ fontSize: 16, fontWeight: '700', textAlign: 'center' }}>{bao}</Text></View>}
 
       {!khoa && !loi && (
-        <Animated.View pointerEvents={hien && !bang ? 'box-none' : 'none'} style={[StyleSheet.absoluteFill, { opacity: bang ? 0 : mo1 }]} onTouchStart={daCham}>
+        <Animated.View pointerEvents={hien && !bang ? 'box-none' : 'none'} style={[StyleSheet.absoluteFill, { opacity: mo1, display: bang ? 'none' : 'flex' }]} onTouchStart={daCham}>
           <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0.72)', 'rgba(0,0,0,0)']} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: ngang ? 130 : insets.top + 110 }} />
           <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.82)']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: ngang ? 170 : 230 }} />
           <View pointerEvents="box-none" style={[st.hangTren, { top: ngang ? 10 : insets.top + 4, left: le.left - 8, right: le.right - 8 }]}>
@@ -411,7 +411,7 @@ export function Xem({ phim, tuDau, ke, onKe, onDong, docLai }: { phim: Phim; tuD
             <View style={{ flex: 1 }} pointerEvents="none"><Text style={{ fontSize: 17, fontWeight: '700' }} numberOfLines={1}>{phim.ten}</Text><Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)' }}>{thongTin}</Text></View>
             {tt.coPip && <NutIcon n="pip" s={25} label="Cửa sổ nhỏ" onPress={() => void May?.pip()} />}
             <NutIcon n="lock" label="Khóa màn" onPress={() => (setKhoa(true), setHien(true), nhac('Đã khóa chạm'))} />
-            <NutIcon n="gear" s={25} label="Cài đặt" onPress={() => setBang('caidat')} />
+            <NutIcon n="gear" s={25} label="Cài đặt phụ đề" onPress={() => setBang('kieu')} />
           </View>
           {tt.tt !== 'loading' && (
             <View pointerEvents="box-none" style={[st.giua, { flexDirection: 'row', gap: ngang ? 70 : 34 }]}>
@@ -424,8 +424,7 @@ export function Xem({ phim, tuDau, ke, onKe, onDong, docLai }: { phim: Phim; tuD
             <Tua dai={dai} gio={gio} hien={hien} onBat={() => void (keoTua.current = true)} onTha={(t) => { keoTua.current = false; daCham(); tuaDen(t); }} />
             <View pointerEvents="box-none" style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <View style={{ flexDirection: 'row', gap: ngang ? 22 : 12 }}>
-                <NutChu n="sub" chu="Phụ đề" onPress={() => setBang('kenh')} />
-                <NutChu n="audio" chu="Tiếng" onPress={() => setBang('kenh')} />
+                <NutChu n="sub" chu="Phụ đề, tiếng" onPress={() => setBang('kenh')} />
               </View>
               <View style={{ flexDirection: 'row', gap: ngang ? 22 : 12 }}>
                 {ngang && ke && <NutChu n="next" chu="Tập kế" onPress={() => sangTap(ke)} />}
@@ -444,10 +443,10 @@ export function Xem({ phim, tuDau, ke, onKe, onDong, docLai }: { phim: Phim; tuD
         <View style={ngang ? { position: 'absolute', top: 0, bottom: 0, right: 0, width: rongBang } : { position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: h * 0.62 }}>
           <View style={[{ backgroundColor: 'rgba(12,13,14,0.95)', flexShrink: 1 }, ngang ? { flex: 1 } : { borderTopLeftRadius: 22, borderTopRightRadius: 22 }]}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingLeft: 20, paddingRight: ngang ? le.right : 8, paddingTop: 8 }}>
-              <Text style={{ fontSize: 20, fontWeight: '700' }}>{bang === 'kenh' ? 'Phụ đề và tiếng' : bang === 'kieu' ? 'Kiểu phụ đề' : bang === 'toc' ? 'Tốc độ' : 'Cài đặt'}</Text>
+              <Text style={{ fontSize: 20, fontWeight: '700' }}>{bang === 'kenh' ? 'Phụ đề và tiếng' : bang === 'kieu' ? 'Cài đặt phụ đề' : 'Tốc độ'}</Text>
               <NutIcon n="close" label="Đóng bảng" onPress={() => setBang('')} />
             </View>
-            <ScrollView contentContainerStyle={{ paddingLeft: bang === 'caidat' ? 0 : 20, paddingRight: bang === 'caidat' ? (ngang ? le.right - 16 : 0) : ngang ? le.right : 20, paddingBottom: insets.bottom + 18 }}>
+            <ScrollView contentContainerStyle={{ paddingLeft: 20, paddingRight: ngang ? le.right : 20, paddingBottom: insets.bottom + 18 }}>
               {bang === 'kenh' && (
                 <View style={{ flexDirection: 'row', gap: 24 }}>
                   <View style={{ flex: 1 }}>
@@ -455,7 +454,6 @@ export function Xem({ phim, tuDau, ke, onKe, onDong, docLai }: { phim: Phim; tuD
                     <Chon ten="Tắt" on={(tt.chonPhuDe ?? -1) < 0} onPress={() => chonSub(null)} />
                     {tt.phuDe?.map((k) => <Chon key={k.id} ten={k.roi ? k.ten.split('/').pop()! : tenTieng(k.ngonNgu) || k.ten || `Phụ đề ${k.id}`} phu={k.roi ? 'File rời' : ['Trong phim', tenMa(k.ma), tenTieng(k.ngonNgu) && k.ten !== tenTieng(k.ngonNgu) ? k.ten : ''].filter(Boolean).join(' · ')} on={k.id === tt.chonPhuDe} onPress={() => chonSub(k)} />)}
                     <Lech ten="Lệch sub" v={treSub} dat={(v) => (setTreSub(v), datXem(phim.id, { treSub: v }))} />
-                    <Lenh chu="Kiểu chữ, font" cam onPress={() => setBang('kieu')} />
                     <Lenh chu="Mở file phụ đề" onPress={() => void moFile('phude')} />
                   </View>
                   <View style={{ flex: 1 }}>
@@ -467,34 +465,13 @@ export function Xem({ phim, tuDau, ke, onKe, onDong, docLai }: { phim: Phim; tuD
                   </View>
                 </View>
               )}
-              {bang === 'kieu' && <ChinhKieu hep={ngang} />}
+              {bang === 'kieu' && <ChinhKieu coTruoc />}
               {bang === 'toc' && TOC.map(([v, t]) => <Chon key={v} ten={v === 1 ? 'Bình thường, 1x' : t} on={v === toc} onPress={() => datToc(v)} />)}
-              {bang === 'caidat' && <MayNong />}
-              {bang === 'caidat' && <CacMuc trongPhim onKieu={() => setBang('kieu')} />}
             </ScrollView>
           </View>
         </View>
       )}
     </View>
-  );
-}
-
-/** Chip nào đang giải mã và máy nóng tới đâu; chỉ hỏi máy khi bảng Cài đặt đang mở. */
-function MayNong() {
-  const [x, setX] = useState<TrangThai | null>(null);
-  useEffect(() => {
-    const hoi = () => void May?.trangThai().then((s) => setX(JSON.parse(s) as TrangThai)).catch(() => {});
-    hoi();
-    const i = setInterval(hoi, 3000);
-    return () => clearInterval(i);
-  }, []);
-  if (!x) return null;
-  const n = Math.min(3, x.nhiet ?? 0);
-  return (
-    <Text style={{ fontSize: 16, lineHeight: 23, color: C.grey, marginHorizontal: 20, marginTop: 4 }}>
-      Máy đang <Text style={{ fontWeight: '700', color: ['#6cc49b', '#e9b44c', CAM, '#ff8d86'][n] }}>{['mát', 'hơi ấm', 'nóng', 'rất nóng'][n]}</Text>
-      {x.giaiMa ? ` · ${/\(SW\)|libavcodec|dav1d/i.test(x.giaiMa) ? 'giải mã bằng CPU, tốn pin hơn' : 'giải mã bằng chip, nhẹ máy'}` : ''}
-    </Text>
   );
 }
 
