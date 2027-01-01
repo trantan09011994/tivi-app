@@ -1246,11 +1246,15 @@ export function Browser({ onBack }: { onBack: () => void }) {
           top={Math.round(winH * 0.47)}
           tabCount={b.tabs.filter((t) => !t.priv && !t.hold).length}
           onCloseAll={() => {
+            // 4.12.8 anh: "bấm xoá hết lịch sử thì bị kẹt ở đây": bảng Lịch sử gọi hàm này thay cho hàm đóng bảng, nên bảng
+            // (đã trượt khỏi màn) vẫn nằm đè lên màn tab "0 tab", chạm gì cũng không ăn. Giờ đóng bảng luôn, và như Safari:
+            // đóng hết tab thường thì mở một tab trống (trang Mục ưa thích), không để lại màn tab trống trơn.
             const keep = bstate().tabs.filter((t) => t.priv);
-            const tabs = keep.length ? keep : [{ id: Date.now(), url: 'about:blank', title: '', hold: true }];
             setShots({});
-            setB({ tabs, cur: 0 });
-            setGrid(true);
+            setB({ tabs: [...keep, { id: Date.now(), url: 'about:blank', title: '' }], cur: keep.length });
+            setPrivView(false);
+            setPanel('');
+            setGrid(false);
           }}
           bottom={insets.bottom}
           close={() => setPanel('')}
