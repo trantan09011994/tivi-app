@@ -123,7 +123,7 @@ function Gear({ onPress, onHold }: { onPress: () => void; onHold: () => void }) 
 const TABS = ['Kênh', 'VTVgo+', 'Lịch'];
 export const Tabs = memo(function Tabs({ tab, setTab, W, onGear, onApps, onBrowse }: { tab: number; setTab: (n: number) => void; W: number; onGear: () => void; onApps: () => void; onBrowse?: () => void }) {
   const v = useSlide(tab);
-  // 4.12.9: giữ thẻ Kênh 0,6 giây mở Duyệt nhanh; thẻ đầy dần màu xanh như nút bánh răng
+  // 4.12.9: giữ thẻ Kênh mở Duyệt nhanh (4.12.10: 0,5 giây); thẻ đầy dần màu xanh như nút bánh răng
   const fill = useRef(new Animated.Value(0)).current;
   const ft = useRef<ReturnType<typeof setTimeout>>(undefined);
   const w = (W - 32 - 6 - 50) / TABS.length;
@@ -140,10 +140,10 @@ export const Tabs = memo(function Tabs({ tab, setTab, W, onGear, onApps, onBrows
           accessibilityLabel={t}
           accessibilityHint={i === 0 && onBrowse ? 'Giữ để duyệt nhanh tất cả kênh' : undefined}
           hitSlop={6}
-          delayLongPress={600}
+          delayLongPress={500}
           onPressIn={i === 0 && onBrowse ? () => {
             clearTimeout(ft.current);
-            ft.current = setTimeout(() => Animated.timing(fill, { toValue: 1, duration: 450, easing: Easing.linear, useNativeDriver: false }).start(), 150);
+            ft.current = setTimeout(() => Animated.timing(fill, { toValue: 1, duration: 350, easing: Easing.linear, useNativeDriver: false }).start(), 150);
           } : undefined}
           onPressOut={i === 0 && onBrowse ? () => {
             clearTimeout(ft.current);

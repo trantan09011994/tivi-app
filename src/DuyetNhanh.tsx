@@ -2,60 +2,142 @@
 // Bấm kênh nào thì kênh đó phát tiếp. Bấm giữ lâu 0.6s thì vô kênh đó như bình thường xem ở ngoài."
 // Lưới 3 ô một hàng theo nhóm đài như thẻ Kênh. Để máy khỏi nóng: chỉ các hàng đang thấy (và 1 hàng dư mỗi phía) mới có
 // trình phát, mức hình nhẹ nhất của kênh, không tiếng. Chạm ô: ô đó có tiếng (chạm lại thì tắt). Giữ 0,6 giây: vào xem kênh đó.
-// Kênh chỉ mở bằng trang (TV360, YouTube...) hay cần tài khoản chưa liên kết: ô chỉ có logo, giữ vẫn vào xem được.
+// 4.12.10 anh: "Vài kênh chưa xem được. Các ô khít hơn để khung phát to hơn. Bỏ tiêu đề trên. Giảm time còn 0.5 hết."
+// Kênh chỉ mở bằng trang (TV360, trang đài THVL, An Giang...) hay luồng thẳng không phát được: ô mở chính trang đó thu nhỏ
+// (cùng mã làm video đầy khung như khung chính), tối đa 6 trang cùng lúc cho nhẹ máy; ô còn lại chờ tới lượt.
+// Ô khít: khe 3 pt, tên kênh nằm đè góc dưới hình. Bỏ tiêu đề, chỉ còn nút ✕ nhỏ nổi góc trên. Giữ 0,5 giây.
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ActivityIndicator, Animated, AppState, Easing, FlatList, Pressable, StyleSheet, View } from 'react-native';
+import WebView from 'react-native-webview';
 import { getSources } from './api';
-import { Channel, GROUPS } from './channels';
+import { CINEMA, INLINE } from './cinema';
+import { ua } from './ua';
+import { Channel, GROUPS, is360 } from './channels';
 import { useChannels, usePrefs } from './prefs';
 import { useVtvgo } from './vtvgo';
 import { Logo, tap, Text, thud } from './ui';
 
-export const GIU = 600;
+export const GIU = 500;
 type Row = { k: string; h?: string; cs?: Channel[] };
 
 // Luồng có cả tiếng: ô im chạy mức thấp nhất; ô đang nghe lên mức cao nhất tới 720p (anh: "có thể chạy 720p").
-// Không có mức riêng (hay mức nào cũng tách tiếng) thì dùng link gốc, máy tự chọn mức.
-async function nhe(c: Channel, cao: boolean): Promise<string> {
+// Không có mức riêng (hay mức nào cũng tách tiếng) thì dùng link gốc, máy tự chọn mức. Kèm trang của kênh để dự phòng.
+async function nhe(c: Channel, cao: boolean): Promise<{ u: string; web: string }> {
   const ds = await getSources(c).catch(() => []);
+  const web = ds.find((x) => x.kind === 'web')?.url ?? '';
   const s = ds.find((x) => x.kind === 'hls');
-  if (!s) return '';
+  if (!s) return { u: '', web };
   const vs = (s.v ?? []).filter((x) => !x.split && x.h).sort((a, b) => a.h - b.h);
   const v = cao ? vs.filter((x) => x.h <= 720).pop() ?? vs[0] : vs[0];
-  return v?.url ?? s.url;
+  return { u: v?.url ?? s.url, web };
 }
 
-const Song = memo(function Song({ c, tieng, chay }: { c: Channel; tieng: boolean; chay: boolean }) {
+// Chỗ cho ô trang: tối đa 6 trang cùng lúc; ô nào đóng thì ô đang chờ vào thay.
+const TOI_DA = 6;
+const khe = { ds: new Set<string>(), subs: new Set<() => void>(), v: 0 };
+const baoKhe = () => ((khe.v++), khe.subs.forEach((f) => f()));
+function useKhe(id: string, muon: boolean) {
+  useSyncExternalStore((f) => (khe.subs.add(f), () => void khe.subs.delete(f)), () => khe.v);
+  const co = muon && (khe.ds.has(id) || khe.ds.size < TOI_DA);
+  useEffect(() => {
+    if (!co) return;
+    if (!khe.ds.has(id)) (khe.ds.add(id), setTimeout(baoKhe, 0));
+    return () => void (khe.ds.delete(id), setTimeout(baoKhe, 0));
+  }, [co, id]);
+  return co;
+}
+
+// Trang của kênh thu nhỏ vào ô: dựng ở cỡ màn hình rồi thu lại cho trang bố trí như trên điện thoại.
+const Trang = memo(function Trang({ c, url, tieng, W }: { c: Channel; url: string; tieng: boolean; W: number }) {
+  const co = useKhe(c.id, true);
+  const ref = useRef<WebView<object>>(null);
+  const [nap, setNap] = useState(0);
+  // trang nạp chậm: nhắc lại tiếng vài lần (mã của trang chưa chạy thì lệnh đầu không tới)
+  useEffect(() => {
+    const go = () => ref.current?.injectJavaScript(`window.__xtSound&&__xtSound(${tieng});true;`);
+    go();
+    const hs = [1500, 4000, 8000].map((ms) => setTimeout(go, ms));
+    return () => hs.forEach(clearTimeout);
+  }, [tieng, nap, co]);
+  if (!co) return <View style={[StyleSheet.absoluteFill, st.giua]}><Text style={st.nho}>Chờ tới lượt</Text></View>;
+  const H = Math.round((W * 9) / 16);
+  return (
+    <View style={StyleSheet.absoluteFill}>
+      <Thu W={W} H={H}>
+        <WebView
+          ref={ref}
+          source={{ uri: url }}
+          injectedJavaScript={CINEMA}
+          injectedJavaScriptForMainFrameOnly={false}
+          injectedJavaScriptBeforeContentLoaded={INLINE}
+          injectedJavaScriptBeforeContentLoadedForMainFrameOnly={false}
+          onMessage={() => {}}
+          onLoadEnd={() => setNap((n) => n + 1)}
+          sharedCookiesEnabled={!is360(url)}
+          applicationNameForUserAgent={is360(url) ? ua('XTWeb') : undefined}
+          scrollEnabled={false}
+          bounces={false}
+          allowsInlineMediaPlayback
+          mediaPlaybackRequiresUserAction={false}
+          style={{ flex: 1, backgroundColor: '#000' }}
+        />
+      </Thu>
+    </View>
+  );
+});
+
+// Thu một khung cỡ W×H vào đúng ô cha (đo ô cha rồi thu theo tỉ lệ, góc trên trái).
+function Thu({ W, H, children }: { W: number; H: number; children: React.ReactNode }) {
+  const [k, setK] = useState(0);
+  return (
+    <View style={StyleSheet.absoluteFill} onLayout={(e) => setK(e.nativeEvent.layout.width / W)}>
+      {k > 0 && <View style={{ width: W, height: H, transformOrigin: 'top left', transform: [{ scale: k }] }}>{children}</View>}
+    </View>
+  );
+}
+
+const Song = memo(function Song({ c, tieng, chay, W }: { c: Channel; tieng: boolean; chay: boolean; W: number }) {
   const p = useVideoPlayer(null, (x) => {
     x.muted = true;
     x.volume = 1;
   });
-  const [tt, setTt] = useState<'nap' | 'ok' | 'khong'>('nap');
+  const [tt, setTt] = useState<'nap' | 'ok' | 'khong' | 'trang'>('nap');
+  const [web, setWeb] = useState('');
+  const ttR = useRef(tt);
+  ttR.current = tt;
   useEffect(() => {
+    if (ttR.current === 'trang') return; // đã sang trang của kênh: tiếng đổi ngay trong trang, không nạp lại luồng
     let het = false;
-    void nhe(c, tieng).then(async (u) => {
+    // luồng thẳng hỏng (máy chủ chỉ cho phát từ trang đài...) thì chuyển sang trang của kênh
+    const hong = (w: string) => !het && setTt(w ? 'trang' : 'khong');
+    let w0 = '';
+    void nhe(c, tieng).then(async ({ u, web: w }) => {
       if (het) return;
-      if (!u) return setTt('khong');
+      w0 = w;
+      setWeb(w);
+      if (!u) return hong(w);
       try {
         await p.replaceAsync({ uri: u, contentType: 'hls' });
         if (het) return;
         p.play();
       } catch {
-        if (!het) setTt('khong');
+        hong(w);
       }
     });
-    const sub = p.addListener('statusChange', ({ status }) => !het && setTt(status === 'readyToPlay' ? 'ok' : status === 'error' ? 'khong' : (t) => (t === 'ok' ? 'ok' : 'nap')));
+    const sub = p.addListener('statusChange', ({ status }) => !het && (status === 'error' ? hong(w0) : setTt((t) => (t === 'trang' ? t : status === 'readyToPlay' ? 'ok' : t === 'ok' ? 'ok' : 'nap'))));
     return () => {
       het = true;
       sub.remove();
     };
   }, [c.id, tieng]);
-  useEffect(() => void (p.muted = !tieng), [tieng]);
+  useEffect(() => void (p.muted = !tieng || tt === 'trang'), [tieng, tt]);
+  useEffect(() => void (tt === 'trang' && p.pause()), [tt]);
   useEffect(() => {
-    if (chay) p.play();
+    if (chay && ttR.current !== 'trang') p.play();
     else p.pause();
   }, [chay]);
+  if (tt === 'trang') return <Trang c={c} url={web} tieng={tieng} W={W} />;
   return (
     <>
       <VideoView player={p} style={StyleSheet.absoluteFill} nativeControls={false} contentFit="cover" allowsPictureInPicture={false} />
@@ -65,7 +147,7 @@ const Song = memo(function Song({ c, tieng, chay }: { c: Channel; tieng: boolean
   );
 });
 
-const O = memo(function O({ c, w, song, tieng, chay, mo, chon, vao }: { c: Channel; w: number; song: boolean; tieng: boolean; chay: boolean; mo: boolean; chon: (c: Channel) => void; vao: (c: Channel) => void }) {
+const O = memo(function O({ c, w, W, song, tieng, chay, mo, chon, vao }: { c: Channel; w: number; W: number; song: boolean; tieng: boolean; chay: boolean; mo: boolean; chon: (c: Channel) => void; vao: (c: Channel) => void }) {
   const v = useRef(new Animated.Value(0)).current;
   const t = useRef<ReturnType<typeof setTimeout>>(undefined);
   const h = Math.round((w * 9) / 16);
@@ -89,12 +171,12 @@ const O = memo(function O({ c, w, song, tieng, chay, mo, chon, vao }: { c: Chann
       style={({ pressed }) => [st.o, { width: w }, tieng && st.oTieng, pressed && { transform: [{ scale: 0.97 }] }]}>
       <View style={{ width: '100%', height: h, backgroundColor: c.c[1], alignItems: 'center', justifyContent: 'center' }}>
         <Logo ch={c} size={22} />
-        {song && mo && <View pointerEvents="none" style={StyleSheet.absoluteFill}><Song c={c} tieng={tieng} chay={chay} /></View>}
-        {tieng && <View style={st.nghe}><Text style={st.ngheT}>Đang nghe</Text></View>}
-      </View>
-      <View style={st.ten}>
-        <Text style={{ flex: 1, fontSize: 12, fontWeight: '800' }} numberOfLines={1}>{c.name}</Text>
-        <Text style={{ fontSize: 11, opacity: 0.8 }}>{tieng ? '🔊' : '🔇'}</Text>
+        {song && mo && <View pointerEvents="none" style={StyleSheet.absoluteFill}><Song c={c} tieng={tieng} chay={chay} W={W} /></View>}
+        {tieng && <View pointerEvents="none" style={st.nghe}><Text style={st.ngheT}>Đang nghe</Text></View>}
+        <View pointerEvents="none" style={st.ten}>
+          <Text style={{ flex: 1, fontSize: 11, fontWeight: '800' }} numberOfLines={1}>{c.name}</Text>
+          {tieng && <Text style={{ fontSize: 10 }}>🔊</Text>}
+        </View>
       </View>
       <Animated.View pointerEvents="none" style={[st.giu, { width: v.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
     </Pressable>
@@ -111,7 +193,7 @@ export function DuyetNhanh({ open, W, top, bottom, onClose, onEnter }: { open: b
   const [nen, setNen] = useState(AppState.currentState === 'active');
   const op = useRef(new Animated.Value(0)).current;
   const [hien, setHien] = useState(open);
-  const w = Math.floor((W - 16 - 12) / 3);
+  const w = Math.floor((W - 6 - 6) / 3);
   useEffect(() => {
     const s = AppState.addEventListener('change', (a) => setNen(a === 'active'));
     return () => s.remove();
@@ -140,20 +222,18 @@ export function DuyetNhanh({ open, W, top, bottom, onClose, onEnter }: { open: b
     setThay(s);
   }).current;
   const chon = useCallback((c: Channel) => setTieng((t) => (t === c.id ? '' : c.id)), []);
+  const goiOp = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (!open) return;
+    goiOp.setValue(1);
+    const h = setTimeout(() => Animated.timing(goiOp, { toValue: 0, duration: 400, useNativeDriver: true }).start(), 3000);
+    return () => clearTimeout(h);
+  }, [open, tieng]);
   const ve = useMemo(() => ({ thay, tieng, open, nen, lien }), [thay, tieng, open, nen, lien]);
   const tenTieng = all.find((c) => c.id === tieng)?.name;
   if (!hien) return null;
   return (
     <Animated.View style={[StyleSheet.absoluteFill, { zIndex: 60, backgroundColor: '#000', opacity: op }]} pointerEvents={open ? 'auto' : 'none'}>
-      <View style={{ paddingTop: top + 6, paddingHorizontal: 14, paddingBottom: 10, flexDirection: 'row', alignItems: 'center' }}>
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 20, fontWeight: '800' }}>Duyệt nhanh</Text>
-          <Text style={{ fontSize: 13, color: '#9aa3b2', marginTop: 2 }} numberOfLines={1}>{tenTieng ? `Đang nghe ${tenTieng}` : 'Các kênh đang phát, không tiếng'}</Text>
-        </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Đóng duyệt nhanh" hitSlop={10} onPress={() => (tap(), onClose())} style={({ pressed }) => [st.x, pressed && { opacity: 0.6 }]}>
-          <Text style={{ fontSize: 17, color: '#ddd', fontWeight: '600' }}>✕</Text>
-        </Pressable>
-      </View>
       <FlatList
         data={rows}
         keyExtractor={(r) => r.k}
@@ -162,36 +242,39 @@ export function DuyetNhanh({ open, W, top, bottom, onClose, onEnter }: { open: b
         viewabilityConfig={{ itemVisiblePercentThreshold: 10, minimumViewTime: 150 }}
         windowSize={5}
         initialNumToRender={8}
-        contentContainerStyle={{ paddingHorizontal: 8, paddingBottom: bottom + 70 }}
+        contentContainerStyle={{ paddingHorizontal: 3, paddingTop: top + 2, paddingBottom: bottom + 60 }}
         renderItem={({ item, index }) =>
           item.h ? (
             <Text style={st.h}>{item.h}</Text>
           ) : (
-            <View style={{ flexDirection: 'row', gap: 6, marginBottom: 6 }}>
+            <View style={{ flexDirection: 'row', gap: 3, marginBottom: 3 }}>
               {item.cs!.map((c) => (
-                <O key={c.id} c={c} w={w} song={!(c.acct && !lien)} tieng={tieng === c.id} chay={nen} mo={open && thay.has(index)} chon={chon} vao={onEnter} />
+                <O key={c.id} c={c} w={w} W={W} song={!(c.acct && !lien)} tieng={tieng === c.id} chay={nen} mo={open && thay.has(index)} chon={chon} vao={onEnter} />
               ))}
             </View>
           )
         }
       />
-      <View pointerEvents="none" style={{ position: 'absolute', left: 16, right: 16, bottom: bottom + 14, alignItems: 'center' }}>
-        <Text style={st.goiY}>{tenTieng ? `Giữ ${tenTieng} 0,6 giây để vào xem` : 'Chạm kênh để nghe tiếng · Giữ 0,6 giây để vào xem'}</Text>
-      </View>
+      <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 16, right: 16, bottom: bottom + 14, alignItems: 'center', opacity: goiOp }}>
+        <Text style={st.goiY}>{tenTieng ? `Giữ ${tenTieng} 0,5 giây để vào xem` : 'Chạm kênh để nghe tiếng · Giữ 0,5 giây để vào xem'}</Text>
+      </Animated.View>
+      <Pressable accessibilityRole="button" accessibilityLabel="Đóng duyệt nhanh" hitSlop={12} onPress={() => (tap(), onClose())} style={({ pressed }) => [st.x, { top: top + 6 }, pressed && { opacity: 0.6 }]}>
+        <Text style={{ fontSize: 15, color: '#fff', fontWeight: '700' }}>✕</Text>
+      </Pressable>
     </Animated.View>
   );
 }
 
 const st = StyleSheet.create({
-  o: { borderRadius: 10, overflow: 'hidden', backgroundColor: '#141516', borderWidth: 2, borderColor: 'transparent' },
+  o: { borderRadius: 6, overflow: 'hidden', backgroundColor: '#141516', borderWidth: 1.5, borderColor: 'transparent' },
   oTieng: { borderColor: '#6cc49b' },
-  ten: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, paddingVertical: 4 },
+  ten: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 5, paddingVertical: 2, backgroundColor: 'rgba(0,0,0,0.45)' },
   nghe: { position: 'absolute', top: 4, left: 4, backgroundColor: '#6cc49b', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
   ngheT: { fontSize: 10.5, fontWeight: '800', color: '#04220f' },
   giu: { position: 'absolute', left: 0, bottom: 0, height: 3, backgroundColor: '#6cc49b' },
-  giua: { alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 4 },
+  giua: { alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 20 },
   nho: { fontSize: 10.5, color: '#ddd', backgroundColor: 'rgba(0,0,0,0.55)', paddingHorizontal: 6, borderRadius: 5, overflow: 'hidden' },
   h: { fontSize: 13, color: '#9aa3b2', fontWeight: '700', marginTop: 8, marginBottom: 6, marginHorizontal: 4 },
-  x: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#2a2b2e', alignItems: 'center', justifyContent: 'center' },
+  x: { position: 'absolute', right: 8, width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(30,30,32,0.85)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
   goiY: { color: '#fff', fontSize: 13, backgroundColor: 'rgba(40,40,44,0.95)', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, overflow: 'hidden', textAlign: 'center' },
 });
