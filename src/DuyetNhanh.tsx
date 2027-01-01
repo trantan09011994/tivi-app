@@ -177,9 +177,9 @@ const O = memo(function O({ c, w, W, song, tieng, chay, mo, chon, vao }: { c: Ch
         {song && mo && <View pointerEvents="none" style={StyleSheet.absoluteFill}><Song c={c} tieng={tieng} chay={chay} W={W} /></View>}
         {tieng && <View pointerEvents="none" style={st.nghe}><Text style={st.ngheT}>Đang nghe</Text></View>}
         <View pointerEvents="none" style={st.ten}>
-          <BlurView intensity={40} tint="dark" style={StyleSheet.absoluteFill} />
-          <Text style={{ flex: 1, fontSize: 11, fontWeight: '800' }} numberOfLines={1}>{c.name}</Text>
-          {tieng && <Text style={{ fontSize: 10 }}>🔊</Text>}
+          <BlurView intensity={80} tint="dark" style={StyleSheet.absoluteFill} />
+          <Text style={{ flex: 1, fontSize: 9.5, fontWeight: '700' }} numberOfLines={1}>{c.name}</Text>
+          {tieng && <Text style={{ fontSize: 9 }}>🔊</Text>}
         </View>
       </View>
       <Animated.View pointerEvents="none" style={[st.giu, { width: v.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
@@ -274,7 +274,7 @@ export function DuyetNhanh({ open, W, top, bottom, onClose, onEnter }: { open: b
 const st = StyleSheet.create({
   o: { borderRadius: 6, overflow: 'hidden', backgroundColor: '#141516', borderWidth: 1.5, borderColor: 'transparent' },
   oTieng: { borderColor: '#6cc49b' },
-  ten: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 5, paddingVertical: 2, overflow: 'hidden', backgroundColor: 'rgba(0,0,0,0.15)' },
+  ten: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4, paddingVertical: 1, overflow: 'hidden', backgroundColor: 'rgba(0,0,0,0.15)' },
   nghe: { position: 'absolute', top: 4, left: 4, backgroundColor: '#6cc49b', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
   ngheT: { fontSize: 10.5, fontWeight: '800', color: '#04220f' },
   giu: { position: 'absolute', left: 0, bottom: 0, height: 3, backgroundColor: '#6cc49b' },
