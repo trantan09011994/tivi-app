@@ -174,6 +174,9 @@ export function SuaPhimMan({ film, ten, v, conn, close }: { film: string; ten: s
   const { isPlaying } = useEvent(player, 'playingChange', { isPlaying: player.playing });
   const loi = useLoiSua(film, v.name);
   const [khoanh, setKhoanh] = useState<Khoanh | null>(null);
+  // 1.4.6 anh: "phần sửa lỗi làm dễ xài": bấm lỗi đã lưu rồi bấm Sửa để đổi vòng hay chữ (giữ số lỗi, không thêm lỗi mới)
+  const [suaId, setSuaId] = useState<string | null>(null);
+  const [chuCu, setChuCu] = useState('');
   const [xem, setXem] = useState<LoiSua | null>(null);
   const [anh, setAnh] = useState<string[] | null>(null);
   const [dang, setDang] = useState('');
@@ -206,11 +209,18 @@ export function SuaPhimMan({ film, ten, v, conn, close }: { film: string; ten: s
   };
   const luu = async (text: string) => {
     if (!khoanh) return;
-    const moi: LoiSua = { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, t: khoanh.t, k: khoanh.k, x: khoanh.x, y: khoanh.y, r: khoanh.r ?? 0.12, text, at: Date.now() };
-    await ghiLoi(film, v.name, [...loi, moi].sort((a, b) => a.k - b.k || a.at - b.at));
+    const cu = suaId ? loi.find((x) => x.id === suaId) : undefined;
+    const moi: LoiSua = { id: cu?.id ?? `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, t: khoanh.t, k: khoanh.k, x: khoanh.x, y: khoanh.y, r: khoanh.r ?? 0.12, text, at: cu?.at ?? Date.now() };
+    await ghiLoi(film, v.name, [...loi.filter((x) => x.id !== moi.id), moi].sort((a, b) => a.k - b.k || a.at - b.at));
     setKhoanh(null);
-    setBao('Đã lưu · chạm hình để khoanh tiếp');
+    setSuaId(null);
+    setXem(cu ? moi : null);
+    setBao(cu ? 'Đã sửa lỗi' : 'Đã lưu · chạm hình để khoanh tiếp');
   };
+  const moSua = (x: LoiSua) => { tap(); player.pause(); toi(x.k); setSuaId(x.id); setChuCu(x.text); setKhoanh({ t: x.t, k: x.k, x: x.x, y: x.y, r: x.r }); };
+  const boKhoanh = () => { tap(); setKhoanh(null); setSuaId(null); };
+  // nút Trở về: đang khoanh thì bỏ khoanh, đang xem một lỗi thì bỏ chọn, còn lại thì ra khỏi Sửa phim
+  const troVe = () => { if (khoanh) return boKhoanh(); if (xem) return (tap(), setXem(null)); tap(); close(); };
   const bo = (x: LoiSua) => Alert.alert('Bỏ lỗi này?', x.text, [{ text: 'Thôi', style: 'cancel' }, { text: 'Bỏ', style: 'destructive', onPress: () => void ghiLoi(film, v.name, loi.filter((y) => y.id !== x.id)).then(() => setXem(null)) }]);
   // mỗi khung có lỗi là 1 ảnh, số vòng chạy liền 1..n qua các ảnh
   const nhom = useMemo(() => {
@@ -274,14 +284,17 @@ export function SuaPhimMan({ film, ten, v, conn, close }: { film: string; ten: s
   // lỗi cùng khung đang xem: vòng hiện nằm yên trên hình
   const kNay = xem?.k;
   return (
-    <Modal visible animationType="fade" presentationStyle="fullScreen" onRequestClose={close} supportedOrientations={['portrait']}>
+    <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={troVe} supportedOrientations={['portrait']}>
       <View style={{ flex: 1, width: SW, overflow: 'hidden', backgroundColor: '#000', paddingTop: insets.top }}>
         <View style={{ height: 48, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 8 }}>
-          <Press label={khoanh ? 'Bỏ khoanh' : 'Đóng'} onPress={() => (tap(), khoanh ? setKhoanh(null) : close())} style={nutTron}>
-            <Ico k={khoanh ? 'quay' : 'dong'} col="#fff" s={18} />
+          {/* 1.4.6 anh: "có nút trở về": nút chữ rõ ràng góc trái */}
+          <Press label={khoanh ? (suaId ? 'Thôi sửa' : 'Bỏ khoanh') : xem ? 'Bỏ chọn lỗi' : 'Trở về'} onPress={troVe}
+            style={{ height: 40, paddingLeft: 8, paddingRight: 14, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: 'rgba(255,255,255,0.12)' }}>
+            <Text style={{ color: '#fff', fontSize: 24, lineHeight: 26, marginTop: -2 }}>‹</Text>
+            <Text style={{ color: '#fff', fontSize: 15.5, fontWeight: '700' }}>{khoanh ? (suaId ? 'Thôi sửa' : 'Bỏ khoanh') : xem ? 'Bỏ chọn' : 'Trở về'}</Text>
           </Press>
-          <Text numberOfLines={1} style={{ flex: 1, textAlign: 'center', color: '#fff', fontWeight: '700', fontSize: 14.5, fontVariant: ['tabular-nums'] }}>
-            {khoanh ? `Khung ${khoanh.k + 1} · giây ${khoanh.t.toFixed(2)}` : <>{`${tenVideo} · `}<GioChu player={player} />{` / ${giay(dai)}`}</>}
+          <Text numberOfLines={1} style={{ flex: 1, textAlign: 'center', color: '#fff', fontWeight: '700', fontSize: 14, fontVariant: ['tabular-nums'] }}>
+            {khoanh ? `${suaId ? 'Sửa · ' : ''}Khung ${khoanh.k + 1} · ${khoanh.t.toFixed(2)}s` : <><GioChu player={player} />{` / ${giay(dai)}`}</>}
           </Text>
           <View style={{ flexDirection: 'row', gap: 4 }}>
             {([['lui', -1], ['chay', 1]] as const).map(([t, st]) => (
@@ -295,6 +308,16 @@ export function SuaPhimMan({ film, ten, v, conn, close }: { film: string; ten: s
             ))}
           </View>
         </View>
+        {!khoanh && !loi.length && (
+          <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, paddingHorizontal: 10, paddingBottom: 6 }}>
+            {['Dừng ở chỗ lỗi', 'Chạm hình khoanh', 'Chọn lỗi · Lưu', 'Tạo ảnh lỗi'].map((x, i) => (
+              <View key={x} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: AM, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#000', fontSize: 11, fontWeight: '900' }}>{i + 1}</Text></View>
+                <Text style={{ color: '#ddd', fontSize: 11.5, fontWeight: '600' }}>{x}</Text>
+              </View>
+            ))}
+          </View>
+        )}
         <View style={{ flex: 1, overflow: 'hidden' }} onLayout={(e) => setHop({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
           <VideoView player={player} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} contentFit="contain" nativeControls={false} allowsPictureInPicture={false} />
           {status === 'loading' && <ActivityIndicator style={{ position: 'absolute', alignSelf: 'center', top: '45%' }} color="#fff" />}
@@ -313,14 +336,14 @@ export function SuaPhimMan({ film, ten, v, conn, close }: { film: string; ten: s
           )}
         </View>
         {khoanh ? (
-          <GhiLoi luu={luu} />
+          <GhiLoi key={suaId ?? 'moi'} luu={luu} chuDau={suaId ? chuCu : ''} sua={!!suaId} />
         ) : (
           <View style={{ paddingTop: 8, paddingBottom: insets.bottom + 6, gap: 9 }}>
             <ThanhKeo player={player} dai={dai} loi={loi} keo={() => setXem(null)} />
             {loi.length > 0 && (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: 10 }}>
                 {loi.map((x) => (
-                  <Press key={x.id} label={`Lỗi ${soCua(x)}: ${x.text}`} onPress={() => (tap(), player.pause(), toi(x.k), setXem(x))} onLongPress={() => bo(x)}
+                  <Press key={x.id} label={`Lỗi ${soCua(x)}: ${x.text}`} onPress={() => { tap(); if (xem?.id === x.id) return setXem(null); player.pause(); toi(x.k); setXem(x); }} onLongPress={() => bo(x)}
                     style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingLeft: 5, paddingRight: 11, borderRadius: 17, maxWidth: SW * 0.7, borderWidth: 1.5, borderColor: xem?.id === x.id ? '#ff3b30' : '#3a3a3e', backgroundColor: xem?.id === x.id ? 'rgba(255,59,48,0.18)' : 'rgba(255,255,255,0.06)' }}>
                     <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: '#ff3b30', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontWeight: '900', fontSize: 12.5 }}>{soCua(x)}</Text></View>
                     <Text numberOfLines={1} style={{ flexShrink: 1, color: '#fff', fontSize: 13.5, fontWeight: '600' }}>{`${giay(x.t)} · ${x.text}`}</Text>
@@ -333,9 +356,14 @@ export function SuaPhimMan({ film, ten, v, conn, close }: { film: string; ten: s
                 <Ico k={isPlaying ? 'dung' : 'chay'} col="#fff" s={20} />
               </Press>
               {xem ? (
-                <Press label="Bỏ lỗi đang chọn" onPress={() => bo(xem)} style={{ height: 46, paddingHorizontal: 14, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' }}>
-                  <Text style={{ color: '#ff6b5e', fontWeight: '800', fontSize: 15 }}>Bỏ lỗi</Text>
-                </Press>
+                <>
+                  <Press label="Sửa lỗi đang chọn" onPress={() => moSua(xem)} style={{ height: 46, paddingHorizontal: 14, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' }}>
+                    <Text style={{ color: '#fff', fontWeight: '800', fontSize: 15 }}>✎ Sửa</Text>
+                  </Press>
+                  <Press label="Bỏ lỗi đang chọn" onPress={() => bo(xem)} style={{ height: 46, paddingHorizontal: 14, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' }}>
+                    <Text style={{ color: '#ff6b5e', fontWeight: '800', fontSize: 15 }}>Bỏ</Text>
+                  </Press>
+                </>
               ) : null}
               <View style={{ flex: 1 }}>
                 {loi.length > 0 ? (
@@ -350,8 +378,11 @@ export function SuaPhimMan({ film, ten, v, conn, close }: { film: string; ten: s
         {anh && (
           <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.92)', paddingTop: insets.top + 10, paddingBottom: insets.bottom + 10, gap: 12 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14 }}>
-              <Text style={{ flex: 1, color: '#fff', fontSize: 18, fontWeight: '800' }}>{`${anh.length} ảnh lỗi đã tạo`}</Text>
-              <Press label="Đóng" onPress={dongAnh} style={nutTron}><Ico k="dong" col="#fff" s={18} /></Press>
+              <Press label="Trở về sửa tiếp" onPress={dongAnh} style={{ height: 40, paddingLeft: 8, paddingRight: 14, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: 'rgba(255,255,255,0.12)' }}>
+                <Text style={{ color: '#fff', fontSize: 24, lineHeight: 26, marginTop: -2 }}>‹</Text>
+                <Text style={{ color: '#fff', fontSize: 15.5, fontWeight: '700' }}>Sửa tiếp</Text>
+              </Press>
+              <Text style={{ flex: 1, textAlign: 'right', color: '#fff', fontSize: 17, fontWeight: '800' }}>{`${anh.length} ảnh lỗi`}</Text>
             </View>
             <ScrollView horizontal pagingEnabled={false} showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingHorizontal: 14 }} style={{ flex: 1 }}>
               {anh.map((u) => <Image key={u} source={{ uri: u }} resizeMode="contain" style={{ width: SW * 0.72, height: '100%', borderRadius: 12, backgroundColor: '#111' }} />)}
@@ -359,8 +390,13 @@ export function SuaPhimMan({ film, ten, v, conn, close }: { film: string; ten: s
             <Text style={{ color: C.grey, fontSize: 13.5, paddingHorizontal: 14 }}>Mỗi ảnh có tên phim, mã phim, giây, số khung, vòng đỏ đánh số và ghi chú lỗi. Lưu vào Ảnh rồi gửi ảnh lên chat để sửa.</Text>
             <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 14 }}>
               <Press label="Lưu vào Ảnh" onPress={() => void vaoAnh()} style={{ flex: 1, height: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: daLuu ? 'rgba(255,255,255,0.1)' : AM }}>
-                <Text style={{ color: daLuu ? '#fff' : '#000', fontWeight: '900', fontSize: 17 }}>{daLuu ? `✓ Đã lưu ${anh.length} ảnh vào Ảnh` : `Lưu ${anh.length} ảnh vào Ảnh`}</Text>
+                <Text style={{ color: daLuu ? '#fff' : '#000', fontWeight: '900', fontSize: 17 }}>{daLuu ? `✓ Đã lưu ${anh.length} ảnh` : `Lưu ${anh.length} ảnh vào Ảnh`}</Text>
               </Press>
+              {daLuu && (
+                <Press label="Xong, ra khỏi Sửa phim" onPress={() => (dongAnh(), close())} style={{ flex: 1, height: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: AM }}>
+                  <Text style={{ color: '#000', fontWeight: '900', fontSize: 17 }}>Xong</Text>
+                </Press>
+              )}
             </View>
           </View>
         )}
@@ -402,16 +438,18 @@ function ThanhKeo({ player, dai, loi, keo }: { player: Pl; dai: number; loi: Loi
 }
 
 /** Bảng ghi lỗi dưới hình: 8 ô nhóm lỗi (bảng mã chung với app PC), lỗi chi tiết, ghi thêm, Lưu. */
-function GhiLoi({ luu }: { luu: (text: string) => Promise<void> }) {
+function GhiLoi({ luu, chuDau = '', sua = false }: { luu: (text: string) => Promise<void>; chuDau?: string; sua?: boolean }) {
   const insets = useSafeAreaInsets();
   const { width: SW } = useWindowDimensions();
   const [nhom, setNhom] = useState<NhomLoi | null>(null);
   const [chi, setChi] = useState<string | null>(null);
-  const [chu, setChu] = useState('');
-  const [go, setGo] = useState(false);
-  const chon = (g: NhomLoi) => { tap(); setNhom(g); setChi(null); if (!g.chi.length) setGo(true); };
+  // 1.4.6: sửa lỗi đã lưu: chữ cũ hiện sẵn trong ô ghi chú, đổi gì thì đổi
+  const [chu, setChu] = useState(chuDau);
+  const [go, setGo] = useState(!!chuDau);
+  const chon = (g: NhomLoi) => { tap(); setNhom(g); setChi(null); if (sua && chu === chuDau) setChu(''); if (!g.chi.length) setGo(true); };
   const bam = () => {
     if (!nhom && !chu.trim()) return Alert.alert('Chọn một ô lỗi hoặc gõ lỗi gì');
+    if (sua && !nhom) return (tap(), void luu(chu.trim()));
     if (nhom?.ma === 'KHAC' && !chu.trim()) return (setGo(true), Alert.alert('Gõ vài chữ lỗi gì'));
     tap();
     const ten = nhom && chi ? nhom.chi.find((c) => c.ma === chi)?.ten : '';
@@ -441,7 +479,7 @@ function GhiLoi({ luu }: { luu: (text: string) => Promise<void> }) {
           </ScrollView>
         )}
         {go && (
-          <TextInput value={chu} onChangeText={setChu} autoFocus placeholder="Lỗi gì, muốn sửa ra sao" placeholderTextColor="#777"
+          <TextInput value={chu} onChangeText={setChu} autoFocus={!sua} placeholder="Lỗi gì, muốn sửa ra sao" placeholderTextColor="#777"
             style={{ color: '#fff', fontSize: 16, height: 46, borderWidth: 1.5, borderColor: '#3a3a3e', borderRadius: 12, paddingHorizontal: 12, backgroundColor: '#0b0b0c' }} />
         )}
         <View style={{ flexDirection: 'row', gap: 7, height: 52 }}>
@@ -450,7 +488,7 @@ function GhiLoi({ luu }: { luu: (text: string) => Promise<void> }) {
             <Text style={{ fontSize: 15, fontWeight: '700', color: '#fff' }}>Ghi chú</Text>
           </Press>
           <Press label="Lưu lỗi" onPress={bam} style={{ flex: 1, borderRadius: 14, backgroundColor: AM, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: '#000', fontWeight: '800', fontSize: 17 }}>Lưu lỗi</Text>
+            <Text style={{ color: '#000', fontWeight: '800', fontSize: 17 }}>{sua ? 'Lưu sửa' : 'Lưu lỗi'}</Text>
           </Press>
         </View>
       </View>
