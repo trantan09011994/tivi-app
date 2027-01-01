@@ -6,6 +6,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import * as FS from 'expo-file-system/legacy';
 import * as Photos from 'expo-media-library/legacy';
+import { logError } from '../errlog';
 import { ActivityIndicator, Alert, Animated, Image, Keyboard, Linking, PanResponder, Platform, ScrollView, Share, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
@@ -42,6 +43,10 @@ export const CHI_CHU = `(function(){
   // 4.9.5 anh: "bấm vô cái nó chạy lên rồi từ từ mới xuống": app thu khung trang lên trên bàn phím, mà trang claude.ai cũng tự né
   // bàn phím theo visualViewport (đệm thêm đúng chiều cao phím) nên ô nhập bị đẩy hai lần, hở một khoảng đen, rồi trang mới tự sửa.
   // Giờ trang luôn thấy vùng nhìn bằng đúng khung (khung đã nằm trên phím), chỉ app né bàn phím.
+  // 1.4.6 anh (ảnh): "cập nhật bàn phím và khung nhập": có lúc ô nhập web đứng cách bàn phím một khoảng đen lớn.
+  // Giữ lại cách đo thật của iPhone để app đo được khoảng hở sau khi phím mở rồi tự chỉnh (xem __xtDo bên dưới).
+  var vvGoc = null;
+  try { var dsc = window.VisualViewport && Object.getOwnPropertyDescriptor(window.VisualViewport.prototype, 'height'); vvGoc = dsc && dsc.get; } catch (e) {}
   try {
     var VV = window.VisualViewport && window.VisualViewport.prototype;
     if (VV && (location.hostname === 'claude.ai' || window.__xtThu)) {
@@ -148,6 +153,13 @@ export const CHI_CHU = `(function(){
   function hop(ed){ return ed && (ed.closest('fieldset') || ed.closest('form') || ed.parentElement && ed.parentElement.parentElement && ed.parentElement.parentElement.parentElement); }
   function nut(re){ var bs = document.querySelectorAll('button[aria-label]'); for (var i = 0; i < bs.length; i++) if (re.test(bs[i].getAttribute('aria-label'))) return bs[i]; return null; }
   function bao(o){ try { window.ReactNativeWebView.postMessage(JSON.stringify(o)); } catch (e) {} }
+  // đo sau khi bàn phím mở: chiều cao trang, vùng nhìn thật của iPhone, mép dưới ô nhập web
+  window.__xtDo = function(n){
+    var ed = oNhap(), h = hop(ed), r = h && h.getBoundingClientRect(), vv = 0;
+    try { vv = vvGoc && window.visualViewport ? vvGoc.call(window.visualViewport) : 0; } catch (e) {}
+    window.scrollTo(0, 0);
+    bao({ t: 'kbDo', n: n, ih: window.innerHeight, vv: Math.round(vv), hb: r ? Math.round(r.bottom) : 0 });
+  };
   var cu = '';
   function soi(){
     if (document.hidden) return;
@@ -362,12 +374,36 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
   const [loi, setLoi] = useState('');
   const [kb, setKb] = useState(0);
   const kbRef = useRef(0);
+  const kbSua = useRef(0);
+  // 1.4.6 anh: ô nhập web cách bàn phím một khoảng đen. WKWebView tính phần bị phím che theo khung lúc phím bắt đầu mở
+  // (khung còn dài xuống dưới phím), nên trang tự thu thêm một lần nữa. Phím mở xong mà thấy hở (vùng nhìn thật nhỏ hơn trang,
+  // hay ô nhập cách đáy trang quá xa) thì đổi khung 1 điểm rồi trả lại: WKWebView tính lại theo khung đúng, ô nhập về sát phím.
+  const kbDo = (m: { n?: number; ih?: number; vv?: number; hb?: number }) => {
+    const ih = m.ih || 0, vv = m.vv || ih, hb = m.hb || ih;
+    const ho = ih - Math.min(vv, ih) > 20 || (hb > 0 && ih - hb > 110);
+    if (!kbRef.current || !ho) return;
+    if (kbSua.current >= 2) {
+      if (kbSua.current++ === 2) logError(`Bàn phím: chỉnh 2 lần vẫn hở (trang ${ih}, vùng nhìn ${vv}, đáy ô nhập ${hb})`);
+      return;
+    }
+    kbSua.current++;
+    if (kbSua.current === 1) logError(`Bàn phím: ô nhập hở, tự chỉnh (trang ${ih}, vùng nhìn ${vv}, đáy ô nhập ${hb}, phím ${Math.round(kbRef.current)})`);
+    const h = kbRef.current;
+    setKb(h + 1);
+    setTimeout(() => {
+      if (kbRef.current) setKb(kbRef.current);
+      setTimeout(() => web.current?.injectJavaScript(`window.__xtDo&&window.__xtDo(${kbSua.current});true;`), 250);
+    }, 60);
+  };
   useEffect(() => {
     const a = Keyboard.addListener('keyboardWillShow', (e) => ((kbRef.current = e.endCoordinates.height), setKb(e.endCoordinates.height)));
     // 4.9.3 anh: thêm/bỏ ảnh lúc bàn phím mở thì ô chat tụt sau bàn phím (4.9.2 vá theo thời điểm không đủ). Cách mới: lúc phím mở,
     // khung trang thu lên đúng mép trên bàn phím (paddingBottom = chiều cao phím), trang claude.ai tự xếp ô chat sát đáy khung
     // như màn hình thấp; không còn để iOS cuộn cả trang lên. Trang giữ window ở mép trên (CHI_CHU: cuộn window là đưa về 0).
-    const d = Keyboard.addListener('keyboardDidShow', () => web.current?.injectJavaScript('window.scrollTo(0,0);window.__xtVeMot&&window.__xtVeMot();true;'));
+    const d = Keyboard.addListener('keyboardDidShow', () => {
+      web.current?.injectJavaScript('window.scrollTo(0,0);window.__xtVeMot&&window.__xtVeMot();window.__xtDo&&window.__xtDo(0);true;');
+      kbSua.current = 0;
+    });
     // 4.8.4 anh: thanh trên của trang bị cắt nửa, lẹm dưới vùng giờ. Lúc phím mở, iPhone cuộn cả trang web lên cho thấy ô nhập,
     // phím đóng thì không cuộn về. Phím đóng xong là đưa trang về đúng mép trên (trang claude.ai chỉ cuộn trong khung chat).
     const b = Keyboard.addListener('keyboardWillHide', () => ((kbRef.current = 0), setKb(0)));
@@ -482,6 +518,7 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
       return;
     }
     if (m.t === 'nhap') (setCoO(!!m.co), setBan(!!m.ban));
+    if (m.t === 'kbDo') kbDo(m as { ih?: number; vv?: number; hb?: number });
     if (m.t === 'xem') fns.current.xem = !!m.co;
     if (m.t === 'loiChen') console.warn('ChatClaude: mã chèn lỗi', (m as { m?: string }).m);
     if (m.t === 'chonanh') void chonAnhWeb(!!(m as { nhieu?: boolean }).nhieu, String((m as { ac?: string }).ac || ''));
