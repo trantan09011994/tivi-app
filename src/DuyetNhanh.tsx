@@ -5,13 +5,18 @@
 // 4.12.10 anh: "Vài kênh chưa xem được. Các ô khít hơn để khung phát to hơn. Bỏ tiêu đề trên. Giảm time còn 0.5 hết."
 // Kênh chỉ mở bằng trang (TV360, trang đài THVL, An Giang...) hay luồng thẳng không phát được: ô mở chính trang đó thu nhỏ
 // (cùng mã làm video đầy khung như khung chính), tối đa 6 trang cùng lúc cho nhẹ máy; ô còn lại chờ tới lượt.
-// Ô khít: khe 3 pt, tên kênh nằm đè góc dưới hình. Bỏ tiêu đề, chỉ còn nút ✕ nhỏ nổi góc trên. Giữ 0,5 giây.
+// Ô khít: khe 3 pt, tên kênh nằm đè góc dưới hình. Bỏ tiêu đề. Giữ 0,5 giây.
+// 4.12.11 anh: "1 số trang hẹn cooki. Bỏ nút X kéo trái là về lại. Kiểm thêm lỗi":
+// - Ô trang che bảng hỏi cookie (chỉ giấu đi, không bấm đồng ý), tới 9 trang cùng lúc. Trước đây giới hạn 6 không ăn:
+//   các ô cùng vẽ một lượt đều thấy còn chỗ rồi mới giữ chỗ, nên mở cả chục trang một lúc (nặng máy, trang không kịp phát).
+// - Luồng thẳng 12 giây chưa chạy được hình (HTV quay vòng mãi) thì chuyển sang trang của kênh.
+// - Bỏ nút ✕: vuốt sang trái để về lại.
 // anh sau mẫu 2: "Bỏ các mục kênh ô 3 kênh đều nhau dài xuống. Nền tên kênh làm mờ.": không còn tên nhóm đài, các kênh
 // nối liền nhau theo thứ tự nhóm; dải tên kênh là lớp kính mờ (BlurView) đè lên hình.
 import { BlurView } from 'expo-blur';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { ActivityIndicator, Animated, AppState, Easing, FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Animated, AppState, Easing, FlatList, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 import WebView from 'react-native-webview';
 import { getSources } from './api';
 import { CINEMA, INLINE } from './cinema';
@@ -37,15 +42,16 @@ async function nhe(c: Channel, cao: boolean): Promise<{ u: string; web: string }
 }
 
 // Chỗ cho ô trang: tối đa 6 trang cùng lúc; ô nào đóng thì ô đang chờ vào thay.
-const TOI_DA = 6;
+const TOI_DA = 9;
 const khe = { ds: new Set<string>(), subs: new Set<() => void>(), v: 0 };
 const baoKhe = () => ((khe.v++), khe.subs.forEach((f) => f()));
 function useKhe(id: string, muon: boolean) {
   useSyncExternalStore((f) => (khe.subs.add(f), () => void khe.subs.delete(f)), () => khe.v);
-  const co = muon && (khe.ds.has(id) || khe.ds.size < TOI_DA);
+  // giữ chỗ ngay lúc vẽ (không đợi effect), để các ô vẽ cùng lượt thấy đúng số chỗ còn lại
+  if (muon && !khe.ds.has(id) && khe.ds.size < TOI_DA) khe.ds.add(id);
+  const co = muon && khe.ds.has(id);
   useEffect(() => {
     if (!co) return;
-    if (!khe.ds.has(id)) (khe.ds.add(id), setTimeout(baoKhe, 0));
     return () => void (khe.ds.delete(id), setTimeout(baoKhe, 0));
   }, [co, id]);
   return co;
@@ -71,7 +77,7 @@ const Trang = memo(function Trang({ c, url, tieng, W }: { c: Channel; url: strin
         <WebView
           ref={ref}
           source={{ uri: url }}
-          injectedJavaScript={CINEMA}
+          injectedJavaScript={GIAU_COOKIE + CINEMA}
           injectedJavaScriptForMainFrameOnly={false}
           injectedJavaScriptBeforeContentLoaded={INLINE}
           injectedJavaScriptBeforeContentLoadedForMainFrameOnly={false}
@@ -89,6 +95,9 @@ const Trang = memo(function Trang({ c, url, tieng, W }: { c: Channel; url: strin
     </View>
   );
 });
+
+// Giấu bảng hỏi cookie của trang (không bấm gì, chỉ ẩn khung) để thấy hình trong ô.
+const GIAU_COOKIE = `(function(){try{var s=document.createElement('style');s.textContent='[id*=cookie i],[class*=cookie i],[id*=consent i],[class*=consent i],[class*=gdpr i]{display:none!important}';(document.head||document.documentElement).appendChild(s);}catch(e){}})();`;
 
 // Thu một khung cỡ W×H vào đúng ô cha (đo ô cha rồi thu theo tỉ lệ, góc trên trái).
 function Thu({ W, H, children }: { W: number; H: number; children: React.ReactNode }) {
@@ -128,9 +137,12 @@ const Song = memo(function Song({ c, tieng, chay, W }: { c: Channel; tieng: bool
         hong(w);
       }
     });
+    // 12 giây mà hình chưa chạy (thời gian phát chưa nhích) thì coi như luồng không phát được
+    const hen = setTimeout(() => !het && (p.currentTime || 0) < 0.5 && ttR.current !== 'trang' && hong(w0), 12000);
     const sub = p.addListener('statusChange', ({ status }) => !het && (status === 'error' ? hong(w0) : setTt((t) => (t === 'trang' ? t : status === 'readyToPlay' ? 'ok' : t === 'ok' ? 'ok' : 'nap'))));
     return () => {
       het = true;
+      clearTimeout(hen);
       sub.remove();
     };
   }, [c.id, tieng]);
@@ -228,6 +240,22 @@ export function DuyetNhanh({ open, W, top, bottom, onClose, onEnter }: { open: b
     setThay(s);
   }).current;
   const chon = useCallback((c: Channel) => setTieng((t) => (t === c.id ? '' : c.id)), []);
+  // vuốt sang trái để về lại (lưới dời theo ngón, đủ xa hay vuốt nhanh thì đóng)
+  const kx = useRef(new Animated.Value(0)).current;
+  const onCloseR = useRef(onClose);
+  onCloseR.current = onClose;
+  useEffect(() => void (open && kx.setValue(0)), [open]);
+  const vuot = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponderCapture: (_e, g) => g.dx < -14 && Math.abs(g.dx) > Math.abs(g.dy) * 2,
+      onPanResponderMove: (_e, g) => kx.setValue(Math.min(0, g.dx)),
+      onPanResponderRelease: (_e, g) => {
+        if (g.dx < -90 || g.vx < -0.6) (tap(), Animated.timing(kx, { toValue: -W, duration: 180, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(() => onCloseR.current()));
+        else Animated.spring(kx, { toValue: 0, useNativeDriver: true, stiffness: 300, damping: 30 }).start();
+      },
+      onPanResponderTerminate: () => Animated.spring(kx, { toValue: 0, useNativeDriver: true, stiffness: 300, damping: 30 }).start(),
+    }),
+  ).current;
   const goiOp = useRef(new Animated.Value(1)).current;
   useEffect(() => {
     if (!open) return;
@@ -239,7 +267,7 @@ export function DuyetNhanh({ open, W, top, bottom, onClose, onEnter }: { open: b
   const tenTieng = all.find((c) => c.id === tieng)?.name;
   if (!hien) return null;
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, { zIndex: 60, backgroundColor: '#000', opacity: op }]} pointerEvents={open ? 'auto' : 'none'}>
+    <Animated.View {...vuot.panHandlers} accessibilityActions={[{ name: 'escape', label: 'Đóng duyệt nhanh' }]} onAccessibilityAction={() => onCloseR.current()} style={[StyleSheet.absoluteFill, { zIndex: 60, backgroundColor: '#000', opacity: op, transform: [{ translateX: kx }] }]} pointerEvents={open ? 'auto' : 'none'}>
       <FlatList
         data={rows}
         keyExtractor={(r) => r.k}
@@ -262,11 +290,8 @@ export function DuyetNhanh({ open, W, top, bottom, onClose, onEnter }: { open: b
         }
       />
       <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 16, right: 16, bottom: bottom + 14, alignItems: 'center', opacity: goiOp }}>
-        <Text style={st.goiY}>{tenTieng ? `Giữ ${tenTieng} 0,5 giây để vào xem` : 'Chạm kênh để nghe tiếng · Giữ 0,5 giây để vào xem'}</Text>
+        <Text style={st.goiY}>{tenTieng ? `Giữ ${tenTieng} 0,5 giây để vào xem` : 'Chạm nghe tiếng · Giữ 0,5 giây vào xem · Vuốt trái để về'}</Text>
       </Animated.View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Đóng duyệt nhanh" hitSlop={12} onPress={() => (tap(), onClose())} style={({ pressed }) => [st.x, { top: top + 6 }, pressed && { opacity: 0.6 }]}>
-        <Text style={{ fontSize: 15, color: '#fff', fontWeight: '700' }}>✕</Text>
-      </Pressable>
     </Animated.View>
   );
 }
