@@ -10,6 +10,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { requireOptionalNativeModule, useEvent } from 'expo';
 import * as FS from 'expo-file-system/legacy';
+import * as ImagePicker from 'expo-image-picker';
 import * as Photos from 'expo-media-library/legacy';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -56,14 +57,68 @@ function useLoiSua(film: string, v: string | undefined) {
   return ds;
 }
 
+// Claude 1.4.4 anh: "mục Sửa phim thêm nút nhập, nhập phim đã xong để tôi sửa 1 lần, ra ảnh lưu thư viện" + "nhập từ thư viện ảnh luôn cho lẹ".
+// Phim nhập chép vào Documents/sua-nhap (không cần PC), danh sách lưu theo phim; ảnh lỗi của phim nhập tự lưu vào Ảnh.
+const khoaNhap = (film: string) => `suaphim:nhap:v1:${film}`;
+const ngheNhap = new Map<string, Set<(l: Video[]) => void>>();
+const laNhap = (v: Video) => v.p.startsWith('file:');
+async function docNhap(film: string): Promise<Video[]> {
+  try { return JSON.parse((await AsyncStorage.getItem(khoaNhap(film))) ?? '[]'); } catch { return []; }
+}
+async function ghiNhap(film: string, ds: Video[]) {
+  await AsyncStorage.setItem(khoaNhap(film), JSON.stringify(ds)).catch(() => {});
+  ngheNhap.get(film)?.forEach((f) => f(ds));
+}
+function useNhap(film: string) {
+  const [ds, setDs] = useState<Video[]>([]);
+  useEffect(() => {
+    let song = true;
+    void docNhap(film).then((x) => song && setDs(x));
+    const s = ngheNhap.get(film) ?? new Set();
+    ngheNhap.set(film, s);
+    s.add(setDs);
+    return () => { song = false; s.delete(setDs); };
+  }, [film]);
+  return ds;
+}
+async function nhapPhim(film: string): Promise<Video | null> {
+  const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['videos'], allowsMultipleSelection: false, quality: 1,
+    videoExportPreset: ImagePicker.VideoExportPreset.Passthrough, presentationStyle: ImagePicker.UIImagePickerPresentationStyle.PAGE_SHEET }).catch(() => null);
+  const a = r && !r.canceled ? r.assets?.[0] : null;
+  if (!a?.uri) return null;
+  const dir = `${FS.documentDirectory}sua-nhap/`;
+  await FS.makeDirectoryAsync(dir, { intermediates: true }).catch(() => {});
+  const duoi = (a.uri.match(/\.([a-z0-9]+)$/i)?.[1] || 'mp4').toLowerCase();
+  const ten = (a.fileName || `phim-nhap-${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')}.${duoi}`).replace(/[\\/:]/g, '-');
+  const dich = `${dir}${Date.now().toString(36)}-${ten}`;
+  try { await FS.moveAsync({ from: a.uri, to: dich }); } catch { await FS.copyAsync({ from: a.uri, to: dich }); }
+  const v: Video = { name: ten, p: dich, at: Date.now(), size: a.fileSize ?? 0, f: null };
+  await ghiNhap(film, [v, ...(await docNhap(film)).filter((x) => x.name !== ten)].slice(0, 8));
+  return v;
+}
+async function boNhap(film: string, v: Video) {
+  await ghiNhap(film, (await docNhap(film)).filter((x) => x.p !== v.p));
+  void FS.deleteAsync(v.p, { idempotent: true }).catch(() => {});
+}
+
 const giay = (t: number) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 /** Video xem trước của phim, mới nhất trước (bản nhỏ _nho bỏ qua). */
 export const videoSua = (vs: Video[] | undefined) => [...(vs ?? [])].filter((v) => /\.mp4$/i.test(v.name) && !/_nho\b/i.test(v.name)).sort((a, b) => b.at - a.at);
 
 /** Ô "Sửa phim" trên trang Tiến độ. */
 export function SuaPhimThe({ film, ten, videos, conn }: { film: string; ten: string; videos: Video[] | undefined; conn: Conn }) {
-  const ds = useMemo(() => videoSua(videos), [videos]);
+  const nhap = useNhap(film);
+  const ds = useMemo(() => [...nhap, ...videoSua(videos)], [nhap, videos]);
   const [chon, setChon] = useState<string | null>(null);
+  const [dangNhap, setDangNhap] = useState(false);
+  const bamNhap = async () => {
+    if (dangNhap) return;
+    tap();
+    setDangNhap(true);
+    const x = await nhapPhim(film).catch(() => null);
+    setDangNhap(false);
+    if (x) { setChon(x.name); setMo(true); }
+  };
   const v = ds.find((x) => x.name === chon) ?? ds[0];
   const loi = useLoiSua(film, v?.name);
   const [mo, setMo] = useState(false);
@@ -72,17 +127,21 @@ export function SuaPhimThe({ film, ten, videos, conn }: { film: string; ten: str
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Text style={{ flex: 1, fontSize: 16.5, fontWeight: '800', color: C.text }}>Sửa phim</Text>
         {loi.length > 0 && <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#ff6b5e' }}>{`${loi.length} lỗi đã khoanh`}</Text>}
+        <Press label="Nhập phim từ thư viện Ảnh" onPress={() => void bamNhap()} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: AM, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+          {dangNhap ? <ActivityIndicator color="#000" size="small" /> : <Text style={{ fontSize: 14, fontWeight: '800', color: '#000' }}>⤓ Nhập phim</Text>}
+        </Press>
       </View>
       {!v ? (
-        <Text style={{ fontSize: 14, color: C.grey }}>Chưa có video xem trước. Có bản video mới là nó tự vào đây để khoanh lỗi.</Text>
+        <Text style={{ fontSize: 14, color: C.grey }}>Chưa có video xem trước. Có bản video mới là nó tự vào đây để khoanh lỗi, hoặc bấm Nhập phim để lấy phim từ thư viện Ảnh.</Text>
       ) : (
         <>
           {ds.length > 1 && (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
               {ds.slice(0, 6).map((x) => (
-                <Press key={x.name} label={x.name} onPress={() => (tap(), setChon(x.name))}
+                <Press key={x.p} label={x.name} onPress={() => (tap(), setChon(x.name))}
+                  onLongPress={laNhap(x) ? () => Alert.alert('Bỏ phim nhập này?', x.name, [{ text: 'Thôi', style: 'cancel' }, { text: 'Bỏ', style: 'destructive', onPress: () => void boNhap(film, x) }]) : undefined}
                   style={{ height: 32, paddingHorizontal: 11, borderRadius: 16, justifyContent: 'center', borderWidth: 1.5, borderColor: x.name === v.name ? AM : '#3a3a3e', backgroundColor: x.name === v.name ? 'rgba(240,184,74,0.18)' : 'transparent' }}>
-                  <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: '700', color: x.name === v.name ? AM : C.grey }}>{x.name.replace(/\.mp4$/i, '')}</Text>
+                  <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: '700', color: x.name === v.name ? AM : C.grey }}>{laNhap(x) ? `✓ ${x.name.replace(/\.[a-z0-9]+$/i, '')} (nhập)` : x.name.replace(/\.mp4$/i, '')}</Text>
                 </Press>
               ))}
             </ScrollView>
@@ -92,7 +151,7 @@ export function SuaPhimThe({ film, ten, videos, conn }: { film: string; ten: str
               <Ico k="chay" col="#fff" s={18} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: '800', color: C.text }}>{v.name}</Text>
+              <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: '800', color: C.text }}>{laNhap(v) ? `${v.name} (nhập từ Ảnh)` : v.name}</Text>
               <Text numberOfLines={1} style={{ fontSize: 13, color: C.grey }}>{loi.length ? 'Chạm để khoanh tiếp hoặc tạo ảnh lỗi' : 'Chạm để xem và khoanh lỗi'}</Text>
             </View>
           </Press>
@@ -109,7 +168,7 @@ type Khoanh = { t: number; k: number; x: number; y: number; r?: number };
 export function SuaPhimMan({ film, ten, v, conn, close }: { film: string; ten: string; v: Video; conn: Conn; close: () => void }) {
   const insets = useSafeAreaInsets();
   const { width: SW } = useWindowDimensions();
-  const src = useMemo(() => videoSource(conn, v), [conn, v.name]);
+  const src = useMemo(() => (laNhap(v) ? { uri: v.p, orig: true } as ReturnType<typeof videoSource> : videoSource(conn, v)), [conn, v.name, v.p]);
   const player = useVideoPlayer(src ? { uri: src.uri, headers: src.headers } : null, (p) => { p.timeUpdateEventInterval = 0.1; p.loop = false; });
   const { status } = useEvent(player, 'statusChange', { status: player.status });
   const { isPlaying } = useEvent(player, 'playingChange', { isPlaying: player.playing });
@@ -182,6 +241,10 @@ export function SuaPhimMan({ film, ten, v, conn, close }: { film: string; ten: s
     }
     setDang('');
     setAnh(ra);
+    if (laNhap(v)) { // 1.4.4: phim nhập thì ảnh lỗi tự vào Ảnh để anh gửi lên chat
+      const p = await Photos.requestPermissionsAsync(true).catch(() => null);
+      if (p?.granted) { for (const u of ra) await Photos.saveToLibraryAsync(u).catch(() => {}); setBao(`Đã lưu ${ra.length} ảnh vào Ảnh`); }
+    }
   };
   const cauDan = () => `Sửa phim ${ten} (mã ${film}), bản ${v.name}: ${loi.length} lỗi trong ${nhom.length} ảnh đính kèm. Mỗi ảnh ghi giây, số khung (đếm từ 1, ${FPS} khung/giây) và vòng đỏ đánh số đúng chỗ lỗi, ô phóng to và ghi chú lỗi theo số ở dưới ảnh. Lỗi nháy hay chuyển động thì xem cả các khung quanh đó. Ghi chú nào không khớp hình thì hỏi lại trước khi sửa. Sửa xong báo lại.`;
   const vaoChat = async () => {
@@ -244,7 +307,7 @@ export function SuaPhimMan({ film, ten, v, conn, close }: { film: string; ten: s
         <View style={{ flex: 1, overflow: 'hidden' }} onLayout={(e) => setHop({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
           <VideoView player={player} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} contentFit="contain" nativeControls={false} allowsPictureInPicture={false} />
           {status === 'loading' && <ActivityIndicator style={{ position: 'absolute', alignSelf: 'center', top: '45%' }} color="#fff" />}
-          {status === 'error' && <Text style={{ position: 'absolute', top: '45%', alignSelf: 'center', color: C.grey }}>Chưa mở được video. PC cần đang mở.</Text>}
+          {status === 'error' && <Text style={{ position: 'absolute', top: '45%', alignSelf: 'center', color: C.grey }}>{laNhap(v) ? 'Chưa mở được phim nhập này.' : 'Chưa mở được video. PC cần đang mở.'}</Text>}
           {!khoanh && kNay != null && loi.filter((x) => x.k === kNay).map(vongXem)}
           {khoanh ? (
             <VongKhoanh hinh={hinh} v={khoanh} doi={(x, y, r) => setKhoanh((o) => o && { ...o, x, y, r })} />
