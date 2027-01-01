@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C } from '../apps/kit';
 import { turn } from '../turn';
 import { Press, tap, Text, thud } from '../ui';
-import { CacMuc, TOC } from './CaiDatPhim';
+import { MucTrongPhim, TOC } from './CaiDatPhim';
 import { ChinhKieu } from './KieuPhuDe';
 import { caiDat, datCaiDat, datXem, daXem, dongHo, doNet, laTieng, so1, soKenh, tenMa, tenTieng, useCaiDat } from './luu';
 import { Kenh, KhungPhim, May, nghe, Phim, TrangThai } from './may';
@@ -369,7 +369,7 @@ export function Xem({ phim, tuDau, ke, onKe, onDong, docLai }: { phim: Phim; tuD
   const rongBang = ngang ? Math.min(w * 0.6, bang === 'kenh' ? 550 : 470) : w;
   const le = { left: Math.max(insets.left, 16), right: Math.max(insets.right, 16) };
   const dayNut = ngang ? 104 : 0;
-  const thongTin = [phim.duoi, doNet(phim.rong, phim.cao), !tt.giaiMa ? '' : `giải mã bằng ${tt.giaiMa.endsWith('(HW)') ? 'chip' : 'CPU'}`].filter(Boolean).join(' · ');
+  const thongTin = [phim.duoi, doNet(phim.rong, phim.cao), tt.mau ?? '', !tt.giaiMa ? '' : `giải mã bằng ${tt.giaiMa.endsWith('(HW)') ? 'chip' : 'CPU'}`].filter(Boolean).join(' · ');
 
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: '#000', zIndex: 80 }]}>
@@ -403,7 +403,7 @@ export function Xem({ phim, tuDau, ke, onKe, onDong, docLai }: { phim: Phim; tuD
       {!!bao && <View pointerEvents="none" style={[st.bao, { top: ngang ? 24 : insets.top + 64 }]}><Text style={{ fontSize: 16, fontWeight: '700', textAlign: 'center' }}>{bao}</Text></View>}
 
       {!khoa && !loi && (
-        <Animated.View pointerEvents={hien && !bang ? 'box-none' : 'none'} style={[StyleSheet.absoluteFill, { opacity: bang ? 0 : mo1 }]} onTouchStart={daCham}>
+        <Animated.View pointerEvents={hien && !bang ? 'box-none' : 'none'} style={[StyleSheet.absoluteFill, { opacity: mo1, display: bang ? 'none' : 'flex' }]} onTouchStart={daCham}>
           <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0.72)', 'rgba(0,0,0,0)']} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: ngang ? 130 : insets.top + 110 }} />
           <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.82)']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: ngang ? 170 : 230 }} />
           <View pointerEvents="box-none" style={[st.hangTren, { top: ngang ? 10 : insets.top + 4, left: le.left - 8, right: le.right - 8 }]}>
@@ -424,8 +424,7 @@ export function Xem({ phim, tuDau, ke, onKe, onDong, docLai }: { phim: Phim; tuD
             <Tua dai={dai} gio={gio} hien={hien} onBat={() => void (keoTua.current = true)} onTha={(t) => { keoTua.current = false; daCham(); tuaDen(t); }} />
             <View pointerEvents="box-none" style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <View style={{ flexDirection: 'row', gap: ngang ? 22 : 12 }}>
-                <NutChu n="sub" chu="Phụ đề" onPress={() => setBang('kenh')} />
-                <NutChu n="audio" chu="Tiếng" onPress={() => setBang('kenh')} />
+                <NutChu n="sub" chu="Phụ đề, tiếng" onPress={() => setBang('kenh')} />
               </View>
               <View style={{ flexDirection: 'row', gap: ngang ? 22 : 12 }}>
                 {ngang && ke && <NutChu n="next" chu="Tập kế" onPress={() => sangTap(ke)} />}
@@ -470,7 +469,7 @@ export function Xem({ phim, tuDau, ke, onKe, onDong, docLai }: { phim: Phim; tuD
               {bang === 'kieu' && <ChinhKieu hep={ngang} />}
               {bang === 'toc' && TOC.map(([v, t]) => <Chon key={v} ten={v === 1 ? 'Bình thường, 1x' : t} on={v === toc} onPress={() => datToc(v)} />)}
               {bang === 'caidat' && <MayNong />}
-              {bang === 'caidat' && <CacMuc trongPhim onKieu={() => setBang('kieu')} />}
+              {bang === 'caidat' && <MucTrongPhim />}
             </ScrollView>
           </View>
         </View>
