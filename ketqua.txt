@@ -1,0 +1,36 @@
+DAT  mở cổng {"ip":"192.168.64.3"}
+DAT  cổng 80 mở được 
+DAT  trang thả file 200
+DAT  trang lạ bị chặn 
+DAT  không cần mật khẩu 
+DAT  chặn file lạ 
+DAT  gửi thu hdr10.mkv 
+DAT  gửi thu hlg.mkv 
+DAT  gửi thu 8.srt 
+DAT  gửi thu 8.mp4 
+DAT  phát phim vừa gửi, kèm sub và tiếng rời 
+  HINH thu 8 DAT 1.045528807
+  MAU thu 8 DAT
+  MUC thu 8 1 DAT
+  MUC thu 8 2 DAT
+  MUC thu 8 3 DAT
+  TIENG thu 8 1 aac trong HONG 1 59.959992741 59.959992741  ended
+  PHUDE thu 8 100000 subrip roi DAT 100000
+  TUA thu 8 HONG 59.959992741
+  HINH thu hdr10 DAT 1.242128874
+  MAU thu hdr10 DAT HDR10
+  TIENG thu hdr10 1 aac trong DAT 1 11.740554721 12.741436058  playing
+  TUA thu hdr10 DAT 30.555271438
+  HINH thu hlg DAT 1.159005414
+  MAU thu hlg DAT HDR HLG
+  TIENG thu hlg 1 aac trong DAT 1 11.658468253 12.658521258  playing
+  TUA thu hlg DAT 30.971294828
+DAT  nhật ký có ==== 4
+DAT  nhật ký có NHAN XONG 4
+DAT  nhật ký có PHIM 4
+DAT  nhật ký có DO cpuApp 45
+DAT  nhật ký có LUONG 9
+DAT  nhật ký có PHONG 10
+DAT  nhật ký có TUA 3
+DAT  nhật ký có TONG 3
+DAT  app không văng 
