@@ -1,0 +1,9 @@
+2027-01-01 15:18:40.188 TienDoPhim[41174:118979] You've implemented -[<UIApplicationDelegate> application:performFetchWithCompletionHandler:], but you still need to add "fetch" to the list of your supported UIBackgroundModes in your Info.plist.
+2027-01-01 15:18:40.189 TienDoPhim[41174:118979] You've implemented -[<UIApplicationDelegate> application:didReceiveRemoteNotification:fetchCompletionHandler:], but you still need to add "remote-notification" to the list of your supported UIBackgroundModes in your Info.plist.
+2027-01-01 15:18:40.192 TienDoPhim[41174:118979] _setUpFeatureFlags called with release level 2
+WARNING: Logging before InitGoogleLogging() is written to STDERR
+W0101 15:18:57.471730 129155072 ReactInstance.cpp:312] ReactInstance: evaluateJavaScript() with JS bundle
+2027-01-01 15:19:14.730 TienDoPhim[41174:118979] Unbalanced calls to begin/end appearance transitions for <ExpoVideo.OrientationAVPlayerViewController: 0x1090d1a00>.
+I0101 15:19:45.802489 129155072 UIManagerBinding.cpp:150] instanceHandle is null, event of type topMomentumScrollEnd will be dropped
+2027-01-01 15:20:11.889 TienDoPhim[41174:118979] Warning: -[UITextInteractionAssistant selectionView] now returns nil with redesigned_text_cursor=on.
+2027-01-01 15:20:15.913 TienDoPhim[41174:118979] Unbalanced calls to begin/end appearance transitions for <ExpoVideo.OrientationAVPlayerViewController: 0x1090d1a00>.

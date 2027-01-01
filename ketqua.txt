@@ -1,0 +1,22 @@
+BAT DAU
+DAT  mở phim nhập {"status":"readyToPlay","loi":[],"khoanh":false,"suaId":null,"xem":null,"anh":0,"tl":1.7777777777777777,"dai":6}
+CHUP 01-mo
+DAT  chạm hình là khoanh {"status":"readyToPlay","loi":[],"khoanh":true,"suaId":null,"xem":null,"anh":0,"tl":1.7777777777777777,"dai":6}
+CHUP 02-khoanh
+DAT  lưu lỗi 1 {"status":"readyToPlay","loi":["Nháy sáng: đèn chớp"],"khoanh":false,"suaId":null,"xem":null,"anh":0,"tl":1.7777777777777777,"dai":6}
+CHUP 03-da-luu
+DAT  bấm lỗi là chọn {"status":"readyToPlay","loi":["Nháy sáng: đèn chớp"],"khoanh":false,"suaId":null,"xem":"myd527s9g3tb","anh":0,"tl":1.7777777777777777,"dai":6}
+CHUP 04-chon-loi
+DAT  bấm Sửa mở lại vòng {"status":"readyToPlay","loi":["Nháy sáng: đèn chớp"],"khoanh":true,"suaId":"myd527s9g3tb","xem":"myd527s9g3tb","anh":0,"tl":1.7777777777777777,"dai":6}
+CHUP 05-sua-loi
+DAT  sửa giữ 1 lỗi, đổi chữ {"status":"readyToPlay","loi":["Nháy sáng: sửa lại chữ"],"khoanh":false,"suaId":null,"xem":"myd527s9g3tb","anh":0,"tl":1.7777777777777777,"dai":6}
+DAT  Trở về bỏ chọn lỗi trước {"status":"readyToPlay","loi":["Nháy sáng: sửa lại chữ"],"khoanh":false,"suaId":null,"xem":null,"anh":0,"tl":1.7777777777777777,"dai":6}
+DAT  Trở về khi đang khoanh là bỏ khoanh, không đóng {"status":"readyToPlay","loi":["Nháy sáng: sửa lại chữ"],"khoanh":false,"suaId":null,"xem":null,"anh":0,"tl":1.7777777777777777,"dai":6}
+DAT  lưu lỗi 2 {"status":"readyToPlay","loi":["Nháy sáng: sửa lại chữ","Hình: tay xuyên bàn"],"khoanh":false,"suaId":null,"xem":null,"anh":0,"tl":1.7777777777777777,"dai":6}
+CHUP 06-hai-loi
+DAT  tạo ảnh lỗi {"status":"readyToPlay","loi":["Nháy sáng: sửa lại chữ","Hình: tay xuyên bàn"],"khoanh":false,"suaId":null,"xem":null,"anh":2,"tl":1.7777777777777777,"dai":6}
+CHUP 07-anh-loi
+DAT  Sửa tiếp đóng bảng ảnh {"status":"readyToPlay","loi":["Nháy sáng: sửa lại chữ","Hình: tay xuyên bàn"],"khoanh":false,"suaId":null,"xem":null,"anh":0,"tl":1.7777777777777777,"dai":6}
+DAT  Trở về ra khỏi Sửa phim 
+CHUP 08-da-ra
+HET
