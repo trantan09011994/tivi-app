@@ -100,7 +100,7 @@ export const Fav = ({ url, title, size: z = 30 }: { url: string; title?: string;
 );
 
 // 4.2: dòng vuốt sang trái để hiện nút Xóa đỏ (như Safari); vuốt hẳn qua là xóa luôn.
-function SwipeRow({ children, onDelete, onPress, label }: { children: ReactNode; onDelete: () => void; onPress: () => void; label: string }) {
+function SwipeRow({ children, onDelete, onPress, label, bg = '#1c1c1e' }: { children: ReactNode; onDelete: () => void; onPress: () => void; label: string; bg?: string }) {
   const x = useRef(new Animated.Value(0)).current;
   const at = useRef(0);
   const { width } = useWindowDimensions();
@@ -124,7 +124,7 @@ function SwipeRow({ children, onDelete, onPress, label }: { children: ReactNode;
   return (
     <View style={{ overflow: 'hidden' }}>
       <Press label={`Xóa ${label}`} onPress={onDelete} style={HS.del}><Text style={{ fontSize: 16, fontWeight: '600' }}>Xóa</Text></Press>
-      <Animated.View {...pan.panHandlers} style={{ transform: [{ translateX: x }], backgroundColor: '#1c1c1e' }}>
+      <Animated.View {...pan.panHandlers} style={{ transform: [{ translateX: x }], backgroundColor: bg }}>
         <Press label={label} onPress={() => (at.current < 0 ? snap(0) : onPress())} style={HS.row}>{children}</Press>
       </Animated.View>
     </View>
@@ -222,23 +222,24 @@ export function History({ close, open, top, bottom, native, tabCount = 0, onClos
       )}
       <Animated.View style={[HS.sheet, native ? { top: 0 } : { top: sheetTop, transform: [{ translateY: y }] }]}>
         <View {...(native ? {} : drag.panHandlers)}>
-        <View style={HS.grab} />
+        {/* 4.12.5 anh: "tìm ảnh safari làm giống": tấm Lịch sử chép theo Safari iOS (ảnh trong video anh quay):
+            không thanh kéo, tiêu đề + Xong, dải nút mảnh kín bề ngang, lịch sử theo buổi trong khung bo tròn, dưới đáy Sửa / Xóa. */}
         <View style={HS.head}>
           <View style={{ width: 70 }} />
           <Text style={{ fontSize: 17, fontWeight: '600' }}>{side === 'mark' ? 'Dấu trang' : 'Lịch sử'}</Text>
           <Press label="Xong" onPress={() => shut()} style={{ width: 70, alignItems: 'flex-end', paddingRight: 4 }}><Text style={{ color: '#0a84ff', fontWeight: '600', fontSize: 17 }}>Xong</Text></Press>
         </View>
-        <View style={{ paddingHorizontal: 56, paddingTop: 10, paddingBottom: 8 }}>
+        <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8 }}>
           <View style={[HS.seg, { alignSelf: 'stretch' }]}>
             {([['mark', BookI, 'Dấu trang'], ['hist', I.clock, 'Lịch sử']] as const).map(([k, d, n]) => (
               <Press key={k} label={n} onPress={() => pick(k)} style={[HS.segI, { flex: 1 }, side === k && HS.segOn]}>
-                <Svg width={30} height={30} viewBox="0 0 24 24"><Path d={d} stroke={side === k ? '#fff' : '#9a9aa0'} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" fill="none" /></Svg>
+                <Svg width={21} height={21} viewBox="0 0 24 24"><Path d={d} stroke={side === k ? '#fff' : '#c7c7cc'} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" fill="none" /></Svg>
               </Press>
             ))}
           </View>
         </View>
         </View>
-        {side === 'hist' && (
+        {side === 'hist' && b.hist.length > 30 && (
           <View style={[st.find, { marginHorizontal: 16, marginBottom: 6, height: 38, borderRadius: 10, backgroundColor: 'rgba(118,118,128,0.24)' }]}>
             <Ico d={I.search} size={16} color={GREY} />
             <TextInput value={q} onChangeText={setQ} placeholder="Tìm kiếm lịch sử" placeholderTextColor="#8e8e93" autoCapitalize="none" autoCorrect={false} style={{ flex: 1, color: '#fff', fontSize: 17 }} />
@@ -277,21 +278,23 @@ export function History({ close, open, top, bottom, native, tabCount = 0, onClos
                 <View key={g}>
                   <Press label={`${on ? 'Gập' : 'Mở'} ${g}`} onPress={() => setMo((m) => ({ ...m, [g]: !on }))} style={HS.dayRow}>
                     <Text style={HS.day}>{g}</Text>
-                    <Text style={{ color: '#0a84ff', fontSize: 20, marginRight: 18, transform: [{ rotate: on ? '90deg' : '0deg' }] }}>›</Text>
+                    <Svg width={22} height={22} viewBox="0 0 24 24" style={{ marginRight: 20, transform: [{ rotate: on ? '90deg' : '0deg' }] }}><Path d="M9 5l7 7-7 7" stroke="#0a84ff" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" fill="none" /></Svg>
                   </Press>
-                  {on && vs.map((v) => (
-                    <SwipeRow key={`${v.url}${v.at}`} label={v.title} onPress={() => go(v.url)} onDelete={() => forgetOne(v)}>
+                  {on && <View style={HS.card}>{vs.map((v, vi) => (
+                    <SwipeRow key={`${v.url}${v.at}`} bg="#2c2c2e" label={v.title} onPress={() => go(v.url)} onDelete={() => forgetOne(v)}>
                       <Fav url={v.url} title={v.title} />
-                      <View style={[HS.txt, { paddingRight: 56 }]}>
+                      <View style={[HS.txt, { paddingRight: edit ? 56 : 16 }, vi === vs.length - 1 && { borderBottomWidth: 0 }]}>
                         <Text numberOfLines={1} style={{ fontSize: 17 }}>{v.title || hostOf(v.url)}</Text>
                         <Text numberOfLines={1} style={{ color: '#8e8e93', fontSize: 13 }}>{hostOf(v.url)} · {hm(v.at)}</Text>
                       </View>
                       {/* 4.10.4 anh: nút xóa từng trang ngay bên phải dòng (vuốt trái vẫn xóa được). */}
-                      <Press label={`Xóa ${v.title || hostOf(v.url)} khỏi lịch sử`} onPress={() => forgetOne(v)} style={HS.x}>
-                        <View style={HS.xIn}><Ico d={I.stop} size={10} color="#c7c7cc" /></View>
-                      </Press>
+                      {edit && (
+                        <Press label={`Xóa ${v.title || hostOf(v.url)} khỏi lịch sử`} onPress={() => forgetOne(v)} style={HS.x}>
+                          <View style={[HS.xIn, { backgroundColor: '#ff453a' }]}><View style={{ width: 11, height: 2, backgroundColor: '#fff' }} /></View>
+                        </Press>
+                      )}
                     </SwipeRow>
-                  ))}
+                  ))}</View>}
                 </View>
                 );
               })}
@@ -338,8 +341,10 @@ export function History({ close, open, top, bottom, native, tabCount = 0, onClos
           </View>
         )}
         <View style={[HS.foot, { paddingBottom: Math.max(bottom, 12) }]}>
-          {/* 4.10.4 anh: nút Xóa lịch sử nằm bên phải. */}
-          <View />
+          {/* như Safari: Sửa bên trái (hiện nút xóa từng dòng), Xóa đỏ bên phải */}
+          {side === 'hist' ? (
+            <Press label={edit ? 'Xong sửa' : 'Sửa lịch sử'} onPress={() => setEdit(!edit)} style={{ padding: 6 }}><Text style={{ color: '#0a84ff', fontSize: 17, fontWeight: edit ? '600' : '400' }}>{edit ? 'Xong' : 'Sửa'}</Text></Press>
+          ) : <View />}
           {side === 'hist' && (
             <Press label="Xóa lịch sử" onPress={() => setAsk(!ask)} style={{ padding: 6 }}><Text style={{ color: b.hist.length ? '#ff453a' : '#555', fontSize: 17 }}>Xóa</Text></Press>
           )}
@@ -354,19 +359,20 @@ export function History({ close, open, top, bottom, native, tabCount = 0, onClos
 const HS = StyleSheet.create({
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#1c1c1e', borderTopLeftRadius: 14, borderTopRightRadius: 14, overflow: 'hidden' },
   grab: { alignSelf: 'center', width: 36, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.25)', marginTop: 6 },
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingTop: 8 },
-  seg: { flexDirection: 'row', backgroundColor: 'rgba(118,118,128,0.24)', borderRadius: 11, padding: 2 },
-  segI: { width: 72, height: 36, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingTop: 16 },
+  seg: { flexDirection: 'row', backgroundColor: 'rgba(118,118,128,0.24)', borderRadius: 9, padding: 2 },
+  segI: { width: 72, height: 30, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
   segOn: { backgroundColor: '#636366' },
   title: { fontSize: 30, fontWeight: '700', marginHorizontal: 16, marginTop: 12, marginBottom: 10 },
-  day: { fontSize: 20, fontWeight: '700', marginHorizontal: 16, marginTop: 18, marginBottom: 6 },
+  day: { fontSize: 21, fontWeight: '700', marginHorizontal: 20 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 16, height: 60 },
   txt: { flex: 1, height: 60, justifyContent: 'center', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(84,84,88,0.65)', paddingRight: 16 },
   x: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 52, alignItems: 'center', justifyContent: 'center' },
   xIn: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#3a3a3c', alignItems: 'center', justifyContent: 'center' },
   del: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 84, backgroundColor: '#ff453a', alignItems: 'center', justifyContent: 'center' },
-  foot: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(84,84,88,0.65)', backgroundColor: '#1c1c1e' },
-  dayRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  foot: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 14, paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(84,84,88,0.65)', backgroundColor: '#242426' },
+  dayRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 56 },
+  card: { marginHorizontal: 20, backgroundColor: '#2c2c2e', borderRadius: 12, overflow: 'hidden', marginBottom: 6 },
   cap: { color: '#8e8e93', fontSize: 12, marginHorizontal: 32, marginTop: 4, marginBottom: 4 },
   grp: { marginHorizontal: 16, backgroundColor: '#2c2c2e', borderRadius: 12, overflow: 'hidden' },
   optRow: { flexDirection: 'row', alignItems: 'center', minHeight: 46, paddingHorizontal: 16 },
