@@ -16,7 +16,7 @@ Pod::Spec.new do |s|
 
   s.source_files = '**/*.{h,m,swift}'
   s.resource_bundles = { 'XemPhimFonts' => ['fonts/*'] }
-  s.frameworks = 'Network', 'AVFoundation', 'MediaPlayer', 'LocalAuthentication', 'CoreText'
+  s.frameworks = 'Network', 'AVFoundation', 'MediaPlayer', 'LocalAuthentication', 'CoreMotion', 'CoreText'
   # Module Dovi (thu vien tinh cua AetherEngine) phai thay duoc khi doc giao dien Swift cua AetherEngine.
   s.pod_target_xcconfig = {
     'DEFINES_MODULE' => 'YES',

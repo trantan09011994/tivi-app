@@ -28,9 +28,10 @@ public final class XemPhimModule: Module {
 
   public func definition() -> ModuleDefinition {
     Name("XemPhim")
-    Events("trangThai", "gio", "ghep", "kho", "cong")
+    Events("trangThai", "gio", "ghep", "kho", "cong", "tay")
 
     OnDestroy {
+      Task { @MainActor in HuongTay.shared.tat() }
       guard self.daSanSang else { return }
       CongPhim.shared.tat()
       Task { @MainActor in BoPhat.shared.dong() }
@@ -100,6 +101,13 @@ public final class XemPhimModule: Module {
     } }
     AsyncFunction("datSang") { (v: Double) async in await MainActor.run { UIScreen.main.brightness = CGFloat(min(1, max(0.01, v))) } }
     AsyncFunction("datTieng") { (v: Double) async in await MainActor.run { AmLuong.dat(Float(min(1, max(0, v)))) } }
+
+    // Tay đang cầm máy đứng hay ngang
+    // Chạy trên hàng chính, không dùng async: sang tập kế thì tắt rồi bật liền nhau, phải giữ đúng thứ tự.
+    AsyncFunction("theoTay") { [weak self] (bat: Bool) in MainActor.assumeIsolated {
+      guard bat else { return HuongTay.shared.tat() }
+      HuongTay.shared.bat { h in self?.sendEvent("tay", ["json": Self.json(["huong": h])]) }
+    } }.runOnQueue(.main)
 
     AsyncFunction("moKhoa") { (promise: Promise) in
       let c = LAContext()

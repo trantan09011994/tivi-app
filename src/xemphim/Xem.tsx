@@ -6,13 +6,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Animated, AppState, Easing, PanResponder, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C } from '../apps/kit';
-import { turn } from '../turn';
 import { Press, tap, Text, thud } from '../ui';
 import { TOC } from './CaiDatPhim';
 import { ChinhKieu } from './KieuPhuDe';
-import { caiDat, datCaiDat, datXem, daXem, dongHo, doNet, laTieng, so1, soKenh, tenMa, tenTieng, useCaiDat } from './luu';
+import { caiDat, datCaiDat, datXem, daXem, dongHo, doNet, laTieng, so1, soKenh, tenMa, tenGhi, tenTieng, useCaiDat } from './luu';
 import { Kenh, KhungPhim, May, nghe, Phim, TrangThai } from './may';
 import { CAM, Hinh, TenHinh, ThanhKeo, Vien, VongTua } from './parts';
+import { giuHuong, useXoay } from './xoay';
 
 const MUC = ['', 'Vừa khung', 'Vừa màn', 'Kín màn'];
 type Bang = '' | 'kenh' | 'kieu' | 'toc';
@@ -52,11 +52,12 @@ export function Xem({ phim, tuDau, ke, onKe, onDong, docLai }: { phim: Phim; tuD
   const muc = ngang ? cd.muc : 1;
   const dai = tt.dai || phim.dai;
 
+  const doiXoay = useXoay(phim.cao > phim.rong, khoa, ngang);
+
   // ---- Mở phim ----
   const daChonSub = useRef(false);
-  const chuyen = useRef(false);
   const sangTap = (p: Phim) => {
-    chuyen.current = true;
+    giuHuong();
     onKe(p);
   };
   const lan = useRef(0);
@@ -81,7 +82,6 @@ export function Xem({ phim, tuDau, ke, onKe, onDong, docLai }: { phim: Phim; tuD
   const tocR = useRef(toc);
   tocR.current = toc;
   useEffect(() => {
-    void turn(!(phim.cao > phim.rong));
     const x = daXem(phim.id);
     void mo(!tuDau && caiDat().tiep && x && x.t > 5 && (!x.dai || x.t < x.dai * 0.96) ? x.t : 0);
     const bo = [
@@ -94,7 +94,6 @@ export function Xem({ phim, tuDau, ke, onKe, onDong, docLai }: { phim: Phim; tuD
       luuCho();
       lan.current++;
       void May?.dong(phim.id);
-      if (!chuyen.current) void turn(false); // sang tập kế thì giữ nguyên màn ngang
     };
   }, []);
 
@@ -179,6 +178,10 @@ export function Xem({ phim, tuDau, ke, onKe, onDong, docLai }: { phim: Phim; tuD
   const datMuc = (m: number) => {
     datCaiDat({ muc: m });
     nhac(MUC[m]);
+  };
+  const bamXoay = () => {
+    const x = doiXoay();
+    nhac(x === 'tu' ? 'Tự xoay theo tay cầm' : x === 'ngang' ? 'Giữ màn ngang' : 'Giữ màn dọc');
   };
   const datToc = (v: number) => {
     setToc(v);
@@ -408,7 +411,7 @@ export function Xem({ phim, tuDau, ke, onKe, onDong, docLai }: { phim: Phim; tuD
           <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.82)']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: ngang ? 170 : 230 }} />
           <View pointerEvents="box-none" style={[st.hangTren, { top: ngang ? 10 : insets.top + 4, left: le.left - 8, right: le.right - 8 }]}>
             <NutIcon n="down" s={28} label="Đóng phim" onPress={onDong} />
-            <View style={{ flex: 1 }} pointerEvents="none"><Text style={{ fontSize: 17, fontWeight: '700' }} numberOfLines={1}>{phim.ten}</Text><Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)' }}>{thongTin}</Text></View>
+            <View style={{ flex: 1 }} pointerEvents="none"><Text style={{ fontSize: 17, fontWeight: '700' }} numberOfLines={1}>{phim.ten}</Text><Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)' }} numberOfLines={ngang ? 1 : 2}>{thongTin}</Text></View>
             {tt.coPip && <NutIcon n="pip" s={25} label="Cửa sổ nhỏ" onPress={() => void May?.pip()} />}
             <NutIcon n="lock" label="Khóa màn" onPress={() => (setKhoa(true), setHien(true), nhac('Đã khóa chạm'))} />
             <NutIcon n="gear" s={25} label="Cài đặt phụ đề" onPress={() => setBang('kieu')} />
@@ -428,6 +431,7 @@ export function Xem({ phim, tuDau, ke, onKe, onDong, docLai }: { phim: Phim; tuD
               </View>
               <View style={{ flexDirection: 'row', gap: ngang ? 22 : 12 }}>
                 {ngang && ke && <NutChu n="next" chu="Tập kế" onPress={() => sangTap(ke)} />}
+                <NutChu n={cd.xoay === 'tu' ? 'xoay' : cd.xoay === 'ngang' ? 'giuNgang' : 'giuDoc'} chu={cd.xoay === 'tu' ? 'Tự xoay' : cd.xoay === 'ngang' ? 'Giữ ngang' : 'Giữ dọc'} onPress={bamXoay} />
                 <NutChu n="speed" chu={TOC.find((x) => x[0] === toc)?.[1] ?? `${toc}x`} onPress={() => setBang('toc')} />
                 {ngang && <NutChu n="full" chu={MUC[muc]} onPress={() => datMuc((muc % 3) + 1)} />}
               </View>
@@ -452,13 +456,13 @@ export function Xem({ phim, tuDau, ke, onKe, onDong, docLai }: { phim: Phim; tuD
                   <View style={{ flex: 1 }}>
                     <Text style={st.tuaBang}>Phụ đề</Text>
                     <Chon ten="Tắt" on={(tt.chonPhuDe ?? -1) < 0} onPress={() => chonSub(null)} />
-                    {tt.phuDe?.map((k) => <Chon key={k.id} ten={k.roi ? k.ten.split('/').pop()! : tenTieng(k.ngonNgu) || k.ten || `Phụ đề ${k.id}`} phu={k.roi ? 'File rời' : ['Trong phim', tenMa(k.ma), tenTieng(k.ngonNgu) && k.ten !== tenTieng(k.ngonNgu) ? k.ten : ''].filter(Boolean).join(' · ')} on={k.id === tt.chonPhuDe} onPress={() => chonSub(k)} />)}
+                    {tt.phuDe?.map((k, i) => <Chon key={k.id} ten={k.roi ? k.ten.split('/').pop()! : tenTieng(k.ngonNgu) || tenGhi(k.ten) || `Phụ đề ${i + 1}`} phu={k.roi ? 'File rời' : ['Trong phim', tenMa(k.ma), tenTieng(k.ngonNgu) && k.ten !== tenTieng(k.ngonNgu) ? k.ten : ''].filter(Boolean).join(' · ')} on={k.id === tt.chonPhuDe} onPress={() => chonSub(k)} />)}
                     <Lech ten="Lệch sub" v={treSub} dat={(v) => (setTreSub(v), datXem(phim.id, { treSub: v }))} />
                     <Lenh chu="Mở file phụ đề" onPress={() => void moFile('phude')} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={st.tuaBang}>Kênh tiếng</Text>
-                    {tt.tieng?.map((k) => <Chon key={k.id} ten={k.roi ? k.ten : tenTieng(k.ngonNgu) || k.ten || `Tiếng ${k.id}`} phu={[k.roi ? 'File rời' : tenTieng(k.ngonNgu) && k.ten !== tenTieng(k.ngonNgu) ? k.ten : '', `${tenMa(k.ma)} ${soKenh(k.kenh)}`.trim(), k.atmos ? 'Atmos' : ''].filter(Boolean).join(' · ')} on={k.id === tt.chonTieng} onPress={() => chonTieng(k)} />)}
+                    {tt.tieng?.map((k, i) => <Chon key={k.id} ten={k.roi ? k.ten : tenTieng(k.ngonNgu) || tenGhi(k.ten) || `Tiếng ${i + 1}`} phu={[k.roi ? 'File rời' : tenTieng(k.ngonNgu) && k.ten !== tenTieng(k.ngonNgu) ? k.ten : '', `${tenMa(k.ma)} ${soKenh(k.kenh)}`.trim(), k.atmos ? 'Atmos' : ''].filter(Boolean).join(' · ')} on={k.id === tt.chonTieng} onPress={() => chonTieng(k)} />)}
                     {!tt.tieng?.length && <Text style={{ color: C.grey, fontSize: 16, paddingVertical: 12 }}>Phim này không có tiếng</Text>}
                     <Lech ten="Lệch tiếng" v={treTieng} dat={(v) => (setTreTieng(v), datXem(phim.id, { treTieng: v }), void May?.treTieng(v))} />
                     <Lenh chu="Mở file âm thanh" onPress={() => void moFile('tieng')} />
