@@ -167,7 +167,9 @@ export function History({ close, open, top, bottom, native, tabCount = 0, onClos
   // 4.12.8 anh: "tag xoá lịch sử mở lên giống safari hơn": như Safari, Xóa lịch sử là một tấm riêng trượt từ đáy lên, cao hơn
   // tấm Lịch sử (đè lên nó), đóng thì trượt xuống, lộ lại tấm Lịch sử phía sau.
   const ay = useRef(new Animated.Value(height)).current;
+  const dangXoa = useRef(false);
   const moHoi = () => {
+    dangXoa.current = false;
     setAsk(true);
     ay.setValue(height);
     spring(ay, 0, { cfg: HOI }).start();
@@ -336,7 +338,7 @@ export function History({ close, open, top, bottom, native, tabCount = 0, onClos
             <Press label={edit ? 'Xong sửa' : 'Sửa lịch sử'} onPress={() => setEdit(!edit)} style={{ padding: 6 }}><Text style={{ color: '#0a84ff', fontSize: 17, fontWeight: edit ? '600' : '400' }}>{edit ? 'Xong' : 'Sửa'}</Text></Press>
           ) : <View />}
           {side === 'hist' && (
-            <Press label="Xóa lịch sử" onPress={() => (ask ? dongHoi() : moHoi())} style={{ padding: 6 }}><Text style={{ color: b.hist.length ? '#ff453a' : '#555', fontSize: 17 }}>Xóa</Text></Press>
+            <Press label="Xóa lịch sử" onPress={() => (ask ? dongHoi() : b.hist.length ? moHoi() : undefined)} style={{ padding: 6 }}><Text style={{ color: b.hist.length ? '#ff453a' : '#555', fontSize: 17 }}>Xóa</Text></Press>
           )}
           {side === 'mark' && !!b.marks.length && (
             <Press label={edit ? 'Xong sửa' : 'Sửa dấu trang'} onPress={() => setEdit(!edit)} style={{ padding: 6 }}><Text style={{ color: '#0a84ff', fontSize: 17, fontWeight: edit ? '600' : '400' }}>{edit ? 'Xong' : 'Sửa'}</Text></Press>
@@ -372,6 +374,9 @@ export function History({ close, open, top, bottom, native, tabCount = 0, onClos
             <Press
               label="Xóa lịch sử"
               onPress={() => {
+                // bấm hai lần liền lúc tấm đang trượt xuống: chỉ xóa và đóng tab một lần
+                if (dangXoa.current) return;
+                dangXoa.current = true;
                 forget(RANGES[khoang][1]);
                 const dong = !!onCloseAll && dongTab && tabCount > 0;
                 dongHoi(dong ? () => shut(onCloseAll) : undefined);
