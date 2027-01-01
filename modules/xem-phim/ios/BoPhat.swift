@@ -61,6 +61,7 @@ final class BoPhat {
     m.$activeAudioTrackIndex.removeDuplicates().receive(on: DispatchQueue.main).sink { [weak self] _ in self?.guiTrangThai() }.store(in: &day)
     m.$activeSubtitleTrackIndex.removeDuplicates().receive(on: DispatchQueue.main).sink { [weak self] _ in self?.guiTrangThai() }.store(in: &day)
     m.$activeVideoDecoder.removeDuplicates().receive(on: DispatchQueue.main).sink { [weak self] _ in self?.guiTrangThai() }.store(in: &day)
+    m.$dynamicRangeState.removeDuplicates().receive(on: DispatchQueue.main).sink { [weak self] _ in self?.guiTrangThai() }.store(in: &day)
     m.$duration.removeDuplicates().receive(on: DispatchQueue.main).sink { [weak self] _ in self?.guiTrangThai() }.store(in: &day)
     m.$hasFirstFrameReadyForDisplay.removeDuplicates().receive(on: DispatchQueue.main).sink { [weak self] _ in self?.guiTrangThai() }.store(in: &day)
     m.$subtitleCues.receive(on: DispatchQueue.main).sink { [weak self] c in self?.khung?.phuDe.cau = c }.store(in: &day)
@@ -189,6 +190,9 @@ final class BoPhat {
     them("lechTiengMs", l.avSyncGapMs, 0)
     if l.producerRestartCount > 0 { s += " dungLai=\(l.producerRestartCount)" }
     if pip?.isActive == true { s += " cuaSoNho" }
+    let hdr = Self.tenMau(m)
+    // Màn đang cho sáng hơn mức thường bao nhiêu lần; về 1 là máy đã hạ HDR (nóng, tiết kiệm pin hay màn đang quá sáng).
+    if !hdr.isEmpty { s += " \(hdr) sangHdr=" + String(format: "%.1f/%.1f", UIScreen.main.currentEDRHeadroom, UIScreen.main.potentialEDRHeadroom) }
     return (s, l.droppedFrameCount)
   }
 
@@ -248,6 +252,17 @@ final class BoPhat {
     bao?("trangThai", trangThai())
   }
 
+  /// Kiểu màu đang đưa ra màn hình. Phim thường (SDR) thì để trống, khỏi rối.
+  private static func tenMau(_ m: AetherEngine) -> String {
+    switch m.dynamicRangeState.videoFormat {
+    case .sdr: return ""
+    case .hdr10: return "HDR10"
+    case .hdr10Plus: return "HDR10+"
+    case .hlg: return "HDR HLG"
+    case .dolbyVision: return "Dolby Vision"
+    }
+  }
+
   func trangThai() -> [String: Any] {
     guard let m = may else { return ["tt": "idle"] }
     let tt: String
@@ -269,7 +284,7 @@ final class BoPhat {
       "tieng": m.audioTracks.map { track($0, tenTieng[$0.id] != nil, tenTieng[$0.id] ?? $0.name) },
       "phuDe": m.subtitleTracks.map { track($0, $0.isExternal, $0.name) },
       "chonTieng": m.activeAudioTrackIndex ?? -1, "chonPhuDe": m.activeSubtitleTrackIndex ?? -1,
-      "giaiMa": m.activeVideoDecoder ?? "",
+      "giaiMa": m.activeVideoDecoder ?? "", "mau": Self.tenMau(m),
       "loi": m.errorInfo?.message ?? "", "loiTieng": loiTieng ?? "",
       "pip": pip?.isActive ?? false, "coPip": pip?.isPossible ?? false, "tocDoMax": m.maxSupportedRate,
       "nhiet": ProcessInfo.processInfo.thermalState.rawValue,

@@ -1,4 +1,4 @@
-14 font phụ đề của mục Xem phim. Lấy từ Google Fonts, giấy phép SIL Open Font License 1.1, đã rút gọn (Latin + tiếng Việt), đổi tên nội bộ XT01..XT14.
+15 font phụ đề của mục Xem phim. Lấy từ Google Fonts, giấy phép SIL Open Font License 1.1, đã rút gọn (Latin + tiếng Việt), đổi tên nội bộ XT01..XT15.
 XT01: Copyright 2021 The Be Vietnam Pro Project Authors (https://github.com/bettergui/BeVietnamPro),
 XT02: Copyright 2011 The Roboto Project Authors (https://github.com/googlefonts/roboto-classic)
 XT03: Copyright 2024 The Montserrat.Git Project Authors (https://github.com/JulietaUla/Montserrat.git)
@@ -13,6 +13,7 @@ XT11: Copyright 2018 The Lexend Project Authors (https://github.com/googlefonts/
 XT12: Copyright 2020 The Merriweather Project Authors (https://github.com/EbenSorkin/Merriweather4) with Reserved Font Name "Merriweather".
 XT13: Copyright 2011 The Quicksand Project Authors (https://github.com/andrew-paglinawan/QuicksandFamily), with Reserved Font Name “Quicksand”.
 XT14: Copyright 2018 The Pacifico Project Authors (https://github.com/googlefonts/Pacifico)
+XT15: Copyright 2021 The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk), nét 600
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
