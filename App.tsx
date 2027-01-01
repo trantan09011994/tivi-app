@@ -4,8 +4,8 @@ import { doDoc, isYt } from './src/yt';
 import { logError } from './src/errlog';
 import { StatusBar } from 'expo-status-bar';
 import { Component, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Animated, AppState, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Alert, Animated, AppState, Easing, StyleSheet, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { chosen, forgetAll, getEpg, hhmm, Program, scan, vnDay, warm } from './src/api';
 import { byId, Channel, isReplay, replay } from './src/channels';
 import { useEngine, retry360 } from './src/engine';
@@ -39,7 +39,7 @@ function autoSweep() {
   }, 1500);
 }
 import { isSendUrl, pushSend, pushShared, sendDir, sharedOf } from './src/taivideo/inbox';
-import { followDevice, pin, turn } from './src/turn';
+import { followDevice, pin, turn, useManTivi } from './src/turn';
 import { Icon, Press, Text } from './src/ui';
 import { G, useGlass } from './src/glass';
 
@@ -86,8 +86,7 @@ class Guard extends Component<{ children: ReactNode }, { bad: boolean; msg: stri
 }
 
 function Root() {
-  const { width: W, height: H } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
+  const { width: W, height: H, insets } = useManTivi();
   const wide = W > H;
   const P = Math.min(W, H);
   // Hai bộ phát. Bình thường chỉ một bộ chạy; xem 2 kênh thì mỗi khung một bộ, `main` là bộ đang có tiếng.
