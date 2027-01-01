@@ -301,8 +301,8 @@ export function History({ close, open, top, bottom, native, tabCount = 0, onClos
         {ask && side === 'hist' && (
           // 4.12.4 anh (video Safari): bảng Xóa lịch sử: chọn khoảng thời gian, công tắc đóng tất cả tab, nút đỏ.
           <View style={[StyleSheet.absoluteFill, { zIndex: 5, backgroundColor: '#1c1c1e' }]}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingTop: 18, paddingBottom: 8 }}>
-              <Text style={{ flex: 1, fontSize: 20, fontWeight: '800' }}>Xóa lịch sử</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingTop: 12, paddingBottom: 2 }}>
+              <Text style={{ flex: 1, fontSize: 19, fontWeight: '800' }}>Xóa lịch sử</Text>
               <Press label="Đóng" onPress={() => setAsk(false)} style={HS.xIn}><Ico d={I.stop} size={10} color="#c7c7cc" /></Press>
             </View>
             <ScrollView contentContainerStyle={{ paddingBottom: 20 }}>
@@ -317,12 +317,11 @@ export function History({ close, open, top, bottom, native, tabCount = 0, onClos
               </View>
               {!!onCloseAll && tabCount > 0 && (
                 <>
-                  <Text style={[HS.cap, { marginTop: 22 }]}>CÁC TÙY CHỌN BỔ SUNG</Text>
-                  <View style={[HS.grp, HS.optRow]}>
+                  <View style={[HS.grp, HS.optRow, { marginTop: 8 }]}>
                     <Text style={{ flex: 1, fontSize: 17 }}>Đóng tất cả tab</Text>
                     <Switch value={dongTab} onValueChange={setDongTab} />
                   </View>
-                  <Text style={{ color: '#8e8e93', fontSize: 13, marginHorizontal: 32, marginTop: 6 }}>{dongTab ? `Tác vụ này sẽ đóng ${tabCount} tab của bạn.` : 'Các tab đang mở được giữ nguyên.'}</Text>
+                  <Text style={{ color: '#8e8e93', fontSize: 12, marginHorizontal: 32, marginTop: 4 }}>{dongTab ? `Sẽ đóng ${tabCount} tab.` : 'Giữ các tab đang mở.'}</Text>
                 </>
               )}
               <Press
@@ -332,7 +331,7 @@ export function History({ close, open, top, bottom, native, tabCount = 0, onClos
                   setAsk(false);
                   if (onCloseAll && dongTab && tabCount > 0) shut(onCloseAll);
                 }}
-                style={{ marginHorizontal: 16, marginTop: 26, height: 52, borderRadius: 14, backgroundColor: '#ff3b30', alignItems: 'center', justifyContent: 'center' }}>
+                style={{ marginHorizontal: 16, marginTop: 10, height: 50, borderRadius: 14, backgroundColor: '#ff3b30', alignItems: 'center', justifyContent: 'center' }}>
                 <Text style={{ fontSize: 17, fontWeight: '700' }}>Xóa lịch sử</Text>
               </Press>
             </ScrollView>
@@ -368,9 +367,9 @@ const HS = StyleSheet.create({
   del: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 84, backgroundColor: '#ff453a', alignItems: 'center', justifyContent: 'center' },
   foot: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(84,84,88,0.65)', backgroundColor: '#1c1c1e' },
   dayRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  cap: { color: '#8e8e93', fontSize: 13, marginHorizontal: 32, marginTop: 10, marginBottom: 6 },
+  cap: { color: '#8e8e93', fontSize: 12, marginHorizontal: 32, marginTop: 4, marginBottom: 4 },
   grp: { marginHorizontal: 16, backgroundColor: '#2c2c2e', borderRadius: 12, overflow: 'hidden' },
-  optRow: { flexDirection: 'row', alignItems: 'center', minHeight: 54, paddingHorizontal: 16 },
+  optRow: { flexDirection: 'row', alignItems: 'center', minHeight: 46, paddingHorizontal: 16 },
   optSep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(84,84,88,0.65)' },
   askRow: { height: 56, alignItems: 'center', justifyContent: 'center', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(84,84,88,0.65)' },
 });

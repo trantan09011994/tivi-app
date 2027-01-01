@@ -1242,7 +1242,7 @@ export function Browser({ onBack }: { onBack: () => void }) {
       {/* 4.12.4 anh (video Safari): Lịch sử là tấm nửa màn, trang vẫn thấy ở trên; kéo đầu tấm xuống để đóng. */}
       {panel === 'hist' && (
         <History
-          top={Math.round(winH * 0.44)}
+          top={Math.round(winH * 0.6)}
           tabCount={b.tabs.filter((t) => !t.priv && !t.hold).length}
           onCloseAll={() => {
             const keep = bstate().tabs.filter((t) => t.priv);
