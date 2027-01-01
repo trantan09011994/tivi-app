@@ -15,7 +15,7 @@ jobs:
       fail-fast: false
       matrix:
         # phim: phát phim có chụp hình, phim2: không chụp (để biết máy ảo hay bộ phát bị đứng). cu: 4.11.1 đang chạy tốt trên máy người dùng (để đối chiếu). goc: 4.12.1 đã gửi. sua: bản sửa. phim: bản sửa kèm kịch bản phát phim.
-        ban: [phim, phim2]
+        ban: [moi, cu]
     runs-on: macos-15-intel
     timeout-minutes: 120
     steps:
@@ -26,11 +26,8 @@ jobs:
           mkdir -p /tmp/kq
       - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
-      - if: matrix.ban == 'goc' || matrix.ban == 'cu'
-        run: |
-          git rm -rqf modules src scripts plugins
-          git checkout ${{ matrix.ban == 'goc' && 'ef57f3b' || 'fff6129' }} -- modules src scripts App.tsx app.json package.json package-lock.json
-          if [ ${{ matrix.ban }} = goc ]; then git checkout ef57f3b -- plugins; fi
+      - if: matrix.ban == 'cu'
+        run: git rm -rqf modules src && git checkout 6381fc3 -- modules src
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -41,7 +38,7 @@ jobs:
           F=node_modules/expo-modules-jsi/apple/Sources/ExpoModulesJSI/Runtime/Values/JavaScriptObject.swift
           perl -0pi -e 's/(\n(\s*)try runtime\._withUnsafeGuaranteedRef \{ runtime in)/\n$2let boxedSlot = UncheckedSendable(slot)$1/; s/JavaScriptValue\.Slot\(slot\), runtime\)/JavaScriptValue.Slot(boxedSlot.value), runtime)/' "$F"
           grep -q 'JavaScriptValue.Slot(boxedSlot.value), runtime)' "$F"
-      - if: startsWith(matrix.ban, 'phim')
+      - if: true
         run: python3 ci-thu/sua.py
       - run: npx expo prebuild --platform ios 2>&1 | tee /tmp/kq/pod.log; test -d ios/XemTivi.xcworkspace
         env:
@@ -73,7 +70,7 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" build/Build/Products/Release-iphonesimulator/XemTivi.app
           sleep 90 # máy ảo vừa mở còn bận lập chỉ mục, ổ đĩa rất chậm
-          BAN=${{ matrix.ban }} python3 ci-thu/chay17.py
+          BAN=${{ matrix.ban }} python3 ci-thu/chaygui.py
           sleep 10; cp ~/Library/Logs/DiagnosticReports/XemTivi*.ips /tmp/kq/ 2>/dev/null || true
       - name: Luu ket qua
         if: always()
@@ -81,6 +78,6 @@ jobs:
           cd /tmp/kq || exit 0
           echo "${{ job.status }} $GITHUB_SHA" > trangthai.txt
           sips -Z 1200 *.png >/dev/null 2>&1 || true
-          git init -q -b ketqua5-ios17-${{ matrix.ban }} && git add -A
+          git init -q -b ketqua6-gui-${{ matrix.ban }} && git add -A
           git -c user.name=github-actions -c user.email=github-actions@github.com commit -qm "ket qua thu xem phim" || exit 0
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ketqua5-ios17-${{ matrix.ban }}
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ketqua6-gui-${{ matrix.ban }}
