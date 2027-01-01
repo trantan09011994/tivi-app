@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Kho, May, nghe, Phim, TrangThai } from './may';
-import { caiDat, datCaiDat } from './luu';
+import { caiDat, datCaiDat, datChu } from './luu';
 import { NhanPhim } from './NhanPhim';
 import { Xem } from './Xem';
 import { XemPhim as That } from './XemPhimThat';
@@ -41,7 +41,12 @@ export function XemPhim({ onBack }: { onBack: () => void }) {
         if (s.tt !== 'playing') { await chup('loi-' + p.ten.replace(' ', '')); setMan('kho'); await ngu(1500); gio.current = 0; continue; }
         await doi(async () => !!(s = await tt()).coHinh); ghi('HINH', p.ten, s.coHinh ? 'DAT' : 'HONG', gio.current);
         await chup('xem-' + p.ten.replace(' ', ''));
+        const mong = /hdr10/.test(p.ten) ? 'HDR10' : /hlg/.test(p.ten) ? 'HDR HLG' : '';
+        ghi('MAU', p.ten, (s.mau ?? '') === mong ? 'DAT' : 'HONG', s.mau ?? '(trong)');
         if (p.duoi.toLowerCase() === 'mp4') {
+          for (const b of ['kenh', 'kieu']) { (globalThis as any).thuBang(b); await ngu(2500); await chup(`bang-${b}`); await ngu(6000); }
+          datChu({ font: 'XT15', mau: '#ffe14d' }); await ngu(2000); await chup('bang-vang'); await ngu(6000);
+          (globalThis as any).thuBang(''); await ngu(800);
           const cu = caiDat().muc;
           datCaiDat({ muc: 1 });
           for (const m of [1, 2, 3]) { if (m > 1) (globalThis as any).thuMuc(); await ngu(1500); ghi('MUC', p.ten, m, caiDat().muc === m ? 'DAT' : 'HONG'); await chup(`phong-${p.ten.replace(' ', '')}-${m}`); }

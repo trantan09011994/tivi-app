@@ -10,7 +10,7 @@ thay('    FontPhuDe.dangKy()','    EngineLog.handler = { print("AE " + $0); fflu
 thay('import AVFoundation','import AetherEngine\nimport AVFoundation')
 open(p,'w').write(s)
 p='src/xemphim/Xem.tsx'; s=open(p).read()
-thay('  const datToc = (v: number)','  (globalThis as any).thuMuc = () => datMuc((muc % 3) + 1);\n  const datToc = (v: number)')
+thay('  const datToc = (v: number)','  (globalThis as any).thuBang = setBang;\n  (globalThis as any).thuMuc = () => datMuc((muc % 3) + 1);\n  const datToc = (v: number)')
 open(p,'w').write(s)
 p='App.tsx'; s=open(p).read()
 thay('    else setApps(id);\n  }, []);\n','    else setApps(id);\n  }, []);\n  useEffect(() => { const t = setTimeout(() => openApp(\'phim\'), 4000); return () => clearTimeout(t); }, []);\n')

@@ -25,7 +25,7 @@ def chupHinh():
     while app.poll() is None:
         for x in re.findall(r'THU js CHUP (\S+)',open(F,errors='replace').read())[da:]:
             da+=1
-            if x.startswith(('phong','xem','loi')):
+            if x.startswith(('phong','xem','loi','bang')):
                 p=subprocess.Popen(['xcrun','simctl','io',U,'screenshot',f'{R}/{x}.png'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,stdin=subprocess.DEVNULL)
                 try: p.wait(30)
                 except subprocess.TimeoutExpired: p.kill()
@@ -75,12 +75,12 @@ try:
         ghi('trang lạ bị chặn',goi('GET','/vao',{},h={'Origin':'http://trang-la.com'})[0]==403); ghi('không cần mật khẩu',goi('GET','/vao',{})[0]==200)
         ghi('chặn file lạ',goi('GET','/do',{'ten':'a.exe','size':10})[0]==415)
     if MOI:
-        for f in ('thu 8.mp4','thu 9.mp4'):
+        for f in ('thu hdr10.mkv','thu hlg.mkv','thu 8.srt','thu 8.mp4'):
             b=open('ci-thu/mau/'+f,'rb').read(); q={'ten':f,'size':len(b),'lo':'thu'}; goi('GET','/do',q); M=16<<20
             for i in range(-(-len(b)//M)): s,_=goi('POST','/gui',{**q,'i':i},b[i*M:(i+1)*M])
             ghi('gửi '+f,s==200)
         goi('GET','/xong',{'lo':'thu'}); r=cho(r'THU js HET|THU js LOIJS',600); s=open(F,errors='replace').read(); ghi('phát phim vừa gửi, kèm sub và tiếng rời',bool(r) and 'HET' in r[0])
-        for l in re.findall(r'THU js ((?:HINH|MUC|TIENG|PHUDE|TUA|LOIJS) .*)',s): kq.append('  '+l.strip()[:160])
+        for l in re.findall(r'THU js ((?:HINH|MUC|MAU|TIENG|PHUDE|TUA|LOIJS) .*)',s): kq.append('  '+l.strip()[:160])
 except Exception as e: ghi('chạy hết bài',False,repr(e))
 if MOI:
     import shutil
