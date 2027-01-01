@@ -1,0 +1,31 @@
+   45 DAT  mở cổng {"ip":"192.168.64.6"}
+   48 DAT  cổng 80 mở được 
+   52 DAT  trang thả file 200
+   53 DAT  trang lạ bị chặn 
+   53 DAT  không cần mật khẩu 
+   57 DAT  chặn file lạ 
+  146 DAT  thẳng lần 1 77 MB/giây
+  186 DAT  thẳng lần 2 53 MB/giây
+  198 gửi tiếp, còn 2 / 12 mảnh
+  204 DAT  đứt giữa chừng rồi gửi tiếp 200
+  205 stdin:2: a dummynet rule cannot be specified without direction | stdin:2: skipping rule due to errors | stdin:2: rule expands to no valid combination | pfctl: Syntax error in config file: pf rules not loaded | No ALTQ support in kernel | ALTQ related functions disabled | pf enabled | Token : 16032215927994564688 | 
+  222 DAT  wifi tot (bw 600Mbit/s delay 3ms queue 300 plr 0.0005) lần 1 38.8 MB/giây
+  233 DAT  wifi tot (bw 600Mbit/s delay 3ms queue 300 plr 0.0005) lần 2 58.6 MB/giây
+  233 ombination | pfctl: Syntax error in config file: pf rules not loaded | No ALTQ support in kernel | ALTQ related functions disabled | pf enabled | Token : 14821419218227328622 | 00001: 300.000 Mbit/s    8 ms  100 sl.plr 0.005000 0 queues (1 buckets) droptail |     mask: 0x00 0x00000000/0x0000 -> 0x00000000/0x0000 | 
+  239 DAT  wifi yeu (bw 300Mbit/s delay 8ms queue 100 plr 0.005) lần 1 28.8 MB/giây
+  246 DAT  wifi yeu (bw 300Mbit/s delay 8ms queue 100 plr 0.005) lần 2 20.6 MB/giây
+  250 DAT  gửi thu 1.vi.srt 
+  250 DAT  gửi thu 1.flac 
+  254 DAT  gửi thu 1.mkv 
+  256 DAT  gửi thu 8.mp4 
+  257 DAT  gửi thu 9.mp4 
+  377 DAT  phát phim vừa gửi, kèm sub và tiếng rời 
+  378 DAT  nhật ký có ==== 4
+  378 DAT  nhật ký có NHAN XONG 12
+  378 DAT  nhật ký có PHIM 4
+  378 DAT  nhật ký có DO cpuApp 61
+  378 DAT  nhật ký có LUONG 12
+  378 DAT  nhật ký có PHONG 6
+  378 DAT  nhật ký có TUA 3
+  378 DAT  nhật ký có TONG 3
+  378 DAT  app không văng 
