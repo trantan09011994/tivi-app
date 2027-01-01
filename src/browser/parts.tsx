@@ -228,11 +228,11 @@ export function History({ close, open, top, bottom, native, tabCount = 0, onClos
           <Text style={{ fontSize: 17, fontWeight: '600' }}>{side === 'mark' ? 'Dấu trang' : 'Lịch sử'}</Text>
           <Press label="Xong" onPress={() => shut()} style={{ width: 70, alignItems: 'flex-end', paddingRight: 4 }}><Text style={{ color: '#0a84ff', fontWeight: '600', fontSize: 17 }}>Xong</Text></Press>
         </View>
-        <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 10 }}>
+        <View style={{ paddingHorizontal: 56, paddingTop: 10, paddingBottom: 8 }}>
           <View style={[HS.seg, { alignSelf: 'stretch' }]}>
             {([['mark', BookI, 'Dấu trang'], ['hist', I.clock, 'Lịch sử']] as const).map(([k, d, n]) => (
               <Press key={k} label={n} onPress={() => pick(k)} style={[HS.segI, { flex: 1 }, side === k && HS.segOn]}>
-                <Svg width={27} height={27} viewBox="0 0 24 24"><Path d={d} stroke={side === k ? '#fff' : '#9a9aa0'} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" fill="none" /></Svg>
+                <Svg width={30} height={30} viewBox="0 0 24 24"><Path d={d} stroke={side === k ? '#fff' : '#9a9aa0'} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" fill="none" /></Svg>
               </Press>
             ))}
           </View>
@@ -356,7 +356,7 @@ const HS = StyleSheet.create({
   grab: { alignSelf: 'center', width: 36, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.25)', marginTop: 6 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingTop: 8 },
   seg: { flexDirection: 'row', backgroundColor: 'rgba(118,118,128,0.24)', borderRadius: 11, padding: 2 },
-  segI: { width: 72, height: 40, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  segI: { width: 72, height: 36, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   segOn: { backgroundColor: '#636366' },
   title: { fontSize: 30, fontWeight: '700', marginHorizontal: 16, marginTop: 12, marginBottom: 10 },
   day: { fontSize: 20, fontWeight: '700', marginHorizontal: 16, marginTop: 18, marginBottom: 6 },
