@@ -34,6 +34,8 @@ final class CongPhim: @unchecked Sendable {
     var lo = ""
     var den = Date()
     var mocLuc = Date(), mocDa: Int64 = 0, tocDo = 0.0
+    // Cho nhật ký: lúc bắt đầu, lúc ghi dòng gần nhất, thời gian chờ ổ đĩa. Biết được chậm vì mạng hay vì máy.
+    var tu = Date(), daTu: Int64 = 0, nkLuc = Date(), nkDa: Int64 = 0, oDia = 0.0, nkODia = 0.0
     var so: Int { Int((tong + CongPhim.manh - 1) / CongPhim.manh) }
     var ghiNho: URL { dich.appendingPathExtension("json") }
     func dai(_ i: Int) -> Int64 { min(CongPhim.manh, tong - Int64(i) * CongPhim.manh) }
@@ -53,6 +55,8 @@ final class CongPhim: @unchecked Sendable {
       let n = Int((tong + CongPhim.manh - 1) / CongPhim.manh)
       xong = co ? Set((cu ?? []).filter { $0 >= 0 && $0 < n }) : []
       mocDa = da
+      daTu = mocDa
+      nkDa = mocDa
     }
     func luu() { try? JSONEncoder().encode(xong.sorted()).write(to: ghiNho, options: .atomic) }
     deinit { close(fd) }
@@ -79,6 +83,7 @@ final class CongPhim: @unchecked Sendable {
       // Gọi lại lúc app vừa quay lại màn hình: iOS đã bỏ cổng cũ, mở cổng mới.
       dongNghe()
       for c in Self.cong { moCong(c) }
+      DispatchQueue.main.async { NhatKy.shared.nhan(true) }
       return ["ip": Self.diaChi() ?? ""]
     }
   }
@@ -86,6 +91,7 @@ final class CongPhim: @unchecked Sendable {
   func tat() {
     q.async {
       self.chay = false
+      DispatchQueue.main.async { NhatKy.shared.nhan(false) }
       self.dongNghe()
       for k in self.ket.values { k.conn.cancel() }
       self.ket = [:]
@@ -115,9 +121,11 @@ final class CongPhim: @unchecked Sendable {
         guard let self else { return }
         switch s {
         case .ready:
+          NhatKy.shared.ghi("CONG", "cổng \(c) mở được")
           self.san.insert(c)
           self.baoCong()
-        case .failed:
+        case .failed(let e):
+          NhatKy.shared.ghi("CONG", "cổng \(c) lỗi: \(e)")
           self.nghe[c]?.cancel()
           self.nghe[c] = nil
           self.san.remove(c)
@@ -182,6 +190,7 @@ final class CongPhim: @unchecked Sendable {
     q.asyncAfter(deadline: .now() + 4) {
       guard self.chay, self.nhan[t.dich.path] === t, t.dangGhi.isEmpty, Date().timeIntervalSince(t.den) >= 3.9 else { return }
       self.nhan[t.dich.path] = nil
+      NhatKy.shared.ghi("NHAN", "ĐỨT \(t.ten) ở \(t.da >> 20)/\(t.tong >> 20) MB")
       self.bao?(["loai": "dut", "ten": t.ten, "xong": t.da, "tong": t.tong])
     }
   }
@@ -326,6 +335,7 @@ final class CongPhim: @unchecked Sendable {
     guard let t = k.tep else { return false }
     let n = Int(min(Int64(d.count), k.dai - k.nhan))
     let cho = Int64(k.i) * Self.manh + k.nhan
+    let luc = DispatchTime.now().uptimeNanoseconds
     let duoc = d.withUnsafeBytes { b -> Bool in
       var x = 0
       while x < n {
@@ -336,6 +346,7 @@ final class CongPhim: @unchecked Sendable {
       }
       return true
     }
+    t.oDia += Double(DispatchTime.now().uptimeNanoseconds - luc) / 1e9
     guard duoc else {
       t.dangGhi[k.i] = nil
       k.tep = nil
@@ -359,6 +370,11 @@ final class CongPhim: @unchecked Sendable {
       t.tocDo = t.tocDo > 0 ? t.tocDo * 0.6 + v * 0.4 : v
       t.mocLuc = baoLuc
       t.mocDa = da
+    }
+    let n = baoLuc.timeIntervalSince(t.nkLuc)
+    if n >= 5 {
+      NhatKy.shared.ghi("NHAN", String(format: "%d/%d MB, %.1f MB/giây, %d đường, chờ ổ đĩa %.0f%% thời gian", da >> 20, t.tong >> 20, Double(max(0, da - t.nkDa)) / n / 1e6, t.dangGhi.count, (t.oDia - t.nkODia) / n * 100))
+      (t.nkLuc, t.nkDa, t.nkODia) = (baoLuc, da, t.oDia)
     }
     bao?(["loai": "nhan", "ten": t.ten, "xong": da, "tong": t.tong, "tocDo": t.tocDo])
   }
@@ -390,6 +406,8 @@ final class CongPhim: @unchecked Sendable {
       return
     }
     try? FileManager.default.removeItem(at: t.ghiNho)
+    let s = max(0.01, Date().timeIntervalSince(t.tu))
+    NhatKy.shared.ghi("NHAN", String(format: "XONG %@: %d MB trong %.1f giây, trung bình %.1f MB/giây, chờ ổ đĩa %.1f giây", t.ten, (t.tong - t.daTu) >> 20, s, Double(t.tong - t.daTu) / s / 1e6, t.oDia))
     vuaXong.insert(t.dich.path + t.lo)
     luot[t.lo, default: []].append((dir == kho.thuFont ? "Font/" : "") + den.lastPathComponent)
     bao?(["loai": "xong", "ten": t.ten, "tong": t.tong])

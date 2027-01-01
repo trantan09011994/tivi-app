@@ -23,6 +23,7 @@ final class BoPhat {
   private var tenTieng: [Int: String] = [:]
   private var loiTieng: String?
   private(set) var phim = ""
+  private(set) var tocDo: Float = 1
   weak var khung: KhungPhim?
   var bao: ((String, [String: Any]) -> Void)?
   var kieu = KieuChu() {
@@ -92,6 +93,9 @@ final class BoPhat {
     let url = try KhoPhim.shared.url(rel)
     guard FileManager.default.fileExists(atPath: url.path) else { throw LoiGhep("Không còn file phim này") }
     phim = rel
+    tocDo = o.tocDo
+    NhatKy.shared.xem(true)
+    NhatKy.shared.ghi("MO", "\(rel) | \((try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize.map { $0 >> 20 } ?? 0) MB | từ giây \(Int(o.tu)) | tốc độ \(o.tocDo)")
     tenTieng = [:]
     loiTieng = nil
     khung?.phuDe.cau = []
@@ -167,6 +171,25 @@ final class BoPhat {
     bando = moi
     if o.tocDo != 1 { m.setRate(o.tocDo) }
     guiTrangThai()
+    NhatKy.shared.ghi("PHIM", String(format: "%dx%d điểm ảnh %.3f, %@ %@, %.3f khung/giây, %.1f Mbps, đường %@, giải mã %@, tiếng %@", m.sourceVideoWidth, m.sourceVideoHeight, m.sourceVideoPixelAspectRatio, m.sourceVideoCodecName ?? "?", "\(m.videoFormat)", m.sourceVideoFrameRate ?? 0, Double(m.sourceVideoBitrate) / 1e6, m.playbackBackend.rawValue, m.activeVideoDecoder ?? "?", m.audioTracks.map { "\($0.codec) \($0.channels)k" }.joined(separator: " + ")) + (moi == nil ? "" : " | ghép tiếng rời") + (loiTieng.map { " | " + $0 } ?? ""))
+  }
+
+  /// Một dòng số đo cho nhật ký, kèm tổng số khung bị rớt.
+  func soLieu() -> (String, Int?) {
+    guard let m = may, !phim.isEmpty else { return ("", nil) }
+    var s = String(format: " | %@ t=%.1f x%.2f %@ %@", "\(m.state)", m.clock.currentTime, tocDo, m.playbackBackend.rawValue, m.activeVideoDecoder ?? "?")
+    guard let l = m.liveTelemetry else { return (s, nil) }
+    func them(_ t: String, _ v: Double?, _ d: Int = 1) { if let v { s += " \(t)=" + String(format: "%.\(d)f", v) } }
+    them("hinh/giay", l.observedFps)
+    them("rot", l.droppedFrameCount.map(Double.init), 0)
+    them("tre", l.accumulatedFrameDelaySeconds, 2)
+    them("dem", l.forwardBufferSeconds)
+    them("demHinh", l.displayCushionSeconds, 2)
+    them("Mbps", l.instantBitrateMbps)
+    them("lechTiengMs", l.avSyncGapMs, 0)
+    if l.producerRestartCount > 0 { s += " dungLai=\(l.producerRestartCount)" }
+    if pip?.isActive == true { s += " cuaSoNho" }
+    return (s, l.droppedFrameCount)
   }
 
   /// `id`: chỉ đóng khi phim đó còn đang mở (sang tập kế thì phim mới có thể đã mở trước).
@@ -179,6 +202,7 @@ final class BoPhat {
     khung?.phuDe.cau = []
     bando = nil
     phim = ""
+    NhatKy.shared.xem(false)
     let tam = FileManager.default.temporaryDirectory
     for i in 0...1 { try? FileManager.default.removeItem(at: tam.appendingPathComponent("ghep-tieng-\(i)")) }
   }
@@ -197,6 +221,11 @@ final class BoPhat {
     return t.id
   }
 
+  func datTocDo(_ v: Float) {
+    tocDo = v
+    may?.setRate(v)
+  }
+
   func chonPhuDe(_ id: Int) {
     if id < 0 { may?.clearSubtitle() } else { may?.selectSubtitleTrack(index: id) }
   }
@@ -209,7 +238,15 @@ final class BoPhat {
     bao?("gio", ["t": t.isFinite ? t : 0])
   }
 
-  func guiTrangThai() { bao?("trangThai", trangThai()) }
+  private var ttCu = ""
+  func guiTrangThai() {
+    if let m = may, !phim.isEmpty {
+      let x = "\(m.state) | tiếng \(m.activeAudioTrackIndex ?? -1) | phụ đề \(m.activeSubtitleTrackIndex ?? -1) | \(m.activeVideoDecoder ?? "?")" + (m.errorInfo.map { " | LỖI " + $0.message } ?? "")
+      if x != ttCu { NhatKy.shared.ghi("TT", x + String(format: " | t=%.1f", m.clock.currentTime)) }
+      ttCu = x
+    }
+    bao?("trangThai", trangThai())
+  }
 
   func trangThai() -> [String: Any] {
     guard let m = may else { return ["tt": "idle"] }
@@ -235,6 +272,7 @@ final class BoPhat {
       "giaiMa": m.activeVideoDecoder ?? "",
       "loi": m.errorInfo?.message ?? "", "loiTieng": loiTieng ?? "",
       "pip": pip?.isActive ?? false, "coPip": pip?.isPossible ?? false, "tocDoMax": m.maxSupportedRate,
+      "nhiet": ProcessInfo.processInfo.thermalState.rawValue,
     ]
   }
 }

@@ -14,7 +14,7 @@ import { caiDat, datCaiDat, datXem, daXem, dongHo, doNet, laTieng, so1, soKenh, 
 import { Kenh, KhungPhim, May, nghe, Phim, TrangThai } from './may';
 import { CAM, Hinh, TenHinh, ThanhKeo, Vien, VongTua } from './parts';
 
-const MUC = ['', 'Vừa khung', 'Tới đảo', 'Kín màn'];
+const MUC = ['', 'Vừa khung', 'Vừa màn', 'Kín màn'];
 type Bang = '' | 'kenh' | 'kieu' | 'toc' | 'caidat';
 const khoaCua = (k: Kenh) => (k.roi ? `roi:${k.ten}` : `trong:${k.id}`);
 
@@ -469,12 +469,32 @@ export function Xem({ phim, tuDau, ke, onKe, onDong, docLai }: { phim: Phim; tuD
               )}
               {bang === 'kieu' && <ChinhKieu hep={ngang} />}
               {bang === 'toc' && TOC.map(([v, t]) => <Chon key={v} ten={v === 1 ? 'Bình thường, 1x' : t} on={v === toc} onPress={() => datToc(v)} />)}
+              {bang === 'caidat' && <MayNong />}
               {bang === 'caidat' && <CacMuc trongPhim onKieu={() => setBang('kieu')} />}
             </ScrollView>
           </View>
         </View>
       )}
     </View>
+  );
+}
+
+/** Chip nào đang giải mã và máy nóng tới đâu; chỉ hỏi máy khi bảng Cài đặt đang mở. */
+function MayNong() {
+  const [x, setX] = useState<TrangThai | null>(null);
+  useEffect(() => {
+    const hoi = () => void May?.trangThai().then((s) => setX(JSON.parse(s) as TrangThai)).catch(() => {});
+    hoi();
+    const i = setInterval(hoi, 3000);
+    return () => clearInterval(i);
+  }, []);
+  if (!x) return null;
+  const n = Math.min(3, x.nhiet ?? 0);
+  return (
+    <Text style={{ fontSize: 16, lineHeight: 23, color: C.grey, marginHorizontal: 20, marginTop: 4 }}>
+      Máy đang <Text style={{ fontWeight: '700', color: ['#6cc49b', '#e9b44c', CAM, '#ff8d86'][n] }}>{['mát', 'hơi ấm', 'nóng', 'rất nóng'][n]}</Text>
+      {x.giaiMa ? ` · ${/\(SW\)|libavcodec|dav1d/i.test(x.giaiMa) ? 'giải mã bằng CPU, tốn pin hơn' : 'giải mã bằng chip, nhẹ máy'}` : ''}
+    </Text>
   );
 }
 

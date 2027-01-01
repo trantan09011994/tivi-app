@@ -75,9 +75,11 @@ public final class XemPhimModule: Module {
       if chay { BoPhat.shared.may?.play() } else { BoPhat.shared.may?.pause() }
     } }
     AsyncFunction("tua") { (den: Double) async in
+      let t = Date()
       await BoPhat.shared.may?.seek(to: max(0, den))
+      NhatKy.shared.ghi("TUA", String(format: "tới %.1f, mất %.2f giây", den, Date().timeIntervalSince(t)))
     }
-    AsyncFunction("tocDo") { (v: Double) async in await MainActor.run { BoPhat.shared.may?.setRate(Float(v)) } }
+    AsyncFunction("tocDo") { (v: Double) async in await MainActor.run { BoPhat.shared.datTocDo(Float(v)) } }
     AsyncFunction("chonTieng") { (id: Int) async in await MainActor.run { BoPhat.shared.may?.selectAudioTrack(index: id) } }
     AsyncFunction("chonPhuDe") { (id: Int) async in await MainActor.run { BoPhat.shared.chonPhuDe(id) } }
     AsyncFunction("themPhuDe") { (file: String) async throws -> Int in try await MainActor.run { try BoPhat.shared.themPhuDe(file) } }
@@ -88,6 +90,9 @@ public final class XemPhimModule: Module {
       if p.isActive { p.stop() } else { p.start() }
     } }
     AsyncFunction("trangThai") { () async -> String in await MainActor.run { Self.json(BoPhat.shared.trangThai()) } }
+
+    AsyncFunction("nhatKy") { () throws -> String in try NhatKy.shared.xuat().absoluteString }
+    AsyncFunction("xoaNhatKy") { NhatKy.shared.xoa() }
 
     // Độ sáng, âm lượng
     AsyncFunction("sangTieng") { () async -> [Double] in await MainActor.run {
