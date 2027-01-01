@@ -1,0 +1,105 @@
+2027-01-01 03:12:50.176 XemTivi[69701:188324] You've implemented -[<UIApplicationDelegate> application:performFetchWithCompletionHandler:], but you still need to add "fetch" to the list of your supported UIBackgroundModes in your Info.plist.
+2027-01-01 03:12:50.176 XemTivi[69701:188324] You've implemented -[<UIApplicationDelegate> application:didReceiveRemoteNotification:fetchCompletionHandler:], but you still need to add "remote-notification" to the list of your supported UIBackgroundModes in your Info.plist.
+2027-01-01 03:12:50.182 XemTivi[69701:188324] _setUpFeatureFlags called with release level 2
+WARNING: Logging before InitGoogleLogging() is written to STDERR
+W0101 03:12:53.289101 152813568 ReactInstance.cpp:312] ReactInstance: evaluateJavaScript() with JS bundle
+2027-01-01 03:13:00.311 XemTivi[69701:188324] Unbalanced calls to begin/end appearance transitions for <ExpoVideo.OrientationAVPlayerViewController: 0x7fd6b5149600>.
+2027-01-01 03:13:00.312 XemTivi[69701:188324] Unbalanced calls to begin/end appearance transitions for <ExpoVideo.OrientationAVPlayerViewController: 0x7fd6b49aba00>.
+2027-01-01 03:13:00.314 XemTivi[69701:188324] Unbalanced calls to begin/end appearance transitions for <ExpoVideo.OrientationAVPlayerViewController: 0x7fd6b49bf800>.
+2027-01-01 03:13:00.318 XemTivi[69701:188324] Unbalanced calls to begin/end appearance transitions for <ExpoVideo.OrientationAVPlayerViewController: 0x7fd6b61e2800>.
+
+-isolated function at ExpoModulesCore/LegacyEventEmitterCompat.swift:32 was not called on the same actor
+THU cong {"loai":"mo"}
+THU cong {"loai":"nhan","tocDo":0,"ten":"do 1.flac","xong":0,"tong":800000000}
+THU cong {"tocDo":983832.27556890703,"tong":800000000,"loai":"nhan","ten":"do 1.flac","xong":2299040}
+THU cong {"ten":"do 1.flac","loai":"nhan","xong":6266492,"tong":800000000,"tocDo":1139207.6614031128}
+THU cong {"loai":"nhan","ten":"do 1.flac","xong":23043708,"tong":800000000,"tocDo":3940771.3867644547}
+THU cong {"xong":25897468,"loai":"nhan","tong":800000000,"tocDo":3756657.8593970109,"ten":"do 1.flac"}
+THU cong {"tong":800000000,"ten":"do 1.flac","tocDo":3073162.2202758901,"loai":"nhan","xong":37978148}
+THU cong {"ten":"do 1.flac","xong":91455524,"tong":800000000,"loai":"nhan","tocDo":7221946.4489654526}
+THU cong {"tong":800000000,"loai":"nhan","ten":"do 1.flac","tocDo":7540666.0414306158,"xong":97753508}
+THU cong {"tocDo":9814411.3047127817,"xong":129693648,"tong":800000000,"ten":"do 1.flac","loai":"nhan"}
+THU cong {"tocDo":11713823.352257313,"tong":800000000,"ten":"do 1.flac","loai":"nhan","xong":157724008}
+THU cong {"xong":160869216,"loai":"nhan","tong":800000000,"tocDo":11661495.77296068,"ten":"do 1.flac"}
+THU cong {"ten":"do 1.flac","tong":800000000,"loai":"nhan","xong":163539340,"tocDo":9745694.9424063638}
+THU cong {"loai":"nhan","tong":800000000,"tocDo":13721177.989028882,"xong":233793932,"ten":"do 1.flac"}
+THU cong {"loai":"nhan","tocDo":16068740.961645303,"ten":"do 1.flac","xong":277834124,"tong":800000000}
+THU cong {"ten":"do 1.flac","xong":319777164,"loai":"nhan","tong":800000000,"tocDo":18229773.073300421}
+THU cong {"ten":"do 1.flac","xong":336554380,"tong":800000000,"tocDo":18856699.857960343,"loai":"nhan"}
+THU cong {"ten":"do 1.flac","xong":342657320,"tong":800000000,"tocDo":18330489.390342467,"loai":"nhan"}
+THU cong {"ten":"do 1.flac","xong":444369192,"tong":800000000,"tocDo":23455661.22489018,"loai":"nhan"}
+THU cong {"tocDo":28219938.691205166,"loai":"nhan","ten":"do 1.flac","xong":541702296,"tong":800000000}
+THU cong {"ten":"do 1.flac","xong":590239496,"tong":800000000,"tocDo":30348558.577886358,"loai":"nhan"}
+THU cong {"tocDo":29291301.844779547,"xong":599604696,"loai":"nhan","ten":"do 1.flac","tong":800000000}
+THU cong {"xong":649758100,"loai":"nhan","tong":800000000,"tocDo":31348472.665315755,"ten":"do 1.flac"}
+THU cong {"ten":"do 1.flac","loai":"nhan","tocDo":32921825.818430636,"xong":690652564,"tong":800000000}
+THU cong {"ten":"do 1.flac","loai":"nhan","xong":731547028,"tong":800000000,"tocDo":34445182.433355831}
+THU cong {"tong":800000000,"loai":"nhan","xong":758810004,"ten":"do 1.flac","tocDo":35312409.29015068}
+THU cong {"xong":787121556,"loai":"nhan","ten":"do 1.flac","tong":800000000,"tocDo":36206832.832815945}
+THU cong {"loai":"xong","ten":"do 1.flac","tong":800000000}
+THU cong {"loai":"nhan","xong":0,"tocDo":0,"ten":"do 2.flac","tong":800000000}
+THU cong {"tocDo":0,"loai":"nhan","tong":800000000,"ten":"do 2.flac","xong":68914618}
+THU cong {"xong":116100538,"tong":800000000,"loai":"nhan","ten":"do 2.flac","tocDo":228077864.12801674}
+THU cong {"xong":141266362,"tocDo":185630087.08806506,"loai":"nhan","ten":"do 2.flac","tong":800000000}
+THU cong {"tong":800000000,"loai":"nhan","xong":179015098,"tocDo":176618021.11643043,"ten":"do 2.flac"}
+THU cong {"loai":"nhan","tong":800000000,"tocDo":170363474.47207293,"ten":"do 2.flac","xong":215715258}
+THU cong {"tocDo":160126256.06418675,"tong":800000000,"ten":"do 2.flac","loai":"nhan","xong":244026810}
+THU cong {"ten":"do 2.flac","loai":"nhan","tocDo":70864569.076226979,"tong":800000000,"xong":279153042}
+THU cong {"xong":368041766,"tocDo":87412000.102881312,"loai":"nhan","tong":800000000,"ten":"do 2.flac"}
+THU cong {"loai":"nhan","ten":"do 2.flac","tong":800000000,"tocDo":98245143.330678746,"xong":438330046}
+THU cong {"loai":"nhan","ten":"do 2.flac","xong":445670078,"tong":800000000,"tocDo":94211347.160368413}
+THU cong {"ten":"do 2.flac","tocDo":95879996.20026046,"tong":800000000,"loai":"nhan","xong":479269590}
+THU cong {"tong":800000000,"xong":500241110,"loai":"nhan","ten":"do 2.flac","tocDo":95040697.111270308}
+THU cong {"loai":"nhan","tocDo":91998716.394308254,"ten":"do 2.flac","tong":800000000,"xong":520704638}
+THU cong {"ten":"do 2.flac","xong":529311258,"tong":800000000,"loai":"nhan","tocDo":89562108.58495906}
+THU cong {"ten":"do 2.flac","xong":554477082,"tong":800000000,"tocDo":88942887.358035505,"loai":"nhan"}
+THU cong {"loai":"nhan","xong":562394270,"tocDo":72910093.799895614,"ten":"do 2.flac","tong":800000000}
+THU cong {"ten":"do 2.flac","tocDo":75343671.070824221,"tong":800000000,"xong":600143006,"loai":"nhan"}
+THU cong {"xong":633697438,"tong":800000000,"loai":"nhan","ten":"do 2.flac","tocDo":77101064.927342653}
+THU cong {"loai":"nhan","tong":800000000,"ten":"do 2.flac","xong":662008990,"tocDo":78004197.949321166}
+THU cong {"loai":"nhan","ten":"do 2.flac","tong":800000000,"tocDo":76960928.262739524,"xong":672494750}
+THU cong {"ten":"do 2.flac","tocDo":78491203.978037655,"tong":800000000,"xong":707683210,"loai":"nhan"}
+THU cong {"xong":728654730,"tong":800000000,"tocDo":78592830.846102953,"ten":"do 2.flac","loai":"nhan"}
+THU cong {"xong":775682994,"tocDo":78896995.735851735,"loai":"nhan","ten":"do 2.flac","tong":800000000}
+THU cong {"tong":800000000,"loai":"xong","ten":"do 2.flac"}
+THU cong {"tong":300000000,"tocDo":0,"xong":0,"ten":"wifi tot 1.flac","loai":"nhan"}
+THU cong {"loai":"nhan","ten":"wifi tot 1.flac","xong":1792904,"tong":300000000,"tocDo":2511939.0568972076}
+THU cong {"loai":"nhan","ten":"wifi tot 1.flac","xong":3740208,"tong":300000000,"tocDo":3791699.1402414907}
+THU cong {"loai":"nhan","xong":33100336,"tong":300000000,"tocDo":26193648.37186325,"ten":"wifi tot 1.flac"}
+THU cong {"xong":58266160,"tong":300000000,"loai":"nhan","tocDo":38463295.067868233,"ten":"wifi tot 1.flac"}
+THU cong {"ten":"wifi tot 1.flac","loai":"nhan","xong":83431984,"tong":300000000,"tocDo":47041063.202686213}
+THU cong {"tong":300000000,"tocDo":47675483.741841793,"loai":"nhan","ten":"wifi tot 1.flac","xong":97063472}
+THU cong {"xong":100209200,"tong":300000000,"tocDo":41982305.772089683,"ten":"wifi tot 1.flac","loai":"nhan"}
+THU cong {"loai":"nhan","ten":"wifi tot 1.flac","xong":102051788,"tocDo":24957145.567203395,"tong":300000000}
+THU cong {"tong":300000000,"loai":"nhan","tocDo":35827371.55295781,"ten":"wifi tot 1.flac","xong":155529164}
+THU cong {"loai":"nhan","ten":"wifi tot 1.flac","xong":162869196,"tocDo":35407817.679108329,"tong":300000000}
+THU cong {"ten":"wifi tot 1.flac","loai":"nhan","xong":165412300,"tocDo":28768196.882741507,"tong":300000000}
+THU cong {"tong":300000000,"tocDo":28957836.359196119,"xong":173800908,"ten":"wifi tot 1.flac","loai":"nhan"}
+THU cong {"loai":"nhan","ten":"wifi tot 1.flac","tong":300000000,"tocDo":28655047.920046467,"xong":180048520}
+THU cong {"ten":"wifi tot 1.flac","xong":187934920,"tong":300000000,"tocDo":27373319.794739045,"loai":"nhan"}
+THU cong {"loai":"nhan","tong":300000000,"ten":"wifi tot 1.flac","xong":190032072,"tocDo":26665019.355556719}
+THU cong {"tong":300000000,"tocDo":18654800.574867927,"ten":"wifi tot 1.flac","xong":195552024,"loai":"nhan"}
+THU cong {"tocDo":19133430.536183346,"loai":"nhan","ten":"wifi tot 1.flac","xong":207497940,"tong":300000000}
+THU cong {"ten":"wifi tot 1.flac","xong":217983700,"tocDo":19638342.807668574,"tong":300000000,"loai":"nhan"}
+THU cong {"loai":"nhan","tocDo":22161504.867010172,"ten":"wifi tot 1.flac","xong":251538132,"tong":300000000}
+THU cong {"loai":"nhan","ten":"wifi tot 1.flac","xong":277752532,"tong":300000000,"tocDo":23914538.008197583}
+THU cong {"loai":"nhan","tong":300000000,"ten":"wifi tot 1.flac","xong":281238600,"tocDo":23571828.806131121}
+THU cong {"loai":"xong","ten":"wifi tot 1.flac","tong":300000000}
+THU cong {"loai":"nhan","xong":0,"tocDo":0,"ten":"wifi tot 2.flac","tong":300000000}
+THU cong {"xong":42577898,"tong":300000000,"tocDo":0,"loai":"nhan","ten":"wifi tot 2.flac"}
+THU cong {"xong":76290362,"tong":300000000,"tocDo":151308547.27658918,"loai":"nhan","ten":"wifi tot 2.flac"}
+THU cong {"ten":"wifi tot 2.flac","tocDo":79389031.120309114,"tong":300000000,"xong":98424134,"loai":"nhan"}
+THU cong {"loai":"nhan","ten":"wifi tot 2.flac","xong":133027142,"tong":300000000,"tocDo":88428497.508104876}
+THU cong {"xong":148755782,"loai":"nhan","tocDo":84535367.080314472,"tong":300000000,"ten":"wifi tot 2.flac"}
+THU cong {"xong":180748122,"tocDo":89495045.018246427,"loai":"nhan","tong":300000000,"ten":"wifi tot 2.flac"}
+THU cong {"ten":"wifi tot 2.flac","tocDo":68885946.214247644,"tong":300000000,"xong":193808330,"loai":"nhan"}
+THU cong {"ten":"wifi tot 2.flac","xong":280840138,"tocDo":91620094.975166932,"loai":"nhan","tong":300000000}
+THU cong {"loai":"xong","ten":"wifi tot 2.flac","tong":300000000}
+THU cong {"tong":100000000,"loai":"nhan","xong":0,"ten":"wifi yeu 1.flac","tocDo":0}
+THU cong {"loai":"nhan","tong":100000000,"ten":"wifi yeu 1.flac","tocDo":0,"xong":25607898}
+THU cong {"loai":"nhan","tocDo":109093931.74931459,"tong":100000000,"xong":57065178,"ten":"wifi yeu 1.flac"}
+THU cong {"tong":100000000,"ten":"wifi yeu 1.flac","loai":"xong"}
+THU cong {"ten":"wifi yeu 2.flac","tocDo":0,"loai":"nhan","xong":0,"tong":100000000}
+THU cong {"tong":100000000,"tocDo":3318487.2003576923,"loai":"nhan","ten":"wifi yeu 2.flac","xong":3485112}
+THU cong {"ten":"wifi yeu 2.flac","xong":59403628,"tocDo":45612889.617182121,"loai":"nhan","tong":100000000}
+THU cong {"loai":"xong","tong":100000000,"ten":"wifi yeu 2.flac"}
