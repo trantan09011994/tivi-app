@@ -7,6 +7,7 @@ import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import * as FS from 'expo-file-system/legacy';
 import * as Photos from 'expo-media-library/legacy';
 import { logError } from '../errlog';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ActivityIndicator, Alert, Animated, Image, Keyboard, Linking, PanResponder, Platform, ScrollView, Share, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
@@ -20,7 +21,28 @@ import { basePx, Text } from './fs';
 import { ua } from '../ua';
 import { requireOptionalNativeModule } from 'expo';
 
-const VQ = requireOptionalNativeModule<{ chonAnh?: (toiDa: number) => Promise<string[] | null> }>('TdNative');
+const VQ = requireOptionalNativeModule<{ chonAnh?: (toiDa: number) => Promise<string[] | null>; noiTep?: (duong: string, b64: string, dau: boolean) => Promise<boolean> }>('TdNative');
+// 1.4.7: chữ đang gõ của từng cuộc chat (đường dẫn trang → chữ), giữ tối đa 30 cuộc
+const KHO_NHAP = 'claude.nhapDo.v1';
+let nhapDo: Record<string, { c: string; at: number }> | null = null;
+const docNhap = async () => {
+  if (nhapDo) return nhapDo;
+  try { nhapDo = JSON.parse((await AsyncStorage.getItem(KHO_NHAP)) || '{}') || {}; } catch { nhapDo = {}; }
+  return nhapDo!;
+};
+let henNhap: ReturnType<typeof setTimeout> | undefined;
+const nhapCat = (k: string, chu: string) => {
+  if (!k) return;
+  void docNhap().then((d) => {
+    if (chu) d[k] = { c: chu, at: Date.now() };
+    else if (d[k]) delete d[k];
+    else return;
+    const ks = Object.keys(d).sort((a, b) => d[b].at - d[a].at);
+    for (const x of ks.slice(30)) delete d[x];
+    clearTimeout(henNhap);
+    henNhap = setTimeout(() => void AsyncStorage.setItem(KHO_NHAP, JSON.stringify(d)).catch(() => {}), 400);
+  });
+};
 
 // 4.7.1: thẻ Chat = trang chat thật của claude.ai (dự án "3D MỚI Làm Phim"), anh nhắn và nhận đúng trong cuộc chat đó.
 // - Đăng nhập một lần (Cài đặt > Đăng nhập Claude); cookie của claude.ai được chép vào Keychain như VTVgo (cookiekeep.ts)
@@ -176,12 +198,47 @@ export const CHI_CHU = `(function(){
   function bat(){ clearInterval(hen); if (window.__xtNhap !== 'web') { hen = setInterval(soi, 800); soi(); } else soi(); }
   bat();
   window.__xtNhapSet = function(m){ window.__xtNhap = m; cu = ''; bat(); };
+  // 1.4.7 anh: "giữ chữ đang gõ": mỗi giây đọc chữ trong ô nhập của trang, đổi thì báo app cất (theo từng cuộc chat).
+  // Mở lại (thoát app, trang tải lại) mà ô còn trống sau 1,5 giây thì app trả chữ đã cất vào. Ô trống hay bắt đầu gửi thì xóa bản cất.
+  var nhK = '', nhChu = null, nhTrong = 0, nhXin = {};
+  function nhChuO(ed){ return ed ? String(ed.innerText || '').replace(/\\u200b/g, '').replace(/\\n+$/, '') : ''; }
+  setInterval(function(){
+    if (document.hidden) return;
+    var k = location.pathname, ed = oNhap(), c = nhChuO(ed);
+    if (k !== nhK) { nhK = k; nhChu = null; nhTrong = 0; }
+    if (!ed) return;
+    if (nut(/^(stop|dừng)/i)) { if (nhChu) bao({ t: 'nhapCat', k: k, chu: '' }); nhChu = ''; return; }
+    if (!c.trim()) {
+      if (!nhXin[k] && ++nhTrong >= 2) { nhXin[k] = 1; bao({ t: 'nhapXin', k: k }); }
+      if (nhChu) { nhChu = ''; bao({ t: 'nhapCat', k: k, chu: '' }); }
+      return;
+    }
+    nhXin[k] = 1;
+    if (c !== nhChu) { nhChu = c; bao({ t: 'nhapCat', k: k, chu: c.slice(0, 20000) }); }
+  }, 1000);
+  window.__xtNhapVe = function(k, chu){
+    var ed = oNhap(); if (!ed || !chu || location.pathname !== k || nhChuO(ed).trim()) return;
+    ed.focus(); document.execCommand('insertText', false, chu); nhChu = chu;
+  };
   window.__xtDung = function(){ var b = nut(/^(stop|dừng)/i); if (b) b.click(); };
   // 4.7.9 anh: ảnh, video, tệp Claude gửi lưu được về máy. Nút Tải của trang tạo liên kết blob:/data: (WKWebView không tự tải)
   // nên app lấy nội dung tệp đó rồi lưu: ảnh, video vào Ảnh; tệp khác mở bảng Chia sẻ (Lưu vào Tệp).
+  // 1.4.7 anh: "file trên 60 MB hông tải được": tệp trên 20 MB đưa sang app từng phần 3 MB, app ghi xong phần này mới gửi phần kế
+  var tepPhan = {};
+  window.__xtTepTiep = function(id, ok){
+    var c = tepPhan[id]; if (!c) return;
+    if (!ok) { delete tepPhan[id]; return; }
+    var i = c.i++, P = 3 * 1024 * 1024;
+    if (i * P >= c.b.size) { delete tepPhan[id]; return bao({ t: 'tepXong', id: id }); }
+    var fr = new FileReader();
+    fr.onload = function(){ var s = String(fr.result); bao({ t: 'tepPhan', id: id, i: i, tong: c.b.size, ten: c.ten, loai: c.b.type || '', b64: s.slice(s.indexOf(',') + 1) }); };
+    fr.onerror = function(){ delete tepPhan[id]; bao({ t: 'tep', loi: 'tai' }); };
+    fr.readAsDataURL(c.b.slice(i * P, (i + 1) * P));
+  };
   function layTep(u, ten){
     fetch(u, { credentials: 'include' }).then(function(r){ return r.blob(); }).then(function(b){
-      if (b.size > 60 * 1024 * 1024) return bao({ t: 'tep', loi: 'lon' });
+      if (b.size > 2000 * 1024 * 1024) return bao({ t: 'tep', loi: 'lon' });
+      if (b.size > 20 * 1024 * 1024) { var id = 't' + Date.now(); tepPhan[id] = { b: b, ten: ten || 'tep', i: 0 }; return window.__xtTepTiep(id, true); }
       var fr = new FileReader(); fr.onload = function(){ var s = String(fr.result); bao({ t: 'tep', ten: ten || 'tep', loai: b.type || '', b64: s.slice(s.indexOf(',') + 1) }); }; fr.readAsDataURL(b);
     }).catch(function(){ bao({ t: 'tep', loi: 'tai' }); });
   }
@@ -439,16 +496,59 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
     web.current?.injectJavaScript(`window.__xtGui&&window.__xtGui(${JSON.stringify(id)},${JSON.stringify(t)},${JSON.stringify(anh.map(({ b64, ten, loai }) => ({ b64, ten, loai })))});true;`);
   };
   // 4.7.9 anh: lưu ảnh, video, tệp Claude gửi. Ảnh, video vào Ảnh; tệp khác qua bảng Chia sẻ.
+  // 1.4.7: tệp lớn nhận từng phần, nối vào file tạm bằng TdNative.noiTep; xong thì lưu như tệp nhỏ
+  const tepLon = useRef<Record<string, { uri: string; ten: string; loai: string }>>({});
+  const nhanPhan = async (f: { id?: string; i?: number; tong?: number; ten?: string; loai?: string; b64?: string }) => {
+    const id = String(f.id || '');
+    const tiep = (ok: boolean) => web.current?.injectJavaScript(`window.__xtTepTiep&&window.__xtTepTiep(${JSON.stringify(id)},${ok});true;`);
+    if (!VQ?.noiTep || !f.b64) return void (tiep(false), Alert.alert('Không lưu được', 'Bản app này chưa nhận được tệp lớn.'));
+    const i = f.i ?? 0;
+    if (i === 0) {
+      const ten = (f.ten || 'claude').replace(/[\\/:*?"<>|]/g, '_').slice(0, 80) || 'claude';
+      tepLon.current[id] = { uri: `${FS.cacheDirectory}${Date.now()}-${ten}`, ten, loai: f.loai || '' };
+    }
+    const c = tepLon.current[id];
+    if (!c) return void tiep(false);
+    try {
+      await VQ.noiTep(c.uri, f.b64, i === 0);
+      const tong = f.tong || 1;
+      setGoiY(`Đang tải tệp ${Math.min(99, Math.round(((i + 1) * 3 * 1024 * 1024 * 100) / tong))}%`);
+      tiep(true);
+    } catch (e) {
+      delete tepLon.current[id];
+      setGoiY('');
+      tiep(false);
+      logError('Tải tệp lớn: ' + String(e));
+      Alert.alert('Không lưu được', 'Máy hết chỗ hoặc tệp hỏng. Thử lại sau.');
+    }
+  };
+  const xongPhan = async (id: string) => {
+    const c = tepLon.current[id];
+    delete tepLon.current[id];
+    setGoiY('');
+    if (c) await luuFile(c.uri, c.ten, c.loai);
+  };
   const luuTep = async (f: { loi?: string; ten?: string; loai?: string; b64?: string }) => {
-    if (f.loi || !f.b64) return Alert.alert('Không lưu được', f.loi === 'lon' ? 'Tệp lớn hơn 60 MB.' : 'Trang không đưa được tệp này.');
+    if (f.loi || !f.b64) return Alert.alert('Không lưu được', f.loi === 'lon' ? 'Tệp lớn hơn 2 GB.' : 'Trang không đưa được tệp này.');
     const ten = (f.ten || 'claude').replace(/[\\/:*?"<>|]/g, '_').slice(0, 80) || 'claude';
     const duoi = /\.[a-z0-9]{2,5}$/i.test(ten) ? '' : ({ 'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp', 'image/gif': '.gif', 'video/mp4': '.mp4', 'audio/mpeg': '.mp3', 'application/pdf': '.pdf' } as Record<string, string>)[f.loai || ''] || '';
     const uri = `${FS.cacheDirectory}${Date.now()}-${ten}${duoi}`;
     try {
       await FS.writeAsStringAsync(uri, f.b64, { encoding: FS.EncodingType.Base64 });
-      if (/^(image|video)\//.test(f.loai || '') || /\.(png|jpe?g|webp|gif|heic|mp4|mov)$/i.test(ten + duoi)) {
+    } catch {
+      return Alert.alert('Không lưu được', 'Thử lại sau.');
+    }
+    await luuFile(uri, ten + duoi, f.loai || '');
+  };
+  const luuFile = async (uri0: string, ten0: string, loai: string) => {
+    const duoi = /\.[a-z0-9]{2,5}$/i.test(ten0) ? '' : ({ 'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp', 'image/gif': '.gif', 'video/mp4': '.mp4', 'audio/mpeg': '.mp3', 'application/pdf': '.pdf' } as Record<string, string>)[loai] || '';
+    const ten = ten0 + duoi;
+    let uri = uri0;
+    try {
+      if (duoi) (await FS.moveAsync({ from: uri0, to: uri0 + duoi }), (uri = uri0 + duoi));
+      if (/^(image|video)\//.test(loai) || /\.(png|jpe?g|webp|gif|heic|mp4|mov)$/i.test(ten)) {
         const p = await Photos.requestPermissionsAsync(true);
-        if (p.granted) return void (await Photos.saveToLibraryAsync(uri), tap(), Alert.alert('Đã lưu vào Ảnh', ten + duoi));
+        if (p.granted) return void (await Photos.saveToLibraryAsync(uri), tap(), Alert.alert('Đã lưu vào Ảnh', ten));
       }
       await Share.share({ url: uri });
     } catch {
@@ -464,6 +564,8 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
     if (bang) {
       const ds: { ten: string; loai: string; b64: string }[] = [];
       let lon = 0;
+      const coVid = bang.some((u) => /\.(mp4|mov|m4v)$/i.test(u));
+      if (coVid) setGoiY('Đang đưa video vào trang…');
       for (const [i, u] of bang.entries()) {
         // 1.4.3 anh: "gửi được video": BangAnh.swift trả .mp4 720p (hay .mov gốc nếu đổi không được); ảnh vẫn là JPEG ≤ 2048
         const duoi = (u.match(/\.([a-z0-9]+)$/i)?.[1] || 'jpg').toLowerCase();
@@ -477,6 +579,7 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
       // 1.4.7: video lớn giờ được nén tự động cho vừa dưới 30 MB; chỉ video quá dài (khoảng trên 13 phút) mới còn bị bỏ
       if (lon) Alert.alert('Có video dài quá', `${lon} video dài quá, nén xuống dưới 30 MB thì mờ không xem được nên không gửi. Cắt ngắn video rồi gửi lại.`);
       if (ds.length) web.current?.injectJavaScript(`window.__xtAnhVao&&window.__xtAnhVao(${JSON.stringify(ds)});true;`);
+      if (coVid) setTimeout(() => setGoiY(''), 1500);
       return;
     }
     const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: nhieu, selectionLimit: nhieu ? 10 : 1, quality: 1, exif: false, presentationStyle: ImagePicker.UIImagePickerPresentationStyle.PAGE_SHEET }); // 4.9.5: nửa màn dưới, vuốt lên là lớn (scripts/patch-native.js)
@@ -511,6 +614,12 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
     if (lon) Alert.alert('Có tệp quá lớn', `${lon} tệp lớn hơn 30 MB nên không gửi được qua app.`);
     dua(ds);
   };
+  // 1.4.7: trang mở lại với ô nhập trống: trả chữ đã cất của đúng cuộc chat đó
+  const nhapXin = async (k: string) => {
+    const d = await docNhap();
+    const c = d[k]?.c;
+    if (c) web.current?.injectJavaScript(`window.__xtNhapVe&&window.__xtNhapVe(${JSON.stringify(k)},${JSON.stringify(c)});true;`);
+  };
   const nhan = (raw: string) => {
     let m: { t?: string; co?: boolean; ban?: boolean; ok?: boolean; loi?: string };
     try {
@@ -524,6 +633,10 @@ export const ChatClaude = memo(function ChatClaude({ close, login, open = true, 
     if (m.t === 'loiChen') console.warn('ChatClaude: mã chèn lỗi', (m as { m?: string }).m);
     if (m.t === 'chonanh') void chonAnhWeb(!!(m as { nhieu?: boolean }).nhieu, String((m as { ac?: string }).ac || ''));
     if (m.t === 'chonanh_loi') Alert.alert('Chưa đưa được ảnh vào trang', 'Bấm đính kèm, đóng thư viện Ảnh, rồi bấm đính kèm lần nữa để chọn bằng menu iPhone.');
+    if (m.t === 'tepPhan') void nhanPhan(m as { id?: string; i?: number; tong?: number; ten?: string; loai?: string; b64?: string });
+    if (m.t === 'tepXong') void xongPhan(String((m as { id?: string }).id || ''));
+    if (m.t === 'nhapCat') nhapCat(String((m as { k?: string }).k || ''), String((m as { chu?: string }).chu || ''));
+    if (m.t === 'nhapXin') void nhapXin(String((m as { k?: string }).k || ''));
     if (m.t === 'tep') void luuTep(m as { loi?: string; ten?: string; loai?: string; b64?: string });
     if (m.t === 'gui') {
       setDangGui(false);
