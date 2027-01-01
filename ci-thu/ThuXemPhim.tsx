@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Kho, May, nghe, Phim, TrangThai } from './may';
+import { caiDat, datCaiDat } from './luu';
 import { NhanPhim } from './NhanPhim';
 import { Xem } from './Xem';
 import { XemPhim as That } from './XemPhimThat';
@@ -40,6 +41,11 @@ export function XemPhim({ onBack }: { onBack: () => void }) {
         if (s.tt !== 'playing') { await chup('loi-' + p.ten.replace(' ', '')); setMan('kho'); await ngu(1500); gio.current = 0; continue; }
         await doi(async () => !!(s = await tt()).coHinh); ghi('HINH', p.ten, s.coHinh ? 'DAT' : 'HONG', gio.current);
         await chup('xem-' + p.ten.replace(' ', ''));
+        if (p.duoi === 'mp4') {
+          const cu = caiDat().muc;
+          for (const m of [1, 2, 3]) { datCaiDat({ muc: m }); await ngu(1500); await chup(`phong-${p.ten.replace(' ', '')}-${m}`); }
+          datCaiDat({ muc: cu });
+        }
         for (const t of s.tieng ?? []) {
           await M.chonTieng(t.id); await ngu(1500);
           const g = gio.current; await doi(() => gio.current > g + 1); const x = await tt();
@@ -56,6 +62,7 @@ export function XemPhim({ onBack }: { onBack: () => void }) {
         const c = JSON.parse(await M.trangThai());
         ghi('DONG', p.ten, c.tt);
       }
+      if (M.nhatKy) { const u = await M.nhatKy(); ghi('NHATKY', u); }
       ghi('HET');
     };
     void chay().catch((e) => ghi('LOIJS', String(e?.stack ?? e)));

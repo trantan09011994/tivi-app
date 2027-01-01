@@ -20,6 +20,17 @@ def cho(m,s):
 r=cho(r'THU moCong (\{.*\})',420); ghi('mở cổng',bool(r),r and r[1]); K=json.loads(r[1]).get('ma','') if r else ''
 if MOI: r=cho(r'THU cong (\{[^\n]*"san"[^\n]*\})',20); time.sleep(3); s=open(F,errors='replace').read(); ghi('cổng 80 mở được','"cong":80' in s)
 CONG=80 if MOI and '"cong":80' in open(F,errors='replace').read() else 53319
+def chupHinh():
+    da=0
+    while app.poll() is None:
+        for x in re.findall(r'THU js CHUP (\S+)',open(F,errors='replace').read())[da:]:
+            da+=1
+            if x.startswith(('phong','xem','loi')):
+                p=subprocess.Popen(['xcrun','simctl','io',U,'screenshot',f'{R}/{x}.png'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,stdin=subprocess.DEVNULL)
+                try: p.wait(30)
+                except subprocess.TimeoutExpired: p.kill()
+        time.sleep(1)
+threading.Thread(target=chupHinh,daemon=True).start()
 def goi(m,p,q,b=None,dut=None,h={}):
     c=http.client.HTTPConnection('127.0.0.1',CONG,timeout=60)
     c.putrequest(m,p+'?'+urllib.parse.urlencode(q))
@@ -77,13 +88,19 @@ try:
     pipe('wifi yeu','bw 300Mbit/s delay 8ms queue 100 plr 0.005',100_000_000)
     lenh('sudo','-n','sh','-c','pfctl -d; dnctl -q flush')
     if MOI:
-        for f in ('thu 1.vi.srt','thu 1.flac','thu 1.mkv'):
+        for f in ('thu 1.vi.srt','thu 1.flac','thu 1.mkv','thu 8.mp4','thu 9.mp4'):
             b=open('ci-thu/mau/'+f,'rb').read(); q={'ten':f,'size':len(b),'lo':'thu'}; goi('GET','/do',q); M=16<<20
             for i in range(-(-len(b)//M)): s,_=goi('POST','/gui',{**q,'i':i},b[i*M:(i+1)*M])
             ghi('gửi '+f,s==200)
             if f=='thu 1.flac': lenh('xcrun','simctl','io',U,'screenshot',R+'/nhan.png',t=30)
-        goi('GET','/xong',{'lo':'thu'}); r=cho(r'THU js HET|THU js LOIJS',300); s=open(F,errors='replace').read(); ghi('phát phim vừa gửi, kèm sub và tiếng rời',bool(r) and 'HET' in r[0] and 'flac roi DAT' in s)
+        goi('GET','/xong',{'lo':'thu'}); r=cho(r'THU js HET|THU js LOIJS',600); s=open(F,errors='replace').read(); ghi('phát phim vừa gửi, kèm sub và tiếng rời',bool(r) and 'HET' in r[0] and 'flac roi DAT' in s)
         for l in re.findall(r'THU js ((?:HINH|TIENG|PHUDE|TUA|LOIJS) .*)',s): kq.append('  '+l.strip()[:160])
 except Exception as e: ghi('chạy hết bài',False,repr(e))
+if MOI:
+    import shutil
+    try:
+        d=lenh('xcrun','simctl','get_app_container',U,ID,'data').strip()+'/Documents/Nhat-ky/nhat-ky.txt'; x=open(d,errors='replace').read(); shutil.copy(d,R+'/nhat-ky.txt')
+        for t in ('====','NHAN XONG','PHIM','DO cpuApp','LUONG','PHONG','TUA','TONG'): ghi('nhật ký có '+t,t in x,x.count(t))
+    except Exception as e: ghi('nhật ký',False,repr(e))
 ghi('app không văng',app.poll() is None)
 s=open(F,errors='replace').read(); open(F,'w').write('\n'.join(l for l in s.split('\n') if 'data race' not in l)[-400000:])
