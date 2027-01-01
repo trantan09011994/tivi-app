@@ -39,16 +39,17 @@ type Native = {
   sangTieng(): Promise<[number, number]>;
   datSang(v: number): Promise<void>;
   datTieng(v: number): Promise<void>;
+  theoTay(bat: boolean): Promise<void>;
   moKhoa(): Promise<boolean>;
   moCong(): Promise<string>;
   dongCong(): Promise<void>;
-  addListener(ten: 'trangThai' | 'gio' | 'ghep' | 'kho' | 'cong', f: (e: { json: string }) => void): { remove(): void };
+  addListener(ten: 'trangThai' | 'gio' | 'ghep' | 'kho' | 'cong' | 'tay', f: (e: { json: string }) => void): { remove(): void };
 };
 
 export const May = requireOptionalNativeModule('XemPhim') as unknown as Native | null;
 export const KhungPhim: ComponentType<ViewProps & { muc: number; day: number; phai: number }> | null = May ? requireNativeView('XemPhim') : null;
 
-export const nghe = <T,>(ten: 'trangThai' | 'gio' | 'ghep' | 'cong', f: (x: T) => void) => {
+export const nghe = <T,>(ten: 'trangThai' | 'gio' | 'ghep' | 'cong' | 'tay', f: (x: T) => void) => {
   const s = May?.addListener(ten, (e) => f(JSON.parse(e.json) as T));
   return () => s?.remove();
 };
