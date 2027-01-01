@@ -226,7 +226,8 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
   // 1.4.3: video ra file .mp4 720p (H.264) trong thư mục tạm cho nhẹ; đổi không được thì giữ file gốc. Bỏ sau 120 giây.
   static func luuVideo(_ p: NSItemProvider, vao thuMuc: URL, xong tra: @escaping (String?, String) -> Void) {
     let kieu = p.registeredTypeIdentifiers.first { UTType($0)?.conforms(to: .movie) == true } ?? UTType.movie.identifier
-    DispatchQueue.global().asyncAfter(deadline: .now() + 120) { tra(nil, "het 120 giay video") }
+    // 1.4.7: video dài phải nén lại nên cho tới 5 phút
+    DispatchQueue.global().asyncAfter(deadline: .now() + 300) { tra(nil, "het 300 giay video") }
     p.loadFileRepresentation(forTypeIdentifier: kieu) { url, e in
       guard let url else { return tra(nil, "het video: \(e?.localizedDescription ?? "khong doc duoc")") }
       // file chỉ còn trong lúc khối này chạy: chép ra trước
@@ -238,13 +239,108 @@ final class BangAnh: UIViewController, PHPickerViewControllerDelegate, UIAdaptiv
       ex.outputFileType = .mp4
       ex.shouldOptimizeForNetworkUse = true
       ex.exportAsynchronously {
-        if ex.status == .completed {
-          try? FileManager.default.removeItem(at: goc)
-          tra(ra.absoluteString, "")
-        } else {
-          tra(goc.absoluteString, "")
+        let xong720 = ex.status == .completed
+        let coRa = xong720 ? ra : goc
+        // 1.4.7 anh: "có fix được hông" (video lớn hơn 30 MB bị bỏ): bản 720p còn nặng quá thì nén lại từ file gốc
+        // theo đúng dung lượng (tự hạ bitrate, rồi hạ cỡ hình 960 / 854 nếu cần) cho vừa dưới 28 MB.
+        let co = (try? FileManager.default.attributesOfItem(atPath: coRa.path)[.size] as? NSNumber)?.int64Value ?? 0
+        if co <= gioiHan { if xong720 { try? FileManager.default.removeItem(at: goc) }; return tra(coRa.absoluteString, "") }
+        let ra2 = thuMuc.appendingPathComponent(UUID().uuidString + ".mp4")
+        nenVideo(goc, ra: ra2, gioiHan: gioiHan) { ok, _ in
+          if ok {
+            try? FileManager.default.removeItem(at: goc)
+            if xong720 { try? FileManager.default.removeItem(at: ra) }
+            tra(ra2.absoluteString, "")
+          } else {
+            try? FileManager.default.removeItem(at: ra2)
+            tra(coRa.absoluteString, "")
+          }
         }
       }
     }
+  }
+
+  static let gioiHan: Int64 = 28 * 1024 * 1024
+
+  /// Nén video về dưới `gioiHan` byte: H.264 với bitrate tính từ độ dài, AAC 64 kbps; không nén được (quá dài) thì báo false.
+  static func nenVideo(_ src: URL, ra: URL, gioiHan: Int64, xong: @escaping (Bool, String) -> Void) {
+    let asset = AVURLAsset(url: src)
+    guard let vt = asset.tracks(withMediaType: .video).first else { return xong(false, "khong co hinh") }
+    let dur = CMTimeGetSeconds(asset.duration)
+    guard dur > 0 else { return xong(false, "dai 0") }
+    let aBit = 64_000.0
+    let vBit = Double(gioiHan) * 8 * 0.9 / dur - aBit
+    if vBit < 200_000 { return xong(false, "dai qua") }
+    let canh: CGFloat = vBit >= 2_000_000 ? 1280 : vBit >= 1_000_000 ? 960 : 854
+    let ns = vt.naturalSize
+    let k = min(1, canh / max(ns.width, ns.height, 1))
+    func chan(_ x: CGFloat) -> Int { max(2, Int((x * k / 2).rounded()) * 2) }
+    do {
+      let reader = try AVAssetReader(asset: asset)
+      let writer = try AVAssetWriter(outputURL: ra, fileType: .mp4)
+      writer.shouldOptimizeForNetworkUse = true
+      let vOut = AVAssetReaderTrackOutput(track: vt, outputSettings: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange])
+      vOut.alwaysCopiesSampleData = false
+      guard reader.canAdd(vOut) else { return xong(false, "doc hinh") }
+      reader.add(vOut)
+      let vIn = AVAssetWriterInput(mediaType: .video, outputSettings: [
+        AVVideoCodecKey: AVVideoCodecType.h264,
+        AVVideoWidthKey: chan(ns.width),
+        AVVideoHeightKey: chan(ns.height),
+        AVVideoScalingModeKey: AVVideoScalingModeResizeAspectFill,
+        AVVideoCompressionPropertiesKey: [
+          AVVideoAverageBitRateKey: Int(vBit),
+          AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel,
+          AVVideoMaxKeyFrameIntervalKey: 60,
+        ],
+      ])
+      vIn.transform = vt.preferredTransform
+      vIn.expectsMediaDataInRealTime = false
+      guard writer.canAdd(vIn) else { return xong(false, "ghi hinh") }
+      writer.add(vIn)
+      var aOut: AVAssetReaderTrackOutput?
+      var aIn: AVAssetWriterInput?
+      if let at = asset.tracks(withMediaType: .audio).first {
+        var kenh = 2, tanSo = 44100.0
+        if let f = at.formatDescriptions.first, let d = CMAudioFormatDescriptionGetStreamBasicDescription(f as! CMAudioFormatDescription)?.pointee {
+          kenh = max(1, min(2, Int(d.mChannelsPerFrame)))
+          if d.mSampleRate > 0 { tanSo = min(48000, d.mSampleRate) }
+        }
+        let o = AVAssetReaderTrackOutput(track: at, outputSettings: [AVFormatIDKey: kAudioFormatLinearPCM])
+        let i = AVAssetWriterInput(mediaType: .audio, outputSettings: [AVFormatIDKey: kAudioFormatMPEG4AAC, AVNumberOfChannelsKey: kenh, AVSampleRateKey: tanSo, AVEncoderBitRateKey: Int(aBit)])
+        i.expectsMediaDataInRealTime = false
+        if reader.canAdd(o), writer.canAdd(i) { reader.add(o); writer.add(i); aOut = o; aIn = i }
+      }
+      guard reader.startReading(), writer.startWriting() else { return xong(false, "khong bat dau") }
+      writer.startSession(atSourceTime: .zero)
+      let g = DispatchGroup()
+      func bom(_ o: AVAssetReaderTrackOutput, _ i: AVAssetWriterInput, _ ten: String) {
+        g.enter()
+        var het = false
+        i.requestMediaDataWhenReady(on: DispatchQueue(label: ten)) {
+          if het { return }
+          while i.isReadyForMoreMediaData {
+            if let sb = o.copyNextSampleBuffer(), i.append(sb) { continue }
+            het = true
+            i.markAsFinished()
+            g.leave()
+            return
+          }
+        }
+      }
+      bom(vOut, vIn, "nen.hinh")
+      if let o = aOut, let i = aIn { bom(o, i, "nen.tieng") }
+      g.notify(queue: .global()) {
+        if reader.status == .failed || writer.status == .failed {
+          reader.cancelReading()
+          writer.cancelWriting()
+          return xong(false, "nen loi")
+        }
+        writer.finishWriting {
+          let co = (try? FileManager.default.attributesOfItem(atPath: ra.path)[.size] as? NSNumber)?.int64Value ?? 0
+          xong(writer.status == .completed && co > 0 && co <= gioiHan + 2 * 1024 * 1024, writer.error?.localizedDescription ?? "")
+        }
+      }
+    } catch { xong(false, error.localizedDescription) }
   }
 }

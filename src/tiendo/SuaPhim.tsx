@@ -309,8 +309,8 @@ export function SuaPhimMan({ film, ten, v, conn, close }: { film: string; ten: s
           </View>
         </View>
         {!khoanh && !loi.length && (
-          <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, paddingHorizontal: 10, paddingBottom: 6 }}>
-            {['Dừng ở chỗ lỗi', 'Chạm hình khoanh', 'Chọn lỗi · Lưu', 'Tạo ảnh lỗi'].map((x, i) => (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 8, rowGap: 4, paddingHorizontal: 8, paddingBottom: 6 }}>
+            {['Dừng chỗ lỗi', 'Chạm khoanh', 'Chọn · Lưu', 'Tạo ảnh'].map((x, i) => (
               <View key={x} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                 <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: AM, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#000', fontSize: 11, fontWeight: '900' }}>{i + 1}</Text></View>
                 <Text style={{ color: '#ddd', fontSize: 11.5, fontWeight: '600' }}>{x}</Text>
@@ -376,7 +376,7 @@ export function SuaPhimMan({ film, ten, v, conn, close }: { film: string; ten: s
           </View>
         )}
         {anh && (
-          <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.92)', paddingTop: insets.top + 10, paddingBottom: insets.bottom + 10, gap: 12 }}>
+          <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: '#000', paddingTop: insets.top + 10, paddingBottom: insets.bottom + 10, gap: 12 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14 }}>
               <Press label="Trở về sửa tiếp" onPress={dongAnh} style={{ height: 40, paddingLeft: 8, paddingRight: 14, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: 'rgba(255,255,255,0.12)' }}>
                 <Text style={{ color: '#fff', fontSize: 24, lineHeight: 26, marginTop: -2 }}>‹</Text>

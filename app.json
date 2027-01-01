@@ -2,7 +2,7 @@
   "expo": {
     "name": "TienDoPhim",
     "slug": "tien-do-phim",
-    "version": "1.4.5",
+    "version": "1.4.7",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -12,7 +12,7 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.trantan.tiendophim",
       "entitlements": { "com.apple.security.application-groups": ["group.com.trantan.tiendophim"] },
-      "buildNumber": "10",
+      "buildNumber": "12",
       "infoPlist": {
         "CFBundleDisplayName": "Claude",
         "ITSAppUsesNonExemptEncryption": false,
