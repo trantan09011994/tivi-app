@@ -162,6 +162,28 @@ export function History({ close, open, top, bottom, native, tabCount = 0, onClos
   const [khoang, setKhoang] = useState(0);
   const [dongTab, setDongTab] = useState(true);
   const y = useRef(new Animated.Value(height)).current;
+  // 4.12.8 anh: "tag xoá lịch sử mở lên giống safari hơn": như Safari, Xóa lịch sử là một tấm riêng trượt từ đáy lên, cao hơn
+  // tấm Lịch sử (đè lên nó), đóng thì trượt xuống, lộ lại tấm Lịch sử phía sau.
+  const ay = useRef(new Animated.Value(height)).current;
+  const moHoi = () => {
+    setAsk(true);
+    ay.setValue(height);
+    spring(ay, 0).start();
+  };
+  const dongHoi = (then?: () => void) => spring(ay, height, { cfg: SNAPPY, away: true }).start(() => (setAsk(false), then?.()));
+  const keoHoi = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => false,
+      onMoveShouldSetPanResponder: (_, g) => g.dy > 6 && Math.abs(g.dy) > Math.abs(g.dx),
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderMove: (_, g) => ay.setValue(g.dy > 0 ? g.dy : g.dy * 0.15),
+      onPanResponderRelease: (_, g) => {
+        if (g.dy > 120 || g.vy > 0.9) spring(ay, height, { velocity: g.vy, cfg: SNAPPY, away: true }).start(() => setAsk(false));
+        else spring(ay, 0, { velocity: g.vy }).start();
+      },
+      onPanResponderTerminate: () => spring(ay, 0).start(),
+    }),
+  ).current;
   useEffect(() => {
     if (native) y.setValue(0);
     else spring(y, 0).start();
@@ -301,58 +323,58 @@ export function History({ close, open, top, bottom, native, tabCount = 0, onClos
             </>
           )}
         </ScrollView>
-        {ask && side === 'hist' && (
-          // 4.12.4 anh (video Safari): bảng Xóa lịch sử: chọn khoảng thời gian, công tắc đóng tất cả tab, nút đỏ.
-          <View style={[StyleSheet.absoluteFill, { zIndex: 5, backgroundColor: '#1c1c1e' }]}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingTop: 12, paddingBottom: 2 }}>
-              <Text style={{ flex: 1, fontSize: 19, fontWeight: '800' }}>Xóa lịch sử</Text>
-              <Press label="Đóng" onPress={() => setAsk(false)} style={HS.xIn}><Ico d={I.stop} size={10} color="#c7c7cc" /></Press>
-            </View>
-            <ScrollView contentContainerStyle={{ paddingBottom: 20 }}>
-              <Text style={HS.cap}>XÓA KHUNG THỜI GIAN</Text>
-              <View style={HS.grp}>
-                {RANGES.map(([n], i) => (
-                  <Press key={n} label={n} onPress={() => setKhoang(i)} style={[HS.optRow, i > 0 && HS.optSep]}>
-                    <Text style={{ flex: 1, fontSize: 17 }}>{n}</Text>
-                    {khoang === i && <Text style={{ color: '#0a84ff', fontSize: 18, fontWeight: '700' }}>✓</Text>}
-                  </Press>
-                ))}
-              </View>
-              {!!onCloseAll && tabCount > 0 && (
-                <>
-                  <View style={[HS.grp, HS.optRow, { marginTop: 8 }]}>
-                    <Text style={{ flex: 1, fontSize: 17 }}>Đóng tất cả tab</Text>
-                    <Switch value={dongTab} onValueChange={setDongTab} />
-                  </View>
-                  <Text style={{ color: '#8e8e93', fontSize: 12, marginHorizontal: 32, marginTop: 4 }}>{dongTab ? `Sẽ đóng ${tabCount} tab.` : 'Giữ các tab đang mở.'}</Text>
-                </>
-              )}
-              <Press
-                label="Xóa lịch sử"
-                onPress={() => {
-                  forget(RANGES[khoang][1]);
-                  setAsk(false);
-                  if (onCloseAll && dongTab && tabCount > 0) shut(onCloseAll);
-                }}
-                style={{ marginHorizontal: 16, marginTop: 10, height: 50, borderRadius: 14, backgroundColor: '#ff3b30', alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ fontSize: 17, fontWeight: '700' }}>Xóa lịch sử</Text>
-              </Press>
-            </ScrollView>
-          </View>
-        )}
         <View style={[HS.foot, { paddingBottom: Math.max(bottom, 12) }]}>
           {/* như Safari: Sửa bên trái (hiện nút xóa từng dòng), Xóa đỏ bên phải */}
           {side === 'hist' ? (
             <Press label={edit ? 'Xong sửa' : 'Sửa lịch sử'} onPress={() => setEdit(!edit)} style={{ padding: 6 }}><Text style={{ color: '#0a84ff', fontSize: 17, fontWeight: edit ? '600' : '400' }}>{edit ? 'Xong' : 'Sửa'}</Text></Press>
           ) : <View />}
           {side === 'hist' && (
-            <Press label="Xóa lịch sử" onPress={() => setAsk(!ask)} style={{ padding: 6 }}><Text style={{ color: b.hist.length ? '#ff453a' : '#555', fontSize: 17 }}>Xóa</Text></Press>
+            <Press label="Xóa lịch sử" onPress={() => (ask ? dongHoi() : moHoi())} style={{ padding: 6 }}><Text style={{ color: b.hist.length ? '#ff453a' : '#555', fontSize: 17 }}>Xóa</Text></Press>
           )}
           {side === 'mark' && !!b.marks.length && (
             <Press label={edit ? 'Xong sửa' : 'Sửa dấu trang'} onPress={() => setEdit(!edit)} style={{ padding: 6 }}><Text style={{ color: '#0a84ff', fontSize: 17, fontWeight: edit ? '600' : '400' }}>{edit ? 'Xong' : 'Sửa'}</Text></Press>
           )}
         </View>
       </Animated.View>
+      {ask && side === 'hist' && (
+        <Animated.View style={[HS.sheet, { top: Math.round(height * 0.33), zIndex: 6, transform: [{ translateY: ay }] }]}>
+          <View {...keoHoi.panHandlers} style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingTop: 16, paddingBottom: 6 }}>
+            <Text style={{ flex: 1, fontSize: 20, fontWeight: '700' }}>Xóa lịch sử</Text>
+            <Press label="Đóng" onPress={() => dongHoi()} style={HS.xIn}><Ico d={I.stop} size={10} color="#c7c7cc" /></Press>
+          </View>
+          <ScrollView contentContainerStyle={{ paddingBottom: Math.max(bottom, 12) + 10 }}>
+            <Text style={[HS.cap, { marginTop: 14 }]}>XÓA KHUNG THỜI GIAN</Text>
+            <View style={HS.grp}>
+              {RANGES.map(([n], i) => (
+                <Press key={n} label={n} onPress={() => setKhoang(i)} style={[HS.optRow, i > 0 && HS.optSep]}>
+                  <Text style={{ flex: 1, fontSize: 17 }}>{n}</Text>
+                  {khoang === i && <Text style={{ color: '#0a84ff', fontSize: 18, fontWeight: '700' }}>✓</Text>}
+                </Press>
+              ))}
+            </View>
+            {!!onCloseAll && tabCount > 0 && (
+              <>
+                <Text style={[HS.cap, { marginTop: 26 }]}>CÁC TÙY CHỌN BỔ SUNG</Text>
+                <View style={[HS.grp, HS.optRow]}>
+                  <Text style={{ flex: 1, fontSize: 17 }}>Đóng tất cả tab</Text>
+                  <Switch value={dongTab} onValueChange={setDongTab} />
+                </View>
+                <Text style={{ color: '#8e8e93', fontSize: 13, marginHorizontal: 32, marginTop: 7 }}>{dongTab ? `Tác vụ này sẽ đóng ${tabCount} tab của bạn.` : 'Các tab đang mở được giữ nguyên.'}</Text>
+              </>
+            )}
+            <Press
+              label="Xóa lịch sử"
+              onPress={() => {
+                forget(RANGES[khoang][1]);
+                const dong = !!onCloseAll && dongTab && tabCount > 0;
+                dongHoi(dong ? () => shut(onCloseAll) : undefined);
+              }}
+              style={{ marginHorizontal: 16, marginTop: 24, height: 50, borderRadius: 12, backgroundColor: '#ff3b30', alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ fontSize: 17, fontWeight: '600' }}>Xóa lịch sử</Text>
+            </Press>
+          </ScrollView>
+        </Animated.View>
+      )}
     </View>
   );
 }
@@ -373,9 +395,9 @@ const HS = StyleSheet.create({
   foot: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 14, paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(84,84,88,0.65)', backgroundColor: '#242426' },
   dayRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 56 },
   card: { marginHorizontal: 20, backgroundColor: '#2c2c2e', borderRadius: 12, overflow: 'hidden', marginBottom: 6 },
-  cap: { color: '#8e8e93', fontSize: 12, marginHorizontal: 32, marginTop: 4, marginBottom: 4 },
+  cap: { color: '#8e8e93', fontSize: 13, marginHorizontal: 32, marginTop: 4, marginBottom: 7 },
   grp: { marginHorizontal: 16, backgroundColor: '#2c2c2e', borderRadius: 12, overflow: 'hidden' },
-  optRow: { flexDirection: 'row', alignItems: 'center', minHeight: 46, paddingHorizontal: 16 },
+  optRow: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: 16 },
   optSep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(84,84,88,0.65)' },
   askRow: { height: 56, alignItems: 'center', justifyContent: 'center', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(84,84,88,0.65)' },
 });
