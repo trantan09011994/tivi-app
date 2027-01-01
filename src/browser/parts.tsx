@@ -168,9 +168,14 @@ export function History({ close, open, top, bottom, native, tabCount = 0, onClos
   const moHoi = () => {
     setAsk(true);
     ay.setValue(height);
-    spring(ay, 0).start();
+    spring(ay, 0, { cfg: { stiffness: 260, damping: 32.2, overshootClamping: true } }).start();
   };
-  const dongHoi = (then?: () => void) => spring(ay, height, { cfg: SNAPPY, away: true }).start(() => (setAsk(false), then?.()));
+  // Đo từng khung video Safari anh quay: mở = trượt lên nhanh rồi chậm dần, không nảy, ~0,35 giây; đóng = khởi đầu chậm rồi
+  // rơi nhanh xuống đáy, ~0,3 giây. Tấm Lịch sử phía sau đứng yên.
+  const dongHoi = (then?: () => void) => {
+    ay.stopAnimation();
+    Animated.timing(ay, { toValue: height, duration: 300, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(() => (setAsk(false), then?.()));
+  };
   const keoHoi = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => false,
@@ -179,9 +184,9 @@ export function History({ close, open, top, bottom, native, tabCount = 0, onClos
       onPanResponderMove: (_, g) => ay.setValue(g.dy > 0 ? g.dy : g.dy * 0.15),
       onPanResponderRelease: (_, g) => {
         if (g.dy > 120 || g.vy > 0.9) spring(ay, height, { velocity: g.vy, cfg: SNAPPY, away: true }).start(() => setAsk(false));
-        else spring(ay, 0, { velocity: g.vy }).start();
+        else spring(ay, 0, { velocity: g.vy, cfg: { stiffness: 260, damping: 32.2, overshootClamping: true } }).start();
       },
-      onPanResponderTerminate: () => spring(ay, 0).start(),
+      onPanResponderTerminate: () => spring(ay, 0, { cfg: { stiffness: 260, damping: 32.2, overshootClamping: true } }).start(),
     }),
   ).current;
   useEffect(() => {
