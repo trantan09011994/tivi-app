@@ -30,20 +30,7 @@ const xoaNhatKy = () =>
   Alert.alert('Xóa nhật ký?', 'Chỉ xóa nhật ký chạy, phim vẫn còn.', [{ text: 'Thôi', style: 'cancel' }, { text: 'Xóa', style: 'destructive', onPress: () => void May?.xoaNhatKy() }]);
 const chu = <K extends keyof CaiDat>(ds: Chon<K>, v: CaiDat[K]) => ds.find((x) => x[0] === v)?.[1] ?? String(v);
 
-/** Bảng nhỏ khi đang xem: chỉ vài mục hay dùng, còn lại nằm ở Cài đặt của mục Xem phim. */
-export function MucTrongPhim() {
-  const c = useCaiDat();
-  return (
-    <View style={{ marginTop: 14 }}>
-      <Nhom>
-        <Hang ten="Tự ẩn nút khi không chạm" gt={chu(AN, c.an)} onPress={() => chonMot('Tự ẩn nút khi không chạm', 'an', AN)} />
-        <Hang ten="Tự phát tập kế" bat={c.ke} onBat={(v) => datCaiDat({ ke: v })} />
-        <Hang ten="Gửi file nhật ký" onPress={() => void guiNhatKy()} cuoi />
-      </Nhom>
-    </View>
-  );
-}
-
+/** Các mục cài đặt. Lúc đang xem chỉ chỉnh được phụ đề (ChinhKieu), mọi mục khác nằm ở đây. */
 function CacMuc({ onKieu }: { onKieu: () => void }) {
   const c = useCaiDat();
   const bat = (k: 'tiep' | 'ke' | 'nen' | 'pip' | 'vuotDoc' | 'vuotNgang' | 'giu2x') => ({ bat: c[k], onBat: (v: boolean) => datCaiDat({ [k]: v } as Partial<CaiDat>) });

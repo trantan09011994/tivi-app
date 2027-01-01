@@ -11,7 +11,7 @@ import { CAM, ThanhKeo } from './parts';
 const MAU: [string, string][] = [['#ffffff', 'Trắng'], ['#ffe14d', 'Vàng'], ['#8ff0a4', 'Xanh lá'], ['#7fd4ff', 'Xanh dương'], ['#ffb27a', 'Cam'], ['#c9c9c9', 'Xám']];
 
 /** Phần chỉnh kiểu chữ, dùng chung cho màn Cài đặt và bảng trong lúc xem. */
-export function ChinhKieu({ hep }: { hep?: boolean }) {
+export function ChinhKieu({ coTruoc }: { coTruoc?: boolean }) {
   const { chu } = useCaiDat();
   const [rieng, setRieng] = useState<{ ho: string; ten: string; file: string }[]>([]);
   const docRieng = () => May?.fontRieng().then((s) => setRieng(JSON.parse(s))).catch(() => {});
@@ -33,7 +33,7 @@ export function ChinhKieu({ hep }: { hep?: boolean }) {
       { text: 'Giữ lại', style: 'cancel' },
       { text: 'Xóa', style: 'destructive', onPress: () => void May?.xoa(f.file, false).then(() => (chu.font === f.ho && datChu({ font: 'XT01' }), docRieng())).catch(() => {}) },
     ]);
-  const cot = hep ? '47.500%' : '31%';
+  const cot = '31%';
   const o = (ho: string, ten: string, giu?: () => void) => (
     <Press key={ho} label={`Font ${ten}`} onPress={() => datChu({ font: ho })} onLongPress={giu} style={[st.o, { width: cot }, chu.font === ho && { borderColor: CAM }]}>
       <Text style={{ fontFamily: ho, fontSize: 21, lineHeight: 34, paddingHorizontal: 4 }} numberOfLines={1} adjustsFontSizeToFit>Tiếng Việt</Text>
@@ -48,8 +48,8 @@ export function ChinhKieu({ hep }: { hep?: boolean }) {
     </View>
   );
   const kepSo = (x: number, b: number) => Math.round(x / b) * b;
-  return (
-    <View>
+  const font = (
+    <View style={{ marginTop: coTruoc ? 16 : 0 }}>
       <Text style={st.tua}>FONT, ĐỦ DẤU TIẾNG VIỆT</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 9 }}>
         {FONT.map(([h, t]) => o(h, t))}
@@ -59,7 +59,13 @@ export function ChinhKieu({ hep }: { hep?: boolean }) {
           <Text style={{ fontSize: 14, color: C.grey }}>.ttf, .otf</Text>
         </Press>
       </View>
-      <View style={{ marginTop: 12 }}>
+    </View>
+  );
+  // Đang xem phim thì cỡ, màu lên đầu (chỉnh là thấy ngay trên phim), font nằm dưới.
+  return (
+    <View>
+      {!coTruoc && font}
+      <View style={{ marginTop: coTruoc ? 0 : 12 }}>
         {thanh('Cỡ chữ', `${Math.round(chu.co * 100)}%`, (chu.co - 0.5) / 1.5, (x) => ({ co: kepSo(0.5 + x * 1.5, 0.05) }))}
         {thanh('Vị trí', chu.cao < 0.02 ? 'Sát đáy' : chu.cao < 0.15 ? 'Dưới' : chu.cao < 0.3 ? 'Hơi cao' : 'Giữa', chu.cao / 0.45, (x) => ({ cao: kepSo(x * 0.45, 0.01) }))}
         {thanh('Viền chữ', so(chu.vien), chu.vien / 5, (x) => ({ vien: kepSo(x * 5, 0.5) }))}
@@ -75,6 +81,7 @@ export function ChinhKieu({ hep }: { hep?: boolean }) {
           </Press>
         ))}
       </View>
+      {coTruoc && font}
     </View>
   );
 }
