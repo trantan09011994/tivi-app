@@ -370,7 +370,7 @@ const HS = StyleSheet.create({
   dayRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   cap: { color: '#8e8e93', fontSize: 13, marginHorizontal: 32, marginTop: 10, marginBottom: 6 },
   grp: { marginHorizontal: 16, backgroundColor: '#2c2c2e', borderRadius: 12, overflow: 'hidden' },
-  optRow: { flexDirection: 'row', alignItems: 'center', minHeight: 50, paddingHorizontal: 16 },
+  optRow: { flexDirection: 'row', alignItems: 'center', minHeight: 54, paddingHorizontal: 16 },
   optSep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(84,84,88,0.65)' },
   askRow: { height: 56, alignItems: 'center', justifyContent: 'center', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(84,84,88,0.65)' },
 });
