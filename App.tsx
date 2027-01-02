@@ -364,9 +364,10 @@ function Root() {
     browseMuted.current = false;
     setBrowse(false);
   }, []);
+  // 4.12.14: chuyển sang kênh vừa chạm trước, rồi mới đóng lưới và trả tiếng: không còn nghe/thấy kênh cũ (VTV1) chạy lại một lúc.
   const browseIn = useCallback((c: Channel) => {
-    browseOff();
     pick(c);
+    browseOff();
   }, []);
   const pick = useCallback((c: Channel) => {
     if (needAcct(c)) return;

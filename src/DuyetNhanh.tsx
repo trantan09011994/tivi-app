@@ -16,7 +16,11 @@
 // - Cuộn lên xuống: trình phát chỉ được tạo khi tay ngừng cuộn (đợi 250 ms sau lần đổi hàng cuối), không tạo rồi hủy liên tục lúc lướt.
 // - Kênh chậm: nhớ nguồn của kênh trong 5 phút; kênh đã phải chuyển sang trang thì lần sau mở thẳng trang; luồng 8 giây chưa ra hình thì sang trang.
 // 4.12.13 anh: "tuỳ chọn duyệt 3 cột và duyệt 2 cột. 2 cột sẽ ít kênh hơn nhẹ và ít lag hơn": nút 3 cột | 2 cột góc dưới phải,
-// nhớ trong Cài đặt (prefs.cot); 2 cột giữ tối đa 6 trang cùng lúc.
+// nhớ trong Cài đặt (prefs.cot, 4.12.14 bỏ); 2 cột giữ tối đa 6 trang cùng lúc.
+// 4.12.14 anh: "Mặc định là 2 cột. Bỏ nút chọn 2 3 cột. Tối ưu tốc độ cho 2 cột. Kênh bấm vô là vô luôn... Bấm là loading vô thẳng kênh đó":
+// - Luôn 2 cột, bỏ nút chọn; chỉ hàng đang thấy mới có trình phát; tối đa 6 trang.
+// - Chạm ô là vào thẳng kênh đó (App chuyển kênh trước rồi mới đóng lưới, không còn nghe/thấy kênh cũ); giữ 0,5 giây để nghe tiếng.
+// - Dải tên kênh mờ nhẹ (kính 15, nền đen 10%) để vẫn thấy hình đang phát dưới.
 // anh sau mẫu 2: "Bỏ các mục kênh ô 3 kênh đều nhau dài xuống. Nền tên kênh làm mờ.": không còn tên nhóm đài, các kênh
 // nối liền nhau theo thứ tự nhóm; dải tên kênh là lớp kính mờ (BlurView) đè lên hình.
 import { BlurView } from 'expo-blur';
@@ -28,7 +32,7 @@ import { getSources } from './api';
 import { CINEMA, INLINE } from './cinema';
 import { ua } from './ua';
 import { Channel, is360 } from './channels';
-import { setPrefs, useChannels, usePrefs } from './prefs';
+import { useChannels, usePrefs } from './prefs';
 import { useVtvgo } from './vtvgo';
 import { Logo, tap, Text, thud } from './ui';
 
@@ -52,8 +56,9 @@ async function nhe(c: Channel, cao: boolean): Promise<{ u: string; web: string }
 }
 
 // Chỗ cho ô trang: tối đa 6 trang cùng lúc; ô nào đóng thì ô đang chờ vào thay.
-// 3 cột: 9 trang; 2 cột: 6 trang (ô to, ít ô trên màn hình)
-let TOI_DA = 9;
+// 4.12.14: lưới 2 cột, tối đa 6 trang cùng lúc
+const TOI_DA = 6;
+const COT = 2;
 const khe = { ds: new Set<string>(), subs: new Set<() => void>(), v: 0 };
 const baoKhe = () => ((khe.v++), khe.subs.forEach((f) => f()));
 function useKhe(id: string, muon: boolean) {
@@ -198,7 +203,7 @@ const O = memo(function O({ c, w, W, song, tieng, chay, mo, chon, vao }: { c: Ch
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={c.name}
-      accessibilityHint="Chạm để nghe tiếng, giữ để vào xem"
+      accessibilityHint="Chạm để vào kênh, giữ để nghe tiếng"
       delayLongPress={GIU}
       onPressIn={() => {
         clearTimeout(t.current);
@@ -209,15 +214,15 @@ const O = memo(function O({ c, w, W, song, tieng, chay, mo, chon, vao }: { c: Ch
         v.stopAnimation();
         v.setValue(0);
       }}
-      onPress={() => (tap(), chon(c))}
-      onLongPress={() => (thud(), vao(c))}
+      onPress={() => (tap(), vao(c))}
+      onLongPress={() => (thud(), chon(c))}
       style={({ pressed }) => [st.o, { width: w }, tieng && st.oTieng, pressed && { transform: [{ scale: 0.97 }] }]}>
       <View style={{ width: '100%', height: h, backgroundColor: c.c[1], alignItems: 'center', justifyContent: 'center' }}>
         <Logo ch={c} size={22} />
         {song && mo && <View pointerEvents="none" style={StyleSheet.absoluteFill}><Song c={c} tieng={tieng} chay={chay} W={W} /></View>}
         {tieng && <View pointerEvents="none" style={st.nghe}><Text style={st.ngheT}>Đang nghe</Text></View>}
         <View pointerEvents="none" style={st.ten}>
-          <BlurView intensity={80} tint="dark" style={StyleSheet.absoluteFill} />
+          <BlurView intensity={15} tint="dark" style={StyleSheet.absoluteFill} />
           <Text style={{ flex: 1, fontSize: 9.5, fontWeight: '700' }} numberOfLines={1}>{c.name}</Text>
           {tieng && <Text style={{ fontSize: 9 }}>🔊</Text>}
         </View>
@@ -229,9 +234,8 @@ const O = memo(function O({ c, w, W, song, tieng, chay, mo, chon, vao }: { c: Ch
 
 export function DuyetNhanh({ open, W, top, bottom, onClose, onEnter }: { open: boolean; W: number; top: number; bottom: number; onClose: () => void; onEnter: (c: Channel) => void }) {
   const all = useChannels();
-  const { groups, cot: cot0 } = usePrefs();
-  const cot = cot0 === 2 ? 2 : 3;
-  TOI_DA = cot === 2 ? 6 : 9;
+  const { groups } = usePrefs();
+  const cot = COT;
   const vg = useVtvgo();
   const lien = !!vg.token && vg.exp > Date.now();
   const [tieng, setTieng] = useState('');
@@ -264,14 +268,12 @@ export function DuyetNhanh({ open, W, top, bottom, onClose, onEnter }: { open: b
     for (let i = 0; i < r.length; i += cot) out.push({ k: r[i].k, cs: r.slice(i, i + cot).map((x) => x.cs![0]) });
     return out;
   }, [all, groups, cot]);
-  // đổi số cột thì số hàng đổi: bỏ danh sách hàng đang thấy cũ, đợi lần đo mới
-  useEffect(() => void setThay(new Set()), [cot]);
   // đang lướt thì hàng thấy đổi liên tục: đợi tay ngừng 250 ms mới tạo trình phát cho các hàng đang thấy
   const henThay = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(henThay.current), []);
   const xem = useRef(({ viewableItems }: { viewableItems: { index?: number | null }[] }) => {
     const s = new Set<number>();
-    for (const x of viewableItems) if (x.index != null) [x.index - 1, x.index, x.index + 1].forEach((i) => s.add(i));
+    for (const x of viewableItems) if (x.index != null) s.add(x.index);
     clearTimeout(henThay.current);
     henThay.current = setTimeout(() => setThay((cu) => (cu.size === s.size && [...s].every((i) => cu.has(i)) ? cu : s)), 250);
   }).current;
@@ -306,7 +308,6 @@ export function DuyetNhanh({ open, W, top, bottom, onClose, onEnter }: { open: b
   return (
     <Animated.View {...vuot.panHandlers} accessibilityActions={[{ name: 'escape', label: 'Đóng duyệt nhanh' }]} onAccessibilityAction={() => onCloseR.current()} style={[StyleSheet.absoluteFill, { zIndex: 60, backgroundColor: '#000', opacity: op, transform: [{ translateX: kx }] }]} pointerEvents={open ? 'auto' : 'none'}>
       <FlatList
-        key={cot}
         data={rows}
         keyExtractor={(r) => r.k}
         extraData={ve}
@@ -329,15 +330,8 @@ export function DuyetNhanh({ open, W, top, bottom, onClose, onEnter }: { open: b
           )
         }
       />
-      <View style={[st.cot, { bottom: bottom + 12 }]}>
-        {([3, 2] as const).map((n) => (
-          <Pressable key={n} accessibilityRole="button" accessibilityLabel={`Duyệt ${n} cột`} accessibilityState={{ selected: cot === n }} hitSlop={6} onPress={() => cot !== n && (tap(), setPrefs({ cot: n }))} style={[st.cotO, cot === n && st.cotChon]}>
-            <Text style={[st.cotT, cot === n && { color: '#04220f' }]}>{n} cột</Text>
-          </Pressable>
-        ))}
-      </View>
-      <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 16, right: 16, bottom: bottom + 52, alignItems: 'center', opacity: goiOp }}>
-        <Text style={st.goiY}>{tenTieng ? `Giữ ${tenTieng} 0,5 giây để vào xem` : 'Chạm nghe tiếng · Giữ 0,5 giây vào xem · Vuốt phải để về'}</Text>
+      <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 16, right: 16, bottom: bottom + 14, alignItems: 'center', opacity: goiOp }}>
+        <Text style={st.goiY}>{tenTieng ? `Đang nghe ${tenTieng} · chạm để vào xem` : 'Chạm để vào kênh · Giữ 0,5 giây nghe tiếng · Vuốt phải để về'}</Text>
       </Animated.View>
     </Animated.View>
   );
@@ -346,7 +340,7 @@ export function DuyetNhanh({ open, W, top, bottom, onClose, onEnter }: { open: b
 const st = StyleSheet.create({
   o: { borderRadius: 6, overflow: 'hidden', backgroundColor: '#141516', borderWidth: 1.5, borderColor: 'transparent' },
   oTieng: { borderColor: '#6cc49b' },
-  ten: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4, paddingVertical: 1, overflow: 'hidden', backgroundColor: 'rgba(0,0,0,0.15)' },
+  ten: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4, paddingVertical: 1, overflow: 'hidden', backgroundColor: 'rgba(0,0,0,0.1)' },
   nghe: { position: 'absolute', top: 4, left: 4, backgroundColor: '#6cc49b', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
   ngheT: { fontSize: 10.5, fontWeight: '800', color: '#04220f' },
   giu: { position: 'absolute', left: 0, bottom: 0, height: 3, backgroundColor: '#6cc49b' },
@@ -354,9 +348,5 @@ const st = StyleSheet.create({
   nho: { fontSize: 10.5, color: '#ddd', backgroundColor: 'rgba(0,0,0,0.55)', paddingHorizontal: 6, borderRadius: 5, overflow: 'hidden' },
   h: { fontSize: 13, color: '#9aa3b2', fontWeight: '700', marginTop: 8, marginBottom: 6, marginHorizontal: 4 },
   x: { position: 'absolute', right: 8, width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(30,30,32,0.85)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
-  cot: { position: 'absolute', right: 10, flexDirection: 'row', gap: 2, padding: 2, borderRadius: 14, backgroundColor: 'rgba(30,30,32,0.88)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
-  cotO: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12 },
-  cotChon: { backgroundColor: '#6cc49b' },
-  cotT: { fontSize: 12, fontWeight: '800', color: '#ddd' },
   goiY: { color: '#fff', fontSize: 13, backgroundColor: 'rgba(40,40,44,0.95)', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, overflow: 'hidden', textAlign: 'center' },
 });

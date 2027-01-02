@@ -27,10 +27,9 @@ export type Prefs = {
   turn: boolean; // xoay máy thì màn hình xoay theo
   low: 1 | 2 | 5; // còn ít hơn bấy nhiêu GB thì cảnh báo
   glass: boolean; // chủ đề iOS 26: kính tối
-  cot: 2 | 3; // 4.12.13: Duyệt nhanh 3 cột hay 2 cột (2 cột ít kênh cùng chạy, nhẹ hơn)
 };
 // 4.7.5: mọi mục phải có giá trị gốc ở đây; mục thiếu thì lúc mở lại app bị bỏ (trước đây YouTube xem cùng tivi, tài khoản TV360/YouTube bị quên).
-const BASE: Prefs = { groups: GROUPS.map((g) => g[0]), order: [], hidden: [], view: 0, vtv: 'vtvgo', thvl: 'thvli', thvlRieng: {}, htvNg: 'tudong', htvRieng: {}, htv: 'goc', acct360: false, acctYt: false, ytCung: false, skip: true, rec: 0, end: 'het', album: 'Xem Tivi', turn: true, low: 2, glass: true, cot: 3 };
+const BASE: Prefs = { groups: GROUPS.map((g) => g[0]), order: [], hidden: [], view: 0, vtv: 'vtvgo', thvl: 'thvli', thvlRieng: {}, htvNg: 'tudong', htvRieng: {}, htv: 'goc', acct360: false, acctYt: false, ytCung: false, skip: true, rec: 0, end: 'het', album: 'Xem Tivi', turn: true, low: 2, glass: true };
 const KEY = 'cai-dat';
 const LOCAL = CHANNELS.filter((c) => c.group === 'DP');
 
