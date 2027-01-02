@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, AppState, Easing } from 'react-native';
 import type { WebView } from 'react-native-webview';
 import { chosen, getSources, height, isWeak, noteStall, Source } from './api';
-import { prefs } from './prefs';
+import { htvTu, prefs, thvlTu } from './prefs';
 import { byId, Channel, hasStream, is360, isReplay, tv360Url } from './channels';
 import { heal } from './fix';
 
@@ -336,7 +336,9 @@ export function useEngine(first: string, idle = false) {
     // Kênh ưu tiên trang đài (THVL1 1080p, người xem chọn 16/12/2026): mở trang trước, trang lỗi thì về luồng thẳng.
     const pageFirst = (!!next.pageFirst || (is360(list[n].url) && Date.now() - (no360[next.id] ?? 0) > 600e3)) && n > 0 && opt.pick == null && opt.skip == null && !opt.page && !opt.stream;
     // 4.9.5: kênh TV360 có luồng thẳng: phát luồng đó trước (lên hình nhanh như VTVgo), trang TV360 nạp ngầm, đủ 1080p mới mờ sang.
-    const quick = pageFirst && is360(list[n].url);
+    // 4.12.15 anh: "Htv chọn nguồn tv360 mà nó vẫn không phát theo": người xem tự chọn TV360 cho HTV/THVL thì mở thẳng trang TV360, không phát luồng đài trước.
+    const chon360 = (next.group === 'HTV' && htvTu(next.id) === 'tv360') || (next.group === 'THVL' && thvlTu(next.id) === 'tv360');
+    const quick = pageFirst && is360(list[n].url) && !chon360;
     if (opt.page || !n || (pageFirst && !quick)) order.push(n);
     else {
       for (let k = 0; k < n; k++) order.push((from + k) % n);
