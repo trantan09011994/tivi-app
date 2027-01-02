@@ -11,6 +11,10 @@
 //   các ô cùng vẽ một lượt đều thấy còn chỗ rồi mới giữ chỗ, nên mở cả chục trang một lúc (nặng máy, trang không kịp phát).
 // - Luồng thẳng 12 giây chưa chạy được hình (HTV quay vòng mãi) thì chuyển sang trang của kênh.
 // - Bỏ nút ✕: vuốt sang trái để về lại.
+// 4.12.12 anh: "Duyệt nhanh vuốt trái trở về bạn làm vuốt phải. Vô duyệt nhanh vuốt lên xuống bị lag. Vài kênh còn chậm hiện.":
+// - Về lại bằng vuốt sang phải (như vuốt lùi của iOS), lưới trượt theo ngón sang phải.
+// - Cuộn lên xuống: trình phát chỉ được tạo khi tay ngừng cuộn (đợi 250 ms sau lần đổi hàng cuối), không tạo rồi hủy liên tục lúc lướt.
+// - Kênh chậm: nhớ nguồn của kênh trong 5 phút; kênh đã phải chuyển sang trang thì lần sau mở thẳng trang; luồng 8 giây chưa ra hình thì sang trang.
 // anh sau mẫu 2: "Bỏ các mục kênh ô 3 kênh đều nhau dài xuống. Nền tên kênh làm mờ.": không còn tên nhóm đài, các kênh
 // nối liền nhau theo thứ tự nhóm; dải tên kênh là lớp kính mờ (BlurView) đè lên hình.
 import { BlurView } from 'expo-blur';
@@ -31,11 +35,15 @@ type Row = { k: string; h?: string; cs?: Channel[] };
 
 // Luồng có cả tiếng: ô im chạy mức thấp nhất; ô đang nghe lên mức cao nhất tới 720p (anh: "có thể chạy 720p").
 // Không có mức riêng (hay mức nào cũng tách tiếng) thì dùng link gốc, máy tự chọn mức. Kèm trang của kênh để dự phòng.
+const nguon = new Map<string, { t: number; ds: Awaited<ReturnType<typeof getSources>> }>();
+const quaTrang = new Set<string>(); // kênh mà luồng thẳng không phát được, lần sau mở thẳng trang
 async function nhe(c: Channel, cao: boolean): Promise<{ u: string; web: string }> {
-  const ds = await getSources(c).catch(() => []);
+  const nho = nguon.get(c.id);
+  const ds = nho && Date.now() - nho.t < 300000 ? nho.ds : await getSources(c).catch(() => []);
+  if (ds.length && !(nho && nho.ds === ds)) nguon.set(c.id, { t: Date.now(), ds });
   const web = ds.find((x) => x.kind === 'web')?.url ?? '';
   const s = ds.find((x) => x.kind === 'hls');
-  if (!s) return { u: '', web };
+  if (!s || (web && quaTrang.has(c.id))) return { u: '', web };
   const vs = (s.v ?? []).filter((x) => !x.split && x.h).sort((a, b) => a.h - b.h);
   const v = cao ? vs.filter((x) => x.h <= 720).pop() ?? vs[0] : vs[0];
   return { u: v?.url ?? s.url, web };
@@ -122,7 +130,7 @@ const Song = memo(function Song({ c, tieng, chay, W }: { c: Channel; tieng: bool
     if (ttR.current === 'trang') return; // đã sang trang của kênh: tiếng đổi ngay trong trang, không nạp lại luồng
     let het = false;
     // luồng thẳng hỏng (máy chủ chỉ cho phát từ trang đài...) thì chuyển sang trang của kênh
-    const hong = (w: string) => !het && setTt(w ? 'trang' : 'khong');
+    const hong = (w: string) => !het && (w && quaTrang.add(c.id), setTt(w ? 'trang' : 'khong'));
     let w0 = '';
     void nhe(c, tieng).then(async ({ u, web: w }) => {
       if (het) return;
@@ -137,8 +145,8 @@ const Song = memo(function Song({ c, tieng, chay, W }: { c: Channel; tieng: bool
         hong(w);
       }
     });
-    // 12 giây mà hình chưa chạy (thời gian phát chưa nhích) thì coi như luồng không phát được
-    const hen = setTimeout(() => !het && (p.currentTime || 0) < 0.5 && ttR.current !== 'trang' && hong(w0), 12000);
+    // 8 giây mà hình chưa chạy (thời gian phát chưa nhích) thì coi như luồng không phát được
+    const hen = setTimeout(() => !het && (p.currentTime || 0) < 0.5 && ttR.current !== 'trang' && hong(w0), 8000);
     const sub = p.addListener('statusChange', ({ status }) => !het && (status === 'error' ? hong(w0) : setTt((t) => (t === 'trang' ? t : status === 'readyToPlay' ? 'ok' : t === 'ok' ? 'ok' : 'nap'))));
     return () => {
       het = true;
@@ -234,23 +242,27 @@ export function DuyetNhanh({ open, W, top, bottom, onClose, onEnter }: { open: b
     for (let i = 0; i < r.length; i += 3) out.push({ k: r[i].k, cs: r.slice(i, i + 3).map((x) => x.cs![0]) });
     return out;
   }, [all, groups]);
+  // đang lướt thì hàng thấy đổi liên tục: đợi tay ngừng 250 ms mới tạo trình phát cho các hàng đang thấy
+  const henThay = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(henThay.current), []);
   const xem = useRef(({ viewableItems }: { viewableItems: { index?: number | null }[] }) => {
     const s = new Set<number>();
     for (const x of viewableItems) if (x.index != null) [x.index - 1, x.index, x.index + 1].forEach((i) => s.add(i));
-    setThay(s);
+    clearTimeout(henThay.current);
+    henThay.current = setTimeout(() => setThay((cu) => (cu.size === s.size && [...s].every((i) => cu.has(i)) ? cu : s)), 250);
   }).current;
   const chon = useCallback((c: Channel) => setTieng((t) => (t === c.id ? '' : c.id)), []);
-  // vuốt sang trái để về lại (lưới dời theo ngón, đủ xa hay vuốt nhanh thì đóng)
+  // vuốt sang phải để về lại (lưới dời theo ngón, đủ xa hay vuốt nhanh thì đóng)
   const kx = useRef(new Animated.Value(0)).current;
   const onCloseR = useRef(onClose);
   onCloseR.current = onClose;
   useEffect(() => void (open && kx.setValue(0)), [open]);
   const vuot = useRef(
     PanResponder.create({
-      onMoveShouldSetPanResponderCapture: (_e, g) => g.dx < -14 && Math.abs(g.dx) > Math.abs(g.dy) * 2,
-      onPanResponderMove: (_e, g) => kx.setValue(Math.min(0, g.dx)),
+      onMoveShouldSetPanResponderCapture: (_e, g) => g.dx > 14 && Math.abs(g.dx) > Math.abs(g.dy) * 2,
+      onPanResponderMove: (_e, g) => kx.setValue(Math.max(0, g.dx)),
       onPanResponderRelease: (_e, g) => {
-        if (g.dx < -90 || g.vx < -0.6) (tap(), Animated.timing(kx, { toValue: -W, duration: 180, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(() => onCloseR.current()));
+        if (g.dx > 90 || g.vx > 0.6) (tap(), Animated.timing(kx, { toValue: W, duration: 180, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(() => onCloseR.current()));
         else Animated.spring(kx, { toValue: 0, useNativeDriver: true, stiffness: 300, damping: 30 }).start();
       },
       onPanResponderTerminate: () => Animated.spring(kx, { toValue: 0, useNativeDriver: true, stiffness: 300, damping: 30 }).start(),
@@ -276,6 +288,8 @@ export function DuyetNhanh({ open, W, top, bottom, onClose, onEnter }: { open: b
         viewabilityConfig={{ itemVisiblePercentThreshold: 10, minimumViewTime: 150 }}
         windowSize={5}
         initialNumToRender={8}
+        maxToRenderPerBatch={4}
+        removeClippedSubviews
         contentContainerStyle={{ paddingHorizontal: 3, paddingTop: top + 2, paddingBottom: bottom + 60 }}
         renderItem={({ item, index }) =>
           item.h ? (
@@ -290,7 +304,7 @@ export function DuyetNhanh({ open, W, top, bottom, onClose, onEnter }: { open: b
         }
       />
       <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 16, right: 16, bottom: bottom + 14, alignItems: 'center', opacity: goiOp }}>
-        <Text style={st.goiY}>{tenTieng ? `Giữ ${tenTieng} 0,5 giây để vào xem` : 'Chạm nghe tiếng · Giữ 0,5 giây vào xem · Vuốt trái để về'}</Text>
+        <Text style={st.goiY}>{tenTieng ? `Giữ ${tenTieng} 0,5 giây để vào xem` : 'Chạm nghe tiếng · Giữ 0,5 giây vào xem · Vuốt phải để về'}</Text>
       </Animated.View>
     </Animated.View>
   );
