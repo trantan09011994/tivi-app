@@ -105,7 +105,13 @@ const Trang = memo(function Trang({ c, url, tieng, W }: { c: Channel; url: strin
 });
 
 // Giấu bảng hỏi cookie của trang (không bấm gì, chỉ ẩn khung) để thấy hình trong ô.
-const GIAU_COOKIE = `(function(){try{var s=document.createElement('style');s.textContent='[id*=cookie i],[class*=cookie i],[id*=consent i],[class*=consent i],[class*=gdpr i]{display:none!important}';(document.head||document.documentElement).appendChild(s);}catch(e){}})();`;
+// TV360 (THVL, SCTV, đài nước ngoài) dùng tên lớp sinh tự động, không có chữ cookie: tìm khung nổi (fixed) chứa nút
+// "Đồng ý tất cả"/"Quản lý cookies" rồi ẩn khung đó. Dò lại mỗi khi trang đổi, trong 60 giây đầu.
+const GIAU_COOKIE = `(function(){try{var s=document.createElement('style');s.textContent='[id*=cookie i],[class*=cookie i],[id*=consent i],[class*=consent i],[class*=gdpr i]{display:none!important}';(document.head||document.documentElement).appendChild(s);
+var re=/(Đồng ý tất cả|Quản lý cookies|Accept all cookies)/i;
+function quet(){var bs=document.querySelectorAll('button,a,span,div');for(var i=0;i<bs.length;i++){var e=bs[i];if(e.childElementCount||!re.test(e.textContent||''))continue;var x=e;for(var k=0;k<8&&x&&x!==document.body;k++){var p=getComputedStyle(x).position;if(p==='fixed'||p==='sticky'){x.style.setProperty('display','none','important');break;}x=x.parentElement;}}}
+quet();var mo=new MutationObserver(function(){clearTimeout(mo.t);mo.t=setTimeout(quet,150);});mo.observe(document.documentElement,{childList:true,subtree:true});setTimeout(function(){mo.disconnect();},60000);
+}catch(e){}})();`;
 
 // Thu một khung cỡ W×H vào đúng ô cha (đo ô cha rồi thu theo tỉ lệ, góc trên trái).
 function Thu({ W, H, children }: { W: number; H: number; children: React.ReactNode }) {
