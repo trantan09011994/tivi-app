@@ -66,8 +66,19 @@ function useKhe(id: string, muon: boolean) {
 }
 
 // Trang của kênh thu nhỏ vào ô: dựng ở cỡ màn hình rồi thu lại cho trang bố trí như trên điện thoại.
+// Trang mới dựng cách nhau ít nhất 350 ms, để nhiều trang cùng nạp không làm khựng lúc lướt.
+let luotTrang = 0;
 const Trang = memo(function Trang({ c, url, tieng, W }: { c: Channel; url: string; tieng: boolean; W: number }) {
-  const co = useKhe(c.id, true);
+  const khe0 = useKhe(c.id, true);
+  const [toi, setToi] = useState(false);
+  useEffect(() => {
+    if (!khe0) return;
+    const n = Date.now(), cho = Math.max(0, luotTrang - n);
+    luotTrang = n + cho + 350;
+    const h = setTimeout(() => setToi(true), cho);
+    return () => clearTimeout(h);
+  }, [khe0]);
+  const co = khe0 && toi;
   const ref = useRef<WebView<object>>(null);
   const [nap, setNap] = useState(0);
   // trang nạp chậm: nhắc lại tiếng vài lần (mã của trang chưa chạy thì lệnh đầu không tới)
