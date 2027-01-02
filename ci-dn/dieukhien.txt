@@ -46,6 +46,7 @@
       thuList.current?.scrollToIndex({ index: Math.max(0, i360 - 1), animated: false });
       await ngu(30000); await chup('04-tv360');
       await L('COOKIE ' + JSON.stringify(G.thuCookie || {}));
+      await L('LEN HINH ' + JSON.stringify(Object.keys(G.thuLen || {})));
       const ck = Object.values(G.thuCookie || {}) as string[];
       await kt('bảng cookie TV360 đã ẩn', ck.length > 0 && ck.every((x) => !x.startsWith('con')), G.thuCookie || {});
       await L('TT ' + JSON.stringify(dem()) + ' ' + JSON.stringify(G.thuTT));
