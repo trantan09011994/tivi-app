@@ -235,7 +235,7 @@ const O = memo(function O({ c, w, W, song, tieng, chay, mo, chon, vao }: { c: Ch
         {song && mo && <View pointerEvents="none" style={StyleSheet.absoluteFill}><Song c={c} tieng={tieng} chay={chay} W={W} /></View>}
         {tieng && <View pointerEvents="none" style={st.nghe}><Text style={st.ngheT}>Đang nghe</Text></View>}
         <View pointerEvents="none" style={st.ten}>
-          <BlurView intensity={15} tint="dark" style={StyleSheet.absoluteFill} />
+          <BlurView intensity={10} tint="dark" style={StyleSheet.absoluteFill} />
           <Text style={{ flex: 1, fontSize: 9.5, fontWeight: '700', textShadowColor: 'rgba(0,0,0,0.9)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 0.5 } }} numberOfLines={1}>{c.name}</Text>
           {tieng && <Text style={{ fontSize: 9 }}>🔊</Text>}
         </View>
@@ -255,7 +255,7 @@ export function DuyetNhanh({ open, W, top, bottom, onClose, onEnter }: { open: b
   const op = useRef(new Animated.Value(0)).current;
   const [hien, setHien] = useState(open);
   // viền đen giữa các ô: 2 (trước 3)
-  const w = Math.floor((W - 4 - 2 * (cot - 1)) / cot);
+  const w = Math.floor((W - 6 - 3 * (cot - 1)) / cot);
   useEffect(() => {
     const s = AppState.addEventListener('change', (a) => setNen(a === 'active'));
     return () => s.remove();
@@ -329,12 +329,12 @@ export function DuyetNhanh({ open, W, top, bottom, onClose, onEnter }: { open: b
         initialNumToRender={8}
         maxToRenderPerBatch={4}
         removeClippedSubviews
-        contentContainerStyle={{ paddingHorizontal: 2, paddingTop: top + 2, paddingBottom: bottom + 60 }}
+        contentContainerStyle={{ paddingHorizontal: 3, paddingTop: top + 3, paddingBottom: bottom + 60 }}
         renderItem={({ item, index }) =>
           item.h ? (
             <Text style={st.h}>{item.h}</Text>
           ) : (
-            <View style={{ flexDirection: 'row', gap: 2, marginBottom: 2 }}>
+            <View style={{ flexDirection: 'row', gap: 3, marginBottom: 3 }}>
               {item.cs!.map((c) => (
                 <O key={c.id} c={c} w={w} W={W} song tieng={tieng === c.id} chay={nen} mo={open && thay.has(index)} chon={chon} vao={onEnter} />
               ))}
