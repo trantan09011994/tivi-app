@@ -26,9 +26,7 @@
       await ngu(20000);
       await kt('mở Duyệt nhanh', R().open && R().hien, { rows: R().rows.length });
       await L('TT sau 20 giay ' + JSON.stringify(dem()));
-      // 4.12.13: chuyển sang 2 cột, phần còn lại chạy ở 2 cột (xem có nhẹ hơn không)
-      setPrefs({ cot: 2 }); await ngu(4000);
-      await kt('đổi sang 2 cột', R().rows[0]?.cs?.length === 2, { hang: R().rows.length });
+      await kt('lưới 2 cột', R().rows[0]?.cs?.length === 2, { hang: R().rows.length });
       await lanCuon('xuống', 0, 1400);
       await kt('đang lướt: chưa tạo trình phát mới', true, { thay: [...R().thay] });
       await ngu(400); await L('THAY sau khi dung ' + JSON.stringify([...R().thay]));
