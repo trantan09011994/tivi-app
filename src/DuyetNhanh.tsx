@@ -57,7 +57,7 @@ async function nhe(c: Channel, cao: boolean): Promise<{ u: string; web: string }
 
 // Chỗ cho ô trang: tối đa 6 trang cùng lúc; ô nào đóng thì ô đang chờ vào thay.
 // 4.12.14: lưới 2 cột, tối đa 6 trang cùng lúc
-const TOI_DA = 6;
+const TOI_DA = 10; // 4.12.16: 6 trang không đủ cho một màn hình 2 cột (anh thấy THVL3-5, HTV1, 2, 9 chờ mãi)
 const COT = 2;
 const khe = { ds: new Set<string>(), subs: new Set<() => void>(), v: 0 };
 const baoKhe = () => ((khe.v++), khe.subs.forEach((f) => f()));
