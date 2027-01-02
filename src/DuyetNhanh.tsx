@@ -34,7 +34,6 @@ import { CINEMA, INLINE } from './cinema';
 import { ua } from './ua';
 import { Channel, is360 } from './channels';
 import { useChannels, usePrefs } from './prefs';
-import { useVtvgo } from './vtvgo';
 import { Logo, tap, Text, thud } from './ui';
 
 export const GIU = 500;
@@ -90,6 +89,8 @@ const Trang = memo(function Trang({ c, url, tieng, W }: { c: Channel; url: strin
   const co = khe0 && toi;
   const ref = useRef<WebView<object>>(null);
   const [nap, setNap] = useState(0);
+  // 4.12.14 anh: "Duyệt kênh nó hiện giao diện tv360 rồi mới vào kênh. Làm ẩn luôn": trang nạp ẩn, chỉ hiện khi hình trong trang đã chạy thật (tin 'cinema').
+  const [len, setLen] = useState(false);
   // trang nạp chậm: nhắc lại tiếng vài lần (mã của trang chưa chạy thì lệnh đầu không tới)
   useEffect(() => {
     const go = () => ref.current?.injectJavaScript(`window.__xtSound&&__xtSound(${tieng});true;`);
@@ -101,6 +102,8 @@ const Trang = memo(function Trang({ c, url, tieng, W }: { c: Channel; url: strin
   const H = Math.round((W * 9) / 16);
   return (
     <View style={StyleSheet.absoluteFill}>
+      {!len && <ActivityIndicator style={StyleSheet.absoluteFill} color="#fff" />}
+      <View style={[StyleSheet.absoluteFill, { opacity: len ? 1 : 0 }]}>
       <Thu W={W} H={H}>
         <WebView
           ref={ref}
@@ -109,7 +112,7 @@ const Trang = memo(function Trang({ c, url, tieng, W }: { c: Channel; url: strin
           injectedJavaScriptForMainFrameOnly={false}
           injectedJavaScriptBeforeContentLoaded={INLINE}
           injectedJavaScriptBeforeContentLoadedForMainFrameOnly={false}
-          onMessage={() => {}}
+          onMessage={(m) => (m.nativeEvent.data === 'cinema' ? setLen(true) : m.nativeEvent.data === 'page' && setLen(false))}
           onLoadEnd={() => setNap((n) => n + 1)}
           sharedCookiesEnabled={!is360(url)}
           applicationNameForUserAgent={is360(url) ? ua('XTWeb') : undefined}
@@ -120,6 +123,7 @@ const Trang = memo(function Trang({ c, url, tieng, W }: { c: Channel; url: strin
           style={{ flex: 1, backgroundColor: '#000' }}
         />
       </Thu>
+      </View>
     </View>
   );
 });
@@ -237,8 +241,6 @@ export function DuyetNhanh({ open, W, top, bottom, onClose, onEnter }: { open: b
   const all = useChannels();
   const { groups } = usePrefs();
   const cot = COT;
-  const vg = useVtvgo();
-  const lien = !!vg.token && vg.exp > Date.now();
   const [tieng, setTieng] = useState('');
   const [thay, setThay] = useState<Set<number>>(new Set());
   const [nen, setNen] = useState(AppState.currentState === 'active');
@@ -304,7 +306,7 @@ export function DuyetNhanh({ open, W, top, bottom, onClose, onEnter }: { open: b
     const h = setTimeout(() => Animated.timing(goiOp, { toValue: 0, duration: 400, useNativeDriver: true }).start(), 3000);
     return () => clearTimeout(h);
   }, [open, tieng]);
-  const ve = useMemo(() => ({ thay, tieng, open, nen, lien }), [thay, tieng, open, nen, lien]);
+  const ve = useMemo(() => ({ thay, tieng, open, nen }), [thay, tieng, open, nen]);
   const tenTieng = all.find((c) => c.id === tieng)?.name;
   if (!hien) return null;
   return (
@@ -326,7 +328,7 @@ export function DuyetNhanh({ open, W, top, bottom, onClose, onEnter }: { open: b
           ) : (
             <View style={{ flexDirection: 'row', gap: 2, marginBottom: 2 }}>
               {item.cs!.map((c) => (
-                <O key={c.id} c={c} w={w} W={W} song={!(c.acct && !lien)} tieng={tieng === c.id} chay={nen} mo={open && thay.has(index)} chon={chon} vao={onEnter} />
+                <O key={c.id} c={c} w={w} W={W} song tieng={tieng === c.id} chay={nen} mo={open && thay.has(index)} chon={chon} vao={onEnter} />
               ))}
             </View>
           )

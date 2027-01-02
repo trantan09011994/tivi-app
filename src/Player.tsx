@@ -1,13 +1,13 @@
 import { isPictureInPictureSupported, VideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Animated, Easing, AppState, Linking, PanResponder, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Easing, AppState, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 import { EdgeInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import { chosen } from './api';
 import { CINEMA, INLINE } from './cinema';
 import { is360, isReplay } from './channels';
-import { AdClock, useEngine } from './engine';
+import { AdClock, canDn360, useEngine } from './engine';
 import { SiteFrame, YtFrame } from './YouTube';
 import { MediaCtl } from './MediaCtl';
 import { usePrefs } from './prefs';
@@ -415,10 +415,8 @@ export function Player({ e, wide, tall, insets, title, onStep, onSources, onFull
       {e.phase === 'dead' && (
         <View style={st.dead}>
           <Text style={{ fontSize: 17, fontWeight: '800' }}>{e.ch.name} đang không xem được</Text>
-          <Text style={{ fontSize: 14, color: '#c3cad6', textAlign: 'center' }}>Kiểm tra mạng. Tự thử lại sau {e.retryIn} giây.</Text>
+          <Text style={{ fontSize: 14, color: '#c3cad6', textAlign: 'center' }}>{canDn360.has(e.ch.id) ? 'TV360 cần đăng nhập để xem kênh này: vào Cài đặt > Tài khoản TV360, đăng nhập một lần.' : `Kiểm tra mạng. Tự thử lại sau ${e.retryIn} giây.`}</Text>
           <Press onPress={() => e.tune(e.ch, { fresh: true, pick: 0 })} style={[st.pill, { marginTop: 8 }]}><Text style={st.pillT}>Thử lại ngay</Text></Press>
-          {/* Trang khóa bản quyền không phát được trong khung: mở đúng kênh/phim đó trong app VTVgo (2.7). */}
-          {plain && <Press onPress={() => void Linking.openURL(e.ch.web).catch(() => {})} style={pill}><Text style={st.pillT}>Mở trong app VTVgo</Text></Press>}
         </View>
       )}
     </View>

@@ -7,7 +7,7 @@ import { Component, ReactNode, useCallback, useEffect, useRef, useState } from '
 import { Alert, Animated, AppState, Easing, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { chosen, forgetAll, getEpg, hhmm, Program, scan, vnDay, warm } from './src/api';
-import { byId, Channel, isReplay, replay } from './src/channels';
+import { byId, Channel, isReplay } from './src/channels';
 import { useEngine, retry360 } from './src/engine';
 import { loadFixes } from './src/fix';
 import { Day, Grid, Info, Pages, Schedule, Sheet, Tabs } from './src/Panels';
@@ -16,10 +16,7 @@ import { DuyetNhanh } from './src/DuyetNhanh';
 import { beside, prefs } from './src/prefs';
 import { canRecord, freeGB, recNow, recover, startRec, useRecCh } from './src/rec/store';
 import { FrameRow, RecBar, ROW2 } from './src/rec/ui';
-import { Plus } from './src/Plus';
 import { Settings } from './src/Settings';
-import { VtvgoKeep } from './src/VtvgoKeep';
-import { onFresh, vtvgoNow } from './src/vtvgo';
 import Svg, { Circle as SvgCircle, Path as SvgPath } from 'react-native-svg';
 import { Apps } from './src/apps/Apps';
 import { EdgeHold } from './src/edgehold';
@@ -110,7 +107,6 @@ function Root() {
   const [epg, setEpg] = useState<Record<string, Day>>({});
   const [now, setNow] = useState(Date.now());
   const [gear, setGear] = useState(false);
-  const [toAcct, setToAcct] = useState(false); // mở Cài đặt thẳng vào trang Tài khoản VTVgo
   const [sheet, setSheet] = useState<'nguon' | 'ghi' | null>(null);
   const [sheetI, setSheetI] = useState(0);
   // Dòng báo nhỏ 2 giây (vd. vừa bấm Ghi).
@@ -262,14 +258,6 @@ function Root() {
     };
   }, []);
 
-  // 4.6.6: phiên VTVgo hết hạn qua đêm nên kênh mở lúc vào app là luồng miễn phí 720p; phiên vừa gia hạn (hoặc vừa đăng nhập)
-  // thì kênh đang phát tự xin lại luồng 1080p, trước đây phải đổi kênh mới lên. Hình cũ giữ tới khi luồng mới chạy.
-  useEffect(() => onFresh(() => at.current.E.forEach((x) => {
-    if (x.phase === 'off' || x.web || !x.ch.vtvgo || x.ch.group === 'XEM') return;
-    const s = x.sources[x.idx];
-    if (!s || parseInt(chosen(s).q, 10) < 1080 || Number.isNaN(parseInt(chosen(s).q, 10))) void x.tune(x.ch, { fresh: true, pick: 0 });
-  })), []);
-
   const today = epg[vnDay()];
   const onAir = useCallback((c: Channel): { cur?: Program; next?: Program } => {
     const list = today && today !== 'lỗi' ? today[c.id] ?? [] : [];
@@ -298,26 +286,7 @@ function Root() {
     setTwo('mo');
     void o.tune(c);
   }, []);
-  const acctOn = useCallback(() => {
-    setToAcct(true);
-    setGear(true);
-  }, []);
-  // Kênh của gói VTV GO PLUS (kênh nước ngoài): chưa liên kết tài khoản thì mời liên kết.
-  const needAcct = (c: Channel) => {
-    if (!c.acct || vtvgoNow()) return false;
-    Alert.alert(`${c.name} cần tài khoản VTVgo`, 'Kênh này thuộc gói VTV GO PLUS. Liên kết tài khoản VTVgo của bạn để xem.', [
-      { text: 'Để sau', style: 'cancel' },
-      { text: 'Liên kết', onPress: acctOn },
-    ]);
-    return true;
-  };
-  // Video VTVgo+ hay buổi phát xem lại: mở ở khung đang chọn, như chọn một kênh.
-  const play = useCallback((c: Channel) => {
-    const { E, aim, two } = at.current;
-    void E[two === 'mo' ? aim : at.current.main].tune(c);
-  }, []);
   // 4.6.7: Shorts phát có tiếng ngay trong thẻ YouTube: tắt tiếng khung trên cho khỏi chồng hai tiếng, xong thì bật lại.
-  const show360 = useCallback(() => setTab(1), []);
   const hushed = useRef(-1);
   const onNoise = useCallback((on: boolean) => {
     const { E, main } = at.current;
@@ -342,12 +311,6 @@ function Root() {
     if (two === 'chon' || (both && !isYt(e.ch))) return second(c);
     void e.tune(c);
   }, []);
-  const replayRow = useCallback((c: Channel, p: Program) => {
-    const t = new Date(p.from + 7 * 3600e3);
-    const when = `${String(t.getUTCHours()).padStart(2, '0')}:${String(t.getUTCMinutes()).padStart(2, '0')} ${t.getUTCDate()}/${t.getUTCMonth() + 1}`;
-    const iso = (x: number) => new Date(x).toISOString().replace('.000Z', 'Z');
-    play(replay(`cu-${c.id}-${p.slot}`, `cu:${c.vtvgo}|${p.slot}|${iso(p.from)}|${iso(p.to)}`, p.sub ? `${p.title} · ${p.sub}` : p.title, `Xem lại ${c.name} · ${when}`, c.web, c));
-  }, []);
   // 4.12.9 Duyệt nhanh: lúc mở thì tắt tiếng khung chính (lưới tự có tiếng khi chạm ô), đóng thì trả tiếng như cũ.
   // Giữ một ô: vào xem kênh đó như chạm trong thẻ Kênh (mức hình theo Cài đặt, mặc định ưu tiên 1080p).
   const [browse, setBrowse] = useState(false);
@@ -370,7 +333,6 @@ function Root() {
     browseOff();
   }, []);
   const pick = useCallback((c: Channel) => {
-    if (needAcct(c)) return;
     const { e, E, aim, two } = at.current;
     if (two === 'chon') {
       const rec = recNow();
@@ -517,7 +479,7 @@ function Root() {
     setSheet('nguon');
   }, []);
   const gearOn = useCallback(() => setGear(true), []);
-  const gearOff = useCallback(() => (setGear(false), setToAcct(false)), []);
+  const gearOff = useCallback(() => setGear(false), []);
   const onView = useCallback(() => {
     forgetAll(); // đài có luồng riêng 1080p đổi thứ tự nguồn theo mức hình đã chọn
     at.current.E.forEach((x) => x.phase !== 'off' && !x.web && void x.tune(x.ch, { pick: x.ch.group === 'DP' ? 0 : x.idx }));
@@ -587,11 +549,10 @@ function Root() {
         <Pages tab={tab} W={P}>
           <Grid W={P} bottom={insets.bottom} active={E[aimI].ch} other={dual ? E[1 - aimI].ch : undefined} show={!big && !gear && tab === 0} onAir={onAir} pick={pick} hold={hold} />
           {/* 4.8.0 anh: bỏ hẳn thẻ TV360 (nhiều phim TV360 khóa trên web iPhone). Kênh tivi lấy nguồn TV360 và đăng nhập TV360 trong Cài đặt vẫn giữ. */}
-          <Plus W={P} bottom={insets.bottom} show={!big && !gear && tab === 1} onPlay={play} onAcct={acctOn} />
-          <Schedule epg={epg} load={loadDay} active={e.ch} now={now} bottom={insets.bottom} show={!big && !gear && tab === 2} onRec={recRow} onReplay={replayRow} />
+          {/* 4.12.14 anh: bỏ thẻ VTVgo+ (bỏ hẳn nguồn VTVgo). */}
+          <Schedule epg={epg} load={loadDay} active={e.ch} now={now} bottom={insets.bottom} show={!big && !gear && tab === 1} onRec={recRow} />
         </Pages>
-        <Settings open={gear} close={gearOff} W={P} bottom={insets.bottom} onView={onView} onVtv={onVtv} toAcct={toAcct} />
-        <VtvgoKeep onAcct={acctOn} />
+        <Settings open={gear} close={gearOff} W={P} bottom={insets.bottom} onView={onView} onVtv={onVtv} />
       </View>
       {!!note && (
         <View pointerEvents="none" style={{ position: 'absolute', zIndex: 30, top: (wide ? 0 : insets.top) + 12, left: 0, right: 0, alignItems: 'center' }}>

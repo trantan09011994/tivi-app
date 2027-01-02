@@ -30,6 +30,8 @@ const PAGE_WAIT = 15e3;
 const UP = [90e3, 240e3, 720e3];
 // Kênh TV360 vừa không mở được (đòi đăng nhập): 10 phút tới vào thẳng VTVgo, khỏi chờ lại. Đổi nguồn trong Cài đặt thì thử lại ngay.
 const no360: Record<string, number> = {};
+// 4.12.14: kênh mà trang TV360 đòi đăng nhập (không còn VTVgo để về): khung báo cần đăng nhập TV360.
+export const canDn360 = new Set<string>();
 export const retry360 = () => Object.keys(no360).forEach((k) => delete no360[k]);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const FADE = 380;
@@ -221,6 +223,7 @@ export function useEngine(first: string, idle = false) {
   const pageSays = useCallback((key: number, m: string) => {
     if (m === 'cinema' || m === 'page') {
       r.full[key] = m === 'cinema';
+      if (m === 'cinema' && key === r.web) canDn360.delete(r.ch.id);
       // Trang nạp ngầm: dựng khung lớn để trang lên 1080p, đủ nét mới cho hiện (tin 'res:' bên dưới).
       if (m === 'cinema') r.hi[key] ? js(key, 'window.__xtBig&&__xtBig(true)') : r.on[key]?.(true);
       if (key === r.web) {
@@ -228,7 +231,8 @@ export function useEngine(first: string, idle = false) {
         js(key, `window.__xtSound&&__xtSound(${!mute()})`);
       }
     } else if (m === 'khong') {
-      // Đang xem mà TV360 khóa lại (hết phiên): về VTVgo ngay.
+      // Đang xem mà TV360 khóa lại (hết phiên, chưa đăng nhập): về nguồn khác nếu có (4.12.14: không còn VTVgo).
+      canDn360.add(r.ch.id);
       if (r.on[key]) r.on[key](false);
       else if (key === r.web) {
         no360[r.ch.id] = Date.now();
