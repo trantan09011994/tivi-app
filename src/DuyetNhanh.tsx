@@ -15,6 +15,8 @@
 // - Về lại bằng vuốt sang phải (như vuốt lùi của iOS), lưới trượt theo ngón sang phải.
 // - Cuộn lên xuống: trình phát chỉ được tạo khi tay ngừng cuộn (đợi 250 ms sau lần đổi hàng cuối), không tạo rồi hủy liên tục lúc lướt.
 // - Kênh chậm: nhớ nguồn của kênh trong 5 phút; kênh đã phải chuyển sang trang thì lần sau mở thẳng trang; luồng 8 giây chưa ra hình thì sang trang.
+// 4.12.13 anh: "tuỳ chọn duyệt 3 cột và duyệt 2 cột. 2 cột sẽ ít kênh hơn nhẹ và ít lag hơn": nút 3 cột | 2 cột góc dưới phải,
+// nhớ trong Cài đặt (prefs.cot); 2 cột giữ tối đa 6 trang cùng lúc.
 // anh sau mẫu 2: "Bỏ các mục kênh ô 3 kênh đều nhau dài xuống. Nền tên kênh làm mờ.": không còn tên nhóm đài, các kênh
 // nối liền nhau theo thứ tự nhóm; dải tên kênh là lớp kính mờ (BlurView) đè lên hình.
 import { BlurView } from 'expo-blur';
@@ -26,7 +28,7 @@ import { getSources } from './api';
 import { CINEMA, INLINE } from './cinema';
 import { ua } from './ua';
 import { Channel, is360 } from './channels';
-import { useChannels, usePrefs } from './prefs';
+import { setPrefs, useChannels, usePrefs } from './prefs';
 import { useVtvgo } from './vtvgo';
 import { Logo, tap, Text, thud } from './ui';
 
@@ -50,7 +52,8 @@ async function nhe(c: Channel, cao: boolean): Promise<{ u: string; web: string }
 }
 
 // Chỗ cho ô trang: tối đa 6 trang cùng lúc; ô nào đóng thì ô đang chờ vào thay.
-const TOI_DA = 9;
+// 3 cột: 9 trang; 2 cột: 6 trang (ô to, ít ô trên màn hình)
+let TOI_DA = 9;
 const khe = { ds: new Set<string>(), subs: new Set<() => void>(), v: 0 };
 const baoKhe = () => ((khe.v++), khe.subs.forEach((f) => f()));
 function useKhe(id: string, muon: boolean) {
@@ -226,7 +229,9 @@ const O = memo(function O({ c, w, W, song, tieng, chay, mo, chon, vao }: { c: Ch
 
 export function DuyetNhanh({ open, W, top, bottom, onClose, onEnter }: { open: boolean; W: number; top: number; bottom: number; onClose: () => void; onEnter: (c: Channel) => void }) {
   const all = useChannels();
-  const { groups } = usePrefs();
+  const { groups, cot: cot0 } = usePrefs();
+  const cot = cot0 === 2 ? 2 : 3;
+  TOI_DA = cot === 2 ? 6 : 9;
   const vg = useVtvgo();
   const lien = !!vg.token && vg.exp > Date.now();
   const [tieng, setTieng] = useState('');
@@ -234,7 +239,7 @@ export function DuyetNhanh({ open, W, top, bottom, onClose, onEnter }: { open: b
   const [nen, setNen] = useState(AppState.currentState === 'active');
   const op = useRef(new Animated.Value(0)).current;
   const [hien, setHien] = useState(open);
-  const w = Math.floor((W - 6 - 6) / 3);
+  const w = Math.floor((W - 6 - 3 * (cot - 1)) / cot);
   useEffect(() => {
     const s = AppState.addEventListener('change', (a) => setNen(a === 'active'));
     return () => s.remove();
@@ -254,11 +259,13 @@ export function DuyetNhanh({ open, W, top, bottom, onClose, onEnter }: { open: b
       if (!list.length) continue;
       r.push(...list.map((c) => ({ k: c.id, cs: [c] })));
     }
-    // các kênh nối liền, 3 ô một hàng
+    // các kênh nối liền, 3 (hay 2) ô một hàng
     const out: Row[] = [];
-    for (let i = 0; i < r.length; i += 3) out.push({ k: r[i].k, cs: r.slice(i, i + 3).map((x) => x.cs![0]) });
+    for (let i = 0; i < r.length; i += cot) out.push({ k: r[i].k, cs: r.slice(i, i + cot).map((x) => x.cs![0]) });
     return out;
-  }, [all, groups]);
+  }, [all, groups, cot]);
+  // đổi số cột thì số hàng đổi: bỏ danh sách hàng đang thấy cũ, đợi lần đo mới
+  useEffect(() => void setThay(new Set()), [cot]);
   // đang lướt thì hàng thấy đổi liên tục: đợi tay ngừng 250 ms mới tạo trình phát cho các hàng đang thấy
   const henThay = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(henThay.current), []);
@@ -299,6 +306,7 @@ export function DuyetNhanh({ open, W, top, bottom, onClose, onEnter }: { open: b
   return (
     <Animated.View {...vuot.panHandlers} accessibilityActions={[{ name: 'escape', label: 'Đóng duyệt nhanh' }]} onAccessibilityAction={() => onCloseR.current()} style={[StyleSheet.absoluteFill, { zIndex: 60, backgroundColor: '#000', opacity: op, transform: [{ translateX: kx }] }]} pointerEvents={open ? 'auto' : 'none'}>
       <FlatList
+        key={cot}
         data={rows}
         keyExtractor={(r) => r.k}
         extraData={ve}
@@ -321,7 +329,14 @@ export function DuyetNhanh({ open, W, top, bottom, onClose, onEnter }: { open: b
           )
         }
       />
-      <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 16, right: 16, bottom: bottom + 14, alignItems: 'center', opacity: goiOp }}>
+      <View style={[st.cot, { bottom: bottom + 12 }]}>
+        {([3, 2] as const).map((n) => (
+          <Pressable key={n} accessibilityRole="button" accessibilityLabel={`Duyệt ${n} cột`} accessibilityState={{ selected: cot === n }} hitSlop={6} onPress={() => cot !== n && (tap(), setPrefs({ cot: n }))} style={[st.cotO, cot === n && st.cotChon]}>
+            <Text style={[st.cotT, cot === n && { color: '#04220f' }]}>{n} cột</Text>
+          </Pressable>
+        ))}
+      </View>
+      <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 16, right: 16, bottom: bottom + 52, alignItems: 'center', opacity: goiOp }}>
         <Text style={st.goiY}>{tenTieng ? `Giữ ${tenTieng} 0,5 giây để vào xem` : 'Chạm nghe tiếng · Giữ 0,5 giây vào xem · Vuốt phải để về'}</Text>
       </Animated.View>
     </Animated.View>
@@ -339,5 +354,9 @@ const st = StyleSheet.create({
   nho: { fontSize: 10.5, color: '#ddd', backgroundColor: 'rgba(0,0,0,0.55)', paddingHorizontal: 6, borderRadius: 5, overflow: 'hidden' },
   h: { fontSize: 13, color: '#9aa3b2', fontWeight: '700', marginTop: 8, marginBottom: 6, marginHorizontal: 4 },
   x: { position: 'absolute', right: 8, width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(30,30,32,0.85)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
+  cot: { position: 'absolute', right: 10, flexDirection: 'row', gap: 2, padding: 2, borderRadius: 14, backgroundColor: 'rgba(30,30,32,0.88)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
+  cotO: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12 },
+  cotChon: { backgroundColor: '#6cc49b' },
+  cotT: { fontSize: 12, fontWeight: '800', color: '#ddd' },
   goiY: { color: '#fff', fontSize: 13, backgroundColor: 'rgba(40,40,44,0.95)', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, overflow: 'hidden', textAlign: 'center' },
 });
