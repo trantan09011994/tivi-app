@@ -77,7 +77,9 @@ function useKhe(id: string, muon: boolean) {
 // Trang mới dựng cách nhau ít nhất 350 ms, để nhiều trang cùng nạp không làm khựng lúc lướt.
 let luotTrang = 0;
 const Trang = memo(function Trang({ c, url, tieng, W }: { c: Channel; url: string; tieng: boolean; W: number }) {
-  const khe0 = useKhe(c.id, true);
+  // 4.12.14b: trang đòi đăng nhập TV360 hoặc 20 giây chưa có hình thì nhả chỗ cho ô đang chờ, ô này báo chữ.
+  const [bo, setBo] = useState<'' | 'dn' | 'cham'>('');
+  const khe0 = useKhe(c.id, !bo);
   const [toi, setToi] = useState(false);
   useEffect(() => {
     if (!khe0) return;
@@ -91,6 +93,11 @@ const Trang = memo(function Trang({ c, url, tieng, W }: { c: Channel; url: strin
   const [nap, setNap] = useState(0);
   // 4.12.14 anh: "Duyệt kênh nó hiện giao diện tv360 rồi mới vào kênh. Làm ẩn luôn": trang nạp ẩn, chỉ hiện khi hình trong trang đã chạy thật (tin 'cinema').
   const [len, setLen] = useState(false);
+  useEffect(() => {
+    if (!co || len) return;
+    const h = setTimeout(() => setBo('cham'), 20e3);
+    return () => clearTimeout(h);
+  }, [co, len]);
   // trang nạp chậm: nhắc lại tiếng vài lần (mã của trang chưa chạy thì lệnh đầu không tới)
   useEffect(() => {
     const go = () => ref.current?.injectJavaScript(`window.__xtSound&&__xtSound(${tieng});true;`);
@@ -98,6 +105,7 @@ const Trang = memo(function Trang({ c, url, tieng, W }: { c: Channel; url: strin
     const hs = [1500, 4000, 8000].map((ms) => setTimeout(go, ms));
     return () => hs.forEach(clearTimeout);
   }, [tieng, nap, co]);
+  if (bo) return <View style={[StyleSheet.absoluteFill, st.giua]}><Text style={st.nho}>{bo === 'dn' ? 'Cần đăng nhập TV360' : 'Giữ để vào xem'}</Text></View>;
   if (!co) return <View style={[StyleSheet.absoluteFill, st.giua]}><Text style={st.nho}>Chờ tới lượt</Text></View>;
   const H = Math.round((W * 9) / 16);
   return (
@@ -112,7 +120,7 @@ const Trang = memo(function Trang({ c, url, tieng, W }: { c: Channel; url: strin
           injectedJavaScriptForMainFrameOnly={false}
           injectedJavaScriptBeforeContentLoaded={INLINE}
           injectedJavaScriptBeforeContentLoadedForMainFrameOnly={false}
-          onMessage={(m) => (m.nativeEvent.data === 'cinema' ? setLen(true) : m.nativeEvent.data === 'page' && setLen(false))}
+          onMessage={(m) => { const d = m.nativeEvent.data; if (d === 'cinema') setLen(true); else if (d === 'page') setLen(false); else if (d === 'khong') setBo('dn'); }}
           onLoadEnd={() => setNap((n) => n + 1)}
           sharedCookiesEnabled={!is360(url)}
           applicationNameForUserAgent={is360(url) ? ua('XTWeb') : undefined}
@@ -208,7 +216,7 @@ const O = memo(function O({ c, w, W, song, tieng, chay, mo, chon, vao }: { c: Ch
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={c.name}
-      accessibilityHint="Chạm để vào kênh, giữ để nghe tiếng"
+      accessibilityHint="Chạm để nghe tiếng, giữ để vào kênh"
       delayLongPress={GIU}
       onPressIn={() => {
         clearTimeout(t.current);
@@ -219,8 +227,8 @@ const O = memo(function O({ c, w, W, song, tieng, chay, mo, chon, vao }: { c: Ch
         v.stopAnimation();
         v.setValue(0);
       }}
-      onPress={() => (tap(), vao(c))}
-      onLongPress={() => (thud(), chon(c))}
+      onPress={() => (tap(), chon(c))}
+      onLongPress={() => (thud(), vao(c))}
       style={({ pressed }) => [st.o, { width: w }, tieng && st.oTieng, pressed && { transform: [{ scale: 0.97 }] }]}>
       <View style={{ width: '100%', height: h, backgroundColor: c.c[1], alignItems: 'center', justifyContent: 'center' }}>
         <Logo ch={c} size={22} />
@@ -335,7 +343,7 @@ export function DuyetNhanh({ open, W, top, bottom, onClose, onEnter }: { open: b
         }
       />
       <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 16, right: 16, bottom: bottom + 14, alignItems: 'center', opacity: goiOp }}>
-        <Text style={st.goiY}>{tenTieng ? `Đang nghe ${tenTieng} · chạm để vào xem` : 'Chạm để vào kênh · Giữ 0,5 giây nghe tiếng · Vuốt phải để về'}</Text>
+        <Text style={st.goiY}>{tenTieng ? `Đang nghe ${tenTieng} · giữ 0,5 giây để vào xem` : 'Chạm để nghe tiếng · Giữ 0,5 giây vào kênh · Vuốt phải để về'}</Text>
       </Animated.View>
     </Animated.View>
   );
