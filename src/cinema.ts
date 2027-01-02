@@ -353,7 +353,7 @@ export const CINEMA = `(function () {
     b.dispatchEvent(new MouseEvent('mouseup', o));
     b.click();
   }
-  var gate = 0; // TV360 đòi đăng nhập: báo app về VTVgo ngay
+  var gate = 0; // TV360 đòi đăng nhập: báo app ngay (4.12.14: app về nguồn khác nếu có, không thì báo cần đăng nhập)
   function advert() {
     var v = vids().filter(function (x) { return !x.paused && x.duration > 0 && x.duration < 300 && x.offsetWidth > 120 && !/vjs-tech/.test(x.className) && !(/(^|\\.)tv360\\.vn$/.test(location.hostname) && /^blob:/.test(x.currentSrc)); })[0]; // TV360: luồng trực tiếp chỉ dài 30 giây, không phải quảng cáo
     var b = (v || ad) && skipBtn();

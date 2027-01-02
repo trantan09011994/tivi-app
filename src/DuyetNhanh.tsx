@@ -21,6 +21,7 @@
 // - Luôn 2 cột, bỏ nút chọn; chỉ hàng đang thấy mới có trình phát; tối đa 6 trang.
 // - Chạm ô là vào thẳng kênh đó (App chuyển kênh trước rồi mới đóng lưới, không còn nghe/thấy kênh cũ); giữ 0,5 giây để nghe tiếng.
 // - Dải tên kênh mờ nhẹ (kính 15, nền đen 10%) để vẫn thấy hình đang phát dưới.
+// - Viền đen giữa các ô hẹp lại: 2 thay cho 3.
 // anh sau mẫu 2: "Bỏ các mục kênh ô 3 kênh đều nhau dài xuống. Nền tên kênh làm mờ.": không còn tên nhóm đài, các kênh
 // nối liền nhau theo thứ tự nhóm; dải tên kênh là lớp kính mờ (BlurView) đè lên hình.
 import { BlurView } from 'expo-blur';
@@ -33,7 +34,6 @@ import { CINEMA, INLINE } from './cinema';
 import { ua } from './ua';
 import { Channel, is360 } from './channels';
 import { useChannels, usePrefs } from './prefs';
-import { useVtvgo } from './vtvgo';
 import { Logo, tap, Text, thud } from './ui';
 
 export const GIU = 500;
@@ -89,6 +89,8 @@ const Trang = memo(function Trang({ c, url, tieng, W }: { c: Channel; url: strin
   const co = khe0 && toi;
   const ref = useRef<WebView<object>>(null);
   const [nap, setNap] = useState(0);
+  // 4.12.14 anh: "Duyệt kênh nó hiện giao diện tv360 rồi mới vào kênh. Làm ẩn luôn": trang nạp ẩn, chỉ hiện khi hình trong trang đã chạy thật (tin 'cinema').
+  const [len, setLen] = useState(false);
   // trang nạp chậm: nhắc lại tiếng vài lần (mã của trang chưa chạy thì lệnh đầu không tới)
   useEffect(() => {
     const go = () => ref.current?.injectJavaScript(`window.__xtSound&&__xtSound(${tieng});true;`);
@@ -100,6 +102,8 @@ const Trang = memo(function Trang({ c, url, tieng, W }: { c: Channel; url: strin
   const H = Math.round((W * 9) / 16);
   return (
     <View style={StyleSheet.absoluteFill}>
+      {!len && <ActivityIndicator style={StyleSheet.absoluteFill} color="#fff" />}
+      <View style={[StyleSheet.absoluteFill, { opacity: len ? 1 : 0 }]}>
       <Thu W={W} H={H}>
         <WebView
           ref={ref}
@@ -108,7 +112,7 @@ const Trang = memo(function Trang({ c, url, tieng, W }: { c: Channel; url: strin
           injectedJavaScriptForMainFrameOnly={false}
           injectedJavaScriptBeforeContentLoaded={INLINE}
           injectedJavaScriptBeforeContentLoadedForMainFrameOnly={false}
-          onMessage={() => {}}
+          onMessage={(m) => (m.nativeEvent.data === 'cinema' ? setLen(true) : m.nativeEvent.data === 'page' && setLen(false))}
           onLoadEnd={() => setNap((n) => n + 1)}
           sharedCookiesEnabled={!is360(url)}
           applicationNameForUserAgent={is360(url) ? ua('XTWeb') : undefined}
@@ -119,6 +123,7 @@ const Trang = memo(function Trang({ c, url, tieng, W }: { c: Channel; url: strin
           style={{ flex: 1, backgroundColor: '#000' }}
         />
       </Thu>
+      </View>
     </View>
   );
 });
@@ -236,14 +241,13 @@ export function DuyetNhanh({ open, W, top, bottom, onClose, onEnter }: { open: b
   const all = useChannels();
   const { groups } = usePrefs();
   const cot = COT;
-  const vg = useVtvgo();
-  const lien = !!vg.token && vg.exp > Date.now();
   const [tieng, setTieng] = useState('');
   const [thay, setThay] = useState<Set<number>>(new Set());
   const [nen, setNen] = useState(AppState.currentState === 'active');
   const op = useRef(new Animated.Value(0)).current;
   const [hien, setHien] = useState(open);
-  const w = Math.floor((W - 6 - 3 * (cot - 1)) / cot);
+  // viền đen giữa các ô: 2 (trước 3)
+  const w = Math.floor((W - 4 - 2 * (cot - 1)) / cot);
   useEffect(() => {
     const s = AppState.addEventListener('change', (a) => setNen(a === 'active'));
     return () => s.remove();
@@ -302,7 +306,7 @@ export function DuyetNhanh({ open, W, top, bottom, onClose, onEnter }: { open: b
     const h = setTimeout(() => Animated.timing(goiOp, { toValue: 0, duration: 400, useNativeDriver: true }).start(), 3000);
     return () => clearTimeout(h);
   }, [open, tieng]);
-  const ve = useMemo(() => ({ thay, tieng, open, nen, lien }), [thay, tieng, open, nen, lien]);
+  const ve = useMemo(() => ({ thay, tieng, open, nen }), [thay, tieng, open, nen]);
   const tenTieng = all.find((c) => c.id === tieng)?.name;
   if (!hien) return null;
   return (
@@ -317,14 +321,14 @@ export function DuyetNhanh({ open, W, top, bottom, onClose, onEnter }: { open: b
         initialNumToRender={8}
         maxToRenderPerBatch={4}
         removeClippedSubviews
-        contentContainerStyle={{ paddingHorizontal: 3, paddingTop: top + 2, paddingBottom: bottom + 60 }}
+        contentContainerStyle={{ paddingHorizontal: 2, paddingTop: top + 2, paddingBottom: bottom + 60 }}
         renderItem={({ item, index }) =>
           item.h ? (
             <Text style={st.h}>{item.h}</Text>
           ) : (
-            <View style={{ flexDirection: 'row', gap: 3, marginBottom: 3 }}>
+            <View style={{ flexDirection: 'row', gap: 2, marginBottom: 2 }}>
               {item.cs!.map((c) => (
-                <O key={c.id} c={c} w={w} W={W} song={!(c.acct && !lien)} tieng={tieng === c.id} chay={nen} mo={open && thay.has(index)} chon={chon} vao={onEnter} />
+                <O key={c.id} c={c} w={w} W={W} song tieng={tieng === c.id} chay={nen} mo={open && thay.has(index)} chon={chon} vao={onEnter} />
               ))}
             </View>
           )
@@ -338,8 +342,9 @@ export function DuyetNhanh({ open, W, top, bottom, onClose, onEnter }: { open: b
 }
 
 const st = StyleSheet.create({
-  o: { borderRadius: 6, overflow: 'hidden', backgroundColor: '#141516', borderWidth: 1.5, borderColor: 'transparent' },
-  oTieng: { borderColor: '#6cc49b' },
+  // viền trong suốt 1,5 cũng hiện thành viền tối quanh ô: chỉ có viền khi ô đang có tiếng
+  o: { borderRadius: 5, overflow: 'hidden', backgroundColor: '#141516' },
+  oTieng: { borderWidth: 1.5, borderColor: '#6cc49b' },
   ten: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4, paddingVertical: 1, overflow: 'hidden', backgroundColor: 'rgba(0,0,0,0.1)' },
   nghe: { position: 'absolute', top: 4, left: 4, backgroundColor: '#6cc49b', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
   ngheT: { fontSize: 10.5, fontWeight: '800', color: '#04220f' },

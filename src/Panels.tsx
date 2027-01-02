@@ -2,11 +2,10 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { memo, ReactNode, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, ScrollViewInstance, StyleSheet, View } from 'react-native';
 import { chosen, forget, hhmm, Program, vnDay } from './api';
-import { Area, AREAS, byId, Channel, GROUPS, hasEpg, hasStream, is1080, isFast, isReplay, tv360Url } from './channels';
+import { Area, AREAS, byId, Channel, GROUPS, hasEpg, hasStream, is1080, isReplay, tv360Url } from './channels';
 import { retry360, useEngine } from './engine';
 import { htvTu, prefs, setPrefs, thvlTu, useChannels, usePrefs } from './prefs';
 import { G, Sheen, useGlass } from './glass';
-import { useVtvgo } from './vtvgo';
 import { useYtTitle } from './yt';
 import { canRecord } from './rec/store';
 import { RecButton, RecSheet } from './rec/ui';
@@ -120,7 +119,8 @@ function Gear({ onPress, onHold }: { onPress: () => void; onHold: () => void }) 
 
 // 4.7.6: bỏ thẻ YouTube trên bản 15 Pro Max (bản 6s vẫn giữ).
 // 4.8.0 anh: bỏ thẻ Phim/TV360 (cả VieON, WeTV, Vimeo): chỉ còn Kênh, VTVgo+, Lịch.
-const TABS = ['Kênh', 'VTVgo+', 'Lịch'];
+// 4.12.14 anh: bỏ thẻ VTVgo+ (bỏ hẳn nguồn VTVgo): còn Kênh, Lịch.
+const TABS = ['Kênh', 'Lịch'];
 export const Tabs = memo(function Tabs({ tab, setTab, W, onGear, onApps, onBrowse }: { tab: number; setTab: (n: number) => void; W: number; onGear: () => void; onApps: () => void; onBrowse?: () => void }) {
   const v = useSlide(tab);
   // 4.12.9: giữ thẻ Kênh mở Duyệt nhanh (4.12.10: 0,5 giây); thẻ đầy dần màu xanh như nút bánh răng
@@ -154,11 +154,7 @@ export const Tabs = memo(function Tabs({ tab, setTab, W, onGear, onApps, onBrows
           onLongPress={i === 0 && onBrowse ? () => (thud(), setTab(0), onBrowse()) : undefined}
           style={({ pressed }) => [{ width: w, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: 11 }, pressed && { opacity: 0.65, transform: [{ scale: 0.97 }] }]}>
           {i === 0 && onBrowse && <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: '#6cc49b', opacity: 0.45, width: fill.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }} />}
-          {t === 'VTVgo+' ? (
-            <Text style={{ fontSize: 14, fontWeight: '700', color: tab === i ? '#fff' : '#9aa3b2' }} numberOfLines={1}>VTVgo<Text style={{ fontSize: 14, fontWeight: '800', color: '#6cc49b' }}>+</Text></Text>
-          ) : (
-            <Text style={{ fontSize: 14, fontWeight: '700', color: tab === i ? '#fff' : '#9aa3b2' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>{t}</Text>
-          )}
+          <Text style={{ fontSize: 14, fontWeight: '700', color: tab === i ? '#fff' : '#9aa3b2' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>{t}</Text>
         </Pressable>
       ))}
     </View>
@@ -241,8 +237,6 @@ export const Grid = memo(function Grid({ W, bottom, active, other, show, onAir, 
   const [area, setArea] = useState<Area | null>(null);
   const all = useChannels();
   const { groups, glass } = usePrefs();
-  const vg = useVtvgo();
-  const linked = !!vg.token && vg.exp > Date.now();
   const win = useWindow();
   let y = 0;
   return (
@@ -266,7 +260,7 @@ export const Grid = memo(function Grid({ W, bottom, active, other, show, onAir, 
             )}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5 }}>
               {list.map((c, i) => (
-                <Cell key={c.id} c={c} w={w} logo={W < 400 ? 25 : 28} on={c.id === active.id} other={c.id === other?.id} title={c.acct && !linked ? 'Cần tài khoản VTVgo' : onAir(c).cur?.title ?? 'Trực tiếp'} live={show && win.seen(top + Math.floor(i / 3) * CELL)} dim={c.acct && !linked} pick={pick} hold={hold} />
+                <Cell key={c.id} c={c} w={w} logo={W < 400 ? 25 : 28} on={c.id === active.id} other={c.id === other?.id} title={onAir(c).cur?.title ?? 'Trực tiếp'} live={show && win.seen(top + Math.floor(i / 3) * CELL)} pick={pick} hold={hold} />
               ))}
             </View>
           </View>
@@ -280,13 +274,11 @@ const Chip = memo(function Chip({ c, on, set }: { c: Channel; on: boolean; set: 
   const glass = useGlass();
   return <Press onPress={() => set(c)} style={[st.chip, glass && G.faux, glass && { borderRadius: 17 }, { flexDirection: 'row', gap: 7, paddingLeft: 5 }, on && { backgroundColor: c.c[1] }]}><Logo ch={c} size={24} /><Text style={st.chipT}>{c.name}</Text></Press>;
 });
-type RowProps = { p: Program; ch: Channel; on: boolean; past: boolean; live: boolean; onRec: (c: Channel, p: Program) => void; onReplay?: (c: Channel, p: Program) => void };
-const Row = memo(function Row({ p, ch, on, past, live, onRec, onReplay }: RowProps) {
-  // Đã phát xong và VTVgo cho xem lại (gói VTV GO PLUS: 8 ngày): nút Xem lại, hàng không mờ hẳn để còn bấm.
-  const back = past && !!onReplay;
+type RowProps = { p: Program; ch: Channel; on: boolean; past: boolean; live: boolean; onRec: (c: Channel, p: Program) => void };
+const Row = memo(function Row({ p, ch, on, past, live, onRec }: RowProps) {
   const glass = useGlass();
   return (
-    <View style={[st.row, glass && G.faux, glass && { borderRadius: 12 }, on && { backgroundColor: `${ch.c[1]}66` }, past && { opacity: back ? 0.8 : 0.45 }]}>
+    <View style={[st.row, glass && G.faux, glass && { borderRadius: 12 }, on && { backgroundColor: `${ch.c[1]}66` }, past && { opacity: 0.45 }]}>
       <Text style={{ width: 48, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{hhmm(p.from)}</Text>
       <View style={{ flex: 1 }}>
         <Marquee text={p.title} on={live} style={{ fontSize: 15, fontWeight: '600' }} />
@@ -294,32 +286,14 @@ const Row = memo(function Row({ p, ch, on, past, live, onRec, onReplay }: RowPro
       </View>
       {on && <View style={st.live}><Text style={{ fontSize: 10, fontWeight: '800' }}>ĐANG CHIẾU</Text></View>}
       {on && canRecord(ch) && <RecButton ch={ch} ask={() => onRec(ch, p)} box={{ padding: 4 }} />}
-      {back && (
-        <Press label={`Xem lại ${p.title}`} onPress={() => (tap(), onReplay!(ch, p))} style={[st.replay, glass && G.pill]}>
-          <Text style={{ fontSize: 12, fontWeight: '700', color: '#c8ccd0' }}>↺ Xem lại</Text>
-        </Press>
-      )}
     </View>
   );
 });
 
 const ROW = 58;
-const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-// Đã liên kết VTVgo: thêm 6 ngày trước nữa để xem lại (VTVgo giữ 8 ngày).
-const dayName = (off: number) => {
-  if (off >= -1) return DAYS[off + 1];
-  const d = new Date(Date.parse(vnDay(off)));
-  return `${WD[d.getUTCDay()]} ${d.getUTCDate()}/${d.getUTCMonth() + 1}`;
-};
-export const Schedule = memo(function Schedule({ epg, load, active, now, bottom, show, onRec, onReplay }: { show: boolean; onRec: (c: Channel, p: Program) => void; onReplay: (c: Channel, p: Program) => void; epg: Record<string, Day>; load: (d: string) => void; active: Channel; now: number; bottom: number }) {
+export const Schedule = memo(function Schedule({ epg, load, active, now, bottom, show, onRec }: { show: boolean; onRec: (c: Channel, p: Program) => void; epg: Record<string, Day>; load: (d: string) => void; active: Channel; now: number; bottom: number }) {
   const all = useChannels();
   const glass = useGlass();
-  const vg = useVtvgo();
-  const linked = !!vg.token && vg.exp > Date.now();
-  const offs = linked ? [-7, -6, -5, -4, -3, -2, -1, 0, 1] : [-1, 0, 1];
-  const daysRef = useRef<ScrollViewInstance>(null);
-  // VTVgo cho xem lại khi buổi phát đã xong hơn 30 phút, trong 8 ngày; kênh nước ngoài thì không.
-  const canReplay = (p: Program) => linked && !!p.slot && !!p.cu && !!ch.vtvgo && !ch.plain && !isFast(ch) && p.to + 30 * 60e3 < now && now - p.from < 192 * 3600e3;
   const [ch, setCh] = useState(active);
   const [off, setOff] = useState(0);
   const ref = useRef<ScrollViewInstance>(null);
@@ -344,19 +318,11 @@ export const Schedule = memo(function Schedule({ epg, load, active, now, bottom,
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.chips}>
           {all.map((c) => <Chip key={c.id} c={c} on={c.id === ch.id} set={setCh} />)}
         </ScrollView>
-        {linked ? (
-          <ScrollView ref={daysRef} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[st.chips, { paddingTop: 8 }]} onContentSizeChange={(w) => daysRef.current?.scrollTo({ x: w, animated: false })}>
-            {offs.map((o) => (
-              <Press key={o} onPress={() => setOff(o)} style={[st.chip, glass && G.pill, off === o && (glass ? G.sel : { backgroundColor: '#26282b' })]}><Text style={st.chipT}>{dayName(o)}</Text></Press>
-            ))}
-          </ScrollView>
-        ) : (
-          <View style={[st.chips, { flexDirection: 'row', paddingTop: 8 }]}>
-            {DAYS.map((d, i) => (
-              <Press key={d} onPress={() => setOff(i - 1)} style={[st.chip, { flex: 1 }, glass && G.pill, off === i - 1 && (glass ? G.sel : { backgroundColor: '#26282b' })]}><Text style={st.chipT}>{d}</Text></Press>
-            ))}
-          </View>
-        )}
+        <View style={[st.chips, { flexDirection: 'row', paddingTop: 8 }]}>
+          {DAYS.map((d, i) => (
+            <Press key={d} onPress={() => setOff(i - 1)} style={[st.chip, { flex: 1 }, glass && G.pill, off === i - 1 && (glass ? G.sel : { backgroundColor: '#26282b' })]}><Text style={st.chipT}>{d}</Text></Press>
+          ))}
+        </View>
       </View>
       <ScrollView ref={ref} {...win.props} style={{ marginTop: 10 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: bottom + 24 }}>
         {!list.length && (
@@ -365,7 +331,7 @@ export const Schedule = memo(function Schedule({ epg, load, active, now, bottom,
             {data === 'lỗi' && hasEpg(ch) && <Press onPress={() => load(day)} style={[st.btn, glass && G.pill]}><Text style={{ fontWeight: '700' }}>Tải lại</Text></Press>}
           </View>
         )}
-        {list.map((p, i) => <Row key={i} p={p} ch={ch} on={i === cur} past={p.to <= now} live={show && win.seen(i * ROW)} onRec={onRec} onReplay={canReplay(p) ? onReplay : undefined} />)}
+        {list.map((p, i) => <Row key={i} p={p} ch={ch} on={i === cur} past={p.to <= now} live={show && win.seen(i * ROW)} onRec={onRec} />)}
       </ScrollView>
     </View>
   );
@@ -458,7 +424,6 @@ const st = StyleSheet.create({
   chip: { height: 34, paddingHorizontal: 13, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: '#121314' },
   chipT: { fontSize: 13, fontWeight: '700' },
   row: { height: ROW - 4, marginBottom: 4, paddingHorizontal: 10, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  replay: { height: 30, paddingHorizontal: 11, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: '#1c1d1f' },
   live: { paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6, backgroundColor: '#e5534b' },
   sheet: { padding: 16, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: '#000', borderTopWidth: StyleSheet.hairlineWidth, borderColor: '#26282b' },
   src: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 14 },

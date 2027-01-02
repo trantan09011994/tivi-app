@@ -134,7 +134,7 @@ export const Logo = memo(function Logo({ ch, size }: { ch: Channel; size: number
       ) : img ? (
         <Image source={img} style={{ width: w, height: size }} resizeMode="contain" fadeDuration={0} />
       ) : (
-        <Text style={{ paddingHorizontal: 3, fontSize: size * 0.3, fontWeight: '800', textAlign: 'center' }} numberOfLines={2} adjustsFontSizeToFit>{ch.group === 'XEM' ? 'VTVgo+' : ch.name}</Text>
+        <Text style={{ paddingHorizontal: 3, fontSize: size * 0.3, fontWeight: '800', textAlign: 'center' }} numberOfLines={2} adjustsFontSizeToFit>{ch.name}</Text>
       )}
     </View>
   );

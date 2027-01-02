@@ -5,14 +5,14 @@ import { Channel, CHANNELS, hasStream } from './channels';
 
 // Kiểm tra và sửa link bằng một nút trong Cài đặt.
 // - Bảng sửa link chung để trong kho của app (channels.json): đài đổi link thì chỉ cần sửa file đó, không phải build lại app.
-// - Kênh nào không phát được thì app tự dò lại: xin link mới từ nguồn của đài (VTVgo, trang HTV),
+// - Kênh nào không phát được thì app tự dò lại: xin link mới từ nguồn của đài (trang HTV, đài tỉnh),
 //   thử lại link gốc trong app, rồi tìm link phát công khai ghi trong trang chính thức của đài.
 // Không dùng link có khoá hay chữ ký, không giả mạo gì.
 const REMOTE = 'https://raw.githubusercontent.com/trantan09011994/tivi-app/main/channels.json';
 const KEY = 'sua-link';
-type Fix = Partial<Pick<Channel, 'hd' | 'page' | 'vtvgo'>>;
-const FIELDS = ['hd', 'page', 'vtvgo'] as const;
-const BASE: Record<string, Fix> = Object.fromEntries(CHANNELS.map((c) => [c.id, { hd: c.hd, page: c.page, vtvgo: c.vtvgo }]));
+type Fix = Partial<Pick<Channel, 'hd' | 'page'>>;
+const FIELDS = ['hd', 'page'] as const;
+const BASE: Record<string, Fix> = Object.fromEntries(CHANNELS.map((c) => [c.id, { hd: c.hd, page: c.page }]));
 
 const okUrl = (u: unknown): u is string => typeof u === 'string' && /^https:\/\/[^\s"'<>]+$/.test(u) && u.length < 600;
 // Link có khoá, chữ ký hay hạn dùng thì không lấy.
@@ -25,8 +25,7 @@ function apply(id: string, f: Fix) {
   for (const k of FIELDS) {
     const v = f[k];
     if (v === undefined) continue;
-    // Mã VTVgo: số ("89") hoặc tên kênh chủ đề ("vtvgo-fast-vui-ve").
-    if (k === 'vtvgo' ? typeof v === 'string' && /^[\w-]{1,40}$/.test(v) : okUrl(v)) (c as any)[k] = v;
+    if (okUrl(v)) c[k] = v;
   }
   forget(id);
 }
@@ -89,7 +88,7 @@ export const linksIn = (html: string) =>
 async function fromSite(c: Channel) {
   const base = BASE[c.id].hd ?? c.hd;
   // Kênh HTV đã đọc link trong trang của đài mỗi lần mở (xem `fromPage` trong api.ts), link đó có hạn nên không lưu.
-  if (!base || c.page || /vtvgo\.vn|thvli\.vn|angiangtv\.vn/.test(c.web)) return null;
+  if (!base || c.page || /tv360\.vn|thvli\.vn|angiangtv\.vn/.test(c.web)) return null;
   const r = await req(c.web, {}, 8000).catch(() => null);
   const u = r && bestLink(base, linksIn(r.text));
   if (!u) return null;
@@ -138,7 +137,7 @@ const online = () => new Promise<boolean>((done) => {
 class Offline extends Error {}
 
 // Cố sửa một kênh, theo thứ tự:
-//  1. xin link mới từ nguồn chính thức (VTVgo, trang HTV, đài tỉnh), thử mọi máy chủ, mọi mức hình, 3 lần giãn cách;
+//  1. xin link mới từ nguồn chính thức (trang HTV, đài tỉnh), thử mọi máy chủ, mọi mức hình, 3 lần giãn cách;
 //  2. tải bảng sửa link chung mới nhất trong kho của app;
 //  3. đang dùng link đã sửa trước đây mà hỏng: về link gốc của app;
 //  4. tìm link phát công khai trên trang chính thức của đài;
@@ -175,8 +174,8 @@ async function one(c: Channel, quick = false): Promise<[Mark, string]> {
     if (now) setFix(c.id, now);
   }
   if (had && !saved[c.id]) setFix(c.id, had); // không sửa được thì giữ nguyên như trước khi dò
-  // Kênh có trang xem riêng của đài (không phải VTVgo): vẫn xem được bằng trang đài.
-  if (!/vtvgo\.vn/.test(c.web) && (await req(c.web, {}, 9000).then(() => true, () => false))) return ['trang', 'Luồng của đài đang hỏng, chọn "Trang đài" trong Nguồn để xem'];
+  // Vẫn xem được bằng trang kênh (TV360 hay trang của đài).
+  if (await req(c.web, {}, 9000).then(() => true, () => false)) return ['trang', /tv360\.vn/.test(c.web) ? 'Luồng của đài đang hỏng, chọn "TV360" trong Nguồn để xem' : 'Luồng của đài đang hỏng, chọn "Trang đài" trong Nguồn để xem'];
   return ['loi', 'Nguồn chính thức của đài đang không phát'];
 }
 

@@ -18,7 +18,6 @@ const TRANG = [
 ];
 const CHUYEN = ['www.facebook.com', 'github.com'];
 const TIVI = [
-  { ten: 'VTVgo', host: 'vtvgo.vn' },
   { ten: 'THVLi', host: 'www.thvli.vn' },
   { ten: 'TV360', host: 'm.tv360.vn' },
   { ten: 'YouTube', host: 'www.youtube.com' },

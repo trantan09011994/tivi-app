@@ -7,7 +7,8 @@ import { AppState, Platform } from 'react-native';
 // Cách sửa: lúc app vào nền, chép cookie của đúng 2 trang này vào Keychain của iPhone; lúc mở app, cookie nào bị mất
 // thì đặt lại vào kho WebView (cookie phiên được giữ 30 ngày). Chỉ nằm trên máy, không gửi đi đâu, không chạm mật khẩu/OTP.
 // 4.7.1: thêm claude.ai cho thẻ Chat của Tiến độ phim (anh dặn: đăng nhập rồi không tự thoát)
-const SITES = ['https://vtvgo.vn', 'https://accounts.google.com', 'https://claude.ai'];
+// 4.12.14: bỏ vtvgo.vn (app không còn dùng VTVgo).
+const SITES = ['https://accounts.google.com', 'https://claude.ai'];
 const KEY = (u: string) => `ck.${u.replace(/^https:\/\//, '').replace(/[^a-z0-9]/gi, '_')}`;
 const PART = 1800;
 // Nạp mô-đun cookie lúc cần, bọc try: nếu bản dựng thiếu mô-đun gốc thì chỉ bỏ qua tính năng, không làm app thoát.
@@ -71,7 +72,7 @@ export async function restoreCookies() {
   }
 }
 
-export async function forgetCookies(u = 'https://vtvgo.vn') {
+export async function forgetCookies(u: string) {
   // xóa cả cookie phiên trong kho WebView, không chỉ bản chép: còn cookie thì trang vẫn đang đăng nhập
   if (Platform.OS === 'ios')
     for (const n of ['vtvgo.auth2.token', 'vtvgo.auth2.dataStore'])
@@ -83,9 +84,21 @@ export async function forgetCookies(u = 'https://vtvgo.vn') {
   } catch {}
 }
 
+// 4.12.14 anh: "Bỏ đăng nhập vtvgo bỏ hoàn toàn nguồn này": xóa một lần phiên VTVgo còn cất trên máy
+// (phiên trong Keychain, mã máy của trang, bản chép cookie và cookie trong kho WebView).
+async function xoaVtvgo() {
+  try {
+    if (await SecureStore.getItemAsync('vtvgo.xoa')) return;
+    await forgetCookies('https://vtvgo.vn');
+    for (const k of ['vtvgo.token', 'vtvgo.pair.n', 'vtvgo.pair.0', 'vtvgo.pair.1']) await SecureStore.deleteItemAsync(k).catch(() => {});
+    await SecureStore.setItemAsync('vtvgo.xoa', '1');
+  } catch {}
+}
+
 let started: Promise<void> | null = null;
 export function keepCookies() {
   if (started) return started;
+  void xoaVtvgo();
   AppState.addEventListener('change', (s) => {
     if (s === 'background' || s === 'inactive') void backupCookies();
   });
