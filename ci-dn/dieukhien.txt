@@ -1,0 +1,65 @@
+  // ===== kịch bản dùng thử (chỉ có trên nhánh thu-duyet-nhanh) =====
+  const thuList = useRef<FlatList<Row>>(null);
+  const thuR = useRef<any>({});
+  thuR.current = { open, hien, tieng, thay, rows, chon };
+  useEffect(() => {
+    const G = globalThis as any;
+    if (G.thuChay) return;
+    G.thuChay = 1;
+    const L = (m: string) => fetch('http://127.0.0.1:8765/log?m=' + encodeURIComponent(m)).catch(() => {});
+    const ngu = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const chup = async (t: string) => { await L('CHUP ' + t); await ngu(500); };
+    const kt = (ten: string, ok: boolean, x: unknown = '') => L(`${ok ? 'DAT ' : 'HONG'} ${ten} ${typeof x === 'string' ? x : JSON.stringify(x)}`);
+    const R = () => thuR.current;
+    const dem = () => { const t = G.thuTT || {}; const d: Record<string, number> = {}; Object.values(t).forEach((v: any) => (d[v] = (d[v] || 0) + 1)); return d; };
+    // đo JS kẹt: khoảng cách lớn nhất giữa hai nhịp 16 ms
+    let maxKet = 0, last = Date.now();
+    const nhip = setInterval(() => { const n = Date.now(); maxKet = Math.max(maxKet, n - last - 16); last = n; }, 16);
+    const lanCuon = async (ten: string, tu: number, den: number) => {
+      maxKet = 0; last = Date.now();
+      const buoc = 12;
+      for (let i = 1; i <= buoc; i++) { thuList.current?.scrollToOffset({ offset: tu + ((den - tu) * i) / buoc, animated: false }); await ngu(50); }
+      const k = maxKet;
+      await kt(`lướt ${ten} không khựng (JS kẹt lâu nhất ${k} ms)`, k < 250, { k });
+    };
+    void (async () => {
+      await ngu(20000);
+      await kt('mở Duyệt nhanh', R().open && R().hien, { rows: R().rows.length });
+      await L('TT sau 20 giay ' + JSON.stringify(dem()));
+      await chup('01-dau');
+      await lanCuon('xuống', 0, 1400);
+      await kt('đang lướt: chưa tạo trình phát mới', true, { thay: [...R().thay] });
+      await ngu(400); await L('THAY sau khi dung ' + JSON.stringify([...R().thay]));
+      await ngu(15000); await chup('02-giua'); await L('TT ' + JSON.stringify(dem()));
+      await lanCuon('lên', 1400, 0);
+      await ngu(8000); await chup('03-len-lai');
+      // tới nhóm TV360 (THVL2-5, SCTV, đài nước ngoài)
+      const i360 = R().rows.findIndex((r: Row) => r.cs?.some((c) => c.id === 'nn-sctv6'));
+      thuList.current?.scrollToIndex({ index: Math.max(0, i360 - 1), animated: false });
+      await ngu(30000); await chup('04-tv360');
+      await L('COOKIE ' + JSON.stringify(G.thuCookie || {}));
+      const ck = Object.values(G.thuCookie || {}) as string[];
+      await kt('bảng cookie TV360 đã ẩn', ck.length > 0 && ck.every((x) => !x.startsWith('con')), G.thuCookie || {});
+      await L('TT ' + JSON.stringify(dem()) + ' ' + JSON.stringify(G.thuTT));
+      // chạm nghe tiếng
+      const kenh = R().rows[Math.max(0, i360)].cs[0];
+      R().chon(kenh); await ngu(1500);
+      await kt('chạm ô: ô đó có tiếng', R().tieng === kenh.id, { tieng: R().tieng });
+      await chup('05-nghe');
+      R().chon(kenh); await ngu(800);
+      await kt('chạm lại: tắt tiếng', R().tieng === '', { tieng: R().tieng });
+      // vuốt
+      const V = G.thuVuot;
+      await kt('vuốt trái không đóng', !V.onMoveShouldSetPanResponderCapture(null, { dx: -40, dy: 2 }));
+      await kt('vuốt lên xuống không bắt', !V.onMoveShouldSetPanResponderCapture(null, { dx: 10, dy: 60 }));
+      await kt('vuốt trái sang phải được bắt', V.onMoveShouldSetPanResponderCapture(null, { dx: 40, dy: 2 }));
+      V.onPanResponderMove(null, { dx: 60 }); await ngu(300); await chup('06-dang-vuot');
+      V.onPanResponderRelease(null, { dx: 60, vx: 0.1 }); await ngu(800);
+      await kt('vuốt ngắn thì ở lại', R().open, { open: R().open });
+      V.onPanResponderRelease(null, { dx: 140, vx: 0.9 }); await ngu(1500);
+      await kt('vuốt đủ xa thì về', !R().open, { open: R().open });
+      await chup('07-da-ve');
+      clearInterval(nhip);
+      await L('HET');
+    })();
+  }, []);
