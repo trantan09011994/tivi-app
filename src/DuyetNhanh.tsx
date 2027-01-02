@@ -223,7 +223,7 @@ const O = memo(function O({ c, w, W, song, tieng, chay, mo, chon, vao }: { c: Ch
         {tieng && <View pointerEvents="none" style={st.nghe}><Text style={st.ngheT}>Đang nghe</Text></View>}
         <View pointerEvents="none" style={st.ten}>
           <BlurView intensity={15} tint="dark" style={StyleSheet.absoluteFill} />
-          <Text style={{ flex: 1, fontSize: 9.5, fontWeight: '700' }} numberOfLines={1}>{c.name}</Text>
+          <Text style={{ flex: 1, fontSize: 9.5, fontWeight: '700', textShadowColor: 'rgba(0,0,0,0.9)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 0.5 } }} numberOfLines={1}>{c.name}</Text>
           {tieng && <Text style={{ fontSize: 9 }}>🔊</Text>}
         </View>
       </View>
