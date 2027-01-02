@@ -74,7 +74,7 @@ function useKhe(id: string, muon: boolean) {
 }
 
 // Trang của kênh thu nhỏ vào ô: dựng ở cỡ màn hình rồi thu lại cho trang bố trí như trên điện thoại.
-// Trang mới dựng cách nhau ít nhất 350 ms, để nhiều trang cùng nạp không làm khựng lúc lướt.
+// Trang mới dựng cách nhau ít nhất 200 ms (4.12.16, trước 350), để nhiều trang cùng nạp không làm khựng lúc lướt.
 let luotTrang = 0;
 const Trang = memo(function Trang({ c, url, tieng, W }: { c: Channel; url: string; tieng: boolean; W: number }) {
   // 4.12.14b: trang đòi đăng nhập TV360 hoặc 20 giây chưa có hình thì nhả chỗ cho ô đang chờ, ô này báo chữ.
@@ -84,7 +84,7 @@ const Trang = memo(function Trang({ c, url, tieng, W }: { c: Channel; url: strin
   useEffect(() => {
     if (!khe0) return;
     const n = Date.now(), cho = Math.max(0, luotTrang - n);
-    luotTrang = n + cho + 350;
+    luotTrang = n + cho + 200;
     const h = setTimeout(() => setToi(true), cho);
     return () => clearTimeout(h);
   }, [khe0]);
@@ -295,6 +295,16 @@ export function DuyetNhanh({ open, W, top, bottom, onClose, onEnter }: { open: b
   const onCloseR = useRef(onClose);
   onCloseR.current = onClose;
   useEffect(() => void (open && kx.setValue(0)), [open]);
+  // 4.12.16: vừa mở là lấy sẵn nguồn của 16 kênh đầu (4 kênh một lượt), ô dựng ra khỏi chờ hỏi nguồn.
+  useEffect(() => {
+    if (!open) return;
+    let het = false;
+    const ds = all.filter((c) => !nguon.has(c.id)).slice(0, 16);
+    void (async () => {
+      for (let i = 0; i < ds.length && !het; i += 4) await Promise.all(ds.slice(i, i + 4).map((c) => getSources(c).then((x) => void (x.length && nguon.set(c.id, { t: Date.now(), ds: x }))).catch(() => {})));
+    })();
+    return () => void (het = true);
+  }, [open]);
   const vuot = useRef(
     PanResponder.create({
       onMoveShouldSetPanResponderCapture: (_e, g) => g.dx > 14 && Math.abs(g.dx) > Math.abs(g.dy) * 2,
