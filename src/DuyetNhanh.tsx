@@ -268,7 +268,8 @@ export function DuyetNhanh({ open, W, top, bottom, onClose, onEnter }: { open: b
       onMoveShouldSetPanResponderCapture: (_e, g) => g.dx > 14 && Math.abs(g.dx) > Math.abs(g.dy) * 2,
       onPanResponderMove: (_e, g) => kx.setValue(Math.max(0, g.dx)),
       onPanResponderRelease: (_e, g) => {
-        if (g.dx > 90 || g.vx > 0.6) (tap(), Animated.timing(kx, { toValue: W, duration: 180, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(() => onCloseR.current()));
+        // đóng ngay, không đợi hết hiệu ứng trượt (máy ảo: hiệu ứng có lúc không báo xong, lưới kẹt lại)
+        if (g.dx > 90 || g.vx > 0.6) (tap(), Animated.timing(kx, { toValue: W, duration: 180, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(), onCloseR.current());
         else Animated.spring(kx, { toValue: 0, useNativeDriver: true, stiffness: 300, damping: 30 }).start();
       },
       onPanResponderTerminate: () => Animated.spring(kx, { toValue: 0, useNativeDriver: true, stiffness: 300, damping: 30 }).start(),
