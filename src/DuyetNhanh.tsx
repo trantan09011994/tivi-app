@@ -21,6 +21,7 @@
 // - Luôn 2 cột, bỏ nút chọn; chỉ hàng đang thấy mới có trình phát; tối đa 6 trang.
 // - Chạm ô là vào thẳng kênh đó (App chuyển kênh trước rồi mới đóng lưới, không còn nghe/thấy kênh cũ); giữ 0,5 giây để nghe tiếng.
 // - Dải tên kênh mờ nhẹ (kính 15, nền đen 10%) để vẫn thấy hình đang phát dưới.
+// - Viền đen giữa các ô hẹp lại: 2 thay cho 3.
 // anh sau mẫu 2: "Bỏ các mục kênh ô 3 kênh đều nhau dài xuống. Nền tên kênh làm mờ.": không còn tên nhóm đài, các kênh
 // nối liền nhau theo thứ tự nhóm; dải tên kênh là lớp kính mờ (BlurView) đè lên hình.
 import { BlurView } from 'expo-blur';
@@ -243,7 +244,8 @@ export function DuyetNhanh({ open, W, top, bottom, onClose, onEnter }: { open: b
   const [nen, setNen] = useState(AppState.currentState === 'active');
   const op = useRef(new Animated.Value(0)).current;
   const [hien, setHien] = useState(open);
-  const w = Math.floor((W - 6 - 3 * (cot - 1)) / cot);
+  // viền đen giữa các ô: 2 (trước 3)
+  const w = Math.floor((W - 4 - 2 * (cot - 1)) / cot);
   useEffect(() => {
     const s = AppState.addEventListener('change', (a) => setNen(a === 'active'));
     return () => s.remove();
@@ -317,12 +319,12 @@ export function DuyetNhanh({ open, W, top, bottom, onClose, onEnter }: { open: b
         initialNumToRender={8}
         maxToRenderPerBatch={4}
         removeClippedSubviews
-        contentContainerStyle={{ paddingHorizontal: 3, paddingTop: top + 2, paddingBottom: bottom + 60 }}
+        contentContainerStyle={{ paddingHorizontal: 2, paddingTop: top + 2, paddingBottom: bottom + 60 }}
         renderItem={({ item, index }) =>
           item.h ? (
             <Text style={st.h}>{item.h}</Text>
           ) : (
-            <View style={{ flexDirection: 'row', gap: 3, marginBottom: 3 }}>
+            <View style={{ flexDirection: 'row', gap: 2, marginBottom: 2 }}>
               {item.cs!.map((c) => (
                 <O key={c.id} c={c} w={w} W={W} song={!(c.acct && !lien)} tieng={tieng === c.id} chay={nen} mo={open && thay.has(index)} chon={chon} vao={onEnter} />
               ))}
