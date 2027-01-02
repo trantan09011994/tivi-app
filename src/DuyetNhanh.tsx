@@ -340,8 +340,9 @@ export function DuyetNhanh({ open, W, top, bottom, onClose, onEnter }: { open: b
 }
 
 const st = StyleSheet.create({
-  o: { borderRadius: 6, overflow: 'hidden', backgroundColor: '#141516', borderWidth: 1.5, borderColor: 'transparent' },
-  oTieng: { borderColor: '#6cc49b' },
+  // viền trong suốt 1,5 cũng hiện thành viền tối quanh ô: chỉ có viền khi ô đang có tiếng
+  o: { borderRadius: 5, overflow: 'hidden', backgroundColor: '#141516' },
+  oTieng: { borderWidth: 1.5, borderColor: '#6cc49b' },
   ten: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4, paddingVertical: 1, overflow: 'hidden', backgroundColor: 'rgba(0,0,0,0.1)' },
   nghe: { position: 'absolute', top: 4, left: 4, backgroundColor: '#6cc49b', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
   ngheT: { fontSize: 10.5, fontWeight: '800', color: '#04220f' },
