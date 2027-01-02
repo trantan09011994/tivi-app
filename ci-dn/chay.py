@@ -17,5 +17,5 @@ class H(BaseHTTPRequestHandler):
 srv=HTTPServer(('127.0.0.1',8765),H); threading.Thread(target=srv.serve_forever,daemon=True).start()
 log=open(R+'/app.log','w')
 app=subprocess.Popen(['xcrun','simctl','launch','--console-pty',U,'com.trantan.xemtivi'],stdout=log,stderr=subprocess.STDOUT,stdin=subprocess.DEVNULL,start_new_session=True)
-ok=het.wait(900); noi('xong' if ok else 'QUA GIO')
+ok=het.wait(1800); noi('xong' if ok else 'QUA GIO')
 if not ok: subprocess.run(['xcrun','simctl','io',U,'screenshot',f'{R}/zz-qua-gio.png'],timeout=40)

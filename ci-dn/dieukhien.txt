@@ -26,11 +26,10 @@
       await ngu(20000);
       await kt('mở Duyệt nhanh', R().open && R().hien, { rows: R().rows.length });
       await L('TT sau 20 giay ' + JSON.stringify(dem()));
-      await chup('01-dau');
       await lanCuon('xuống', 0, 1400);
       await kt('đang lướt: chưa tạo trình phát mới', true, { thay: [...R().thay] });
       await ngu(400); await L('THAY sau khi dung ' + JSON.stringify([...R().thay]));
-      await ngu(15000); await chup('02-giua'); await L('TT ' + JSON.stringify(dem()));
+      await ngu(15000); await L('TT ' + JSON.stringify(dem()));
       await lanCuon('lên', 1400, 0);
       await ngu(8000); await chup('03-len-lai');
       // lướt thêm nhiều lượt để biết khựng có lặp lại không, và có trùng lúc trang đang nạp không
